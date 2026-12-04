@@ -1,26 +1,78 @@
-# 02 · Hardware
+# 02 · Hardware and labels
 
-The MPC Sample has fewer continuous controls and a smaller screen than the S-4, but far more playable surface. Every design decision downstream follows from that trade: work moves off the knobs and onto the pads.
+The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it for the closest S-4 function.** The labels below come from Akai's MPC Sample guide, shift functions included. Where a label is an exact match for the S-4 idea, muscle memory transfers. Where it's only a good match, the screen confirms what's happening.
 
-| Control | Torso S-4 | MPC Sample | What it means for CHISEL |
+## Control inventory
+
+| Control | Torso S-4 | MPC Sample | How CHISEL bridges them |
 | --- | --- | --- | --- |
-| Screen | 3.5 in color LCD | 2.4 in color LCD, high-res | One device page at a time, 3 values max, big type |
-| Continuous controls | 9 endless encoders | 3 knobs (absolute), 1 parameter fader, 1 push encoder | Knobs need a takeover strategy; the encoder fine-tunes |
-| Buttons | 21 RGB, 4 contextual action buttons | 3 function buttons above the screen, mode buttons, pad-mode buttons, Shift, transport | F-buttons pick pages; mode buttons pick modes |
-| Pads | None | 16 RGB, velocity + poly aftertouch, 8 banks | Navigation, actions and pressure modulation |
-| Structure | 4 stereo tracks × 5 devices | 1 program, one sample per pad | CHISEL adds the track structure itself |
-| Voices | 8-voice poly sampler per track | 32 stereo voices total | 4 tracks × 8 voices fits exactly, before granular cost |
-| Modulation | 4 modulators per track | Parameter automation | CHISEL adds modulators; pressure is an extra source |
-| Audio in | Stereo line in, mic | Stereo 1/4 in, internal mic, USB-C audio | Live-input processing on any track |
-| Memory and storage | USB storage | 2 GB RAM, 8 GB internal, microSD | Granular buffers live in RAM |
-| Power | Wall power | Battery, up to 5 h | CPU budget is a design constraint |
+| Screen | Color LCD | Color LCD, B1–B3 directly above it | Monochrome soft white; B1–B3 labels print along the top edge |
+| Parameter controls | 8 parameter encoders + SELECT encoder | K1–K3 knobs + push ENCODER | K1, K2, K3 and ENCODER = one row of 4 parameters |
+| Row / list navigation | UP/DOWN actions | −/+ buttons (SHIFT = undo/redo) | −/+ move the active row, or up and down lists |
+| Modifier | CTRL | SHIFT | Same job |
+| Clear | CLEAR | ERASE | Same job: hold + target |
+| Action buttons | 4 (△ □ ⬡ ○) | none | Bottom pad row, pressure-sensitive |
+| Device buttons | 5 | none | A pad row in Track view |
+| Pads | none | 16 RGB, velocity + poly aftertouch, banks A–H | Navigation, actions, scenes, playing |
+| Fader | none | 1 | Focused track level by default |
 
-## The detail that drives the control design
+## Every label, mapped
 
-The MPC Sample's three knobs are absolute pots, not endless encoders. After any page change they're almost never sitting where the new parameter is. Akai's firmware 1.3 added pickup, scaled and instant takeover modes because of this, and I build on that in [Controls](04-controls.md).
+| MPC label | SHIFT label | CHISEL function | S-4 equivalent | Fit |
+| --- | --- | --- | --- | --- |
+| **SAMPLE** | INPUT CONFIG | **Track view**: device pages | TRACK + device buttons | good |
+| **SEQ** | STEP EDIT | **Scene view**: 16 scenes per bank, 128 total. SHIFT = Step edit | SCENE | good |
+| **PAD FX** | FLEX BEAT | **Perform view**: pressure macros; B1 latches, as in Akai's own Pad FX | PERFORM | exact |
+| **KNOB FX** | FX SELECT | **Mod view**: tap for the modulators, hold + turn a knob to map. SHIFT = modulator type | MOD | exact |
+| **MUTE** | UNMUTE ALL | **Mix view**: levels, DJ filters, launch and mute per track | MIX | good |
+| **16 LEVELS** | TYPE | **Keys view**: play the focused Material from the pads. SHIFT = scale or tuning table | (MIDI keyboard) | good |
+| **CHOP** | NOTE ON | Slice a DISC or TAPE sample to 16 pads for Keys | none | exact |
+| **LOOP** | REVERSE | Loop on/off for the focused Material; SHIFT = reverse | REVERSE action | exact |
+| **SHIFT** | | Secondary functions | CTRL | exact |
+| **ERASE** | | Hold + parameter, device, track or scene to clear it | CLEAR | exact |
+| **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused Material; SHIFT saves the buffer | LOAD action | exact |
+| **NOTE REPEAT** | (triplet) | Note repeat in Keys and Step | none | exact |
+| **TAP TEMPO** | METRO | Tap tempo; hold + ENCODER sets BPM | SELECT encoder | exact |
+| **PAD BANK** | (previous bank) | Scene banks A–H; in Keys, octave or tuning period | scene list | good |
+| **B1 B2 B3** | | Page and function buttons; the job prints on screen above each | tap device again, CTRL + device | exact |
+| **K1 K2 K3** | (fine) | Columns 1–3 of the active row | parameter encoders | exact |
+| **ENCODER** | (fine) | Column 4 of the active row; scrolls lists; push to pick a parameter's mode | SELECT + 4th encoder | good |
+| **− / +** | UNDO / REDO | Move the active row; previous / next in lists and scenes | UP / DOWN actions | exact |
+| **FADER** | | Focused track level; SHIFT + PAD 9 picks another target | none | exact |
+| **SAMPLE RECORD** | RECALL | Record into the focused TAPE or DISC; SHIFT grabs the last 25 s of input | RECORD action | exact |
+| **SEQ RECORD** | RECALL | Record the main output to a file | CTRL + PLAY/STOP | good |
+| **PLAY** | CONTINUE | Start all four tracks in sync | PLAY/STOP | exact |
+| **STOP** | | Stop; twice stops all audio | PLAY/STOP | exact |
 
-Reviewers also found the stock knobs coarse for precise edits. That's why the push encoder becomes a dedicated fine-tune control.
+## SHIFT + pad, using the printed pad labels
 
-## Physical layout (as I understand it)
+Every pad has a function printed under it. CHISEL keeps the word and points it at the nearest S-4 idea.
 
-From the reviews: the parameter fader sits left of the screen, three function buttons sit above it and three knobs below it, and the push encoder and transport sit to the right. The mode section and pad-mode buttons come next, then the 4×4 pads. I'll confirm the details against a unit.
+| Pad | Printed label | CHISEL |
+| --- | --- | --- |
+| 1 | FULL LEVEL | Fixed velocity in Keys and Step |
+| 2 | HALF SEQ | Halve the Step pattern length |
+| 3 | DOUBLE SEQ | Double the Step pattern length |
+| 4 | COUNT-IN | Count-in before SAMPLE RECORD |
+| 5 | COMPRESSOR | Main bus compressor (Mix page 2) |
+| 6 | HALF SPEED | Focused TAPE or DISC at half speed |
+| 7 | DOUBLE SPEED | Focused TAPE or DISC at double speed |
+| 8 | MIDI CONFIG | MIDI channel per track, program-change scene launch |
+| 9 | FADER | Fader target: track level, device WET, main level, or a macro |
+| 10 | REC QUANTIZE | Scene launch quantize |
+| 11 | RESAMPLE | Resample the focused track into a TAPE on another track |
+| 12 | SONG | Scene chain list |
+| 13 | TRIM SAMPLE | DISC start and length |
+| 14 | TIME CORRECT | DISC tempo mode: stretch |
+| 15 | WARP | MOSAIC spray mode: warp |
+| 16 | PROJECT | Project view, including CONFIG |
+
+## What's left without a label
+
+Three S-4 functions have no MPC label that fits: **TEMP**, **COPY** and **track ROUTE**. They live on the Track view pad grid, and the screen names them. I'd rather have three honest pad labels than bend PAD BANK or NOTE REPEAT into something they don't say.
+
+The same rule works the other way: **SHIFT + pad always does what's printed under the pad**, in every view. On the S-4, CTRL + a device button opens the device list and CTRL + COPY pastes. On CHISEL those would collide with the printed pad labels (SHIFT + pad 9 is FADER, SHIFT + pad 7 is DOUBLE SPEED), so the device list moves to B3, paste becomes COPY's second tap, scene lock moves to B2, and TEMP becomes a toggle.
+
+## Physical layout
+
+Akai's guide confirms B1–B3 sit directly above the display, with B1 at the left. It doesn't describe the rest of the layout. I'll confirm where K1–K3, the ENCODER and −/+ sit against a unit, because rule 3 assumes K1–K3 read left to right with the ENCODER to their right.
