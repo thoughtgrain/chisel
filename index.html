@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHISEL · a sculpting sampler for the MPC Sample</title>
-<meta name="description" content="A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4: four tracks, five devices, sixteen pressure pads, three knobs.">
+<meta name="description" content="A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4: the S-4's views on the MPC's own buttons, a drum synth and a microtonal synth with APX, and a monochrome screen.">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=202610282012">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231B1B19'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23E69F00'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23CC79A7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css?v=0.2.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -21,11 +21,11 @@
     <nav aria-label="Sections">
       <ul>
         <li><a href="#idea">Idea</a></li>
-        <li><a href="#gap">Hardware</a></li>
+        <li><a href="#labels">Labels</a></li>
         <li><a href="#flow">Signal</a></li>
-        <li><a href="#pads">Pads</a></li>
-        <li><a href="#controls">Controls</a></li>
-        <li><a href="#screens">Screens</a></li>
+        <li><a href="#explore">Explore</a></li>
+        <li><a href="#apx">APX</a></li>
+        <li><a href="#screen">Screen</a></li>
         <li><a href="#a11y">Access</a></li>
         <li><a href="#next">Next</a></li>
       </ul>
@@ -38,10 +38,10 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="kicker">Design concept · October 2026</p>
+        <p class="kicker">Design concept · v0.2 · December 2026</p>
         <h1 id="hero-title">CHISEL</h1>
-        <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It runs four tracks, each with five devices in a chain. You play it with sixteen pressure pads and three knobs.</p>
-        <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. It's a design spec, not shipping software. Akai announced on Oct 28, 2026 that it's opening the MPC Sample to custom firmware, and this is what I'd want to build on it.</p>
+        <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, plus a drum synth and a microtonal synth that both glitch on command.</p>
+        <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. It's a design spec, not shipping software. Akai is opening the MPC Sample to custom firmware, and this is what I'd want to build on it.</p>
       </div>
       <figure class="hero-pads" aria-hidden="true">
         <div class="mini-grid" id="hero-grid"></div>
@@ -52,146 +52,172 @@
   <section id="idea" class="sec" aria-labelledby="idea-title">
     <div class="wrap">
       <p class="num">01</p>
-      <h2 id="idea-title">The panel is the signal flow</h2>
+      <h2 id="idea-title">Mirror the S-4, respect the labels</h2>
       <div class="cols">
         <div class="prose">
-          <p>What I love about the S-4 is that its interface <em>is</em> its signal chain. The device buttons sit in chain order, and the encoders map straight onto what's on screen. You never wonder where you are.</p>
-          <p>The MPC Sample doesn't have nine encoders, but it has something the S-4 lacks: sixteen pads with poly aftertouch. So instead of copying the S-4's controls, I move the navigation onto the pads and let pressure do work that buttons can't.</p>
+          <p>The first draft of CHISEL invented its own navigation. This version doesn't. The S-4's views and two-page devices are a model a lot of people already have in their hands, so I keep it: if you know an S-4, you know where things live here.</p>
+          <p>The MPC Sample has its own printed labels, and fighting them is a losing game. So every S-4 function goes on the MPC button whose label already means something close. PAD FX becomes Perform, KNOB FX becomes Mod, and the shift functions printed under the pads keep their words.</p>
         </div>
         <ol class="goals">
-          <li><strong>The pad grid is the chain.</strong> You can see where you are from the pads alone, without reading the screen.</li>
-          <li><strong>Three knobs, three values.</strong> A screen never shows more than the three knobs can reach.</li>
-          <li><strong>Pressure is a mod source.</strong> The S-4's action buttons become pressure pads, so actions like Freeze or Wash can be played partway, not just switched on or off.</li>
-          <li><strong>Two presses to anything.</strong> Any parameter is a device pad plus an F-button away.</li>
+          <li><strong>Same views as the S-4.</strong> Track, Scene, Perform, Mod and Mix, plus Keys and Step because the MPC has pads to play.</li>
+          <li><strong>Labels mean what they say.</strong> Where no label fits, the function goes on a pad and the screen names it.</li>
+          <li><strong>Eight parameters, four controls.</strong> K1, K2, K3 and the ENCODER edit one row of the S-4's 2 × 4 page, and −/+ switch rows.</li>
+          <li><strong>Pressure is a mod source.</strong> Action pads, Perform macros and aftertouch all modulate.</li>
+          <li><strong>The screen is monochrome.</strong> Soft white on black, like an Elektron box. Color stays on the pads.</li>
         </ol>
       </div>
     </div>
   </section>
 
-  <section id="gap" class="sec alt" aria-labelledby="gap-title">
+  <section id="labels" class="sec alt" aria-labelledby="labels-title">
     <div class="wrap">
       <p class="num">02</p>
-      <h2 id="gap-title">Two boxes, one gap</h2>
-      <p class="intro">The MPC Sample has fewer continuous controls and a smaller screen than the S-4, but far more playable surface. So the design shifts work off the knobs and onto the pads.</p>
-      <div class="table-box" role="region" aria-labelledby="gap-title" tabindex="0">
+      <h2 id="labels-title">Every printed label, mapped</h2>
+      <p class="intro">Each row is a word printed on the MPC Sample, what it does in CHISEL, and the S-4 function it carries. "Exact" means the printed word already describes the job, so muscle memory transfers. "Good" means it's close, and the screen confirms what's happening.</p>
+      <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
         <table>
-          <thead><tr><th scope="col">Control</th><th scope="col">Torso S-4</th><th scope="col">MPC Sample</th><th scope="col">What it means for CHISEL</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Screen</th><td>3.5 in color LCD</td><td>2.4 in color LCD</td><td>One device page at a time, 3 values max, big type</td></tr>
-            <tr><th scope="row">Continuous</th><td>9 endless encoders</td><td>3 knobs, 1 fader, 1 push encoder</td><td>Knobs need a takeover strategy; the encoder fine-tunes</td></tr>
-            <tr><th scope="row">Buttons</th><td>21 RGB, 4 contextual action buttons</td><td>3 function buttons, mode buttons, Shift, transport</td><td>F-buttons pick pages; mode buttons pick modes</td></tr>
-            <tr><th scope="row">Pads</th><td>None</td><td>16 RGB, velocity + poly aftertouch</td><td>Navigation, actions and pressure modulation</td></tr>
-            <tr><th scope="row">Structure</th><td>4 stereo tracks × 5 devices</td><td>1 program, one sample per pad</td><td>CHISEL adds the track structure</td></tr>
-            <tr><th scope="row">Voices</th><td>8-voice poly per track</td><td>32 stereo voices</td><td>4 × 8 fits exactly, before granular cost</td></tr>
-            <tr><th scope="row">Power</th><td>Wall power</td><td>Battery, up to 5 h</td><td>CPU budget is a design constraint, not an afterthought</td></tr>
-          </tbody>
+          <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">CHISEL</th><th scope="col">S-4</th><th scope="col">Fit</th></tr></thead>
+          <tbody id="label-rows"><tr><td colspan="5">The label map loads from <a href="docs/02-hardware.md">docs/data/chisel-map.json</a>.</td></tr></tbody>
         </table>
       </div>
+      <details class="padshift">
+        <summary>SHIFT + pad: the labels printed under each pad</summary>
+        <div class="table-box" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Pad</th><th scope="col">Printed</th><th scope="col">CHISEL</th></tr></thead>
+            <tbody id="padshift-rows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="aside">Three S-4 functions have no MPC label that fits: TEMP, COPY and track ROUTE. They live on Track view pads, and the screen names them. I'd rather have three honest pad labels than bend PAD BANK into something it doesn't say.</p>
     </div>
   </section>
 
   <section id="flow" class="sec" aria-labelledby="flow-title">
     <div class="wrap">
       <p class="num">03</p>
-      <h2 id="flow-title">Four tracks, same chain</h2>
-      <p class="intro">I'm keeping the S-4's shape exactly. Each track runs Material → Granular → Filter → Color → Space, and all four sum through a mixer that has a DJ filter per channel and a compressor on the master bus. The one addition is pad pressure, a fifth mod source next to the four modulators.</p>
+      <h2 id="flow-title">Four tracks, five slots, two new instruments</h2>
+      <p class="intro">This is the S-4's shape exactly: four stereo tracks, each with MATERIAL → GRANULAR → FILTER → COLOR → SPACE, summed through a mixer. What CHISEL adds is two more choices in the Material slot, so a track can be a drum machine or a microtonal synth and still go through the whole chain.</p>
       <figure class="diagram">
         <svg viewBox="0 0 760 300" role="img" aria-labelledby="dia-t dia-d">
           <title id="dia-t">CHISEL signal flow</title>
-          <desc id="dia-d">Modulators and pad pressure feed each track. Each of four tracks runs Material, Granular, Filter, Color and Space in order, then all four tracks sum into a mixer and a master compressor.</desc>
+          <desc id="dia-d">Each of four tracks runs a Material device (DISC, TAPE, POLY, or the new STRIKE and LATTICE), then MOSAIC granular, RING filter, DEFORM color and VAST space, then all four sum into the mix and main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
-          <rect x="16" y="8" width="520" height="34" rx="8" class="d-accent"/>
-          <text x="276" y="30" text-anchor="middle" class="d-t">Modulators 1–4 + pad pressure, per track</text>
-          <path d="M276 42V66" class="d-line" stroke-dasharray="4 3" marker-end="url(#arr)"/>
-          <rect x="16" y="66" width="520" height="84" rx="8" class="d-box"/>
-          <text x="30" y="88" class="d-s">TRACK 1</text>
+          <rect x="16" y="16" width="520" height="150" rx="8" class="d-box"/>
+          <text x="30" y="38" class="d-s">TRACK △1</text>
           <g class="d-dev">
-            <rect x="30" y="98" width="88" height="38" rx="6"/><rect x="130" y="98" width="88" height="38" rx="6"/><rect x="230" y="98" width="88" height="38" rx="6"/><rect x="330" y="98" width="88" height="38" rx="6"/><rect x="430" y="98" width="88" height="38" rx="6"/>
+            <rect x="30" y="50" width="100" height="100" rx="6"/><rect x="146" y="78" width="84" height="44" rx="6"/><rect x="246" y="78" width="84" height="44" rx="6"/><rect x="346" y="78" width="84" height="44" rx="6"/><rect x="446" y="78" width="78" height="44" rx="6"/>
           </g>
-          <text x="74" y="122" text-anchor="middle" class="d-t b">Material</text>
-          <text x="174" y="122" text-anchor="middle" class="d-t b">Granular</text>
-          <text x="274" y="122" text-anchor="middle" class="d-t b">Filter</text>
-          <text x="374" y="122" text-anchor="middle" class="d-t b">Color</text>
-          <text x="474" y="122" text-anchor="middle" class="d-t b">Space</text>
-          <path d="M118 117H128M218 117H228M318 117H328M418 117H428" class="d-line" marker-end="url(#arr)"/>
-          <rect x="16" y="162" width="520" height="34" rx="8" class="d-box"/><text x="30" y="184" class="d-t">Track 2 · same chain</text>
-          <rect x="16" y="208" width="520" height="34" rx="8" class="d-box"/><text x="30" y="230" class="d-t">Track 3 · same chain</text>
-          <rect x="16" y="254" width="520" height="34" rx="8" class="d-box"/><text x="30" y="276" class="d-t">Track 4 · same chain</text>
-          <path d="M536 108H556M536 179H556M536 225H556M536 271H556" class="d-line" marker-end="url(#arr)"/>
-          <rect x="556" y="66" width="92" height="222" rx="8" class="d-box"/>
-          <text x="602" y="170" text-anchor="middle" class="d-t b">Mixer</text>
-          <text x="602" y="190" text-anchor="middle" class="d-s">DJ filter</text>
-          <text x="602" y="206" text-anchor="middle" class="d-s">level · pan</text>
-          <path d="M648 177H664" class="d-line" marker-end="url(#arr)"/>
-          <rect x="664" y="141" width="80" height="72" rx="8" class="d-box"/>
-          <text x="704" y="172" text-anchor="middle" class="d-t b">Master</text>
-          <text x="704" y="192" text-anchor="middle" class="d-s">sum comp</text>
+          <text x="80" y="68" text-anchor="middle" class="d-s">MATERIAL</text>
+          <text x="80" y="88" text-anchor="middle" class="d-t">DISC</text>
+          <text x="80" y="104" text-anchor="middle" class="d-t">TAPE · POLY</text>
+          <text x="80" y="124" text-anchor="middle" class="d-t b">STRIKE</text>
+          <text x="80" y="140" text-anchor="middle" class="d-t b">LATTICE</text>
+          <text x="188" y="105" text-anchor="middle" class="d-t b">MOSAIC</text>
+          <text x="288" y="105" text-anchor="middle" class="d-t b">RING</text>
+          <text x="388" y="105" text-anchor="middle" class="d-t b">DEFORM</text>
+          <text x="485" y="105" text-anchor="middle" class="d-t b">VAST</text>
+          <path d="M130 100H144M230 100H244M330 100H344M430 100H444" class="d-line" marker-end="url(#arr)"/>
+          <rect x="16" y="180" width="520" height="30" rx="8" class="d-box"/><text x="30" y="200" class="d-t">Track □2 · same five slots</text>
+          <rect x="16" y="220" width="520" height="30" rx="8" class="d-box"/><text x="30" y="240" class="d-t">Track ⬡3 · same five slots</text>
+          <rect x="16" y="260" width="520" height="30" rx="8" class="d-box"/><text x="30" y="280" class="d-t">Track ○4 · same five slots</text>
+          <path d="M536 100H556M536 195H556M536 235H556M536 275H556" class="d-line" marker-end="url(#arr)"/>
+          <rect x="556" y="16" width="92" height="274" rx="8" class="d-box"/>
+          <text x="602" y="146" text-anchor="middle" class="d-t b">MIX</text>
+          <text x="602" y="166" text-anchor="middle" class="d-s">level · filter</text>
+          <text x="602" y="182" text-anchor="middle" class="d-s">pan</text>
+          <path d="M648 153H664" class="d-line" marker-end="url(#arr)"/>
+          <rect x="664" y="117" width="80" height="72" rx="8" class="d-box"/>
+          <text x="704" y="148" text-anchor="middle" class="d-t b">MAIN</text>
+          <text x="704" y="168" text-anchor="middle" class="d-s">compress</text>
         </svg>
       </figure>
     </div>
   </section>
 
-  <section id="pads" class="sec alt" aria-labelledby="pads-title">
+  <section id="explore" class="sec alt" aria-labelledby="explore-title">
     <div class="wrap">
       <p class="num">04</p>
-      <h2 id="pads-title">What the pads do</h2>
-      <p class="intro">CHISEL takes over five stock buttons as modes. Pressing the active mode's button again always returns to Chain, so there's one way home from anywhere. Try it: pick a mode, then tap pads and watch the screen. In Chain, a device pad opens that device's page, tapping it again steps through its pages, and the bottom row turns into that device's actions. The F1–F3 buttons above the screen jump straight to a page.</p>
+      <h2 id="explore-title">Try it on the MPC's buttons</h2>
+      <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Hold <b>SHIFT</b> to see the labels printed under the pads.</p>
 
-      <div class="explorer">
-        <div class="modes" role="tablist" aria-label="Modes" id="mode-tabs"></div>
+      <div class="explorer" id="explorer">
+        <div class="modes" role="tablist" aria-label="Views, by the MPC button that opens them" id="mode-tabs"></div>
         <div class="ex-body" role="tabpanel" id="mode-panel" tabindex="-1">
           <div class="ex-grid-wrap">
             <div class="ex-device">
-              <div class="fbtns" id="ex-fbtns" role="group" aria-label="Page buttons"></div>
+              <div class="bbtns" id="ex-bbtns" role="group" aria-label="B1, B2, B3 buttons above the display"></div>
               <div class="scr-box" id="ex-screen"></div>
+              <div class="kstrip" aria-hidden="true"><span>K1</span><span>K2</span><span>K3</span><span>◎ ENC</span></div>
+              <div class="cstrip" role="group" aria-label="Hardware buttons">
+                <button type="button" id="btn-shift" class="hw" aria-pressed="false">SHIFT</button>
+                <button type="button" id="btn-minus" class="hw" aria-label="Minus: move to the upper row">−</button>
+                <button type="button" id="btn-plus" class="hw" aria-label="Plus: move to the lower row">+</button>
+                <button type="button" id="btn-bank" class="hw" aria-label="Pad bank">PAD BANK <b id="bank-letter">A</b></button>
+              </div>
               <p class="sr-only" id="ex-live" aria-live="polite"></p>
             </div>
             <p class="ex-axis">Top row = pads 13–16 · pad 1 is bottom-left</p>
             <div class="pad-grid" id="pad-grid"></div>
           </div>
           <div class="ex-info">
-            <h3 id="mode-name"></h3>
+            <h3 id="mode-name">Loading…</h3>
             <p class="ex-btn" id="mode-button"></p>
             <p id="mode-note"></p>
             <div class="ex-detail" id="pad-detail" aria-live="polite"></div>
             <ul class="legend" aria-label="Pad states">
-              <li><span class="sw full" aria-hidden="true"></span>Full: focused or selected</li>
-              <li><span class="sw ring" aria-hidden="true"></span>Ring: active</li>
-              <li><span class="sw dim" aria-hidden="true"></span>Dashed: bypassed, muted, empty</li>
-              <li><span class="sw util" aria-hidden="true"></span>Neutral: utility</li>
-              <li><span class="sw act" aria-hidden="true"></span>Light, with bar: pressure-sensitive</li>
+              <li><span class="sw full" aria-hidden="true"></span>Full: focused, selected or playing</li>
+              <li><span class="sw ring" aria-hidden="true"></span>Mid: active</li>
+              <li><span class="sw dim" aria-hidden="true"></span>Low: bypassed, muted or empty</li>
+              <li><span class="sw util" aria-hidden="true"></span>Dim white: utility</li>
+              <li><span class="sw act" aria-hidden="true"></span>White, with bar: pressure-sensitive</li>
             </ul>
           </div>
+        </div>
+      </div>
+      <p class="aside">The explorer reads its devices, pages and default values from <a href="docs/data/chisel-map.json">docs/data/chisel-map.json</a>, the same file the docs are generated from.</p>
+    </div>
+  </section>
+
+  <section id="apx" class="sec" aria-labelledby="apx-title">
+    <div class="wrap">
+      <p class="num">05</p>
+      <h2 id="apx-title">STRIKE, LATTICE and one knob called APX</h2>
+      <div class="cols">
+        <div class="prose">
+          <p><strong>STRIKE</strong> is an 8-voice drum synth: BD, SD, TOM, RIM, two hats, CLAP and PERC, each with its own models. Page 1 edits the selected voice, page 2 the kit. Play it in Keys (pads 1–8, accented on 9–16) or program it in Step.</p>
+          <p><strong>LATTICE</strong> is a flexible 8-voice synth with four models on one row of controls: <b>FM</b> for bells and glass, <b>SOFT</b> for pads, <b>KEYS</b> for piano and EP, and <b>PLUCK</b> for harp and kalimba. Underneath sits a tuning engine with 19-, 22-, 24- and 31-EDO, just intonation, Bohlen-Pierce, pelog, slendro, and your own Scala files.</p>
+          <p><strong>APX</strong> is on both. It walks a sound from clean to broken in a musical order: pitch first, then texture, then time, then structure. It sits on the ENCODER column of page 1. On STRIKE it's <em>per voice</em>, so the hats can glitch while the kick stays solid, and APX ALL offsets the whole kit. Aftertouch drives it by default.</p>
+        </div>
+        <div class="apx-demo">
+          <div class="apx-head">
+            <label for="apx-range">APX</label>
+            <output id="apx-out" for="apx-range">30</output>
+          </div>
+          <input type="range" id="apx-range" min="0" max="100" value="30" aria-describedby="apx-now">
+          <div class="apx-which" role="group" aria-label="Show APX on">
+            <button type="button" class="hw" data-apx="lattice" aria-pressed="true">LATTICE</button>
+            <button type="button" class="hw" data-apx="strike" aria-pressed="false">STRIKE</button>
+          </div>
+          <ol class="apx-stages" id="apx-stages"></ol>
+          <p class="apx-now" id="apx-now"></p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="controls" class="sec" aria-labelledby="controls-title">
-    <div class="wrap">
-      <p class="num">05</p>
-      <h2 id="controls-title">Knobs, pages and the fader</h2>
-      <p class="intro">Each control has exactly one job per mode, and the screen always says what that job is. My rule: if you have to remember what a control does, the screen failed.</p>
-      <dl class="ctl">
-        <div><dt>Knobs 1–3</dt><dd>Control the three values on screen, left to right. Each knob sits directly under its value.</dd></div>
-        <div><dt>F1–F3</dt><dd>Switch between the focused device's three named pages. The names print right above the buttons. Shift + F resets that knob's value.</dd></div>
-        <div><dt>Fader</dt><dd>Sets the device's Amount (dry/wet) in Chain, morphs between scenes in Perform, and sets track level in Mix.</dd></div>
-        <div><dt>Encoder</dt><dd>Turning it fine-adjusts the last-touched value in 1/10 steps. Pressing it moves to the next value. It also scrolls lists.</dd></div>
-        <div><dt>Shift + pad</dt><dd>Reaches global functions: save, project, settings, MIDI. That leaves the mode buttons for modes only.</dd></div>
-      </dl>
-      <div class="callout">
-        <h3>Knob takeover, made visible</h3>
-        <p>The MPC Sample's knobs are absolute pots, so they're almost never sitting where the parameter is. I default to <strong>scaled</strong> takeover, building on the modes Akai added in firmware 1.3. The value moves the way you turn, at a rate that converges on the knob's real position, so nothing jumps.</p>
-        <p>The screen also shows the gap. A hollow tick on each value's arc marks where the physical knob actually is. When the tick and the value meet, the tick disappears.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="screens" class="sec alt" aria-labelledby="screens-title">
+  <section id="screen" class="sec alt" aria-labelledby="screen-title">
     <div class="wrap">
       <p class="num">06</p>
-      <h2 id="screens-title">Every screen, same four zones</h2>
-      <p class="intro">From top to bottom: a status bar, the F-button labels, a visual, and three values over the three knobs. Navigation is hub and spokes. Chain is home, every other screen is one press away, and nothing nests deeper than device → page. The mockups below are drawn at 2× an assumed 320 × 240 panel.</p>
+      <h2 id="screen-title">Soft white on black</h2>
+      <p class="intro">The screen is monochrome, like an Elektron box. Color stays on the pads, where it marks tracks. On screen, shapes identify tracks (△ □ ⬡ ○), and the active row is inverted, so nothing depends on color. A slightly warm white keeps strokes crisp without the bloom pure white gets on a small LCD.</p>
+      <ul class="swatches" aria-label="Screen palette">
+        <li><span style="background:#E9E6DC"></span><b>Ink</b> #E9E6DC · 15.9:1 · values and lines</li>
+        <li><span style="background:#9D9B95"></span><b>Dim</b> 66% · 7.1:1 · labels</li>
+        <li><span style="background:#3A3936"></span><b>Faint</b> 22% · decoration only, never text</li>
+        <li><span style="background:#0A0A0A;box-shadow:0 0 0 1px var(--hair)"></span><b>Ground</b> #0A0A0A</li>
+      </ul>
+      <p class="intro">Every screen has the same five zones: the status bar, then what B1–B3 do (the buttons sit right above the display), then the device picture, then the 2 × 4 parameter page, and at the bottom what the four action pads do.</p>
       <div class="screens" id="screens-list"></div>
     </div>
   </section>
@@ -200,14 +226,14 @@
     <div class="wrap">
       <p class="num">07</p>
       <h2 id="a11y-title">Accessible on a 2.4-inch screen</h2>
-      <p class="intro">The biggest risks are legibility and meaning carried by color alone. I'm using WCAG 2.2 as the bar where it applies to hardware, and going past it where the small screen demands. These are design rules, so they cost nothing to adopt now and a lot to retrofit later.</p>
+      <p class="intro">With no color on screen, nothing can depend on it. The risks that remain are legibility, hold-to-use gestures, and the pads' colors.</p>
       <div class="cards">
-        <article><h3>Vision</h3><p>Value numerals are at least 20 px and labels at least 11 px, with 7:1 contrast. A Large mode shows one value per screen in huge type.</p></article>
-        <article><h3>Color</h3><p>Track colors come from the Okabe-Ito palette, and each track also has a glyph (● ▲ ■ ◆). Pad state is shown by brightness and border style, never by hue alone.</p></article>
-        <article><h3>Motor</h3><p>Every hold has a latch alternative, and no gesture depends on timing. Pressure curve and pad sensitivity are adjustable.</p></article>
-        <article><h3>Cognitive</h3><p>Breadcrumbs are always on screen, and every mode has the same one-press way home. Holding Shift draws a legend of what each pad does.</p></article>
-        <article><h3>Non-visual</h3><p>The UI state could stream over USB MIDI to a companion app that reads it aloud. Optional quiet ticks confirm mode and page changes.</p></article>
-        <article><h3>Photosensitivity</h3><p>Pads and screen never flash more than 3 times a second. Tempo blinks are soft pulses, not hard on/off.</p></article>
+        <article><h3>Vision</h3><p>Values at least 18 px bold and labels 11 px. Ink is 15.9:1 and labels 7.1:1, so all text clears AAA. A Large mode shows one parameter per screen.</p></article>
+        <article><h3>Color</h3><p>The screen has none. Tracks are shapes (△ □ ⬡ ○), as on the S-4. Pad colors are Okabe-Ito, and pad state is brightness, never hue.</p></article>
+        <article><h3>Motor</h3><p>Every hold has a latch: B1 for mapping, SHIFT + TEMP, B1 LATCH in Perform. There are no double-taps, even where the S-4 uses one.</p></article>
+        <article><h3>Cognitive</h3><p>Labels mean what they say. The screen always shows what B1–B3 and the action pads do, and any view's button takes you home.</p></article>
+        <article><h3>Non-visual</h3><p>UI state could stream over USB MIDI to a companion app that speaks it. This page models that by announcing every screen change.</p></article>
+        <article><h3>Photosensitivity</h3><p>Nothing flashes more than 3 times a second. APX's glitch stage is audio only; the screen never flickers with it.</p></article>
       </div>
     </div>
   </section>
@@ -217,11 +243,11 @@
       <p class="num">08</p>
       <h2 id="next-title">Open questions</h2>
       <ul class="qs">
-        <li>What does Akai's firmware SDK expose: pad LEDs, raw poly aftertouch, button remapping, DSP access, USB MIDI out?</li>
-        <li>What's the screen's native resolution? Every type size here assumes 320 × 240.</li>
-        <li>Does the CPU have headroom for 4 granular tracks at 128 grains each, or should grains be capped per track?</li>
-        <li>Chain mode uses rows for functions and Mix uses columns for tracks. Is that mismatch comfortable in the hand?</li>
-        <li>Next step: a clickable prototype to test the two-press rule.</li>
+        <li>What does Akai's firmware SDK expose: pad LEDs, raw poly aftertouch, button remapping, DSP access, Scala file access?</li>
+        <li>What's the screen's native resolution, and does it render monochrome cleanly?</li>
+        <li>Do K1–K3 read left to right with the ENCODER to their right? The row-of-four model depends on it.</li>
+        <li>Is there CPU headroom for MOSAIC on four tracks plus STRIKE or LATTICE KEYS, on battery?</li>
+        <li>Next step: Web Audio sketches of STRIKE, LATTICE and APX, to tune the four stages by ear.</li>
       </ul>
     </div>
   </section>
@@ -230,18 +256,18 @@
 <footer class="foot">
   <div class="wrap">
     <p>CHISEL is an independent design concept, inspired with love for the Torso S-4. I own two, and if you like the device, please support <a href="https://torsoelectronics.com/">Torso Electronics</a>. This is just my take. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
+    <p>Full spec: <a href="https://github.com/thoughtgrain/chisel/tree/main/docs">github.com/thoughtgrain/chisel</a></p>
     <h2 class="foot-h">Sources</h2>
     <ul class="src">
-      <li><a href="https://synthanatomy.com/2026/10/akai-mpc-sample-hardware-sampler-inspired-by-the-mpc60-and-mpc3000.html">Synth Anatomy: MPC Sample, open firmware and specs</a></li>
-      <li><a href="https://www.soundonsound.com/reviews/akai-mpc-sample">Sound On Sound: Akai MPC Sample review</a></li>
-      <li><a href="https://www.gearnews.com/akai-mpc-sample-review/">Gearnews: MPC Sample review and firmware 1.3</a></li>
-      <li><a href="https://thomann.ae/torso_electronics_s_4.htm">Thomann: Torso S-4 specifications</a></li>
-      <li><a href="https://www.signalsounds.com/torso-s4-sculpting-sampler-white">Signal Sounds: S-4 Perform page and modulators</a></li>
-      <li><a href="https://splice.com/blog/?p=36800">Splice: The Torso S-4 complete guide</a></li>
+      <li><a href="https://www.akaipro.com/guides/mpc-sample/features.htm">Akai: MPC Sample Guide, Features (printed labels)</a></li>
+      <li><a href="https://cdn.inmusicbrands.com/akai/sample/MPC%20Sample%20-%20User%20Guide%20-%20v1.4.0%20(RevA).pdf">Akai: MPC Sample User Guide v1.4</a></li>
+      <li><a href="https://communiteq-eu5.nbg1.your-objectstorage.com/uploads/db8181/original/4X/b/e/3/be3e6885cd4df9d6f45f91717c8b4b30f4453e69.pdf">Torso S4 (firmware 2.2), an unofficial manual</a></li>
+      <li><a href="https://synthanatomy.com/2026/10/akai-mpc-sample-hardware-sampler-inspired-by-the-mpc60-and-mpc3000.html">Synth Anatomy: MPC Sample opens to custom firmware</a></li>
+      <li><a href="https://www.huygens-fokker.org/scala/scl_format.html">Scala .scl file format</a></li>
     </ul>
   </div>
 </footer>
 
-<script src="assets/app.js?v=202610282012" defer></script>
+<script src="assets/app.js?v=0.2.0" defer></script>
 </body>
 </html>
