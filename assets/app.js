@@ -144,13 +144,31 @@
       '<path d="M' + loop[0] + ' 2V76M' + loop[0] + ' 2h8M' + loop[0] + ' 76h8M' + loop[1] + ' 2V76M' + loop[1] + ' 2h-8M' + loop[1] + ' 76h-8" stroke="' + INK + '" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>' +
       '<path d="M' + ((loop[0] + loop[1]) / 2) + ' 0V78" stroke="' + INK + '" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>');
   }
-  function visGrains() {
-    var c = '<path d="M0 39H300" stroke="#3A3936" vector-effect="non-scaling-stroke"/>';
-    for (var j = 0; j < 46; j++) {
-      var x = 8 + ((j * 97) % 284), y = 8 + ((j * 53) % 62), r = 1.5 + (j % 5);
-      c += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r * 1.3).toFixed(1) + '" fill="' + ((x > 100 && x < 200) ? INK : 'none') + '" stroke="' + INK + '" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+  // MOSAIC: the 4 s buffer's waveform on top, the spray region (where grains are
+  // taken from) in full ink and the rest dim, a solid scan line, and the grains
+  // themselves as separate blocks on a lane underneath. Kept sparse so it reads
+  // at 320 x 240.
+  function visMosaic() {
+    var scan = 186, spray = 46, wave = 30, lane = 70;
+    var bright = '', dim = '';
+    for (var i = 0; i < 75; i++) {
+      var x = i * 4 + 2;
+      var h = 3 + Math.abs(Math.sin(i * 0.39 + 0.8) * Math.cos(i * 0.09)) * 22 + ((i * 7) % 4);
+      var seg = 'M' + x + ' ' + (wave - h).toFixed(1) + 'V' + (wave + h).toFixed(1);
+      if (Math.abs(x - scan) <= spray) bright += seg; else dim += seg;
     }
-    return svg(c);
+    var grains = [-40, -26, -13, 0, 12, 27, 38].map(function (off, j) {
+      var w = 6 + (j % 2) * 3, x = scan + off - w / 2;
+      return '<rect x="' + x.toFixed(1) + '" y="' + (lane - 4) + '" width="' + w + '" height="8" fill="' + INK + '"/>';
+    }).join('');
+    return svg(
+      '<path d="' + dim + '" stroke="#9D9B95" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' +
+      '<path d="' + bright + '" stroke="' + INK + '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<path d="M0 ' + lane + 'H300" stroke="#3A3936" vector-effect="non-scaling-stroke"/>' +
+      '<path d="M' + (scan - spray) + ' ' + (lane - 8) + 'V' + (lane + 8) + 'M' + (scan + spray) + ' ' + (lane - 8) + 'V' + (lane + 8) + '" stroke="#9D9B95" vector-effect="non-scaling-stroke"/>' +
+      grains +
+      '<path d="M' + scan + ' 0V' + (lane - 10) + '" stroke="' + INK + '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<path d="M' + (scan - 5) + ' 0H' + (scan + 5) + 'L' + scan + ' 6Z" fill="' + INK + '"/>');
   }
   function visBands() {
     var c = '';
@@ -197,7 +215,7 @@
     switch (d.visual) {
       case 'wave': return visWave(d.id === 'poly' ? 1.7 : 0.3, [60, 230]);
       case 'reel': return visWave(3.1, [20, 280]);
-      case 'grains': return visGrains();
+      case 'buffer': return visMosaic();
       case 'bands': return visBands();
       case 'curve': return visCurve();
       case 'decay': return visDecay();
