@@ -25,12 +25,12 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **PAD FX** | FLEX BEAT | **Perform view**: pressure macros; B1 latches, as in Akai's own Pad FX | PERFORM | exact |
 | **KNOB FX** | FX SELECT | **Mod view**: tap for the modulators, hold + turn a knob to map. SHIFT = modulator type | MOD | exact |
 | **MUTE** | UNMUTE ALL | **Mix view**: levels, DJ filters, launch and mute per track | MIX | good |
-| **16 LEVELS** | TYPE | **Keys view**: play the focused Material from the pads. SHIFT = scale or tuning table | (MIDI keyboard) | good |
-| **CHOP** | NOTE ON | Slice a DISC or TAPE sample to 16 pads for Keys | none | exact |
-| **LOOP** | REVERSE | Loop on/off for the focused Material; SHIFT = reverse | REVERSE action | exact |
+| **16 LEVELS** | TYPE | **Keys view**: play the focused track's source from the pads. SHIFT = scale or tuning table | (MIDI keyboard) | good |
+| **CHOP** | NOTE ON | Slice a STREAM or LOOPER sample to 16 pads for Keys | none | exact |
+| **LOOP** | REVERSE | Loop on/off for the focused source; SHIFT = reverse | REVERSE action | exact |
 | **SHIFT** | | Secondary functions | CTRL | exact |
 | **ERASE** | | Hold + parameter, device, track or scene to clear it | CLEAR | exact |
-| **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused Material; SHIFT saves the buffer | LOAD action | exact |
+| **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused source; SHIFT saves the buffer | LOAD action | exact |
 | **NOTE REPEAT** | (triplet) | Note repeat in Keys and Step | none | exact |
 | **TAP TEMPO** | METRO | Tap tempo; hold + ENCODER sets BPM | SELECT encoder | exact |
 | **PAD BANK** | (previous bank) | Scene banks A–H; in Keys, octave or tuning period | scene list | good |
@@ -39,7 +39,7 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **ENCODER** | (fine) | Column 4 of the active row; scrolls lists; push to pick a parameter's mode | SELECT + 4th encoder | good |
 | **− / +** | UNDO / REDO | Move the active row; previous / next in lists and scenes | UP / DOWN actions | exact |
 | **FADER** | | Focused track level; SHIFT + PAD 9 picks another target | none | exact |
-| **SAMPLE RECORD** | RECALL | Record into the focused TAPE or DISC; SHIFT grabs the last 25 s of input | RECORD action | exact |
+| **SAMPLE RECORD** | RECALL | Record into the focused LOOPER or STREAM; SHIFT grabs the last 25 s of input | RECORD action | exact |
 | **SEQ RECORD** | RECALL | Record the main output to a file | CTRL + PLAY/STOP | good |
 | **PLAY** | CONTINUE | Start all four tracks in sync | PLAY/STOP | exact |
 | **STOP** | | Stop; twice stops all audio | PLAY/STOP | exact |
@@ -55,16 +55,16 @@ Every pad has a function printed under it. CHISEL keeps the word and points it a
 | 3 | DOUBLE SEQ | Double the Step pattern length |
 | 4 | COUNT-IN | Count-in before SAMPLE RECORD |
 | 5 | COMPRESSOR | Main bus compressor (Mix page 2) |
-| 6 | HALF SPEED | Focused TAPE or DISC at half speed |
-| 7 | DOUBLE SPEED | Focused TAPE or DISC at double speed |
+| 6 | HALF SPEED | Focused LOOPER or STREAM at half speed |
+| 7 | DOUBLE SPEED | Focused LOOPER or STREAM at double speed |
 | 8 | MIDI CONFIG | MIDI channel per track, program-change scene launch |
 | 9 | FADER | Fader target: track level, device WET, main level, or a macro |
 | 10 | REC QUANTIZE | Scene launch quantize |
-| 11 | RESAMPLE | Resample the focused track into a TAPE on another track |
+| 11 | RESAMPLE | Resample the focused track into a LOOPER on another track |
 | 12 | SONG | Scene chain list |
-| 13 | TRIM SAMPLE | DISC start and length |
-| 14 | TIME CORRECT | DISC tempo mode: stretch |
-| 15 | WARP | MOSAIC spray mode: warp |
+| 13 | TRIM SAMPLE | STREAM start and length |
+| 14 | TIME CORRECT | STREAM tempo mode: stretch |
+| 15 | WARP | GRAINS spray mode: warp |
 | 16 | PROJECT | Project view, including CONFIG |
 
 ## What's left without a label

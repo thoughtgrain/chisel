@@ -7,7 +7,7 @@
 - [x] **Physical order.** Answered from a product photo: K1–K3 read left to right below the top band, but the ENCODER sits to the right of the pads, not in their row. See [Hardware](02-hardware.md#physical-layout).
 - [ ] **Three or four columns?** Given that, should each parameter row show 3 values (one per knob, as Akai's own screens do) with the ENCODER on a fourth, or keep the S-4's 4 per row?
 - [ ] **COPY on SHIFT + ERASE.** ERASE has COPY printed under it, so COPY should move there, freeing the COPY pad.
-- [ ] **CPU headroom.** Can it run four tracks with MOSAIC at 64 grains, plus STRIKE's eight voices or LATTICE's KEYS model, on battery?
+- [ ] **CPU headroom.** Can it run four tracks with GRAINS at 64 grains, plus STRIKE's eight voices or LATTICE's KEYS model, on battery?
 - [ ] **APX buffers.** Is ~0.5 s per voice of glitch buffer affordable across 32 voices?
 - [ ] **MIX grid.** MIX uses columns for tracks while every other view uses rows. Is that mismatch comfortable in the hand?
 - [ ] **Pad brightness.** Do the RGB pads hold three clearly distinct brightness tiers in daylight?

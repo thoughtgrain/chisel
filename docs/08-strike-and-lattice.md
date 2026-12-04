@@ -1,6 +1,6 @@
 # 08 · STRIKE and LATTICE
 
-These are the two Material types CHISEL adds to the S-4's DISC, TAPE and POLY. Each one turns a track into an instrument, and the rest of the chain (MOSAIC → RING → DEFORM → VAST) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
+These are CHISEL's two instruments, alongside STREAM, LOOPER and SAMPLER in the source slot. Each one turns a track into an instrument, and the rest of the chain (GRAINS → RESONATOR → DRIVE → ECHO) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
 
 Both share one idea: **APX**, a single parameter that walks a sound from clean to broken.
 
@@ -114,4 +114,4 @@ The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, U
 
 ## Cost
 
-STRIKE costs roughly what POLY does at 8 voices. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. APX's glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.
+STRIKE costs roughly what SAMPLER does at 8 voices. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. APX's glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.
