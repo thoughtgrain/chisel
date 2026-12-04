@@ -976,7 +976,7 @@
       "name": "MOSAIC",
       "kind": "s4",
       "what": "Granular processing with up to 64 grains over a 4-second buffer.",
-      "visual": "grains",
+      "visual": "buffer",
       "pages": [
         [
           [
