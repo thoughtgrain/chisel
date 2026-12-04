@@ -58,7 +58,7 @@ All line-drawn in ink, with no fills beyond 22% faint:
 | TAPE | Waveform loop with a rotating head position |
 | STRIKE | 8 voice columns; the selected voice outlined; the APX amount as a small stepped bar |
 | LATTICE | The tuning table as tick marks across one period, with active notes raised |
-| MOSAIC | Grain dots over the 4 s buffer |
+| MOSAIC | The 4 s buffer's waveform, with the spray region (where grains come from) in full ink and the rest dim, a solid line at the scan position, and the grains as separate blocks on a lane underneath |
 | RING | 48 thin bars, one per band |
 | DEFORM | Transfer curve |
 | VAST | Decay envelope with delay taps |

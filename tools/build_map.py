@@ -126,7 +126,7 @@ DEVICES = [
     # ---------------- GRANULAR
     {"id": "mosaic", "slot": "granular", "name": "MOSAIC", "kind": "s4",
      "what": "Granular processing with up to 64 grains over a 4-second buffer.",
-     "visual": "grains",
+     "visual": "buffer",
      "pages": [page([("PITCH", "+0", .5), ("RATE", "1/16", .5), ("SIZE", "42", .42), ("CONTOUR", "50", .5)],
                     [("SCAN", "STRTCH", .3), ("SPRAY", "20", .2), ("PATTERN", "0", 0), ("WET", "60", .6)]),
                page([("R.PITCH", "0", 0), ("R.RATE", "15", .15), ("R.SIZE", "10", .1), ("R.AMP", "20", .2)],
