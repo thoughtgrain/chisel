@@ -9,7 +9,7 @@ flowchart LR
   TR -- PAD FX --> PF["PERFORM<br/>pressure macros"]
   TR -- KNOB FX --> MD["MOD<br/>4 groups × 4"]
   TR -- MUTE --> MX["MIX<br/>4 strips + main"]
-  TR -- 16 LEVELS --> KY["KEYS<br/>play the Material"]
+  TR -- 16 LEVELS --> KY["KEYS<br/>play the source"]
   SC -- SHIFT + SEQ --> ST["STEP<br/>STRIKE · LATTICE"]
   TR -- SHIFT + PAD 16 --> PJ["PROJECT<br/>+ CONFIG"]
 ```
@@ -102,14 +102,14 @@ Columns are tracks, the one grid that reads that way, because a mixer reads in c
 
 ### KEYS · 16 LEVELS
 
-Plays the focused track's Material from the pads. What the pads mean depends on the Material:
+Plays the focused track's source from the pads. What the pads mean depends on the source:
 
-| Material | Pads |
+| Source | Pads |
 | --- | --- |
 | LATTICE | 16 consecutive degrees of the active tuning table, from ROOT. PAD BANK moves one period. |
-| POLY | 16 scale degrees. SHIFT + 16 LEVELS (TYPE) picks the scale. |
+| SAMPLER | 16 scale degrees. SHIFT + 16 LEVELS (TYPE) picks the scale. |
 | STRIKE | Pads 1–8 play voices 1–8; pads 9–16 play them accented. |
-| DISC, TAPE | 16 slices (CHOP). |
+| STREAM, LOOPER | 16 slices (CHOP). |
 
 NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice and defaults to **APX** on STRIKE and LATTICE.
 
@@ -128,7 +128,7 @@ New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on th
 | Tempo | TAP TEMPO, or hold it + turn ENCODER |
 | Play / stop all | PLAY, STOP |
 | Main recording | SEQ RECORD |
-| Record into TAPE or DISC | SAMPLE RECORD |
+| Record into LOOPER or STREAM | SAMPLE RECORD |
 | Grab last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
 | Undo / redo | SHIFT + − / + |
 | Temporary changes | TEMP pad: tap to start, tap again to revert |

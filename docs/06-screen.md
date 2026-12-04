@@ -21,7 +21,7 @@ Sizes assume a 320 × 240 panel until I can confirm the real resolution.
 
 ```
 ┌──────────────────────────────────────────────┐
-│ △1 TRACK · MOSAIC 1/2            92.0  ▮▮▮▯  │ status, 20 px
+│ △1 TRACK · GRAINS 1/2            92.0  ▮▮▮▯  │ status, 20 px
 │   PAGE 1        PAGE 2        DEVICES        │ B1 B2 B3, 20 px
 │                                              │
 │          (device picture, line art)          │ visual, 90 px
@@ -54,14 +54,14 @@ All line-drawn in ink, with no fills beyond 22% faint:
 
 | Device | Picture |
 | --- | --- |
-| DISC, POLY | Waveform with start/length brackets and playhead |
-| TAPE | Waveform loop with a rotating head position |
+| STREAM, SAMPLER | Waveform with start/length brackets and playhead |
+| LOOPER | Waveform loop with a rotating head position |
 | STRIKE | 8 voice columns; the selected voice outlined; the APX amount as a small stepped bar |
 | LATTICE | The tuning table as tick marks across one period, with active notes raised |
-| MOSAIC | The 4 s buffer's waveform, with the spray region (where grains come from) in full ink and the rest dim, a solid line at the scan position, and the grains as separate blocks on a lane underneath |
-| RING | 48 thin bars, one per band |
-| DEFORM | Transfer curve |
-| VAST | Decay envelope with delay taps |
+| GRAINS | The 4 s buffer's waveform, with the spray region (where grains come from) in full ink and the rest dim, a solid line at the scan position, and the grains as separate blocks on a lane underneath |
+| RESONATOR | 48 thin bars, one per band |
+| DRIVE | Transfer curve |
+| ECHO | Decay envelope with delay taps |
 
 ## Other views
 
