@@ -1,16 +1,16 @@
 # 03 · Architecture
 
-Four parallel stereo tracks, each with five device slots in a fixed order, summed through a mixer. That's the S-4's shape exactly. What CHISEL adds is two more choices in the Material slot.
+Four parallel stereo tracks, each with five stages in a fixed order, summed through a mixer. That's the shape of the S-4, with plain names for each stage. What CHISEL adds is two instruments in the source slot.
 
 ```mermaid
 flowchart LR
   subgraph T1["Track △1"]
     direction LR
-    M["MATERIAL<br/>DISC · TAPE · POLY<br/>STRIKE · LATTICE"] --> G["GRANULAR<br/>MOSAIC"] --> F["FILTER<br/>RING"] --> C["COLOR<br/>DEFORM"] --> S["SPACE<br/>VAST"]
+    M["SOURCE<br/>STREAM · LOOPER · SAMPLER<br/>STRIKE · LATTICE"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"]
   end
-  T2["Track □2 · same slots"]
-  T3["Track ⬡3 · same slots"]
-  T4["Track ○4 · same slots"]
+  T2["Track □2 · same stages"]
+  T3["Track ⬡3 · same stages"]
+  T4["Track ○4 · same stages"]
   T1 --> X["MIX<br/>level · DJ filter · pan"]
   T2 --> X
   T3 --> X
@@ -18,27 +18,27 @@ flowchart LR
   X --> O["MAIN<br/>compress · level"]
 ```
 
-## Device slots
+## Stages
 
 | Slot | Devices | Notes |
 | --- | --- | --- |
-| Material | DISC, TAPE, POLY, **STRIKE**, **LATTICE** | STRIKE and LATTICE are new in CHISEL |
-| Granular | MOSAIC | |
-| Filter | RING | |
-| Color | DEFORM | |
-| Space | VAST | |
+| SOURCE | STREAM, LOOPER, SAMPLER, **STRIKE**, **LATTICE** | Where the track's sound comes from. STRIKE and LATTICE are CHISEL's instruments |
+| GRAINS | GRAINS | Granular processing over a 4 s buffer |
+| RESONATOR | RESONATOR | 48-band resonant filter bank |
+| DRIVE | DRIVE | Distortion, compression, crush and noise |
+| ECHO | ECHO | Delay and reverb, with freeze |
 
-Each slot can be bypassed. Switching a slot to a different device keeps the old device's settings, as on the S-4, so you can flip between TAPE and STRIKE and come back to where you were.
+Each slot can be bypassed. Switching a slot to a different device keeps the old device's settings, as on the S-4, so you can flip between LOOPER and STRIKE and come back to where you were.
 
 ## Track types
 
-The Material decides what a track is:
+The source decides what a track is:
 
-| Material | Track type | Played from |
+| Source | Track type | Played from |
 | --- | --- | --- |
-| DISC | Sample playback from disk, synced or stretched | PLAY, Keys (CHOP slices), MIDI |
-| TAPE | 30-second tape loop: record, overdub, varispeed | SAMPLE RECORD, PLAY |
-| POLY | 8-voice sampler | Keys, MIDI |
+| STREAM | Sample playback from disk, synced or stretched | PLAY, Keys (CHOP slices), MIDI |
+| LOOPER | 30-second loop: record, overdub, varispeed | SAMPLE RECORD, PLAY |
+| SAMPLER | 8-voice sampler | Keys, MIDI |
 | **STRIKE** | 8-voice drum synth | Keys (voices), Step, MIDI |
 | **LATTICE** | 8-voice multi-model synth with microtonal tuning | Keys (tuning degrees), Step, MIDI |
 
@@ -56,7 +56,7 @@ The one addition is **pad pressure**. Perform macros, the action pads, and per-v
 
 ## Voice and CPU budget
 
-The MPC Sample has 32 stereo voices. Four tracks × 8 voices uses all 32 in the worst case, before Mosaic grains and STRIKE's eight drum voices are counted.
+The MPC Sample has 32 stereo voices. Four tracks × 8 voices uses all 32 in the worst case, before GRAINS and STRIKE's eight drum voices are counted.
 
 1. A **shared voice pool** with per-track caps, set in Project → CONFIG.
 2. A **CPU and output meter** in the status bar on every screen.

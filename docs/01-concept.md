@@ -1,8 +1,8 @@
 # 01 · Concept
 
-CHISEL (working title) is an alternate firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks, each running a fixed chain of five device slots: Material → Granular → Filter → Color → Space.
+CHISEL (working title) is an alternate firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks, each running a fixed chain of five stages: **SOURCE → GRAINS → RESONATOR → DRIVE → ECHO**. The stages and devices have plain names that say what they do; only the navigation follows the S-4.
 
-Version 0.2 changes direction. The first draft invented its own navigation. This one **mirrors the S-4's own views and pages**, puts every S-4 function on the MPC control whose printed label already means something close, and adds two new Material types: **STRIKE**, a drum synth, and **LATTICE**, a flexible microtonal synth.
+Version 0.2 changes direction. The first draft invented its own navigation. This one **mirrors the S-4's own views and pages**, puts every S-4 function on the MPC control whose printed label already means something close, and adds two instruments to the source slot: **STRIKE**, a drum synth, and **LATTICE**, a flexible microtonal synth.
 
 ## Why mirror the S-4 instead of reinventing it
 
@@ -20,6 +20,6 @@ The MPC Sample also has its own printed labels, and fighting them is a losing ga
 
 ## What this isn't
 
-- It isn't a clone of the S-4's firmware. Device and parameter names follow the S-4 so the model carries over. The DSP, the new track types and the MPC mapping are my own design.
+- It isn't a clone of the S-4's firmware. The navigation follows the S-4 so the model carries over, but the stages and devices have CHISEL's own plain names. The DSP, the instruments and the MPC mapping are my own design.
 - It isn't an implementation plan yet. Anything that depends on Akai's SDK is listed in [open questions](10-open-questions.md).
 - It isn't a replacement for an S-4. If you like the device, support Torso.

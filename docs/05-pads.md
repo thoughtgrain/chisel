@@ -21,29 +21,29 @@ State is carried by brightness, never by hue alone. The firmware should expose e
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |
 | **13–16** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
-| **9–12** | MATERIAL | GRANULAR | FILTER | COLOR |
-| **5–8** | SPACE | TEMP | COPY | ROUTE |
+| **9–12** | SOURCE | GRAINS | RESONATOR | DRIVE |
+| **5–8** | ECHO | TEMP | COPY | ROUTE |
 | **1–4** | Action △ | Action □ | Action ⬡ | Action ○ |
 
 - Device pads: tap opens the device, tap again flips to page 2. B3 opens the device list, and ERASE + device clears it.
 - TEMP is a toggle (tap on, tap off). COPY copies on the first tap and reads PASTE until the second.
 - SHIFT + any pad does what's printed under it (FULL LEVEL, HALF SEQ … PROJECT), never a view-specific job.
-- The chain wraps from COLOR (pad 12) to SPACE (pad 5), following reading order.
+- The chain wraps from DRIVE (pad 12) to ECHO (pad 5), following reading order.
 - Action pads follow the focused device, as the S-4's action buttons do. Pressure sets depth where the action has one.
 
 ### Action pads per device
 
 | Device | △ | □ | ⬡ | ○ |
 | --- | --- | --- | --- | --- |
-| DISC | LOAD | FREEZE | REVERSE | RECORD |
-| TAPE | LOAD | REVERSE | MONITOR | REC / OVERDUB |
-| POLY | LOAD | LOOP MODE | — | TRIG |
+| STREAM | LOAD | FREEZE | REVERSE | RECORD |
+| LOOPER | LOAD | REVERSE | MONITOR | REC / OVERDUB |
+| SAMPLER | LOAD | LOOP MODE | — | TRIG |
 | STRIKE | VOICE | STEP | FILL | TRIG |
 | LATTICE | MODEL | TUNING | HOLD | TRIG |
-| MOSAIC | LOCK | — | — | — |
-| RING | — | — | — | — |
-| DEFORM | — | — | — | — |
-| VAST | CLEAR | — | — | FREEZE |
+| GRAINS | LOCK | — | — | — |
+| RESONATOR | — | — | — | — |
+| DRIVE | — | — | — | — |
+| ECHO | CLEAR | — | — | FREEZE |
 
 ## SCENE · SEQ
 
