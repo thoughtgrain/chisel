@@ -1,0 +1,75 @@
+# 06 · Screen
+
+The screen is **monochrome: soft white on black**, like an Elektron box. Color stays on the pads, where it marks tracks. On screen, meaning comes from shapes (△ □ ⬡ ○ for tracks and modulators), inverted text (the active row), and three ink levels.
+
+## Palette
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Background | `#0A0A0A` | Everything |
+| Ink | `#E9E6DC` | Values, active labels, lines |
+| Dim | ink at 66% (`#9D9B95`) | Labels, inactive pages, secondary info |
+| Faint | ink at 22% | Rules, empty slots, the track of a bar; never text |
+
+Ink on background is 15.9:1 and Dim is 7.1:1, so every piece of text clears the 7:1 (AAA) bar I'm holding the small screen to. Faint is 1.75:1, so it's for decoration only, never text. Values are always full ink.
+
+The soft white matters. Pure `#FFFFFF` on black blooms on small LCDs and reads harsh at night. A slightly warm white keeps strokes crisp.
+
+## Zones
+
+Sizes assume a 320 × 240 panel until I can confirm the real resolution.
+
+```
+┌──────────────────────────────────────────────┐
+│ △1 TRACK · MOSAIC 1/2            92.0  ▮▮▮▯  │ status, 20 px
+│   PAGE 1        PAGE 2        DEVICES        │ B1 B2 B3, 20 px
+│                                              │
+│          (device picture, line art)          │ visual, 90 px
+│                                              │
+│▌PITCH▐ ▌RATE ▐ ▌SIZE ▐ ▌CONTOUR◎▐            │ active row, inverted
+│ +0      1/16    42      50                   │
+│ SCAN    SPRAY   PATTERN WET                  │ params, 90 px
+│ STRETCH 20      0       60                   │
+│ △ LOCK   □ —    ⬡ —     ○ —                  │ action pads, 20 px
+└──────────────────────────────────────────────┘
+```
+
+| Zone | Holds | Why it's there |
+| --- | --- | --- |
+| Status | Track shape + number, view, device, page n/2, tempo, output meter | Where you are, at a glance |
+| B labels | What B1, B2, B3 do right now | The buttons sit directly above the display, so their labels go along the top edge |
+| Visual | The device's picture in line art | Context only; nothing in it is needed to operate the device |
+| Params | 2 rows × 4. The active row is inverted, and column 4 carries an ENCODER mark (◎) | The S-4 page, made reachable by four controls |
+| Actions | What the 4 bottom-row pads do | The S-4's screen shows its action buttons the same way |
+
+## Type
+
+- Values: at least 18 px, bold monospace.
+- Labels: at least 11 px, monospace caps, at most 8 characters. Values: at most 6 characters, abbreviated Elektron-style where needed (STRTCH, SLNDRO, BP-13). Both limits are enforced in `tools/build_map.py`.
+- No proportional type on the device. Monospace keeps columns aligned with the controls under them.
+
+## Device pictures
+
+All line-drawn in ink, with no fills beyond 22% faint:
+
+| Device | Picture |
+| --- | --- |
+| DISC, POLY | Waveform with start/length brackets and playhead |
+| TAPE | Waveform loop with a rotating head position |
+| STRIKE | 8 voice columns; the selected voice outlined; the APX amount as a small stepped bar |
+| LATTICE | The tuning table as tick marks across one period, with active notes raised |
+| MOSAIC | Grain dots over the 4 s buffer |
+| RING | 48 thin bars, one per band |
+| DEFORM | Transfer curve |
+| VAST | Decay envelope with delay taps |
+
+## Other views
+
+| View | Visual zone shows |
+| --- | --- |
+| SCENE | 4 × 4 scene grid with the bank letter; playing scene inverted, cued scene outlined |
+| PERFORM | 8 macro bars in 2 rows matching the param rows |
+| MOD | The modulator's shape and its target list with signed amounts |
+| MIX | 4 meters with text badges (MUTE, PLAY) |
+| KEYS | The note or voice played, large, with its tuning degree |
+| STEP | 16 step cells in a row, with the playhead |

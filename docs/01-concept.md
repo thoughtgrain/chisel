@@ -1,22 +1,25 @@
 # 01 · Concept
 
-CHISEL (working title) is an alternate firmware for the Akai MPC Sample that turns it into a four-track sculpting sampler, inspired with love for the Torso S-4. Each track runs Material → Granular → Filter → Color → Space, with modulators on top.
+CHISEL (working title) is an alternate firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks, each running a fixed chain of five device slots: Material → Granular → Filter → Color → Space.
 
-## Why the S-4's interface is the thing to keep
+Version 0.2 changes direction. The first draft invented its own navigation. This one **mirrors the S-4's own views and pages**, puts every S-4 function on the MPC control whose printed label already means something close, and adds two new Material types: **STRIKE**, a drum synth, and **LATTICE**, a flexible microtonal synth.
 
-The S-4's panel *is* its signal flow. The device buttons sit in chain order, and the encoders map straight onto what's on screen, so you never wonder where you are. That's the quality I want to carry over, more than any single feature.
+## Why mirror the S-4 instead of reinventing it
 
-The MPC Sample can't copy the S-4 control for control. It has 3 knobs where the S-4 has 9 encoders, and a 2.4 in screen against 3.5 in. But it has something the S-4 doesn't: sixteen pads with poly aftertouch. So instead of copying controls, I move navigation onto the pads and let pressure do work that buttons can't.
+The S-4's interface already works. Its views (Track, Scene, Perform, Mod, Mix) and its two-page devices are a model a lot of people have in their hands. If CHISEL follows that model, an S-4 owner can pick up an MPC Sample running CHISEL and already know where things live. Anyone learning on CHISEL can move to an S-4 the same way.
 
-## The four rules
+The MPC Sample also has its own printed labels, and fighting them is a losing game. If a button says PAD FX, it should do something pad-and-effect shaped. The good news: most S-4 views have an MPC label that already fits. I go through it button by button in [Hardware](02-hardware.md).
 
-1. **The pad grid is the chain.** You can see where you are from the pads alone, without reading the screen. Tracks sit on the top row and devices in reading order below them.
-2. **Three knobs, three values.** Every parameter page shows exactly three values, lined up over the three knobs. No screen shows a value you can't reach directly.
-3. **Pressure is a first-class mod source.** The S-4's four action buttons become four pressure pads. Freeze, Wash or a delay throw can be played partway, not just switched on or off.
-4. **Two presses to anything.** Any parameter is reachable from Chain with a device pad and then an F-button.
+## The five rules
+
+1. **Same views as the S-4.** Track, Scene, Perform, Mod and Mix all exist and work the way they do on the S-4. CHISEL adds only Keys and Step, because the MPC has pads to play.
+2. **Labels mean what they say.** Every function goes on the button whose printed word fits it. Where nothing fits, it goes on a pad, and the screen names it.
+3. **Eight parameters, four controls.** S-4 pages have 8 parameters in 2 rows of 4. K1, K2, K3 and the ENCODER are four controls in a row, so they edit one row at a time, and −/+ switches rows.
+4. **Pressure is a mod source.** The S-4's action buttons and Perform macros become pressure pads.
+5. **The screen is monochrome.** Soft white on black, like an Elektron box. Shapes and inverted text carry meaning; color stays on the pads.
 
 ## What this isn't
 
-- It isn't a clone of the S-4's firmware or its exact parameter lists. The device pages here are my own working sets.
-- It isn't an implementation plan yet. Anything that depends on Akai's SDK is listed in [open questions](09-open-questions.md).
+- It isn't a clone of the S-4's firmware. Device and parameter names follow the S-4 so the model carries over. The DSP, the new track types and the MPC mapping are my own design.
+- It isn't an implementation plan yet. Anything that depends on Akai's SDK is listed in [open questions](10-open-questions.md).
 - It isn't a replacement for an S-4. If you like the device, support Torso.

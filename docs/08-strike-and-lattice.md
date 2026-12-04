@@ -1,0 +1,117 @@
+# 08 · STRIKE and LATTICE
+
+These are the two Material types CHISEL adds to the S-4's DISC, TAPE and POLY. Each one turns a track into an instrument, and the rest of the chain (MOSAIC → RING → DEFORM → VAST) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
+
+Both share one idea: **APX**, a single parameter that walks a sound from clean to broken.
+
+## APX
+
+APX runs 0–100 through four stages. Each stage fades in over its quarter of the range and stays in above it, so the stages stack: at 100 you have drifted tuning, noise, jitter *and* glitch together.
+
+| APX | Stage | On LATTICE | On STRIKE |
+| --- | --- | --- | --- |
+| 0–25 | **TUNING** | Notes drift off the tuning table and the period stretches | Each hit lands slightly off pitch, more on toms and metals |
+| 25–50 | **NOISE** | Breath and bit noise mixed into the voice | A noise layer and bit noise under every hit |
+| 50–75 | **JITTER** | Timing, pitch and envelope jitter per note | Micro-timing and decay jitter per hit |
+| 75–100 | **GLITCH** | Stutters, sample-rate drops and reversed fragments | Ratchet bursts, reversed tails and sample-rate drops |
+
+**Why one parameter and not four:** a single control gives you a performable gesture. Turn the ENCODER (where APX lives) or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE's DRIFT and STRIKE's TUNE and DECAY, when you want one ingredient without the others.
+
+**Where it lives:**
+
+- **LATTICE:** page 1, row 2, ENCODER column. Per patch.
+- **STRIKE:** page 1, row 2, ENCODER column, **per voice**, so the hats can glitch while the kick stays solid. Page 2 adds **APX ALL**, a bipolar offset that pushes every voice up or down together.
+- **Pressure:** aftertouch defaults to APX on both, so pressing harder into a pad in Keys pushes that one note further out.
+- **Randomness:** APX has two modes, like any S-4 parameter with modes. Push the ENCODER and turn it to switch: **FREE** gives new randomness every note, and **HOLD** keeps one seed so a glitch you like repeats exactly. Switching back to HOLD rolls a new seed.
+- **Mapping:** APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.
+
+## STRIKE: drum synth
+
+An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX.
+
+### Voices and models
+
+| Voice | Default | Models |
+| --- | --- | --- |
+| 1 | BD | ANALOG, FM, 808, SUB |
+| 2 | SD | NOISE, MODAL, 909, BRUSH |
+| 3 | TOM | MODAL, FM, CONGA |
+| 4 | RIM | CLICK, WOOD, CLAVE |
+| 5 | HH C | METAL, NOISE, FM |
+| 6 | HH O | METAL, NOISE, FM |
+| 7 | CLAP | BURST, ROOM, SNAP |
+| 8 | PERC | ZAP, COWBEL (cowbell), BELL, GLITCH |
+
+Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice played becomes the selected one, so you can hit a pad and immediately tweak it.
+
+### Pages
+
+| Page | Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- | --- |
+| 1 voice | 1 | VOICE | MODEL | TUNE | DECAY |
+| 1 voice | 2 | TONE | SNAP | LEVEL | **APX** |
+| 2 kit | 1 | ACCENT | **APX ALL** | SWING | RATCHET |
+| 2 kit | 2 | CHOKE | DRIVE | COMP | KIT LVL |
+
+TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal's brightness and SNAP is the attack transient.
+
+### Playing it
+
+- **Keys (16 LEVELS):** pads 1–8 play voices 1–8, and pads 9–16 play the same voices accented. NOTE REPEAT works.
+- **Step (SHIFT + SEQ):** 16 steps for the selected voice. B1 changes voice, B2 accents the next step tapped, and SHIFT + PAD 2 / 3 halve or double the length.
+- **Actions:** △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
+- **MIDI:** notes 36–43 on the track's channel.
+
+## LATTICE: microtonal synth
+
+An 8-voice synth with four models and a tuning engine underneath all of them. Page 1 is the sound; page 2 is the tuning.
+
+### Models
+
+The same three macro parameters (TIMBRE, COLOR, MORPH) mean different things per model, so every model is playable from the same row:
+
+| Model | TIMBRE | COLOR | MORPH | Good for |
+| --- | --- | --- | --- | --- |
+| **FM** | Operator ratio | FM index | Feedback | Bells, glass, bass, electric pianos |
+| **SOFT** | Wavetable position | Low-pass cutoff | Ensemble | Pads, strings, washes |
+| **KEYS** | Hammer hardness | Tine / string body | Damper and release noise | Piano, EP, toy piano |
+| **PLUCK** | Exciter (noise to pick) | Damping | Body size / stretch | Guitar, harp, kalimba, koto |
+
+Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers its own settings, the same way the S-4 keeps settings when you switch devices.
+
+### Pages
+
+| Page | Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- | --- |
+| 1 sound | 1 | MODEL | TIMBRE | COLOR | MORPH |
+| 1 sound | 2 | ATTACK | DECAY | RELEASE | **APX** |
+| 2 tuning | 1 | TUNING | ROOT | DRIFT | DETUNE |
+| 2 tuning | 2 | GLIDE | VOICES | VELOCITY | LEVEL |
+
+### Tuning tables
+
+| Table | What it is |
+| --- | --- |
+| 12-TET | Standard equal temperament |
+| JUST 5-LIMIT | Pure-ratio intervals |
+| PYTHAGOREAN | Stacked pure fifths |
+| 19-EDO, 22-EDO, 24-EDO, 31-EDO | Equal divisions of the octave, from smoky to quarter-tone |
+| BOHLEN-PIERCE | 13 steps over a 3:1 "tritave", with no octaves at all |
+| PELOG, SLENDRO | Gamelan scales |
+| HARMONIC 16 | Partials 1–16 of the harmonic series |
+| USER .SCL | Any Scala file loaded from the microSD card |
+
+The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with K1 on page 2, SHIFT + 16 LEVELS (TYPE), or the □ TUNING action pad, which also opens the .scl browser.
+
+**DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. It's the controlled version of APX's first stage. **DETUNE** spreads unison voices.
+
+### Playing it
+
+- **Keys (16 LEVELS):** the pads are 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that's most of an octave; in 12-TET it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. PAD BANK moves one period up or down.
+- **Step (SHIFT + SEQ):** 16 note triggers; K1 sets the degree of the step you're holding.
+- **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
+- **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.
+
+## Cost
+
+STRIKE costs roughly what POLY does at 8 voices. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. APX's glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.

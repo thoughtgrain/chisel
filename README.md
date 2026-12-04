@@ -4,28 +4,47 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 **Walkthrough site:** https://thoughtgrain.github.io/chisel/
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each running Material → Granular → Filter → Color → Space, played from sixteen pressure pads and three knobs.
+I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each running MATERIAL → GRANULAR → FILTER → COLOR → SPACE, with the S-4's own views laid onto the MPC's printed buttons.
 
 This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is where I'm working out what I'd build on it.
+
+## What's new in v0.2
+
+- **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
+- **8-parameter pages on four controls.** K1, K2, K3 and the ENCODER edit one row of an S-4 page; −/+ switch rows.
+- **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as new Material types.
+- **APX** on both: one parameter that adds tuning drift, then noise, then jitter, then glitch. It's per voice on STRIKE.
+- **Monochrome screen**, soft white on black, like an Elektron box.
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
 | [`docs/`](docs/README.md) | The design spec, one chapter per topic |
-| [`docs/data/chisel-map.json`](docs/data/chisel-map.json) | Machine-readable pad maps, devices, pages and modes, ready to build a prototype or firmware UI from |
-| [`index.html`](index.html), [`assets/`](assets/) | The walkthrough site: static HTML, CSS and JS, no build step. Also on the `gh-pages` branch. |
+| [`docs/data/chisel-map.json`](docs/data/chisel-map.json) | The single source of truth: labels, views, pad grids, devices, APX. The site reads it at runtime |
+| [`tools/build_map.py`](tools/build_map.py) | Generates the JSON; edit tables here |
+| [`index.html`](index.html), [`assets/`](assets/) | The walkthrough site: static HTML, CSS and JS, no build step. Also on `gh-pages` |
 
-## The idea in four rules
+## The five rules
 
-1. **The pad grid is the chain.** You can see where you are from the pads alone, without reading the screen.
-2. **Three knobs, three values.** A screen never shows more than the three knobs can reach.
-3. **Pressure is a mod source.** The S-4's action buttons become pressure pads, so actions like Freeze can be played partway, not just switched on or off.
-4. **Two presses to anything.** Any parameter is a device pad plus an F-button away.
+1. **Same views as the S-4.** Track, Scene, Perform, Mod and Mix, plus Keys and Step because the MPC has pads.
+2. **Labels mean what they say.** Every function goes on the MPC button whose printed word fits it.
+3. **Eight parameters, four controls.** K1–K3 + ENCODER edit one row of the S-4's 2 × 4 page.
+4. **Pressure is a mod source.** Action pads, Perform macros and aftertouch all modulate.
+5. **The screen is monochrome.** Shapes and inverted text carry meaning; color stays on the pads.
+
+## Running the site locally
+
+The site loads `docs/data/chisel-map.json` with `fetch`, so open it through a local server rather than straight from disk:
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
 
 ## Status
 
-Concept stage. The open questions are mostly about Akai's firmware SDK, which hasn't been published yet. See [docs/09-open-questions.md](docs/09-open-questions.md).
+Concept stage. The open questions are mostly about Akai's firmware SDK. See [docs/10-open-questions.md](docs/10-open-questions.md).
 
 ## Disclaimer
 
