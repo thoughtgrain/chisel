@@ -1,0 +1,103 @@
+# 05 · Pads
+
+Grids list the **top row first** (pads 13–16), the way you see the hardware. Pad 1 is bottom-left.
+
+## Pad lighting
+
+Track colors follow the S-4's action shapes: △ blue `#56B4E9`, □ yellow `#F0E442`, ⬡ green `#009E73`, ○ vermillion `#D55E00`. They're Okabe-Ito colors, so they stay distinct for color-blind players.
+
+| Look | Meaning |
+| --- | --- |
+| **Full** | Focused, selected or playing |
+| **Mid** | Active, not focused |
+| **~15%** | Bypassed, muted or empty |
+| **White** | Pressure-sensitive (actions, macros) |
+| **Dim white** | Utility |
+
+State is carried by brightness, never by hue alone. The firmware should expose exactly three brightness tiers so they stay distinct in daylight.
+
+## TRACK · SAMPLE
+
+| | Col 1 | Col 2 | Col 3 | Col 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
+| **9–12** | MATERIAL | GRANULAR | FILTER | COLOR |
+| **5–8** | SPACE | TEMP | COPY | ROUTE |
+| **1–4** | Action △ | Action □ | Action ⬡ | Action ○ |
+
+- Device pads: tap opens the device, tap again flips to page 2. B3 opens the device list, and ERASE + device clears it.
+- TEMP is a toggle (tap on, tap off). COPY copies on the first tap and reads PASTE until the second.
+- SHIFT + any pad does what's printed under it (FULL LEVEL, HALF SEQ … PROJECT), never a view-specific job.
+- The chain wraps from COLOR (pad 12) to SPACE (pad 5), following reading order.
+- Action pads follow the focused device, as the S-4's action buttons do. Pressure sets depth where the action has one.
+
+### Action pads per device
+
+| Device | △ | □ | ⬡ | ○ |
+| --- | --- | --- | --- | --- |
+| DISC | LOAD | FREEZE | REVERSE | RECORD |
+| TAPE | LOAD | REVERSE | MONITOR | REC / OVERDUB |
+| POLY | LOAD | LOOP MODE | — | TRIG |
+| STRIKE | VOICE | STEP | FILL | TRIG |
+| LATTICE | MODEL | TUNING | HOLD | TRIG |
+| MOSAIC | LOCK | — | — | — |
+| RING | — | — | — | — |
+| DEFORM | — | — | — | — |
+| VAST | CLEAR | — | — | FREEZE |
+
+## SCENE · SEQ
+
+| | Col 1 | Col 2 | Col 3 | Col 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | Scene 13 | 14 | 15 | 16 |
+| **9–12** | 9 | 10 | 11 | 12 |
+| **5–8** | 5 | 6 | 7 | 8 |
+| **1–4** | Scene 1 | 2 | 3 | 4 |
+
+PAD BANK A–H adds 16 per bank, so bank C pad 1 is scene 33. Full = playing, mid = cued or chained, 15% = empty.
+
+## PERFORM · PAD FX
+
+| | Col 1 | Col 2 | Col 3 | Col 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | P-mod △ | P-mod □ | P-mod ⬡ | P-mod ○ |
+| **9–12** | Macro 5 | Macro 6 | Macro 7 | Macro 8 |
+| **5–8** | Macro 1 | Macro 2 | Macro 3 | Macro 4 |
+| **1–4** | Action macro △ | □ | ⬡ | ○ |
+
+## MOD · KNOB FX
+
+| | Col 1 | Col 2 | Col 3 | Col 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | TRACK group | PERFORM group | SCENE group | MIX group |
+| **9–12** | WAVE | RANDOM | FOLLOW | ADSR |
+| **5–8** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
+| **1–4** | Mod △ | Mod □ | Mod ⬡ | Mod ○ |
+
+The bottom row mirrors the S-4, where modulators are picked with the action buttons. Row 5–8 only applies to the TRACK group.
+
+## MIX · MUTE
+
+| | Track 1 | Track 2 | Track 3 | Track 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | Select | Select | Select | Select |
+| **9–12** | Launch | Launch | Launch | Launch |
+| **5–8** | Mute | Mute | Mute | Mute |
+| **1–4** | Monitor | Monitor | Monitor | Monitor |
+
+## KEYS · 16 LEVELS
+
+LATTICE in 19-EDO, root C (degree 0 at pad 1):
+
+| | Col 1 | Col 2 | Col 3 | Col 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | 12 | 13 | 14 | 15 |
+| **9–12** | 8 | 9 | 10 | 11 |
+| **5–8** | 4 | 5 | 6 | 7 |
+| **1–4** | **0** | 1 | 2 | 3 |
+
+Degrees that land on a period (0, 19, 38…) light full. STRIKE uses pads 1–8 for voices and 9–16 for the same voices accented.
+
+## STEP · SHIFT + SEQ
+
+Pads 1–16 are steps 1–16, read left to right, bottom to top like the pad numbers. Full = step on, mid = accented, 15% = off. B1 picks the voice (STRIKE), B2 toggles accent on the next step tapped, B3 sets length.

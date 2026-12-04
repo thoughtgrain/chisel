@@ -1,0 +1,136 @@
+# 04 · Navigation
+
+CHISEL has the S-4's five views, plus Keys and Step because the MPC has pads to play. Each view sits on the mode button whose printed label fits it best, and pressing a view's button again always takes you back to Track view.
+
+```mermaid
+flowchart LR
+  TR(["TRACK<br/>SAMPLE"])
+  TR -- SEQ --> SC["SCENE<br/>128 scenes"]
+  TR -- PAD FX --> PF["PERFORM<br/>pressure macros"]
+  TR -- KNOB FX --> MD["MOD<br/>4 groups × 4"]
+  TR -- MUTE --> MX["MIX<br/>4 strips + main"]
+  TR -- 16 LEVELS --> KY["KEYS<br/>play the Material"]
+  SC -- SHIFT + SEQ --> ST["STEP<br/>STRIKE · LATTICE"]
+  TR -- SHIFT + PAD 16 --> PJ["PROJECT<br/>+ CONFIG"]
+```
+
+## The parameter page
+
+Every S-4 device page has 8 parameters in 2 rows of 4. CHISEL keeps that page and maps it onto four controls in a row:
+
+| Control | Job |
+| --- | --- |
+| **K1, K2, K3** | Columns 1, 2, 3 of the active row |
+| **ENCODER** (turn) | Column 4 of the active row |
+| **ENCODER** (push) | Then turn a knob to change that parameter's mode (SYNC / STRETCH / FREE and so on), the S-4's hold-and-turn |
+| **− / +** | Move the active row up or down |
+| **SHIFT + turn** | Fine adjust |
+| **ERASE + turn** | Reset that parameter |
+| **B1 / B2** | Page 1 / page 2 |
+| **B3** | Device list for the focused slot (the S-4's CTRL + device). −/+ move through it, B3 again loads, B1 backs out |
+
+**SHIFT + pad always does what's printed under the pad, in every view.** That's why nothing here uses SHIFT + a pad for a view-specific job. View-specific jobs go on B1–B3 instead, whose labels change on screen.
+
+The active row is drawn inverted on screen, so it's always clear which four parameters the controls reach. Tapping a device pad again flips to its other page, exactly like tapping a device button again on the S-4.
+
+**Why −/+ and not the B buttons for rows?** Akai's guide says −/+ "move down/up a list," and a page is a two-item list of rows. The B buttons keep Akai's meaning, "cycle pages or enable functions," so the printed labels stay honest.
+
+### Knob takeover
+
+K1–K3 are absolute pots, so after a row or page change they're almost never sitting where the value is. My default is **scaled** takeover, building on the modes Akai added in firmware 1.3. The value moves the way you turn, at a rate that converges on the knob's physical position, so nothing jumps. A small hollow marker on the value's bar shows where the physical knob actually is, and disappears when they meet. The ENCODER is endless, so column 4 never needs takeover.
+
+```
+on knob move (pos, lastPos):
+  delta = pos - lastPos
+  if locked: value = pos
+  else:
+    room  = (delta > 0) ? (1 - lastPos) : lastPos   # knob travel left
+    span  = (delta > 0) ? (1 - value)   : value     # value travel left
+    value = value + delta * (span / max(room, ε))
+    if |value - pos| < 0.01: locked = true
+```
+
+## Views
+
+### TRACK · SAMPLE
+
+The home view: device pages for the focused track. Select a track on the top pad row, open a device on the middle rows, play its actions on the bottom row. SHIFT + SAMPLE (INPUT CONFIG) sets the track's audio input.
+
+### SCENE · SEQ
+
+Pads 1–16 are scenes, and PAD BANK A–H pages through them, so 8 × 16 = the S-4's 128 scenes.
+
+- Tap a pad to launch that scene at the next quantize point. Set quantize with SHIFT + PAD 10 (REC QUANTIZE).
+- Tap the playing scene again to retrigger it.
+- **−/+** cue the previous or next scene.
+- **B1 CHAIN**: while it's on, tapped pads join or leave the chain.
+- **B2 LOCK**: while it's on, tapped pads lock or unlock. **B3 RANDOM** jumps to a random stored scene.
+- ERASE + pad clears a scene.
+- The knobs set QUANTIZE, CHANCE, RULE (NEXT / PREV / WALK / RANDOM), and the ENCODER picks the scene.
+- SHIFT + PAD 12 (SONG) lists the chain.
+
+### PERFORM · PAD FX
+
+The S-4's 8 slider macros and 4 action macros, all pressure-driven. Akai's own Pad FX already works this way (press harder for more effect, B1 to latch), so the label is an exact fit.
+
+- Pads 5–12 are macros 1–8; pressure sets the value and release springs it back.
+- **B1 LATCH** holds a macro at its current amount.
+- **B2 MAP**: hold it and turn any parameter to map it to the selected macro.
+- **B3 UNMAP** clears a mapping.
+- The knobs reach macros 1–4 (row 1) or 5–8 (row 2); −/+ switches rows, as on any page.
+- The bottom row holds the 4 action macros (△ □ ⬡ ○); the top row holds the 4 Perform modulators.
+
+### MOD · KNOB FX
+
+Akai's Knob FX means "the knobs drive an effect", which is the S-4's MOD idea. Tap KNOB FX to see the modulators. To map one:
+
+1. Hold KNOB FX, or press B1 MAP to latch mapping mode for one-handed use.
+2. Tap a modulator pad (△ □ ⬡ ○, bottom row).
+3. Open any device page with its pad (the grid switches to the Track layout while you're mapping) and turn a knob. The direction sets the sign.
+4. Release KNOB FX, or press B1 again.
+
+B2 toggles a mapping between bipolar and unipolar. B3 (or SHIFT + KNOB FX, FX SELECT) picks the modulator type: WAVE, RANDOM, FOLLOW or ADSR.
+
+### MIX · MUTE
+
+Columns are tracks, the one grid that reads that way, because a mixer reads in channel strips.
+
+- Page 1: K1, K2, K3 and the ENCODER are **LEVEL 1–4**, one control per track. −/+ switches to **FILTER 1–4** (DJ filter).
+- Page 2: **PAN 1–4**, then COMPRESS and MAIN.
+- Pads: select, launch (play/stop with tails ringing out, as on the S-4), mute, input monitor.
+- SHIFT + MUTE (UNMUTE ALL) clears every mute.
+
+### KEYS · 16 LEVELS
+
+Plays the focused track's Material from the pads. What the pads mean depends on the Material:
+
+| Material | Pads |
+| --- | --- |
+| LATTICE | 16 consecutive degrees of the active tuning table, from ROOT. PAD BANK moves one period. |
+| POLY | 16 scale degrees. SHIFT + 16 LEVELS (TYPE) picks the scale. |
+| STRIKE | Pads 1–8 play voices 1–8; pads 9–16 play them accented. |
+| DISC, TAPE | 16 slices (CHOP). |
+
+NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice and defaults to **APX** on STRIKE and LATTICE.
+
+### STEP · SHIFT + SEQ
+
+STEP EDIT is printed on the SEQ button, so Step lives there. It's 16 steps on the pads for STRIKE (one voice at a time) and LATTICE (note triggers; K1 sets each step's degree). SHIFT + PAD 2 / 3 halve or double the length. This is a CHISEL addition, because the S-4 has no sequencer.
+
+### PROJECT · SHIFT + PAD 16
+
+New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on the S-4.
+
+## Global functions
+
+| Function | Control |
+| --- | --- |
+| Tempo | TAP TEMPO, or hold it + turn ENCODER |
+| Play / stop all | PLAY, STOP |
+| Main recording | SEQ RECORD |
+| Record into TAPE or DISC | SAMPLE RECORD |
+| Grab last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
+| Undo / redo | SHIFT + − / + |
+| Temporary changes | TEMP pad: tap to start, tap again to revert |
+| Copy / paste | COPY pad: first tap copies, the pad then reads PASTE, second tap pastes |
+| Clear | hold ERASE + target |
