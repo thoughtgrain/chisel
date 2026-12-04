@@ -359,3 +359,8 @@ tbody tr:last-child > * { border-bottom: 0; }
 .apx-demo .hw { background: transparent; color: var(--scr-ink); border-color: #5A5955; }
 .apx-demo .hw:hover:not([aria-pressed="true"]) { background: #1E1E1D; }
 .apx-demo .hw[aria-pressed="true"] { background: var(--scr-ink); color: var(--scr-bg); border-color: var(--scr-ink); }
+
+/* ---------- device drawing ---------- */
+.device-fig { margin: 0 0 32px; max-width: 560px; }
+.device-fig img { display: block; width: 100%; height: auto; border-radius: 18px; }
+.device-fig figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); }
