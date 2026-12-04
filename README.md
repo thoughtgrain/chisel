@@ -6,15 +6,17 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 ![CHISEL on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/chisel-device.png)
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each running MATERIAL → GRANULAR → FILTER → COLOR → SPACE, with the S-4's own views laid onto the MPC's printed buttons.
+I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each running SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with the S-4's own views laid onto the MPC's printed buttons.
 
 This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is where I'm working out what I'd build on it.
 
-## What's new in v0.2
+## What's new
+
+- **v0.3: plain names.** Every stage and device is named for what it does: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with STREAM, LOOPER, SAMPLER, STRIKE and LATTICE in the source slot.
 
 - **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
 - **8-parameter pages on four controls.** K1, K2, K3 and the ENCODER edit one row of an S-4 page; −/+ switch rows.
-- **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as new Material types.
+- **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as instruments in the source slot.
 - **APX** on both: one parameter that adds tuning drift, then noise, then jitter, then glitch. It's per voice on STRIKE.
 - **Monochrome screen**, soft white on black, like an Elektron box.
 

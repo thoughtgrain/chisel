@@ -60,25 +60,26 @@ def page(*rows):
 
 
 # --------------------------------------------------------------- devices
-# S-4 devices keep the S-4's parameter sets. STRIKE and LATTICE are new
-# Material types that fit the same 2 pages x 8 parameter shape.
+# Core devices follow the parameter shapes of the sculpting sampler that
+# inspired CHISEL, under CHISEL's own plain names. STRIKE and LATTICE are
+# CHISEL's instruments and fit the same 2 pages x 8 parameter shape.
 DEVICES = [
-    # ---------------- MATERIAL
-    {"id": "disc", "slot": "material", "name": "DISC", "kind": "s4",
+    # ---------------- SOURCE
+    {"id": "stream", "slot": "source", "name": "STREAM", "kind": "core",
      "what": "Sample playback streamed from disk, with sync, stretch or free tempo.",
      "visual": "wave",
      "pages": [page([("SPEED", "1.00", .5), ("PITCH", "+0", .5), ("TEMPO", "SYNC", .2), ("START", "0.00", 0)],
                     [("LENGTH", "1/1", .6), ("OFFSET", "0", .5), ("XFADE", "8", .1)]),
                page([("GLIDE", "0", 0), ("LEVEL", "0.0", .8), ("SOS", "0", .5), ("DENSITY", "100", 1)])],
      "actions": ["LOAD", "FREEZE", "REVERSE", "RECORD"]},
-    {"id": "tape", "slot": "material", "name": "TAPE", "kind": "s4",
+    {"id": "looper", "slot": "source", "name": "LOOPER", "kind": "core",
      "what": "A virtual tape loop with a 30-second buffer: record, overdub, varispeed.",
      "visual": "reel",
      "pages": [page([("SPEED", "1.00", .5), ("ROTATE", "0", 0), ("LENGTH", "4/1", .7), ("LEVEL", "0.0", .8)],
                     [("SOS", "+0", .5), ("XFADE", "8", .1)]),
                page()],
      "actions": ["LOAD", "REVERSE", "MONITOR", "REC/OVDB"]},
-    {"id": "poly", "slot": "material", "name": "POLY", "kind": "s4",
+    {"id": "sampler", "slot": "source", "name": "SAMPLER", "kind": "core",
      "what": "An 8-voice sampler played from Keys or MIDI.",
      "visual": "wave",
      "pages": [page([("PITCH", "+0", .5), ("START", "0.00", 0), ("LENGTH", "100", 1), ("LEVEL", "0.0", .8)],
@@ -86,7 +87,7 @@ DEVICES = [
                page([("ATTACK", "2", .02), ("DECAY", "400", .4), ("SUSTAIN", "70", .7), ("CURVE", "0", .5)],
                     [("VELOCITY", "50", .5), ("FLT AMT", "0", .5), ("FLT SHP", "LP", .2)])],
      "actions": ["LOAD", "LOOPMODE", "—", "TRIG"]},
-    {"id": "strike", "slot": "material", "name": "STRIKE", "kind": "chisel",
+    {"id": "strike", "slot": "source", "name": "STRIKE", "kind": "instrument",
      "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own APX amount; page 2 is the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
      "visual": "voices",
      "pages": [page([("VOICE", "1 BD", 0), ("MODEL", "ANALOG", .2), ("TUNE", "+0", .5), ("DECAY", "420", .45)],
@@ -104,7 +105,7 @@ DEVICES = [
          {"n": 7, "name": "CLAP", "models": ["BURST", "ROOM", "SNAP"]},
          {"n": 8, "name": "PERC", "models": ["ZAP", "COWBEL", "BELL", "GLITCH"]},
      ]},
-    {"id": "lattice", "slot": "material", "name": "LATTICE", "kind": "chisel",
+    {"id": "lattice", "slot": "source", "name": "LATTICE", "kind": "instrument",
      "what": "A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on microtonal tuning tables. Page 1 is the sound, with APX on the ENCODER; page 2 is the tuning.",
      "visual": "tuning",
      "pages": [page([("MODEL", "FM", 0), ("TIMBRE", "2.00", .3), ("COLOR", "45", .45), ("MORPH", "20", .2)],
@@ -123,8 +124,8 @@ DEVICES = [
      # what the TUNING value cell shows (6 characters max)
      "tuningShort": ["12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO",
                      "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"]},
-    # ---------------- GRANULAR
-    {"id": "mosaic", "slot": "granular", "name": "MOSAIC", "kind": "s4",
+    # ---------------- GRAINS
+    {"id": "grains", "slot": "grains", "name": "GRAINS", "kind": "core",
      "what": "Granular processing with up to 64 grains over a 4-second buffer.",
      "visual": "buffer",
      "pages": [page([("PITCH", "+0", .5), ("RATE", "1/16", .5), ("SIZE", "42", .42), ("CONTOUR", "50", .5)],
@@ -132,8 +133,8 @@ DEVICES = [
                page([("R.PITCH", "0", 0), ("R.RATE", "15", .15), ("R.SIZE", "10", .1), ("R.AMP", "20", .2)],
                     [("R.REV", "0", 0), ("FEEDBACK", "0", 0)])],
      "actions": ["LOCK", "—", "—", "—"]},
-    # ---------------- FILTER
-    {"id": "ring", "slot": "filter", "name": "RING", "kind": "s4",
+    # ---------------- RESONATOR
+    {"id": "resonator", "slot": "resonator", "name": "RESONATOR", "kind": "core",
      "what": "A 48-band resonant filterbank.",
      "visual": "bands",
      "pages": [page([("CUTOFF", "2.4k", .61), ("RESO", "61", .61), ("DECAY", "40", .4), ("PITCH", "+0", .5)],
@@ -141,16 +142,16 @@ DEVICES = [
                page([("WAVES", "0", 0), ("NOISE", "0", 0), ("TILT", "0", .5), ("DETUNE", "0", 0)],
                     [("WAVES R", "1/4", .4), ("NOISE R", "1/8", .5)])],
      "actions": ["—", "—", "—", "—"]},
-    # ---------------- COLOR
-    {"id": "deform", "slot": "color", "name": "DEFORM", "kind": "s4",
+    # ---------------- DRIVE
+    {"id": "drive", "slot": "drive", "name": "DRIVE", "kind": "core",
      "what": "Dual-band distortion with compression, crushing and noise.",
      "visual": "curve",
      "pages": [page([("DRIVE", "35", .35), ("COMPRESS", "20", .2), ("CRUSH", "0", 0), ("TILT", "MID", .5)],
                     [("NOISE", "0", 0), ("N.DECAY", "40", .4), ("N.TONE", "50", .5), ("WET", "100", 1)]),
                page()],
      "actions": ["—", "—", "—", "—"]},
-    # ---------------- SPACE
-    {"id": "vast", "slot": "space", "name": "VAST", "kind": "s4",
+    # ---------------- ECHO
+    {"id": "echo", "slot": "echo", "name": "ECHO", "kind": "core",
      "what": "Delay and reverb, with freeze.",
      "visual": "decay",
      "pages": [page([("DELAY", "25", .25), ("TIME", "3/16", .4), ("REVERB", "30", .3), ("SIZE", "70", .7)],
@@ -158,7 +159,7 @@ DEVICES = [
                page()],
      "actions": ["CLEAR", "—", "—", "FREEZE"]},
 ]
-SLOTS = ["material", "granular", "filter", "color", "space"]
+SLOTS = ["source", "grains", "resonator", "drive", "echo"]
 
 # APX: one parameter that walks a sound from clean to broken. Each stage
 # fades in over its quarter of the range and stays in above it, so the
@@ -206,13 +207,13 @@ LABELS = [
     {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "MOD view: tap for modulators, hold + turn a knob to map", "shiftChisel": "choose the modulator type", "s4": "[MOD]", "fit": "exact"},
     # pad play buttons
     {"label": "MUTE", "shift": "UNMUTE ALL", "chisel": "MIX view: levels, filters, launch and mute per track", "shiftChisel": "unmute all tracks", "s4": "[MIX]", "fit": "good"},
-    {"label": "16 LEVELS", "shift": "TYPE", "chisel": "KEYS view: play the focused track's Material from the pads", "shiftChisel": "pick the scale or tuning table", "s4": "(MIDI keyboard)", "fit": "good"},
-    {"label": "CHOP", "shift": "NOTE ON", "chisel": "slice a DISC or TAPE sample to 16 pads for Keys", "shiftChisel": "trigger on note-on only", "s4": "(none)", "fit": "exact"},
-    {"label": "LOOP", "shift": "REVERSE", "chisel": "loop on/off for the focused Material", "shiftChisel": "reverse the focused Material", "s4": "REVERSE action", "fit": "exact"},
+    {"label": "16 LEVELS", "shift": "TYPE", "chisel": "KEYS view: play the focused track's source from the pads", "shiftChisel": "pick the scale or tuning table", "s4": "(MIDI keyboard)", "fit": "good"},
+    {"label": "CHOP", "shift": "NOTE ON", "chisel": "slice a STREAM or LOOPER sample to 16 pads for Keys", "shiftChisel": "trigger on note-on only", "s4": "(none)", "fit": "exact"},
+    {"label": "LOOP", "shift": "REVERSE", "chisel": "loop on/off for the focused source", "shiftChisel": "reverse the focused source", "s4": "REVERSE action", "fit": "exact"},
     # editing
     {"label": "SHIFT", "shift": None, "chisel": "secondary functions", "shiftChisel": None, "s4": "[CTRL]", "fit": "exact"},
     {"label": "ERASE", "shift": None, "chisel": "hold + target to clear: a parameter, device, track or scene", "shiftChisel": None, "s4": "[CLEAR]", "fit": "exact"},
-    {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "sample browser, loads into the focused Material", "shiftChisel": "save the focused buffer", "s4": "LOAD action", "fit": "exact"},
+    {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "sample browser, loads into the focused source", "shiftChisel": "save the focused buffer", "s4": "LOAD action", "fit": "exact"},
     {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "note repeat in KEYS and STEP", "shiftChisel": "triplet divisions", "s4": "(none)", "fit": "exact"},
     {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap tempo; hold + ENCODER sets BPM", "shiftChisel": "metronome", "s4": "SELECT encoder (tempo)", "fit": "exact"},
     {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "SCENE: banks A-H (8 x 16 = 128 scenes); KEYS: octave or tuning period", "shiftChisel": "previous bank", "s4": "(scene list)", "fit": "good"},
@@ -223,7 +224,7 @@ LABELS = [
     {"label": "- / +", "shift": "UNDO / REDO", "chisel": "move the active parameter row up or down; previous / next in lists and scenes", "shiftChisel": "undo / redo", "s4": "UP / DOWN actions", "fit": "exact"},
     {"label": "FADER", "shift": None, "chisel": "focused track level by default; SHIFT + PAD 9 picks another target", "shiftChisel": None, "s4": "(none)", "fit": "exact"},
     # transport and recording
-    {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "record into the focused TAPE or DISC", "shiftChisel": "grab the last 25 s of input into TAPE", "s4": "RECORD action", "fit": "exact"},
+    {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "record into the focused LOOPER or STREAM", "shiftChisel": "grab the last 25 s of input into LOOPER", "s4": "RECORD action", "fit": "exact"},
     {"label": "SEQ RECORD", "shift": "RECALL", "chisel": "record the main output to a file", "shiftChisel": "save the last loop of output", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
     {"label": "PLAY", "shift": "CONTINUE", "chisel": "start all four tracks in sync", "shiftChisel": "continue", "s4": "[PLAY/STOP]", "fit": "exact"},
     {"label": "STOP", "shift": None, "chisel": "stop; press twice to stop all audio", "shiftChisel": None, "s4": "[PLAY/STOP]", "fit": "exact"},
@@ -236,16 +237,16 @@ PAD_SHIFT = [
     (3, "DOUBLE SEQ", "double the STEP pattern length"),
     (4, "COUNT-IN", "count-in before SAMPLE RECORD"),
     (5, "COMPRESSOR", "main bus compressor (MIX page 2)"),
-    (6, "HALF SPEED", "focused TAPE or DISC at half speed"),
-    (7, "DOUBLE SPEED", "focused TAPE or DISC at double speed"),
+    (6, "HALF SPEED", "focused LOOPER or STREAM at half speed"),
+    (7, "DOUBLE SPEED", "focused LOOPER or STREAM at double speed"),
     (8, "MIDI CONFIG", "MIDI channel per track, program-change scene launch"),
     (9, "FADER", "fader target: track level, device WET, main level, or a macro"),
     (10, "REC QUANTIZE", "scene launch quantize"),
-    (11, "RESAMPLE", "resample the focused track into a TAPE on another track"),
+    (11, "RESAMPLE", "resample the focused track into a LOOPER on another track"),
     (12, "SONG", "scene chain list"),
-    (13, "TRIM SAMPLE", "DISC start and length"),
-    (14, "TIME CORRECT", "DISC tempo mode: stretch"),
-    (15, "WARP", "MOSAIC spray mode: warp"),
+    (13, "TRIM SAMPLE", "STREAM start and length"),
+    (14, "TIME CORRECT", "STREAM tempo mode: stretch"),
+    (15, "WARP", "GRAINS spray mode: warp"),
     (16, "PROJECT", "project view: new, save, load, and CONFIG"),
 ]
 
@@ -274,7 +275,7 @@ VIEWS = [
      "pads": grid([
          tracks_row(),
          [{"role": "device", "slot": s, "tap": "open; tap again for page 2", "erase": "clear device"} for s in SLOTS[:4]],
-         [{"role": "device", "slot": "space", "tap": "open; tap again for page 2", "erase": "clear device"},
+         [{"role": "device", "slot": "echo", "tap": "open; tap again for page 2", "erase": "clear device"},
           {"role": "utility", "name": "TEMP", "tap": "toggle: start temporary changes, tap again to revert"},
           {"role": "utility", "name": "COPY", "tap": "first tap copies the focused device; the pad then reads PASTE until tapped again"},
           {"role": "utility", "name": "ROUTE", "tap": "track sends 1-4 on screen"}],
@@ -317,21 +318,21 @@ VIEWS = [
      ])},
     {"id": "keys", "name": "KEYS", "button": "16 LEVELS", "s4": "(external MIDI keyboard)",
      "bButtons": ["OCT -", "OCT +", "TYPE"],
-     "byMaterial": {
+     "bySource": {
          "lattice": "16 consecutive degrees of the active tuning table from ROOT; PAD BANK moves by one period",
-         "poly": "16 scale degrees; SHIFT + 16 LEVELS picks the scale",
+         "sampler": "16 scale degrees; SHIFT + 16 LEVELS picks the scale",
          "strike": "pads 1-8 play voices 1-8, pads 9-16 play them accented",
-         "disc": "16 slices (CHOP)",
-         "tape": "16 slices (CHOP)",
+         "stream": "16 slices (CHOP)",
+         "looper": "16 slices (CHOP)",
      }},
     {"id": "step", "name": "STEP", "button": "SHIFT + SEQ (STEP EDIT)", "s4": "(none, CHISEL addition)",
      "bButtons": ["VOICE", "ACCENT", "LENGTH"],
-     "byMaterial": {"strike": "16 steps for the selected voice", "lattice": "16 note triggers; K1 sets the step's degree"}},
+     "bySource": {"strike": "16 steps for the selected voice", "lattice": "16 note triggers; K1 sets the step's degree"}},
 ]
 
 DOC = {
     "$comment": "CHISEL machine-readable map. Generated by tools/build_map.py; edit there. Pad 1 is bottom-left, pad 16 top-right.",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "screen": SCREEN,
     "controls": {
         "parameterPage": "8 parameters in 2 rows of 4. K1, K2, K3 and the ENCODER edit the active row; -/+ switch rows.",
@@ -352,13 +353,44 @@ DOC = {
     "voices": {"total": 32, "perTrackDefault": 8, "pool": "shared, with per-track caps"},
     "defaultProject": {
         "tracks": [
-            {"track": "t1", "devices": ["strike", "mosaic", "ring", "deform", "vast"], "bypass": ["mosaic"]},
-            {"track": "t2", "devices": ["lattice", "mosaic", "ring", "deform", "vast"], "bypass": ["deform"]},
-            {"track": "t3", "devices": ["tape", "mosaic", "ring", "deform", "vast"], "bypass": []},
-            {"track": "t4", "devices": ["disc", "mosaic", "ring", "deform", "vast"], "bypass": ["ring"]},
+            {"track": "t1", "devices": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains"]},
+            {"track": "t2", "devices": ["lattice", "grains", "resonator", "drive", "echo"], "bypass": ["drive"]},
+            {"track": "t3", "devices": ["looper", "grains", "resonator", "drive", "echo"], "bypass": []},
+            {"track": "t4", "devices": ["stream", "grains", "resonator", "drive", "echo"], "bypass": ["resonator"]},
         ]
     },
 }
+
+DEVICES_MD = ROOT / "docs" / "07-devices.md"
+SLOT_NAMES = {"source": "Source", "grains": "Grains", "resonator": "Resonator", "drive": "Drive", "echo": "Echo"}
+
+
+def devices_chapter():
+    """docs/07-devices.md, generated so the tables always match the JSON."""
+    out = ["# 07 · Devices", "",
+           "> Generated by `tools/build_map.py` from [`data/chisel-map.json`](data/chisel-map.json). Edit the generator, not this file.", "",
+           "Every device has up to 2 pages of 8 parameters, laid out in 2 rows of 4. **K1, K2, K3** and the **ENCODER** edit the active row; "
+           "**−/+** switch rows; **B1/B2** (or tapping the device pad again) switch pages; **B3** opens the slot's device list. "
+           "Values shown are the defaults the walkthrough site uses.", "",
+           "The four effect slots each have one device, named for what it does. The source slot has five, and the two instruments, "
+           "STRIKE and LATTICE, are covered in depth in [STRIKE and LATTICE](08-strike-and-lattice.md).", ""]
+    cur = None
+    for d in DEVICES:
+        if d["slot"] != cur:
+            cur = d["slot"]
+            out += [f"## {SLOT_NAMES[cur]}", ""]
+        out += [f"### {d['name']}", "", d["what"], "",
+                "| Page | Row | K1 | K2 | K3 | ENCODER |", "| --- | --- | --- | --- | --- | --- |"]
+        for pi, pg in enumerate(d["pages"]):
+            for ri, row in enumerate(pg):
+                if all(p is None for p in row):
+                    continue
+                cells = [f"{p[0]} `{p[1]}`" if p else "—" for p in row]
+                out.append(f"| {pi + 1} | {ri + 1} | " + " | ".join(cells) + " |")
+        acts = " · ".join(f"{g} {a}" for g, a in zip(ACTION_GLYPHS, d["actions"]))
+        out += ["", f"**Action pads:** {acts}", ""]
+    return "\n".join(out)
+
 
 if __name__ == "__main__":
     for d in DEVICES:
@@ -384,3 +416,5 @@ if __name__ == "__main__":
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(DOC, ensure_ascii=False, indent=2) + "\n")
     print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes)")
+    DEVICES_MD.write_text(devices_chapter())
+    print(f"wrote {DEVICES_MD.relative_to(ROOT)}")

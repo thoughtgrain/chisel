@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.2.3">
+<link rel="stylesheet" href="assets/styles.css?v=0.3.0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -38,7 +38,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="kicker">Design concept · v0.2 · December 2026</p>
+        <p class="kicker">Design concept · v0.3 · December 2026</p>
         <h1 id="hero-title">CHISEL</h1>
         <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, plus a drum synth and a microtonal synth that both glitch on command.</p>
         <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. It's a design spec, not shipping software. Akai is opening the MPC Sample to custom firmware, and this is what I'd want to build on it.</p>
@@ -101,26 +101,27 @@
     <div class="wrap">
       <p class="num">03</p>
       <h2 id="flow-title">Four tracks, five slots, two new instruments</h2>
-      <p class="intro">This is the S-4's shape exactly: four stereo tracks, each with MATERIAL → GRANULAR → FILTER → COLOR → SPACE, summed through a mixer. What CHISEL adds is two more choices in the Material slot, so a track can be a drum machine or a microtonal synth and still go through the whole chain.</p>
+      <p class="intro">Four stereo tracks, each running the same five stages, SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, summed through a mixer. That's the shape of the sculpting sampler that inspired it, with plain names for each stage. CHISEL adds two instruments to the source slot, so a track can be a drum machine or a microtonal synth and still go through the whole chain.</p>
       <figure class="diagram">
         <svg viewBox="0 0 760 300" role="img" aria-labelledby="dia-t dia-d">
           <title id="dia-t">CHISEL signal flow</title>
-          <desc id="dia-d">Each of four tracks runs a Material device (DISC, TAPE, POLY, or the new STRIKE and LATTICE), then MOSAIC granular, RING filter, DEFORM color and VAST space, then all four sum into the mix and main output.</desc>
+          <desc id="dia-d">Each of four tracks runs a SOURCE device (STREAM, LOOPER, SAMPLER, or the instruments STRIKE and LATTICE), then GRAINS, RESONATOR, DRIVE and ECHO, then all four sum into the mix and main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
           <rect x="16" y="16" width="520" height="150" rx="8" class="d-box"/>
           <text x="30" y="38" class="d-s">TRACK △1</text>
           <g class="d-dev">
             <rect x="30" y="50" width="100" height="100" rx="6"/><rect x="146" y="78" width="84" height="44" rx="6"/><rect x="246" y="78" width="84" height="44" rx="6"/><rect x="346" y="78" width="84" height="44" rx="6"/><rect x="446" y="78" width="78" height="44" rx="6"/>
           </g>
-          <text x="80" y="68" text-anchor="middle" class="d-s">MATERIAL</text>
-          <text x="80" y="88" text-anchor="middle" class="d-t">DISC</text>
-          <text x="80" y="104" text-anchor="middle" class="d-t">TAPE · POLY</text>
-          <text x="80" y="124" text-anchor="middle" class="d-t b">STRIKE</text>
-          <text x="80" y="140" text-anchor="middle" class="d-t b">LATTICE</text>
-          <text x="188" y="105" text-anchor="middle" class="d-t b">MOSAIC</text>
-          <text x="288" y="105" text-anchor="middle" class="d-t b">RING</text>
-          <text x="388" y="105" text-anchor="middle" class="d-t b">DEFORM</text>
-          <text x="485" y="105" text-anchor="middle" class="d-t b">VAST</text>
+          <text x="80" y="66" text-anchor="middle" class="d-s">SOURCE</text>
+          <text x="80" y="84" text-anchor="middle" class="d-t">STREAM</text>
+          <text x="80" y="99" text-anchor="middle" class="d-t">LOOPER</text>
+          <text x="80" y="114" text-anchor="middle" class="d-t">SAMPLER</text>
+          <text x="80" y="130" text-anchor="middle" class="d-t b">STRIKE</text>
+          <text x="80" y="145" text-anchor="middle" class="d-t b">LATTICE</text>
+          <text x="188" y="105" text-anchor="middle" class="d-t b">GRAINS</text>
+          <text x="288" y="105" text-anchor="middle" class="d-t b">RESONATOR</text>
+          <text x="388" y="105" text-anchor="middle" class="d-t b">DRIVE</text>
+          <text x="485" y="105" text-anchor="middle" class="d-t b">ECHO</text>
           <path d="M130 100H144M230 100H244M330 100H344M430 100H444" class="d-line" marker-end="url(#arr)"/>
           <rect x="16" y="180" width="520" height="30" rx="8" class="d-box"/><text x="30" y="200" class="d-t">Track □2 · same five slots</text>
           <rect x="16" y="220" width="520" height="30" rx="8" class="d-box"/><text x="30" y="240" class="d-t">Track ⬡3 · same five slots</text>
@@ -250,7 +251,7 @@
         <li>What does Akai's firmware SDK expose: pad LEDs, raw poly aftertouch, button remapping, DSP access, Scala file access?</li>
         <li>What's the screen's native resolution, and does it render monochrome cleanly?</li>
         <li>Do K1–K3 read left to right with the ENCODER to their right? The row-of-four model depends on it.</li>
-        <li>Is there CPU headroom for MOSAIC on four tracks plus STRIKE or LATTICE KEYS, on battery?</li>
+        <li>Is there CPU headroom for GRAINS on four tracks plus STRIKE or LATTICE KEYS, on battery?</li>
         <li>Next step: Web Audio sketches of STRIKE, LATTICE and APX, to tune the four stages by ear.</li>
       </ul>
     </div>
@@ -272,6 +273,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.2.3" defer></script>
+<script src="assets/app.js?v=0.3.0" defer></script>
 </body>
 </html>

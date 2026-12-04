@@ -14,8 +14,8 @@
 
   var GLYPH = ['△', '□', '⬡', '○'];
   var SHAPE = ['triangle', 'square', 'hexagon', 'circle'];
-  var SLOTS = ['material', 'granular', 'filter', 'color', 'space'];
-  var SLOT_LABEL = { material: 'MATERIAL', granular: 'GRANULAR', filter: 'FILTER', color: 'COLOR', space: 'SPACE' };
+  var SLOTS = ['source', 'grains', 'resonator', 'drive', 'echo'];
+  var SLOT_LABEL = { source: 'SOURCE', grains: 'GRAINS', resonator: 'RESONATOR', drive: 'DRIVE', echo: 'ECHO' };
   var BANKS = 'ABCDEFGH';
   var INK = '#E9E6DC';
 
@@ -50,7 +50,7 @@
     });
     var strike = DEV.strike;
     return {
-      view: 'track', track: 0, slot: 'material', shift: false,
+      view: 'track', track: 0, slot: 'source', shift: false,
       list: null,                 // { slot, index } while B3 device list is open
       overlay: null,              // short-lived screen message after a pad press
       phys: null,                 // physical K1-K3 positions, for the takeover markers
@@ -144,11 +144,11 @@
       '<path d="M' + loop[0] + ' 2V76M' + loop[0] + ' 2h8M' + loop[0] + ' 76h8M' + loop[1] + ' 2V76M' + loop[1] + ' 2h-8M' + loop[1] + ' 76h-8" stroke="' + INK + '" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>' +
       '<path d="M' + ((loop[0] + loop[1]) / 2) + ' 0V78" stroke="' + INK + '" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>');
   }
-  // MOSAIC: the 4 s buffer's waveform on top, the spray region (where grains are
+  // GRAINS: the 4 s buffer's waveform on top, the spray region (where grains are
   // taken from) in full ink and the rest dim, a solid scan line, and the grains
   // themselves as separate blocks on a lane underneath. Kept sparse so it reads
   // at 320 x 240.
-  function visMosaic() {
+  function visGrains() {
     var scan = 186, spray = 46, wave = 30, lane = 70;
     var bright = '', dim = '';
     for (var i = 0; i < 75; i++) {
@@ -213,9 +213,9 @@
   }
   function deviceVisual(d, extra) {
     switch (d.visual) {
-      case 'wave': return visWave(d.id === 'poly' ? 1.7 : 0.3, [60, 230]);
+      case 'wave': return visWave(d.id === 'sampler' ? 1.7 : 0.3, [60, 230]);
       case 'reel': return visWave(3.1, [20, 280]);
-      case 'buffer': return visMosaic();
+      case 'buffer': return visGrains();
       case 'bands': return visBands();
       case 'curve': return visCurve();
       case 'decay': return visDecay();
@@ -294,7 +294,7 @@
         var shapes = { WAVE: 'M0 39 C 25 0, 50 0, 75 39 S 125 78, 150 39 S 200 0, 225 39 S 275 78, 300 39', RANDOM: 'M0 50 H40 V18 H80 V60 H120 V28 H160 V70 H200 V12 H240 V45 H280 V32 H300', FOLLOW: 'M0 66 C 20 22, 30 56, 50 30 S 80 14, 100 48 S 140 8, 160 40 S 200 64, 220 22 S 270 48, 300 36', ADSR: 'M0 76 L30 6 L80 32 L220 32 L300 76' };
         var vis = '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:calc(var(--u)*8);height:100%;align-items:center"><div style="height:100%">' +
           svg('<path d="M0 39H300" stroke="#3A3936" vector-effect="non-scaling-stroke"/><path d="' + shapes[type] + '" stroke="' + INK + '" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>') +
-          '</div><div style="font-size:calc(var(--u)*11);line-height:1.6"><div style="color:#9D9B95">' + GLYPH[md.sel] + ' ' + type + ' →</div><div>GRN SIZE +38</div><div>RNG CUT −22</div><div>VST MIX +10</div></div></div>';
+          '</div><div style="font-size:calc(var(--u)*11);line-height:1.6"><div style="color:#9D9B95">' + GLYPH[md.sel] + ' ' + type + ' →</div><div>GRA SIZE +38</div><div>RES CUT −22</div><div>ECH MIX +10</div></div></div>';
         return { shape: grp === 'TRACK' ? GLYPH[t] : '', track: grp === 'TRACK' ? t + 1 : '', view: 'MOD', dev: grp + ' ' + GLYPH[md.sel], page: '', b: [md.map ? 'MAP ON' : 'MAP', 'BIPOLAR', 'TYPE'], bOn: md.map ? 0 : -1,
           visual: vis, rows: toCells(pageRows), active: row, overlay: ov,
           acts: [0, 1, 2, 3].map(function (i) { return modType(md.group, i); }) };
@@ -318,10 +318,10 @@
           acts: [0, 1, 2, 3].map(function (i) { return state.mix.playing[i] ? 'PLAY' : 'STOP'; }) };
       }
       case 'keys': {
-        var d = devOf(t, 'material'), k = state.keys, big = k.last ? k.last.big : '—', sub = k.last ? k.last.sub : 'tap a pad';
+        var d = devOf(t, 'source'), k = state.keys, big = k.last ? k.last.big : '—', sub = k.last ? k.last.sub : 'tap a pad';
         var vis2 = d.id === 'lattice' ? visTuning(k.last ? k.last.degree : null)
           : '<div class="big"><b>' + esc(big) + '</b><span>' + esc(sub) + '</span></div>';
-        var tuningName = d.id === 'lattice' ? DEV.lattice.tuningShort[state.lattice.tuning] : (d.id === 'poly' ? 'MINOR' : '—');
+        var tuningName = d.id === 'lattice' ? DEV.lattice.tuningShort[state.lattice.tuning] : (d.id === 'sampler' ? 'MINOR' : '—');
         return { shape: GLYPH[t], track: t + 1, view: 'KEYS', dev: d.name, page: '', b: ['OCT −', 'OCT +', 'TYPE'], bOn: -1,
           visual: vis2, active: row, overlay: (d.id === 'lattice' && k.last) ? big + ' · ' + sub : ov,
           rows: toCells([[['TYPE', tuningName, 0.3], ['ROOT', 'C', 0], ['OCTAVE', String(3 + k.oct), (3 + k.oct) / 7], ['VELOCITY', 'ON', 1]],
@@ -329,7 +329,7 @@
           acts: d.actions.slice() };
       }
       case 'step': {
-        var dd = devOf(t, 'material'), ok = dd.id === 'strike' || dd.id === 'lattice';
+        var dd = devOf(t, 'source'), ok = dd.id === 'strike' || dd.id === 'lattice';
         var pat = state.step.patterns[t] || [], cells = '';
         for (var i = 0; i < 16; i++) {
           cells += '<span style="display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*10);' +
@@ -361,7 +361,7 @@
       return pad(on ? 'full' : 'ring', tr.glyph + ' Track ' + tr.number, on ? 'focused' : '', {
         color: tr.pad, selected: on,
         onPress: function () { state.track = i; state.list = null; if (after) after(i); },
-        detail: { h: tr.glyph + ' Track ' + tr.number, p: 'Focuses track ' + tr.number + '. Its Material is ' + devOf(i, 'material').name + '. On screen the track shows as its shape, ' + tr.glyph + ', because the screen has no color.' }
+        detail: { h: tr.glyph + ' Track ' + tr.number, p: 'Focuses track ' + tr.number + '. Its source is ' + devOf(i, 'source').name + '. On screen the track shows as its shape, ' + tr.glyph + ', because the screen has no color.' }
       });
     });
   }
@@ -399,7 +399,7 @@
 
   var VIEWS = {
     track: {
-      note: 'Home. Tracks on top, the five device slots in chain order, then TEMP, COPY and ROUTE, and the four pressure-sensitive action pads at the bottom, the S-4’s △ □ ⬡ ○ buttons. Tap a device to open it and tap it again for page 2. B3 opens the device list, where you can swap a TAPE for STRIKE or LATTICE.',
+      note: 'Home. Tracks on top, the five device slots in chain order, then TEMP, COPY and ROUTE, and the four pressure-sensitive action pads at the bottom, the S-4’s △ □ ⬡ ○ buttons. Tap a device to open it and tap it again for page 2. B3 opens the device list, where you can swap a LOOPER for STRIKE or LATTICE.',
       pads: function () {
         var tr = T(), t = state.track, color = tcolor(t);
         function dev(slot) {
@@ -421,8 +421,8 @@
             detail: { h: 'Action ' + GLYPH[i] + ': ' + a, p: 'One of the S-4’s four action buttons, now a pressure pad. It follows the focused device (' + d.name + '). The screen’s bottom line always shows what these four do.' } });
         });
         return trackRowPads(function () { state.slot = state.slot; }).concat([
-          dev('material'), dev('granular'), dev('filter'), dev('color'),
-          dev('space'),
+          dev('source'), dev('grains'), dev('resonator'), dev('drive'),
+          dev('echo'),
           pad(state.temp ? 'full' : 'util', 'TEMP', state.temp ? 'on: tap to revert' : 'tap to start', { color: '#E9E6DC', selected: state.temp,
             onPress: function () { state.temp = !state.temp; state.overlay = state.temp ? 'TEMP ON · changes are temporary' : 'TEMP OFF · reverted'; },
             detail: { h: 'TEMP', p: 'The S-4’s temporary control. Here it’s a toggle rather than a hold or double-tap, so it never needs timing: tap to start, play, tap again to snap back.' } }),
@@ -526,9 +526,9 @@
       }
     },
     keys: {
-      note: 'Plays the focused track’s Material from the pads, and what the pads mean depends on it. LATTICE: consecutive degrees of the tuning table, with root degrees lit full. STRIKE: voices on pads 1–8, accented on 9–16. SHIFT + 16 LEVELS (TYPE) picks the tuning. Pick a track on another view to change Material.',
+      note: 'Plays the focused track’s source from the pads, and what the pads mean depends on it. LATTICE: consecutive degrees of the tuning table, with root degrees lit full. STRIKE: voices on pads 1–8, accented on 9–16. SHIFT + 16 LEVELS (TYPE) picks the tuning. Pick a track on another view to change source.',
       pads: function () {
-        var t = state.track, d = devOf(t, 'material'), color = tcolor(t), out = [];
+        var t = state.track, d = devOf(t, 'source'), color = tcolor(t), out = [];
         for (var gi = 0; gi < 16; gi++) {
           (function (gi) {
             var pn = padNumber(gi);
@@ -543,9 +543,9 @@
               out.push(pad(root ? 'full' : 'ring', String(deg), cents + '¢', { color: color,
                 onPress: function () { state.keys.last = { degree: deg, big: 'DEGREE ' + deg, sub: cents + '¢' }; },
                 detail: { h: 'Degree ' + deg + ' of ' + name, p: cents + ' cents above the period root. Root degrees light full so you can find home in any tuning. PAD BANK moves one period.' } }));
-            } else if (d.id === 'poly') {
+            } else if (d.id === 'sampler') {
               var notes = ['C', 'D', 'D#', 'F', 'G', 'G#', 'A#'], nn = notes[(pn - 1) % 7] + (3 + Math.floor((pn - 1) / 7));
-              out.push(pad(nn.charAt(0) === 'C' ? 'full' : 'ring', nn, '', { color: color, onPress: function () { state.keys.last = { big: nn, sub: 'POLY · MINOR' }; } }));
+              out.push(pad(nn.charAt(0) === 'C' ? 'full' : 'ring', nn, '', { color: color, onPress: function () { state.keys.last = { big: nn, sub: 'SAMPLER · MINOR' }; } }));
             } else {
               out.push(pad('ring', 'Slice ' + pn, '', { color: color, onPress: function () { state.keys.last = { big: 'SLICE ' + pn, sub: d.name + ' · CHOP' }; },
                 detail: { h: 'Slice ' + pn, p: 'CHOP slices the ' + d.name + ' sample across the 16 pads.' } }));
@@ -558,7 +558,7 @@
     step: {
       note: 'STEP EDIT is printed on the SEQ button, so Step lives on SHIFT + SEQ. It’s 16 steps for the selected STRIKE voice, or 16 note triggers on LATTICE. SHIFT + pad 2 or 3 (HALF SEQ / DOUBLE SEQ) halve or double the length.',
       pads: function () {
-        var t = state.track, d = devOf(t, 'material'), ok = d.id === 'strike' || d.id === 'lattice', pat = state.step.patterns[t] || (state.step.patterns[t] = []), out = [];
+        var t = state.track, d = devOf(t, 'source'), ok = d.id === 'strike' || d.id === 'lattice', pat = state.step.patterns[t] || (state.step.patterns[t] = []), out = [];
         for (var gi = 0; gi < 16; gi++) {
           (function (gi) {
             var pn = padNumber(gi), on = !!pat[pn - 1];
@@ -629,7 +629,7 @@
     if (state.view === 'keys') {
       if (i === 0) state.keys.oct = Math.max(-2, state.keys.oct - 1);
       if (i === 1) state.keys.oct = Math.min(3, state.keys.oct + 1);
-      if (i === 2) { var d2 = devOf(state.track, 'material'); if (d2.id === 'lattice') { state.lattice.tuning = (state.lattice.tuning + 1) % d2.tunings.length; state.overlay = 'TYPE ' + d2.tunings[state.lattice.tuning]; } else state.overlay = 'TYPE: SCALE LIST'; }
+      if (i === 2) { var d2 = devOf(state.track, 'source'); if (d2.id === 'lattice') { state.lattice.tuning = (state.lattice.tuning + 1) % d2.tunings.length; state.overlay = 'TYPE ' + d2.tunings[state.lattice.tuning]; } else state.overlay = 'TYPE: SCALE LIST'; }
       return;
     }
     if (state.view === 'step') {
@@ -901,11 +901,11 @@
     host.textContent = '';
     var shots = [
       { t: 'STRIKE · voice page', d: 'Page 1 edits the selected voice. Row 2 is active (inverted), so K1–K3 reach TONE, SNAP and LEVEL, and the ENCODER reaches this voice’s APX. The picture shows all 8 voices with their APX steps.',
-        m: deviceModel(0, 'material', { page: 0, row: 1 }) },
+        m: deviceModel(0, 'source', { page: 0, row: 1 }) },
       { t: 'LATTICE · tuning page', d: 'Page 2 is the tuning. The picture is the tuning table across one period; 19-EDO shows 19 ticks with the root taller.',
-        m: deviceModel(1, 'material', { page: 1, row: 0 }) },
-      { t: 'MOSAIC · after a row change', d: 'The hollow markers show where K1–K3 physically are after switching rows. Scaled takeover walks each value toward its knob, so nothing jumps.',
-        m: deviceModel(2, 'granular', { page: 0, row: 1, phys: [0.85, 0.6, 0.1] }) },
+        m: deviceModel(1, 'source', { page: 1, row: 0 }) },
+      { t: 'GRAINS · after a row change', d: 'The hollow markers show where K1–K3 physically are after switching rows. Scaled takeover walks each value toward its knob, so nothing jumps.',
+        m: deviceModel(2, 'grains', { page: 0, row: 1, phys: [0.85, 0.6, 0.1] }) },
       { t: 'SCENE · bank A', d: 'Scenes 1–16 of bank A. The playing scene is inverted, and stored scenes are outlined. PAD BANK pages to 17–32 and on up to 128.',
         m: (function () { var v = state.view; state.view = 'scene'; var mm = viewModel(); state.view = v; return mm; })() }
     ];
