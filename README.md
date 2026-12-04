@@ -4,6 +4,8 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 **Walkthrough site:** https://thoughtgrain.github.io/chisel/
 
+![CHISEL on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/chisel-device.png)
+
 I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each running MATERIAL → GRANULAR → FILTER → COLOR → SPACE, with the S-4's own views laid onto the MPC's printed buttons.
 
 This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is where I'm working out what I'd build on it.
