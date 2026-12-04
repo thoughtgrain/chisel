@@ -118,12 +118,13 @@
       return '<span class="' + (i === l.index ? 'on ' : '') + (it === l.current ? 'cur' : '') + '">' + esc(it) + '</span>';
     }).join('') + '</div>';
   }
-  function toCells(rows, phys) {
-    return rows.map(function (r) {
+  // phys: where K1-K3 physically sit; only the active row is under the knobs, so only it gets markers
+  function toCells(rows, phys, active) {
+    return rows.map(function (r, ri) {
       return r.map(function (c, ci) {
         if (!c) return null;
         var o = { k: c[0], v: c[1], p: c[2] };
-        if (phys && ci < 3 && phys[ci] !== undefined) o.knob = phys[ci];
+        if (phys && ri === active && ci < 3 && phys[ci] !== undefined) o.knob = phys[ci];
         return o;
       });
     });
@@ -221,7 +222,7 @@
       shape: GLYPH[trackIdx], track: trackIdx + 1, view: 'TRACK', dev: d.name + (off ? ' (OFF)' : ''), page: (page + 1) + '/' + (hasPage2(d) ? 2 : 1),
       right: STATUS_RIGHT, meter: 3,
       b: ['PAGE 1', hasPage2(d) ? 'PAGE 2' : '—', 'DEVICES'], bOn: page,
-      visual: deviceVisual(d, opts), rows: toCells(rows, opts.phys), active: row,
+      visual: deviceVisual(d, opts), rows: toCells(rows, opts.phys, row), active: row,
       acts: d.actions.slice(), overlay: opts.overlay || null
     };
   }
