@@ -75,4 +75,18 @@ The same rule works the other way: **SHIFT + pad always does what's printed unde
 
 ## Physical layout
 
-Akai's guide confirms B1–B3 sit directly above the display, with B1 at the left. It doesn't describe the rest of the layout. I'll confirm where K1–K3, the ENCODER and −/+ sit against a unit, because rule 3 assumes K1–K3 read left to right with the ENCODER to their right.
+![CHISEL on an MPC Sample-style top panel, drawn without logos](img/chisel-device.png)
+
+This is my own drawing of the panel, traced from a product photo, with no logos. The screen in it is CHISEL's STRIKE page at true 320 × 240 pixels, and the pads are lit as Track view.
+
+What the real panel shows:
+
+- **Top band:** the main volume knob, PAD BANK lights (A, B, C, D…), the display with **B1–B3 directly above it**, level meters, and the speaker.
+- **Left column:** SAMPLE, SEQ, PAD FX, KNOB FX (MODE), then SHIFT and PAD BANK, the fader, then ERASE (shift **COPY**) and NOTE REPEAT.
+- **Center:** **K1, K2, K3 in a row** just below the top band, spread wider than the display, then the 4 × 4 pads with their SHIFT labels printed underneath.
+- **Right column:** CHOP, MUTE, LOOP, 16 LEVELS (PAD PLAY), SAMPLE SELECT, TAP TEMPO, the **ENCODER beside the pads**, −/+, SAMPLE RECORD, SEQ RECORD, STOP, PLAY.
+
+Two findings change the spec, and I'm tracking both in [open questions](10-open-questions.md):
+
+1. **The ENCODER isn't in a row with K1–K3.** It sits to the right of the pads, lower down. The "row of four" idea still works logically (K1–K3, then the ENCODER as column 4), but it isn't a physical row. Akai's own screens show three values along the bottom, one per knob, which points to three columns per row with the ENCODER on a fourth.
+2. **ERASE has COPY printed under it.** So SHIFT + ERASE should be COPY, an exact label fit, which frees the COPY pad in Track view.

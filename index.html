@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.2.2">
+<link rel="stylesheet" href="assets/styles.css?v=0.2.3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -74,6 +74,10 @@
       <p class="num">02</p>
       <h2 id="labels-title">Every printed label, mapped</h2>
       <p class="intro">Each row is a word printed on the MPC Sample, what it does in CHISEL, and the S-4 function it carries. "Exact" means the printed word already describes the job, so muscle memory transfers. "Good" means it's close, and the screen confirms what's happening.</p>
+      <figure class="device-fig">
+        <img src="docs/img/chisel-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos. The monochrome screen shows CHISEL's STRIKE voice page, B1 to B3 sit above it, K1 to K3 below, and the 16 pads are lit in Track view: tracks on top, devices in the middle, four white action pads at the bottom.">
+        <figcaption>My drawing of the panel, without logos. The screen is CHISEL at true 320 × 240 pixels, and the pads are lit as Track view.</figcaption>
+      </figure>
       <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
         <table>
           <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">CHISEL</th><th scope="col">S-4</th><th scope="col">Fit</th></tr></thead>
@@ -268,6 +272,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.2.2" defer></script>
+<script src="assets/app.js?v=0.2.3" defer></script>
 </body>
 </html>
