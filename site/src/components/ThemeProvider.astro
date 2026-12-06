@@ -1,0 +1,11 @@
+{/* Replaces Starlight's ThemeProvider so the docs default to the soft dark
+    theme, like the walkthrough site, instead of following the OS. A saved
+    choice still wins, and both sites share the "starlight-theme" key, so
+    picking light on one carries over to the other. Inlined to avoid a flash. */}
+<script is:inline>
+	(() => {
+		let stored = '';
+		try { stored = localStorage.getItem('starlight-theme') || ''; } catch (e) {}
+		document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
+	})();
+</script>

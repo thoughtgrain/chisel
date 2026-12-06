@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHISEL · a sculpting sampler for the MPC Sample</title>
-<meta name="description" content="A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4: the S-4's views on the MPC's own buttons, a drum synth and a microtonal synth with APX, and a monochrome screen.">
-<meta name="color-scheme" content="light dark">
+<meta name="description" content="A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4: the S-4's views on the MPC's own buttons, a reorderable effects lane, four instruments with APX, and a monochrome screen.">
+<meta name="color-scheme" content="dark light">
+<script>
+  // Soft dark is the default; a saved choice wins. The docs site shares the key. Runs before paint.
+  try { if (localStorage.getItem('starlight-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.4.0">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=0.4.1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -17,9 +21,11 @@
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#main" aria-label="CHISEL, back to top">CHISEL</a>
+    <a class="brand" href="#main" aria-label="CHISEL, back to top">chisel</a>
+    <div class="top-right">
     <nav aria-label="Sections">
       <ul>
+        <li><a href="#new">New</a></li>
         <li><a href="#idea">Idea</a></li>
         <li><a href="#labels">Labels</a></li>
         <li><a href="#flow">Signal</a></li>
@@ -27,9 +33,13 @@
         <li><a href="#apx">APX</a></li>
         <li><a href="#screen">Screen</a></li>
         <li><a href="#a11y">Access</a></li>
-        <li><a href="#next">Next</a></li>
+        <li><a href="spec/">Docs</a></li>
       </ul>
     </nav>
+    <button type="button" class="theme-btn" id="theme-btn" aria-pressed="false" aria-label="Light theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
+    </button>
+    </div>
   </div>
 </header>
 
@@ -39,8 +49,9 @@
     <div class="wrap hero-in">
       <div class="hero-copy">
         <p class="kicker">Design concept · v0.4 · December 2026</p>
-        <h1 id="hero-title">CHISEL</h1>
+        <h1 id="hero-title"><span class="box">CHISEL</span><span class="desc">sculpting<br>sampler<br>firmware</span></h1>
         <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, a fixed effects chain you're allowed to rearrange and add to, and four instruments of its own that all glitch on command.</p>
+        <p class="ctas"><a class="btn primary" href="#explore">Try it on the buttons</a><a class="btn" href="spec/">Read the docs</a></p>
         <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. It's a design spec, not shipping software. Akai is opening the MPC Sample to custom firmware, and this is what I'd want to build on it.</p>
       </div>
       <figure class="hero-pads" aria-hidden="true">
@@ -49,9 +60,33 @@
     </div>
   </section>
 
-  <section id="idea" class="sec" aria-labelledby="idea-title">
+  <section id="new" class="sec" aria-labelledby="new-title">
     <div class="wrap">
       <p class="num">01</p>
+      <h2 id="new-title">What's new in v0.4</h2>
+      <p class="intro">This version turns each track's fixed chain into a lane you can rearrange and add to, adds three new sources, and gives every device a DSP cost so the screen can tell you what fits. Everything below is live in the <a href="#explore">explorer</a> and written up in the <a href="spec/">docs</a>.</p>
+      <ul class="news">
+        <li><h3>Lanes</h3><p>Each track starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. <b>B2 MOVE</b> then −/+ slides any effect after the source, and <b>ERASE</b> + a lane pad bypasses a core effect.</p></li>
+        <li><h3>Inserts</h3><p>Up to two more effects per track from a library of <span id="fx-count">23</span>: filters, EQs, chorus, flanger, phaser, gate, transient shaper, compressor, crush, delays, plate, hall and ambient reverbs. The <b>+ ADD</b> pad opens the list.</p></li>
+        <li><h3>New sources</h3><p><b>WAVETABLE</b> blends two animated wavetables, <b>SWARM</b> stacks detuned copies of one wave with noise, and <b>STRETCH</b> time-stretches and pitch-shifts loops. The synths share LATTICE's tunings and APX.</p></li>
+        <li><h3>DSP budget</h3><p>Every device has a cost. The status bar shows the project total (71% by default), and the device list marks anything that won't fit as OVER.</p></li>
+        <li><h3>Labels that fit</h3><p>COPY moved to SHIFT + ERASE, where it's printed. Track ROUTE moved to B3 in Mix view. TEMP on pad 8 is now the only function without a printed label.</p></li>
+        <li><h3>New pad layout</h3><p>In Track view, pads 9–12 are lane positions 1–4, and pads 5–7 are positions 5–7 with TEMP on pad 8. An empty position reads <b>+ ADD</b>.</p></li>
+      </ul>
+      <details class="older">
+        <summary>Earlier versions</summary>
+        <dl>
+          <dt>v0.3</dt><dd>Plain names: every stage and device is named for what it does.</dd>
+          <dt>v0.2</dt><dd>The S-4's views on the MPC's printed buttons, 8-parameter pages on K1–K3 + ENCODER, the STRIKE drum synth and the LATTICE microtonal synth, APX, and the monochrome screen.</dd>
+          <dt>v0.1</dt><dd>The first sketch, with its own navigation.</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+
+  <section id="idea" class="sec dark" aria-labelledby="idea-title">
+    <div class="wrap">
+      <p class="num">02</p>
       <h2 id="idea-title">Mirror the S-4, respect the labels</h2>
       <div class="cols">
         <div class="prose">
@@ -70,9 +105,9 @@
     </div>
   </section>
 
-  <section id="labels" class="sec alt" aria-labelledby="labels-title">
+  <section id="labels" class="sec" aria-labelledby="labels-title">
     <div class="wrap">
-      <p class="num">02</p>
+      <p class="num">03</p>
       <h2 id="labels-title">Every printed label, mapped</h2>
       <p class="intro">Each row is a word printed on the MPC Sample, what it does in CHISEL, and the S-4 function it carries. "Exact" means the printed word already describes the job, so muscle memory transfers. "Good" means it's close, and the screen confirms what's happening.</p>
       <figure class="device-fig">
@@ -82,7 +117,7 @@
       <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
         <table>
           <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">CHISEL</th><th scope="col">S-4</th><th scope="col">Fit</th></tr></thead>
-          <tbody id="label-rows"><tr><td colspan="5">The label map loads from <a href="docs/02-hardware.md">docs/data/chisel-map.json</a>.</td></tr></tbody>
+          <tbody id="label-rows"><tr><td colspan="5">The label map loads from <a href="spec/02-hardware/">the label map</a>.</td></tr></tbody>
         </table>
       </div>
       <details class="padshift">
@@ -98,9 +133,9 @@
     </div>
   </section>
 
-  <section id="flow" class="sec" aria-labelledby="flow-title">
+  <section id="flow" class="sec dark" aria-labelledby="flow-title">
     <div class="wrap">
-      <p class="num">03</p>
+      <p class="num">04</p>
       <h2 id="flow-title">Four tracks, one lane each</h2>
       <p class="intro">Four stereo tracks, summed through a mixer. Each track is a <em>lane</em>: a source, then the four core effects, GRAINS → RESONATOR → DRIVE → ECHO, in that order to start with. That's the shape of the sculpting sampler that inspired it, with plain names for each stage. From there you can slide the core effects into any order after the source, bypass them, and add up to two insert effects from a library of 23. Every device has a DSP cost, so the screen can always tell you what fits.</p>
       <figure class="diagram">
@@ -150,12 +185,15 @@
           <text x="811" y="189" text-anchor="middle" class="d-s">compress</text>
         </svg>
       </figure>
+      <h3 class="lib-h" id="lib-title">Everything that can go in a lane</h3>
+      <p class="aside">Each device with its DSP cost, from the same data the explorer runs on. The full parameter pages are in <a href="spec/07-devices/">Devices</a>.</p>
+      <div class="library" id="library" aria-labelledby="lib-title"><p>The device library loads from <a href="docs/data/chisel-map.json">docs/data/chisel-map.json</a>.</p></div>
     </div>
   </section>
 
-  <section id="explore" class="sec alt" aria-labelledby="explore-title">
+  <section id="explore" class="sec" aria-labelledby="explore-title">
     <div class="wrap">
-      <p class="num">04</p>
+      <p class="num">05</p>
       <h2 id="explore-title">Try it on the MPC's buttons</h2>
       <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, pads 9–12 and 5–7 are the track's lane: a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Try <b>+ ADD</b> for an insert effect, <b>B2 MOVE</b> then −/+ to slide it along the lane, and <b>ERASE</b> + a lane pad to remove it. <b>SHIFT</b> shows the labels printed under the pads, and SHIFT + ERASE copies.</p>
 
@@ -198,9 +236,9 @@
     </div>
   </section>
 
-  <section id="apx" class="sec" aria-labelledby="apx-title">
+  <section id="apx" class="sec dark" aria-labelledby="apx-title">
     <div class="wrap">
-      <p class="num">05</p>
+      <p class="num">06</p>
       <h2 id="apx-title">Four instruments and one knob called APX</h2>
       <div class="cols">
         <div class="prose">
@@ -226,9 +264,9 @@
     </div>
   </section>
 
-  <section id="screen" class="sec alt" aria-labelledby="screen-title">
+  <section id="screen" class="sec" aria-labelledby="screen-title">
     <div class="wrap">
-      <p class="num">06</p>
+      <p class="num">07</p>
       <h2 id="screen-title">Soft white on black</h2>
       <p class="intro">The screen is monochrome, like an Elektron box. Color stays on the pads, where it marks tracks. On screen, shapes identify tracks (△ □ ⬡ ○), and the active row is inverted, so nothing depends on color. A slightly warm white keeps strokes crisp without the bloom pure white gets on a small LCD.</p>
       <ul class="swatches" aria-label="Screen palette">
@@ -242,9 +280,9 @@
     </div>
   </section>
 
-  <section id="a11y" class="sec" aria-labelledby="a11y-title">
+  <section id="a11y" class="sec dark" aria-labelledby="a11y-title">
     <div class="wrap">
-      <p class="num">07</p>
+      <p class="num">08</p>
       <h2 id="a11y-title">Accessible on a 2.4-inch screen</h2>
       <p class="intro">With no color on screen, nothing can depend on it. The risks that remain are legibility, hold-to-use gestures, and the pads' colors.</p>
       <div class="cards">
@@ -258,9 +296,9 @@
     </div>
   </section>
 
-  <section id="next" class="sec alt" aria-labelledby="next-title">
+  <section id="next" class="sec" aria-labelledby="next-title">
     <div class="wrap">
-      <p class="num">08</p>
+      <p class="num">09</p>
       <h2 id="next-title">Open questions</h2>
       <ul class="qs">
         <li>What does Akai's firmware SDK expose: pad LEDs, raw poly aftertouch, button remapping, DSP access, Scala file access?</li>
@@ -289,6 +327,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.4.0" defer></script>
+<script src="assets/app.js?v=0.4.1" defer></script>
 </body>
 </html>

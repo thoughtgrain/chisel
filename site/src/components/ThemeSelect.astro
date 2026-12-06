@@ -1,0 +1,39 @@
+---
+// Replaces Starlight's auto/dark/light menu with the walkthrough site's
+// circle toggle: soft dark by default, light when pressed. The choice is saved
+// under the same "starlight-theme" key the landing page reads.
+---
+<chisel-theme-toggle>
+	<button type="button" class="chisel-theme" aria-pressed="false" aria-label="Light theme">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"></path></svg>
+	</button>
+</chisel-theme-toggle>
+
+<script>
+	class ChiselThemeToggle extends HTMLElement {
+		constructor() {
+			super();
+			const button = this.querySelector('button');
+			if (!button) return;
+			const sync = () => button.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'light'));
+			button.addEventListener('click', () => {
+				const light = document.documentElement.dataset.theme !== 'light';
+				document.documentElement.dataset.theme = light ? 'light' : 'dark';
+				try { localStorage.setItem('starlight-theme', light ? 'light' : 'dark'); } catch (e) {}
+				sync();
+			});
+			sync();
+		}
+	}
+	customElements.define('chisel-theme-toggle', ChiselThemeToggle);
+</script>
+
+<style>
+	.chisel-theme {
+		width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--sl-color-white);
+		background: transparent; color: var(--sl-color-white); cursor: pointer;
+		display: inline-flex; align-items: center; justify-content: center;
+	}
+	.chisel-theme svg { width: 1.15rem; height: 1.15rem; }
+	.chisel-theme:hover { background: var(--sl-color-gray-6); }
+</style>
