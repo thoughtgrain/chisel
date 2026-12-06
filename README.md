@@ -6,12 +6,13 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 ![CHISEL on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/chisel-device.png)
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each running SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with the S-4's own views laid onto the MPC's printed buttons.
+I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a lane that starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with the S-4's own views laid onto the MPC's printed buttons.
 
 This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is where I'm working out what I'd build on it.
 
 ## What's new
 
+- **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
 - **v0.3: plain names.** Every stage and device is named for what it does: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with STREAM, LOOPER, SAMPLER, STRIKE and LATTICE in the source slot.
 
 - **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
@@ -29,13 +30,14 @@ This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it'
 | [`tools/build_map.py`](tools/build_map.py) | Generates the JSON; edit tables here |
 | [`index.html`](index.html), [`assets/`](assets/) | The walkthrough site: static HTML, CSS and JS, no build step. Also on `gh-pages` |
 
-## The five rules
+## The six rules
 
 1. **Same views as the S-4.** Track, Scene, Perform, Mod and Mix, plus Keys and Step because the MPC has pads.
 2. **Labels mean what they say.** Every function goes on the MPC button whose printed word fits it.
 3. **Eight parameters, four controls.** K1–K3 + ENCODER edit one row of the S-4's 2 × 4 page.
 4. **Pressure is a mod source.** Action pads, Perform macros and aftertouch all modulate.
 5. **The screen is monochrome.** Shapes and inverted text carry meaning; color stays on the pads.
+6. **A fixed chain you're allowed to break.** Every track starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO; move the core effects and add two more, within a DSP budget.
 
 ## Running the site locally
 

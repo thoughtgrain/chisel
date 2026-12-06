@@ -54,14 +54,23 @@ All line-drawn in ink, with no fills beyond 22% faint:
 
 | Device | Picture |
 | --- | --- |
-| STREAM, SAMPLER | Waveform with start/length brackets and playhead |
+| STREAM, SAMPLER, STRETCH | Waveform with start/length brackets and playhead |
 | LOOPER | Waveform loop with a rotating head position |
 | STRIKE | 8 voice columns; the selected voice outlined; the APX amount as a small stepped bar |
+| WAVETABLE | Oscillator A's wave drawn solid and B's dim, crossfaded by BLEND, with a marker for each table position |
+| SWARM | The main wave in full ink with the detuned copies drawn around it, as many as SWARM is set to; NOISE shows as grain over the lines |
+| Insert effects | A small picture of the effect type: filter response, EQ curve, modulation sweep, gate pattern, compression curve, stepped crush, decay with taps |
 | LATTICE | The tuning table as tick marks across one period, with active notes raised |
 | GRAINS | The 4 s buffer's waveform, with the spray region (where grains come from) in full ink and the rest dim, a solid line at the scan position, and the grains as separate blocks on a lane underneath |
 | RESONATOR | 48 thin bars, one per band |
 | DRIVE | Transfer curve |
 | ECHO | Decay envelope with delay taps |
+
+## The lane picture
+
+With **B2 MOVE** on, the visual zone shows the track's lane as a row of boxes in order, with the focused device inverted, so −/+ visibly slide it along. The status bar's right side shows the project's DSP use as a percentage, for example `DSP 71%`.
+
+The device list (B3) shows each choice with its cost on the right, and greys out anything that won't fit in what's left of the budget.
 
 ## Other views
 
