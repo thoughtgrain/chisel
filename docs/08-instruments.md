@@ -1,27 +1,36 @@
-# 08 · STRIKE and LATTICE
+# 08 · Instruments
 
-These are CHISEL's two instruments, alongside STREAM, LOOPER and SAMPLER in the source slot. Each one turns a track into an instrument, and the rest of the chain (GRAINS → RESONATOR → DRIVE → ECHO) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
+CHISEL has four instruments in the source slot, alongside STREAM, LOOPER and SAMPLER:
 
-Both share one idea: **APX**, a single parameter that walks a sound from clean to broken.
+| Instrument | What it is | Built for |
+| --- | --- | --- |
+| **STRIKE** | 8-voice drum synth | Kits, per-voice glitch |
+| **LATTICE** | Multi-model synth on microtonal tuning tables | FM, soft pads, piano, plucks |
+| **WAVETABLE** | Two animated wavetable oscillators | Moving, morphing tones |
+| **SWARM** | A cluster of detuned wavetable oscillators | Thick, noisy, alive stacks |
+
+Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
+
+All four share one idea: **APX**, a single parameter that walks a sound from clean to broken. LATTICE, WAVETABLE and SWARM also share one tuning engine, so every melodic instrument can play in 19-EDO or a gamelan scale.
 
 ## APX
 
 APX runs 0–100 through four stages. Each stage fades in over its quarter of the range and stays in above it, so the stages stack: at 100 you have drifted tuning, noise, jitter *and* glitch together.
 
-| APX | Stage | On LATTICE | On STRIKE |
+| APX | Stage | On LATTICE, WAVETABLE, SWARM | On STRIKE |
 | --- | --- | --- | --- |
 | 0–25 | **TUNING** | Notes drift off the tuning table and the period stretches | Each hit lands slightly off pitch, more on toms and metals |
 | 25–50 | **NOISE** | Breath and bit noise mixed into the voice | A noise layer and bit noise under every hit |
-| 50–75 | **JITTER** | Timing, pitch and envelope jitter per note | Micro-timing and decay jitter per hit |
+| 50–75 | **JITTER** | Timing, pitch and envelope jitter per note; on the wavetable synths the table position jitters too | Micro-timing and decay jitter per hit |
 | 75–100 | **GLITCH** | Stutters, sample-rate drops and reversed fragments | Ratchet bursts, reversed tails and sample-rate drops |
 
 **Why one parameter and not four:** a single control gives you a performable gesture. Turn the ENCODER (where APX lives) or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE's DRIFT and STRIKE's TUNE and DECAY, when you want one ingredient without the others.
 
 **Where it lives:**
 
-- **LATTICE:** page 1, row 2, ENCODER column. Per patch.
+- **LATTICE, WAVETABLE, SWARM:** page 1, row 2, ENCODER column. Per patch.
 - **STRIKE:** page 1, row 2, ENCODER column, **per voice**, so the hats can glitch while the kick stays solid. Page 2 adds **APX ALL**, a bipolar offset that pushes every voice up or down together.
-- **Pressure:** aftertouch defaults to APX on both, so pressing harder into a pad in Keys pushes that one note further out.
+- **Pressure:** aftertouch defaults to APX on all four, so pressing harder into a pad in Keys pushes that one note further out.
 - **Randomness:** APX has two modes, like any S-4 parameter with modes. Push the ENCODER and turn it to switch: **FREE** gives new randomness every note, and **HOLD** keeps one seed so a glitch you like repeats exactly. Switching back to HOLD rolls a new seed.
 - **Mapping:** APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.
 
@@ -112,6 +121,57 @@ The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, U
 - **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
 - **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.
 
+## WAVETABLE: animated wavetable synth
+
+An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE's tuning tables and has APX on the ENCODER, like every CHISEL synth.
+
+### Pages
+
+| Page | Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- | --- |
+| 1 motion | 1 | TABLE A | POS A | TABLE B | POS B |
+| 1 motion | 2 | BLEND | ANIMATE | A.RATE | **APX** |
+| 2 tuning | 1 | TUNING | ROOT | DETUNE | OCTAVE |
+| 2 tuning | 2 | ATTACK | DECAY | RELEASE | LEVEL |
+
+### Tables and animations
+
+- **Tables:** GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER for your own tables from the microSD card.
+- **Animations** (ANIMATE), each moving the table position over time at A.RATE: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.
+
+The animation is the motion; APX is the damage. Together they cover "alive" and "falling apart" with two controls in the same row.
+
+### Playing it
+
+- **Keys and Step:** as LATTICE, on the same tuning tables.
+- **Actions:** △ TABLE (next table on oscillator A), □ TUNING, ⬡ HOLD (drone latch), ○ TRIG.
+
+## SWARM: detuned wavetable stack
+
+A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. The motion and noise are the point, so they're all on page 1:
+
+- **SWARM** sets how many oscillators are in the cluster (1–16).
+- **DETUNE** sets how far apart they drift.
+- **NOISE** adds breath under the stack.
+- **ANIMATE** and **A.RATE** move the table position, so the stack never sits still.
+- **APX** on the ENCODER takes it from lush to broken.
+
+### Pages
+
+| Page | Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- | --- |
+| 1 swarm | 1 | TABLE | POS | ANIMATE | A.RATE |
+| 1 swarm | 2 | SWARM | DETUNE | NOISE | **APX** |
+| 2 tone | 1 | TUNING | ROOT | OCTAVE | BLEND |
+| 2 tone | 2 | PHASE M | RETRIG | RELEASE | LEVEL |
+
+BLEND balances the main oscillator against the swarm. PHASE M is phase modulation between them, for an edge without a filter. RETRIG restarts the oscillators' phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.
+
+### Playing it
+
+- **Keys and Step:** as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.
+- **Actions:** △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.
+
 ## Cost
 
-STRIKE costs roughly what SAMPLER does at 8 voices. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. APX's glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.
+Estimated costs are in [Devices](07-devices.md). STRIKE costs about what SAMPLER does. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. SWARM is the heaviest instrument, because 16 oscillators per voice adds up: it may need its voice count capped at high SWARM settings. APX's glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.

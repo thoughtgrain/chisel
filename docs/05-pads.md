@@ -21,14 +21,16 @@ State is carried by brightness, never by hue alone. The firmware should expose e
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |
 | **13–16** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
-| **9–12** | SOURCE | GRAINS | RESONATOR | DRIVE |
-| **5–8** | ECHO | TEMP | COPY | ROUTE |
+| **9–12** | Lane 1: SOURCE | Lane 2 | Lane 3 | Lane 4 |
+| **5–8** | Lane 5 | Lane 6 | Lane 7 | TEMP |
 | **1–4** | Action △ | Action □ | Action ⬡ | Action ○ |
 
-- Device pads: tap opens the device, tap again flips to page 2. B3 opens the device list, and ERASE + device clears it.
-- TEMP is a toggle (tap on, tap off). COPY copies on the first tap and reads PASTE until the second.
+- Lane pads show the track's lane in order. The default lane is SOURCE, GRAINS, RESONATOR, DRIVE, ECHO, then two **+ ADD** pads for inserts. Track ⬡3 in the default project reads SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB.
+- Tap opens a device, tap again flips to page 2. B3 opens the device list. ERASE + pad removes an insert or bypasses a core effect. Hold + −/+ (or B2 MOVE, then −/+) moves an effect.
+- Bypassed devices light at the lowest tier. **+ ADD** pads are dim white.
+- TEMP is a toggle (tap on, tap off). COPY is SHIFT + ERASE, where it's printed.
 - SHIFT + any pad does what's printed under it (FULL LEVEL, HALF SEQ … PROJECT), never a view-specific job.
-- The chain wraps from DRIVE (pad 12) to ECHO (pad 5), following reading order.
+- The lane wraps from pad 12 to pad 5, following reading order.
 - Action pads follow the focused device, as the S-4's action buttons do. Pressure sets depth where the action has one.
 
 ### Action pads per device
@@ -38,12 +40,16 @@ State is carried by brightness, never by hue alone. The firmware should expose e
 | STREAM | LOAD | FREEZE | REVERSE | RECORD |
 | LOOPER | LOAD | REVERSE | MONITOR | REC / OVERDUB |
 | SAMPLER | LOAD | LOOP MODE | — | TRIG |
+| STRETCH | LOAD | FREEZE | REVERSE | TRIG |
 | STRIKE | VOICE | STEP | FILL | TRIG |
 | LATTICE | MODEL | TUNING | HOLD | TRIG |
+| WAVETABLE | TABLE | TUNING | HOLD | TRIG |
+| SWARM | TABLE | TUNING | HOLD | TRIG |
 | GRAINS | LOCK | — | — | — |
 | RESONATOR | — | — | — | — |
 | DRIVE | — | — | — | — |
 | ECHO | CLEAR | — | — | FREEZE |
+| Insert effects | — | — | — | — |
 
 ## SCENE · SEQ
 

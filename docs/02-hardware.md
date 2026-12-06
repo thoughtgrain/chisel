@@ -10,7 +10,7 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | Parameter controls | 8 parameter encoders + SELECT encoder | K1–K3 knobs + push ENCODER | K1, K2, K3 and ENCODER = one row of 4 parameters |
 | Row / list navigation | UP/DOWN actions | −/+ buttons (SHIFT = undo/redo) | −/+ move the active row, or up and down lists |
 | Modifier | CTRL | SHIFT | Same job |
-| Clear | CLEAR | ERASE | Same job: hold + target |
+| Clear and copy | CLEAR, COPY | ERASE (SHIFT = COPY, printed) | Same jobs: hold + target to clear; SHIFT + ERASE to copy and paste |
 | Action buttons | 4 (△ □ ⬡ ○) | none | Bottom pad row, pressure-sensitive |
 | Device buttons | 5 | none | A pad row in Track view |
 | Pads | none | 16 RGB, velocity + poly aftertouch, banks A–H | Navigation, actions, scenes, playing |
@@ -29,7 +29,7 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **CHOP** | NOTE ON | Slice a STREAM or LOOPER sample to 16 pads for Keys | none | exact |
 | **LOOP** | REVERSE | Loop on/off for the focused source; SHIFT = reverse | REVERSE action | exact |
 | **SHIFT** | | Secondary functions | CTRL | exact |
-| **ERASE** | | Hold + parameter, device, track or scene to clear it | CLEAR | exact |
+| **ERASE** | COPY | Hold + parameter, insert, track or scene to clear it. SHIFT + ERASE copies; again on the target pastes | CLEAR, COPY | exact |
 | **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused source; SHIFT saves the buffer | LOAD action | exact |
 | **NOTE REPEAT** | (triplet) | Note repeat in Keys and Step | none | exact |
 | **TAP TEMPO** | METRO | Tap tempo; hold + ENCODER sets BPM | SELECT encoder | exact |
@@ -69,9 +69,9 @@ Every pad has a function printed under it. CHISEL keeps the word and points it a
 
 ## What's left without a label
 
-Three S-4 functions have no MPC label that fits: **TEMP**, **COPY** and **track ROUTE**. They live on the Track view pad grid, and the screen names them. I'd rather have three honest pad labels than bend PAD BANK or NOTE REPEAT into something they don't say.
+Only one S-4 function has no MPC label that fits: **TEMP**. It lives on pad 8 in Track view, and the screen names it. COPY turned out to be printed under ERASE, so it moved there. Track ROUTE moved to B3 in Mix view, next to the levels it affects. I'd rather have one honest pad label than bend PAD BANK or NOTE REPEAT into something they don't say.
 
-The same rule works the other way: **SHIFT + pad always does what's printed under the pad**, in every view. On the S-4, CTRL + a device button opens the device list and CTRL + COPY pastes. On CHISEL those would collide with the printed pad labels (SHIFT + pad 9 is FADER, SHIFT + pad 7 is DOUBLE SPEED), so the device list moves to B3, paste becomes COPY's second tap, scene lock moves to B2, and TEMP becomes a toggle.
+The same rule works the other way: **SHIFT + pad always does what's printed under the pad**, in every view. On the S-4, CTRL + a device button opens the device list and CTRL + COPY pastes. On CHISEL those would collide with the printed pad labels (SHIFT + pad 9 is FADER, SHIFT + pad 7 is DOUBLE SPEED), so the device list moves to B3, COPY and paste move to SHIFT + ERASE (where COPY is printed), scene lock moves to B2, and TEMP becomes a toggle.
 
 ## Physical layout
 
@@ -86,7 +86,7 @@ What the real panel shows:
 - **Center:** **K1, K2, K3 in a row** just below the top band, spread wider than the display, then the 4 × 4 pads with their SHIFT labels printed underneath.
 - **Right column:** CHOP, MUTE, LOOP, 16 LEVELS (PAD PLAY), SAMPLE SELECT, TAP TEMPO, the **ENCODER beside the pads**, −/+, SAMPLE RECORD, SEQ RECORD, STOP, PLAY.
 
-Two findings change the spec, and I'm tracking both in [open questions](10-open-questions.md):
+Two findings change the spec. The second is applied in v0.4; the first is still in [open questions](10-open-questions.md):
 
 1. **The ENCODER isn't in a row with K1–K3.** It sits to the right of the pads, lower down. The "row of four" idea still works logically (K1–K3, then the ENCODER as column 4), but it isn't a physical row. Akai's own screens show three values along the bottom, one per knob, which points to three columns per row with the ENCODER on a fourth.
-2. **ERASE has COPY printed under it.** So SHIFT + ERASE should be COPY, an exact label fit, which frees the COPY pad in Track view.
+2. **ERASE has COPY printed under it.** So SHIFT + ERASE is now COPY, an exact label fit. That freed the Track view pad it used to take, which the lane now uses.
