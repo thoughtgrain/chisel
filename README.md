@@ -2,7 +2,7 @@
 
 A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the [Torso S-4](https://torsoelectronics.com/).
 
-**Walkthrough site:** https://thoughtgrain.github.io/chisel/
+**Walkthrough site:** https://thoughtgrain.github.io/chisel/ · **Docs:** https://thoughtgrain.github.io/chisel/spec/
 
 ![CHISEL on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/chisel-device.png)
 
@@ -14,12 +14,12 @@ This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it'
 
 - **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
 - **v0.3: plain names.** Every stage and device is named for what it does: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with STREAM, LOOPER, SAMPLER, STRIKE and LATTICE in the source slot.
-
-- **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
-- **8-parameter pages on four controls.** K1, K2, K3 and the ENCODER edit one row of an S-4 page; −/+ switch rows.
-- **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as instruments in the source slot.
-- **APX** on both: one parameter that adds tuning drift, then noise, then jitter, then glitch. It's per voice on STRIKE.
-- **Monochrome screen**, soft white on black, like an Elektron box.
+- **v0.2: S-4 navigation, instruments and APX.**
+  - **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
+  - **8-parameter pages on four controls.** K1, K2, K3 and the ENCODER edit one row of an S-4 page; −/+ switch rows.
+  - **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as instruments in the source slot.
+  - **APX** on both: one parameter that adds tuning drift, then noise, then jitter, then glitch. It's per voice on STRIKE.
+  - **Monochrome screen**, soft white on black, like an Elektron box.
 
 ## What's here
 
@@ -29,6 +29,7 @@ This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it'
 | [`docs/data/chisel-map.json`](docs/data/chisel-map.json) | The single source of truth: labels, views, pad grids, devices, APX. The site reads it at runtime |
 | [`tools/build_map.py`](tools/build_map.py) | Generates the JSON; edit tables here |
 | [`index.html`](index.html), [`assets/`](assets/) | The walkthrough site: static HTML, CSS and JS, no build step. Also on `gh-pages` |
+| [`site/`](site/) | The docs site: Astro + Starlight. `npm run build` copies `docs/*.md` in and builds to `site/dist`, which goes to `spec/` on `gh-pages` |
 
 ## The six rules
 
