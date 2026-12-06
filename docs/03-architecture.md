@@ -1,16 +1,16 @@
 # 03 · Architecture
 
-Four parallel stereo tracks, each with five stages in a fixed order, summed through a mixer. That's the shape of the S-4, with plain names for each stage. What CHISEL adds is two instruments in the source slot.
+Four parallel stereo tracks, summed through a mixer. Each track is a **lane**: a source, then effects, in an order you can change. Every lane starts as the same fixed chain, SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, which is the shape of the S-4 with plain names. From there you can move the four core effects around and add up to two more.
 
 ```mermaid
 flowchart LR
-  subgraph T1["Track △1"]
+  subgraph T1["Track △1 · default lane"]
     direction LR
-    M["SOURCE<br/>STREAM · LOOPER · SAMPLER<br/>STRIKE · LATTICE"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"]
+    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"] -.-> I["+ up to 2<br/>insert effects<br/>anywhere after<br/>the source"]
   end
-  T2["Track □2 · same stages"]
-  T3["Track ⬡3 · same stages"]
-  T4["Track ○4 · same stages"]
+  T2["Track □2 · own lane"]
+  T3["Track ⬡3 · own lane"]
+  T4["Track ○4 · own lane"]
   T1 --> X["MIX<br/>level · DJ filter · pan"]
   T2 --> X
   T3 --> X
@@ -18,17 +18,34 @@ flowchart LR
   X --> O["MAIN<br/>compress · level"]
 ```
 
-## Stages
+## The lane
+
+| Rule | Why |
+| --- | --- |
+| The source is always first | Everything else processes it |
+| GRAINS, RESONATOR, DRIVE and ECHO are always in the lane. They can be moved and bypassed, not removed | The fixed chain stays the starting point, so a new track is never a blank page |
+| Up to 2 insert effects from the [effects library](07-devices.md#effects-library) go anywhere after the source | Enough to shape a track without unpredictable CPU |
+| At most 7 positions: source + 4 core + 2 inserts | Fits the pad grid exactly (pads 9–12 and 5–7) |
+| A device keeps its settings, modulation and macro mappings when it moves | Reordering is safe to try mid-performance |
+
+Two lanes from the default project, both from ideas you'd reach for:
+
+```
+Track ⬡3  SAMPLER → EQ → GRAINS → RESONATOR (off) → DRIVE → ECHO (off) → REVERB
+Track □2  LATTICE → GRAINS → RESONATOR → DRIVE (off) → ECHO → EQ
+```
+
+The first puts an EQ before the granular stage and swaps ECHO for a hall REVERB. The second keeps the default order and adds an EQ at the very end.
+
+Switching the source to a different device keeps the old device's settings, as on the S-4, so you can flip between LOOPER and STRIKE and come back to where you were.
+
+## Devices
 
 | Slot | Devices | Notes |
 | --- | --- | --- |
-| SOURCE | STREAM, LOOPER, SAMPLER, **STRIKE**, **LATTICE** | Where the track's sound comes from. STRIKE and LATTICE are CHISEL's instruments |
-| GRAINS | GRAINS | Granular processing over a 4 s buffer |
-| RESONATOR | RESONATOR | 48-band resonant filter bank |
-| DRIVE | DRIVE | Distortion, compression, crush and noise |
-| ECHO | ECHO | Delay and reverb, with freeze |
-
-Each slot can be bypassed. Switching a slot to a different device keeps the old device's settings, as on the S-4, so you can flip between LOOPER and STRIKE and come back to where you were.
+| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last four are CHISEL's instruments |
+| Core | GRAINS, RESONATOR, DRIVE, ECHO | Granular, 48-band resonant filter bank, distortion, delay + reverb |
+| Inserts | 23 effects in 7 groups | Filter, EQ, Modulation, Dynamics, Dirt, Delay, Reverb |
 
 ## Track types
 
@@ -39,27 +56,31 @@ The source decides what a track is:
 | STREAM | Sample playback from disk, synced or stretched | PLAY, Keys (CHOP slices), MIDI |
 | LOOPER | 30-second loop: record, overdub, varispeed | SAMPLE RECORD, PLAY |
 | SAMPLER | 8-voice sampler | Keys, MIDI |
+| STRETCH | Time-stretch and pitch-shift for loops, synced or free | PLAY, Keys (CHOP slices), MIDI |
 | **STRIKE** | 8-voice drum synth | Keys (voices), Step, MIDI |
 | **LATTICE** | 8-voice multi-model synth with microtonal tuning | Keys (tuning degrees), Step, MIDI |
+| **WAVETABLE** | 8-voice synth, two animated wavetable oscillators | Keys (tuning degrees), Step, MIDI |
+| **SWARM** | Detuned wavetable stack with noise and phase modulation | Keys (tuning degrees), Step, MIDI |
 
-See [STRIKE and LATTICE](08-strike-and-lattice.md) for the two new types.
+See [Instruments](08-instruments.md) for the four instruments and APX.
 
 ## Modulation
 
-Same as the S-4: four modulators in each of four groups (TRACK, PERFORM, SCENE, MIX). Each one is identified by an action shape: △ □ ⬡ ○. The types are WAVE, RANDOM, FOLLOW and ADSR, and the defaults are RANDOM, RANDOM, WAVE, WAVE.
+Same as the S-4: four modulators in each of four groups (TRACK, PERFORM, SCENE, MIX). Each one is identified by an action shape: △ □ ⬡ ○. The types are WAVE, RANDOM, FOLLOW and ADSR, and the defaults are RANDOM, RANDOM, WAVE, WAVE. Insert effects are modulation targets like any other device.
 
 The one addition is **pad pressure**. Perform macros, the action pads, and per-voice aftertouch in Keys all route pressure to whatever they're mapped to.
 
 ## Scenes
 
-128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. Launch, quantize, chain, chance, rule and lock work as on the S-4; [Navigation](04-navigation.md) has the details.
+128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. Launch, quantize, chain, chance, rule and lock work as on the S-4; [Navigation](04-navigation.md) has the details. A scene stores each lane's order and bypass state, so a scene change can reroute a track.
 
-## Voice and CPU budget
+## Voice and DSP budget
 
-The MPC Sample has 32 stereo voices. Four tracks × 8 voices uses all 32 in the worst case, before GRAINS and STRIKE's eight drum voices are counted.
+The MPC Sample has 32 stereo voices and, from Akai's spec, four effect engines in its stock firmware. CHISEL asks for a lot more than that, so it treats DSP as a **budget**:
 
-1. A **shared voice pool** with per-track caps, set in Project → CONFIG.
-2. A **CPU and output meter** in the status bar on every screen.
-3. **Cost tiers** for LATTICE models. PLUCK and FM are cheap; KEYS (a modal piano) is the most expensive, so it may cap at 4 voices. I'll set the numbers after profiling on hardware.
+1. Every device has an estimated **cost**, as a percentage of the DSP. A bypassed device costs nothing. The costs are listed in [Devices](07-devices.md).
+2. The **status bar** shows the project's total. The device list shows each choice's cost and greys out anything that won't fit.
+3. The **default project** uses about 71%, leaving room to add effects.
+4. A **shared voice pool** with per-track caps, set in Project → CONFIG. SWARM at high settings and LATTICE KEYS may need lower caps.
 
-Battery operation makes this a design constraint. A project that drains the battery in an hour is a bug.
+The cost numbers are placeholders until I can profile on hardware; the ratios are the design. Battery operation makes this a real constraint: a project that drains the battery in an hour is a bug.

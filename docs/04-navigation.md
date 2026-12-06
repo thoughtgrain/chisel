@@ -26,8 +26,9 @@ Every S-4 device page has 8 parameters in 2 rows of 4. CHISEL keeps that page an
 | **− / +** | Move the active row up or down |
 | **SHIFT + turn** | Fine adjust |
 | **ERASE + turn** | Reset that parameter |
-| **B1 / B2** | Page 1 / page 2 |
-| **B3** | Device list for the focused slot (the S-4's CTRL + device). −/+ move through it, B3 again loads, B1 backs out |
+| **B1 PAGE** | Flip between page 1 and page 2 (tapping the device pad again does the same, as on the S-4) |
+| **B2 MOVE** | While on, −/+ move the focused effect earlier or later in the lane instead of switching rows |
+| **B3 DEVICES** | Device list for the focused lane position (the S-4's CTRL + device). −/+ move through it, B3 again loads, B1 backs out |
 
 **SHIFT + pad always does what's printed under the pad, in every view.** That's why nothing here uses SHIFT + a pad for a view-specific job. View-specific jobs go on B1–B3 instead, whose labels change on screen.
 
@@ -54,7 +55,20 @@ on knob move (pos, lastPos):
 
 ### TRACK · SAMPLE
 
-The home view: device pages for the focused track. Select a track on the top pad row, open a device on the middle rows, play its actions on the bottom row. SHIFT + SAMPLE (INPUT CONFIG) sets the track's audio input.
+The home view: device pages for the focused track. Select a track on the top pad row, open a device from the lane on the middle rows, play its actions on the bottom row. SHIFT + SAMPLE (INPUT CONFIG) sets the track's audio input.
+
+**The lane.** Pads 9–12 then 5–7 show the track's lane in order, so the pads read like the signal flow. Pad 8 is TEMP.
+
+| To | Do |
+| --- | --- |
+| Open a device | Tap its pad; tap again for page 2 |
+| Add an effect | Tap a **+ ADD** pad (shown while there's room), pick from the list, B3 to load |
+| Move an effect | Hold its pad and press − or +. Or, one-handed: B2 MOVE on, then −/+ |
+| Remove an insert | ERASE + its pad |
+| Bypass a core effect | ERASE + its pad (core effects bypass instead of leaving; ERASE again turns it back on) |
+| Copy a device or lane | SHIFT + ERASE (COPY is printed under ERASE); SHIFT + ERASE again on the target pastes |
+
+The device list shows each choice's DSP cost and the project total, and greys out anything that won't fit. See [Architecture](03-architecture.md#the-lane) for the lane rules.
 
 ### SCENE · SEQ
 
@@ -97,6 +111,7 @@ Columns are tracks, the one grid that reads that way, because a mixer reads in c
 
 - Page 1: K1, K2, K3 and the ENCODER are **LEVEL 1–4**, one control per track. −/+ switches to **FILTER 1–4** (DJ filter).
 - Page 2: **PAN 1–4**, then COMPRESS and MAIN.
+- **B3 ROUTE**: the focused track's sends to the other tracks, the S-4's track routing.
 - Pads: select, launch (play/stop with tails ringing out, as on the S-4), mute, input monitor.
 - SHIFT + MUTE (UNMUTE ALL) clears every mute.
 
@@ -109,7 +124,7 @@ Plays the focused track's source from the pads. What the pads mean depends on th
 | LATTICE | 16 consecutive degrees of the active tuning table, from ROOT. PAD BANK moves one period. |
 | SAMPLER | 16 scale degrees. SHIFT + 16 LEVELS (TYPE) picks the scale. |
 | STRIKE | Pads 1–8 play voices 1–8; pads 9–16 play them accented. |
-| STREAM, LOOPER | 16 slices (CHOP). |
+| STREAM, LOOPER, STRETCH | 16 slices (CHOP). |
 
 NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice and defaults to **APX** on STRIKE and LATTICE.
 
@@ -132,5 +147,5 @@ New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on th
 | Grab last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
 | Undo / redo | SHIFT + − / + |
 | Temporary changes | TEMP pad: tap to start, tap again to revert |
-| Copy / paste | COPY pad: first tap copies, the pad then reads PASTE, second tap pastes |
+| Copy / paste | SHIFT + ERASE copies (COPY is printed under ERASE); SHIFT + ERASE on the target pastes |
 | Clear | hold ERASE + target |
