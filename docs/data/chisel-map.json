@@ -78,7 +78,7 @@
       "label": "SEQ",
       "shift": "STEP EDIT",
       "chisel": "SCENE view: 16 scenes per pad bank, 128 total",
-      "shiftChisel": "STEP edit for STRIKE and LATTICE tracks",
+      "shiftChisel": "STEP edit for STRIKE and the synth tracks",
       "s4": "[SCENE]",
       "fit": "good"
     },

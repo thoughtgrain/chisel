@@ -1112,6 +1112,46 @@
     });
   }
 
+  /* ------------------------------------------------- device library */
+  // Sources first, then the core effects, then the insert library by group.
+  function renderLibrary() {
+    var host = document.getElementById('library');
+    if (!host) return;
+    host.textContent = '';
+    function group(title, list) {
+      var ul = el('ul');
+      list.forEach(function (d) {
+        ul.appendChild(el('li', null, [el('b', { text: d.name }), el('span', { class: 'c', text: d.cost + '%' }), el('span', { class: 'w', text: d.what.split('. ')[0].replace(/\.$/, '') + '.' })]));
+      });
+      host.appendChild(el('section', { class: 'lib-group', 'aria-label': title }, [el('h4', { text: title + ' · ' + list.length }), ul]));
+    }
+    group('Sources', MAP.devices.filter(function (d) { return d.slot === 'source'; }));
+    group('Core effects', MAP.devices.filter(function (d) { return d.slot !== 'source'; }));
+    var groups = [];
+    MAP.effects.forEach(function (e) { if (groups.indexOf(e.group) === -1) groups.push(e.group); });
+    groups.forEach(function (g) { group(g, MAP.effects.filter(function (e) { return e.group === g; })); });
+    var n = document.getElementById('fx-count');
+    if (n) n.textContent = String(MAP.effects.length);
+  }
+
+  /* ------------------------------------------------------- theme */
+  function buildTheme() {
+    var b = document.getElementById('theme-btn');
+    if (!b) return;
+    function sync() {
+      var light = document.documentElement.getAttribute('data-theme') === 'light';
+      b.setAttribute('aria-pressed', light ? 'true' : 'false');
+    }
+    b.addEventListener('click', function () {
+      var light = document.documentElement.getAttribute('data-theme') !== 'light';
+      if (light) document.documentElement.setAttribute('data-theme', 'light');
+      else document.documentElement.removeAttribute('data-theme');
+      try { localStorage.setItem('starlight-theme', light ? 'light' : 'dark'); } catch (e) {}
+      sync();
+    });
+    sync();
+  }
+
   /* ------------------------------------------------------- APX demo */
 
   function buildApx() {
@@ -1193,9 +1233,11 @@
     try { buildExplorer(); } catch (e) { console.error(e); }
     try { buildApx(); } catch (e) { console.error(e); }
     try { renderGallery(); } catch (e) { console.error(e); }
+    try { renderLibrary(); } catch (e) { console.error(e); }
   }
 
   function init() {
+    try { buildTheme(); } catch (e) { console.error(e); }
     fetch('docs/data/chisel-map.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(start)

@@ -341,7 +341,7 @@ MODULATORS = {
 LABELS = [
     # mode buttons
     {"label": "SAMPLE", "shift": "INPUT CONFIG", "chisel": "TRACK view: device pages", "shiftChisel": "per-track audio input (stereo, in 1, in 2, sends only)", "s4": "[TRACK] + device buttons", "fit": "good"},
-    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "SCENE view: 16 scenes per pad bank, 128 total", "shiftChisel": "STEP edit for STRIKE and LATTICE tracks", "s4": "[SCENE]", "fit": "good"},
+    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "SCENE view: 16 scenes per pad bank, 128 total", "shiftChisel": "STEP edit for STRIKE and the synth tracks", "s4": "[SCENE]", "fit": "good"},
     {"label": "PAD FX", "shift": "FLEX BEAT", "chisel": "PERFORM view: pressure macros; B1 latches, as in Akai's own Pad FX", "shiftChisel": "select a macro to map", "s4": "[PERFORM]", "fit": "exact"},
     {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "MOD view: tap for modulators, hold + turn a knob to map", "shiftChisel": "choose the modulator type", "s4": "[MOD]", "fit": "exact"},
     # pad play buttons
