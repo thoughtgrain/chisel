@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.4.1">
+<link rel="stylesheet" href="assets/styles.css?v=0.4.2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -71,6 +71,7 @@
         <li><h3>New sources</h3><p><b>WAVETABLE</b> blends two animated wavetables, <b>SWARM</b> stacks detuned copies of one wave with noise, and <b>STRETCH</b> time-stretches and pitch-shifts loops. The synths share LATTICE's tunings and APX.</p></li>
         <li><h3>DSP budget</h3><p>Every device has a cost. The status bar shows the project total (71% by default), and the device list marks anything that won't fit as OVER.</p></li>
         <li><h3>Labels that fit</h3><p>COPY moved to SHIFT + ERASE, where it's printed. Track ROUTE moved to B3 in Mix view. TEMP on pad 8 is now the only function without a printed label.</p></li>
+        <li><h3>Help and the fader</h3><p>Tap <b>SHIFT</b> on its own and every control explains itself over a line drawing of the panel. The <b>FADER</b> now has a job per view: track level, scene morph, macro, mod depth, main level, APX in Keys, step velocity.</p></li>
         <li><h3>New pad layout</h3><p>In Track view, pads 9–12 are lane positions 1–4, and pads 5–7 are positions 5–7 with TEMP on pad 8. An empty position reads <b>+ ADD</b>.</p></li>
       </ul>
       <details class="older">
@@ -195,7 +196,7 @@
     <div class="wrap">
       <p class="num">05</p>
       <h2 id="explore-title">Try it on the MPC's buttons</h2>
-      <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, pads 9–12 and 5–7 are the track's lane: a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Try <b>+ ADD</b> for an insert effect, <b>B2 MOVE</b> then −/+ to slide it along the lane, and <b>ERASE</b> + a lane pad to remove it. <b>SHIFT</b> shows the labels printed under the pads, and SHIFT + ERASE copies.</p>
+      <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, pads 9–12 and 5–7 are the track's lane: a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Try <b>+ ADD</b> for an insert effect, <b>B2 MOVE</b> then −/+ to slide it along the lane, and <b>ERASE</b> + a lane pad to remove it. <b>SHIFT (hold)</b> shows the labels printed under the pads, and SHIFT + ERASE copies. <b>SHIFT (tap)</b> turns on HELP: then every control, pad and the fader explains itself on the screen instead of acting. The <b>FADER</b> has a job in each view, shown under it.</p>
 
       <div class="explorer" id="explorer">
         <div class="modes" role="tablist" aria-label="Views, by the MPC button that opens them" id="mode-tabs"></div>
@@ -204,13 +205,21 @@
             <div class="ex-device">
               <div class="bbtns" id="ex-bbtns" role="group" aria-label="B1, B2, B3 buttons above the display"></div>
               <div class="scr-box" id="ex-screen"></div>
-              <div class="kstrip" aria-hidden="true"><span>K1</span><span>K2</span><span>K3</span><span>◎ ENC</span></div>
+              <div class="kstrip" role="group" aria-label="Knobs: K1, K2, K3 and the ENCODER edit the active row">
+                <button type="button" id="btn-k1">K1</button><button type="button" id="btn-k2">K2</button><button type="button" id="btn-k3">K3</button><button type="button" id="btn-encoder">◎ ENC</button>
+              </div>
               <div class="cstrip" role="group" aria-label="Hardware buttons">
-                <button type="button" id="btn-shift" class="hw" aria-pressed="false">SHIFT</button>
+                <button type="button" id="btn-shift" class="hw" aria-pressed="false" aria-label="SHIFT held">SHIFT <small>HOLD</small></button>
+                <button type="button" id="btn-help" class="hw" aria-pressed="false" aria-label="Help: tap SHIFT alone">SHIFT <small>TAP · HELP</small></button>
                 <button type="button" id="btn-erase" class="hw" aria-pressed="false">ERASE <small>COPY</small></button>
                 <button type="button" id="btn-minus" class="hw" aria-label="Minus: move to the upper row">−</button>
                 <button type="button" id="btn-plus" class="hw" aria-label="Plus: move to the lower row">+</button>
                 <button type="button" id="btn-bank" class="hw" aria-label="Pad bank">PAD BANK <b id="bank-letter">A</b></button>
+              </div>
+              <div class="fstrip">
+                <label for="fader">FADER</label>
+                <input type="range" id="fader" min="0" max="100" value="70">
+                <span id="fader-job" class="fjob"></span>
               </div>
               <p class="sr-only" id="ex-live" aria-live="polite"></p>
             </div>
@@ -327,6 +336,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.4.1" defer></script>
+<script src="assets/app.js?v=0.4.2" defer></script>
 </body>
 </html>

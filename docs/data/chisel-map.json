@@ -63,7 +63,18 @@
     },
     "fineAdjust": "SHIFT + turn",
     "parameterModes": "push the ENCODER, then turn a knob to change that parameter's mode",
-    "shiftPad": "SHIFT + pad always does what is printed under the pad, in every view"
+    "shiftPad": "SHIFT + pad always does what is printed under the pad, in every view",
+    "help": {
+      "enter": "tap SHIFT alone (press and release without touching anything else); tap it again to leave",
+      "screen": "a line drawing of the panel for the current view: controls with a job here are outlined, the rest are faint; the last control pressed is filled, and its name and job show underneath",
+      "behaviour": "while HELP is on, any control explains itself instead of acting: buttons, pads, K1-K3, the ENCODER, -/+ and the fader. View buttons explain the view they open",
+      "why": "no timing and no chord: SHIFT alone does nothing otherwise, and holding SHIFT with another control still does the printed job"
+    },
+    "fader": {
+      "perView": "each view's fader job is in views[].fader",
+      "pin": "SHIFT + PAD 9 (FADER) pins the fader to one target in every view; the status bar shows FDR PIN",
+      "takeover": "the fader stays where it is when the view changes, so its new target uses the same scaled takeover as the knobs"
+    }
   },
   "labels": [
     {
@@ -133,7 +144,7 @@
     {
       "label": "SHIFT",
       "shift": null,
-      "chisel": "secondary functions",
+      "chisel": "hold for secondary functions; tap alone to toggle HELP",
       "shiftChisel": null,
       "s4": "[CTRL]",
       "fit": "exact"
@@ -213,7 +224,7 @@
     {
       "label": "FADER",
       "shift": null,
-      "chisel": "focused track level by default; SHIFT + PAD 9 picks another target",
+      "chisel": "a job per view (track level, scene morph, macro, mod depth, main level, APX, step velocity); SHIFT + PAD 9 pins it to one target",
       "shiftChisel": null,
       "s4": "(none)",
       "fit": "exact"
@@ -295,7 +306,7 @@
     {
       "pad": 9,
       "label": "FADER",
-      "chisel": "fader target: track level, device WET, main level, or a macro"
+      "chisel": "pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin"
     },
     {
       "pad": 10,
@@ -3705,6 +3716,7 @@
     {
       "id": "track",
       "name": "TRACK",
+      "fader": "level of the focused track",
       "button": "SAMPLE",
       "s4": "TRACK + device buttons",
       "home": true,
@@ -3828,6 +3840,7 @@
     {
       "id": "scene",
       "name": "SCENE",
+      "fader": "morph: bottom is the playing scene, top is the cued scene; parameter values crossfade between them, and at the top the cued scene takes over",
       "button": "SEQ",
       "s4": "SCENE",
       "bButtons": [
@@ -3994,6 +4007,7 @@
     {
       "id": "perform",
       "name": "PERFORM",
+      "fader": "the selected macro's amount",
       "button": "PAD FX",
       "s4": "PERFORM",
       "bButtons": [
@@ -4100,6 +4114,7 @@
     {
       "id": "mod",
       "name": "MOD",
+      "fader": "depth of the selected modulator",
       "button": "KNOB FX",
       "s4": "MOD",
       "bButtons": [
@@ -4203,6 +4218,7 @@
     {
       "id": "mix",
       "name": "MIX",
+      "fader": "main output level",
       "button": "MUTE",
       "s4": "MIX",
       "columnsAreTracks": true,
@@ -4328,6 +4344,7 @@
     {
       "id": "keys",
       "name": "KEYS",
+      "fader": "APX on the focused track's source, for playing the glitch by hand",
       "button": "16 LEVELS",
       "s4": "(external MIDI keyboard)",
       "bButtons": [
@@ -4349,6 +4366,7 @@
     {
       "id": "step",
       "name": "STEP",
+      "fader": "velocity of the selected step",
       "button": "SHIFT + SEQ (STEP EDIT)",
       "s4": "(none, CHISEL addition)",
       "bButtons": [
