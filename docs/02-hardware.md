@@ -28,7 +28,7 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **16 LEVELS** | TYPE | **Keys view**: play the focused track's source from the pads. SHIFT = scale or tuning table | (MIDI keyboard) | good |
 | **CHOP** | NOTE ON | Slice a STREAM or LOOPER sample to 16 pads for Keys | none | exact |
 | **LOOP** | REVERSE | Loop on/off for the focused source; SHIFT = reverse | REVERSE action | exact |
-| **SHIFT** | | Secondary functions | CTRL | exact |
+| **SHIFT** | | Hold for secondary functions. Tap alone to toggle HELP | CTRL | exact |
 | **ERASE** | COPY | Hold + parameter, insert, track or scene to clear it. SHIFT + ERASE copies; again on the target pastes | CLEAR, COPY | exact |
 | **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused source; SHIFT saves the buffer | LOAD action | exact |
 | **NOTE REPEAT** | (triplet) | Note repeat in Keys and Step | none | exact |
@@ -38,7 +38,7 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **K1 K2 K3** | (fine) | Columns 1–3 of the active row | parameter encoders | exact |
 | **ENCODER** | (fine) | Column 4 of the active row; scrolls lists; push to pick a parameter's mode | SELECT + 4th encoder | good |
 | **− / +** | UNDO / REDO | Move the active row; previous / next in lists and scenes | UP / DOWN actions | exact |
-| **FADER** | | Focused track level; SHIFT + PAD 9 picks another target | none | exact |
+| **FADER** | | A job per view: track level, scene morph, macro, mod depth, main level, APX, step velocity ([Navigation](04-navigation.md#the-fader)). SHIFT + PAD 9 pins it | none | exact |
 | **SAMPLE RECORD** | RECALL | Record into the focused LOOPER or STREAM; SHIFT grabs the last 25 s of input | RECORD action | exact |
 | **SEQ RECORD** | RECALL | Record the main output to a file | CTRL + PLAY/STOP | good |
 | **PLAY** | CONTINUE | Start all four tracks in sync | PLAY/STOP | exact |
@@ -58,7 +58,7 @@ Every pad has a function printed under it. CHISEL keeps the word and points it a
 | 6 | HALF SPEED | Focused LOOPER or STREAM at half speed |
 | 7 | DOUBLE SPEED | Focused LOOPER or STREAM at double speed |
 | 8 | MIDI CONFIG | MIDI channel per track, program-change scene launch |
-| 9 | FADER | Fader target: track level, device WET, main level, or a macro |
+| 9 | FADER | Pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin |
 | 10 | REC QUANTIZE | Scene launch quantize |
 | 11 | RESAMPLE | Resample the focused track into a LOOPER on another track |
 | 12 | SONG | Scene chain list |
