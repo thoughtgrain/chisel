@@ -27,6 +27,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
   | PAD FX macro (pressure) | B1 LATCH |
   | Scene chain and lock | B1 CHAIN and B2 LOCK stay on until pressed again |
   | Lane pad + −/+ (move an effect) | B2 MOVE stays on until pressed again |
+  | HELP | a toggle: tap SHIFT alone, tap again to leave |
 
 - No double-taps. The S-4 latches TEMP with a double-tap; CHISEL makes TEMP a toggle instead, because timing gestures exclude a lot of players.
 - Pressure curve and pad sensitivity are adjustable per user. APX's aftertouch depth has its own curve, so a light touch can still reach the glitch stage.
@@ -38,6 +39,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
 - The screen always shows what B1–B3 do (along the top edge, right under them) and what the four action pads do (along the bottom edge, right above them).
 - Labels mean what they say. That's the main point of the [label map](02-hardware.md): fewer things to unlearn.
 - Holding SHIFT draws a legend of the current pad grid on screen.
+- **HELP** (tap SHIFT alone) makes every control explain itself instead of acting, with a line drawing of the panel showing which controls have a job in the current view. It's a toggle, so it needs no timing or second hand.
 
 ## Non-visual
 

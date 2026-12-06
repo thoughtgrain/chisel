@@ -72,6 +72,26 @@ With **B2 MOVE** on, the visual zone shows the track's lane as a row of boxes in
 
 The device list (B3) shows each choice with its cost on the right, and greys out anything that won't fit in what's left of the budget.
 
+## The help screen
+
+Tapping SHIFT alone turns on HELP (see [Navigation](04-navigation.md#help)). The visual and parameter zones merge into one picture: a line drawing of the panel.
+
+```
+┌──────────────────────────────────────────────┐
+│ HELP · TRACK                       DSP 71%   │ status
+│   PAGE 2        MOVE          DEVICES        │ B labels stay, so B1–B3 can be asked about
+│ ┌──┐┌──┐   ○  ○  ○    ┌──┐┌──┐               │
+│ └──┘└──┘  ▢ ▢ ▢ ▢     └──┘└──┘    ◎          │ the panel: outlined = has a job here,
+│ ┌──┐┌──┐  ▢ ▢ ▣ ▢     ┌──┐┌──┐               │ faint = no job, filled = last pressed
+│  ║        ▢ ▢ ▢ ▢     ┌──┐┌──┐               │
+│ PAD 11 · LANE 3: GRAINS                      │ name of the control
+│ Open the device; tap again for page 2.       │ its job in this view
+│ TAP SHIFT TO LEAVE HELP                      │ action zone
+└──────────────────────────────────────────────┘
+```
+
+Everything is ink on black like the rest of the screen: outlines in Dim, the pressed control filled in full Ink, decoration in Faint. The text underneath uses the same 11 px minimum as labels.
+
 ## Other views
 
 | View | Visual zone shows |
