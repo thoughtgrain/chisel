@@ -208,8 +208,15 @@ tbody tr:last-child > * { border-bottom: 0; }
 .bbtns .hw span { font-weight: 600; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0 8px; font: 700 11px var(--mono); color: #3E3C37; text-align: center; letter-spacing: 0.06em; }
 .kstrip span:last-child { color: #1B1B19; }
-.cstrip { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.8fr; gap: 8px; }
-.cstrip .hw { font-size: 13px; }
+.cstrip { display: grid; grid-template-columns: 1fr 1.2fr 0.7fr 0.7fr 1.5fr; gap: 8px; }
+.cstrip .hw { font-size: 13px; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.cstrip .hw small { font-size: 9px; font-weight: 600; opacity: 0.75; letter-spacing: 0.08em; }
+@media (max-width: 520px) {
+  .cstrip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cstrip .hw { grid-column: span 3; font-size: 12px; }
+  #btn-minus, #btn-plus { grid-column: span 3; }
+  #btn-bank { grid-column: span 6; flex-direction: row; gap: 6px; }
+}
 @media (prefers-color-scheme: dark) { .kstrip { color: #BDBAB1; } .kstrip span:last-child { color: #EDEAE2; } }
 
 .ex-axis { margin: 0 0 10px; font: 600 12px var(--mono); color: var(--muted); }
@@ -325,10 +332,17 @@ tbody tr:last-child > * { border-bottom: 0; }
   background: var(--scr-ink); color: var(--scr-bg); padding: calc(var(--u) * 2) calc(var(--u) * 6);
   font-size: calc(var(--u) * 11); font-weight: 700; display: flex; gap: calc(var(--u) * 6); align-items: center;
 }
+.scr .ovl.low { top: auto; bottom: calc(var(--u) * 6); }
 .scr .list { position: absolute; inset: 0; padding: calc(var(--u) * 4) calc(var(--u) * 10); display: flex; flex-direction: column; font-size: calc(var(--u) * 12); overflow: hidden; }
-.scr .list span { padding: calc(var(--u) * 1) calc(var(--u) * 6); }
+.scr .list span { display: flex; justify-content: space-between; gap: calc(var(--u) * 8); padding: calc(var(--u) * 1) calc(var(--u) * 6); white-space: nowrap; }
+.scr .list span b { font-weight: 400; }
+.scr .list span i { font-style: normal; color: var(--scr-dim); }
 .scr .list span.on { background: var(--scr-ink); color: var(--scr-bg); }
-.scr .list span.cur::after { content: ' ◂'; }
+.scr .list span.on i { color: var(--scr-bg); }
+.scr .list span.x b { color: var(--scr-dim); text-decoration: line-through; }
+.scr .list span.on.x b { color: var(--scr-bg); }
+.scr .list span.cur b::after { content: ' ◂'; }
+.scr .list em { position: absolute; right: calc(var(--u) * 10); bottom: calc(var(--u) * 3); font-style: normal; font-size: calc(var(--u) * 10); color: var(--scr-dim); }
 .scr .big { display: flex; align-items: baseline; justify-content: center; gap: calc(var(--u) * 10); height: 100%; }
 .scr .big b { font-size: calc(var(--u) * 46); line-height: 1; }
 .scr .big span { font-size: calc(var(--u) * 12); color: var(--scr-dim); }

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.3.0">
+<link rel="stylesheet" href="assets/styles.css?v=0.4.0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -38,9 +38,9 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="kicker">Design concept · v0.3 · December 2026</p>
+        <p class="kicker">Design concept · v0.4 · December 2026</p>
         <h1 id="hero-title">CHISEL</h1>
-        <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, plus a drum synth and a microtonal synth that both glitch on command.</p>
+        <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, a fixed effects chain you're allowed to rearrange and add to, and four instruments of its own that all glitch on command.</p>
         <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. It's a design spec, not shipping software. Akai is opening the MPC Sample to custom firmware, and this is what I'd want to build on it.</p>
       </div>
       <figure class="hero-pads" aria-hidden="true">
@@ -64,6 +64,7 @@
           <li><strong>Eight parameters, four controls.</strong> K1, K2, K3 and the ENCODER edit one row of the S-4's 2 × 4 page, and −/+ switch rows.</li>
           <li><strong>Pressure is a mod source.</strong> Action pads, Perform macros and aftertouch all modulate.</li>
           <li><strong>The screen is monochrome.</strong> Soft white on black, like an Elektron box. Color stays on the pads.</li>
+          <li><strong>A fixed chain you're allowed to break.</strong> Every track starts with the same five stages. Then you can reorder them and add two more effects, within a DSP budget the screen always shows.</li>
         </ol>
       </div>
     </div>
@@ -75,7 +76,7 @@
       <h2 id="labels-title">Every printed label, mapped</h2>
       <p class="intro">Each row is a word printed on the MPC Sample, what it does in CHISEL, and the S-4 function it carries. "Exact" means the printed word already describes the job, so muscle memory transfers. "Good" means it's close, and the screen confirms what's happening.</p>
       <figure class="device-fig">
-        <img src="docs/img/chisel-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos. The monochrome screen shows CHISEL's STRIKE voice page, B1 to B3 sit above it, K1 to K3 below, and the 16 pads are lit in Track view: tracks on top, devices in the middle, four white action pads at the bottom.">
+        <img src="docs/img/chisel-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos. The monochrome screen shows CHISEL's STRIKE voice page, B1 to B3 sit above it, K1 to K3 below, and the 16 pads are lit in Track view: tracks on top, the track's lane of devices in the middle, four white action pads at the bottom.">
         <figcaption>My drawing of the panel, without logos. The screen is CHISEL at true 320 × 240 pixels, and the pads are lit as Track view.</figcaption>
       </figure>
       <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
@@ -93,48 +94,60 @@
           </table>
         </div>
       </details>
-      <p class="aside">Three S-4 functions have no MPC label that fits: TEMP, COPY and track ROUTE. They live on Track view pads, and the screen names them. I'd rather have three honest pad labels than bend PAD BANK into something it doesn't say.</p>
+      <p class="aside">Only one S-4 function has no MPC label that fits: TEMP, which lives on pad 8 in Track view, where the screen names it. COPY turned out to be printed under ERASE, so it moved there, and track ROUTE moved to B3 in Mix view, next to the levels it affects.</p>
     </div>
   </section>
 
   <section id="flow" class="sec" aria-labelledby="flow-title">
     <div class="wrap">
       <p class="num">03</p>
-      <h2 id="flow-title">Four tracks, five slots, two new instruments</h2>
-      <p class="intro">Four stereo tracks, each running the same five stages, SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, summed through a mixer. That's the shape of the sculpting sampler that inspired it, with plain names for each stage. CHISEL adds two instruments to the source slot, so a track can be a drum machine or a microtonal synth and still go through the whole chain.</p>
+      <h2 id="flow-title">Four tracks, one lane each</h2>
+      <p class="intro">Four stereo tracks, summed through a mixer. Each track is a <em>lane</em>: a source, then the four core effects, GRAINS → RESONATOR → DRIVE → ECHO, in that order to start with. That's the shape of the sculpting sampler that inspired it, with plain names for each stage. From there you can slide the core effects into any order after the source, bypass them, and add up to two insert effects from a library of 23. Every device has a DSP cost, so the screen can always tell you what fits.</p>
       <figure class="diagram">
-        <svg viewBox="0 0 760 300" role="img" aria-labelledby="dia-t dia-d">
+        <svg viewBox="0 0 860 340" role="img" aria-labelledby="dia-t dia-d">
           <title id="dia-t">CHISEL signal flow</title>
-          <desc id="dia-d">Each of four tracks runs a SOURCE device (STREAM, LOOPER, SAMPLER, or the instruments STRIKE and LATTICE), then GRAINS, RESONATOR, DRIVE and ECHO, then all four sum into the mix and main output.</desc>
+          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come the core effects GRAINS, RESONATOR, DRIVE and ECHO, which can be reordered and bypassed, plus up to two insert effects anywhere after the source. In the default project, track 2 runs LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ; track 3 runs SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB; track 4 runs SWARM and the four core effects. All four tracks sum into the mix and the main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
-          <rect x="16" y="16" width="520" height="150" rx="8" class="d-box"/>
-          <text x="30" y="38" class="d-s">TRACK △1</text>
+          <rect x="16" y="16" width="640" height="186" rx="8" class="d-box"/>
+          <text x="30" y="38" class="d-s">TRACK △1 · THE LANE</text>
           <g class="d-dev">
-            <rect x="30" y="50" width="100" height="100" rx="6"/><rect x="146" y="78" width="84" height="44" rx="6"/><rect x="246" y="78" width="84" height="44" rx="6"/><rect x="346" y="78" width="84" height="44" rx="6"/><rect x="446" y="78" width="78" height="44" rx="6"/>
+            <rect x="30" y="50" width="104" height="138" rx="6"/>
+            <rect x="152" y="96" width="84" height="44" rx="6"/><rect x="250" y="96" width="92" height="44" rx="6"/><rect x="356" y="96" width="78" height="44" rx="6"/><rect x="448" y="96" width="78" height="44" rx="6"/>
           </g>
-          <text x="80" y="66" text-anchor="middle" class="d-s">SOURCE</text>
-          <text x="80" y="84" text-anchor="middle" class="d-t">STREAM</text>
-          <text x="80" y="99" text-anchor="middle" class="d-t">LOOPER</text>
-          <text x="80" y="114" text-anchor="middle" class="d-t">SAMPLER</text>
-          <text x="80" y="130" text-anchor="middle" class="d-t b">STRIKE</text>
-          <text x="80" y="145" text-anchor="middle" class="d-t b">LATTICE</text>
-          <text x="188" y="105" text-anchor="middle" class="d-t b">GRAINS</text>
-          <text x="288" y="105" text-anchor="middle" class="d-t b">RESONATOR</text>
-          <text x="388" y="105" text-anchor="middle" class="d-t b">DRIVE</text>
-          <text x="485" y="105" text-anchor="middle" class="d-t b">ECHO</text>
-          <path d="M130 100H144M230 100H244M330 100H344M430 100H444" class="d-line" marker-end="url(#arr)"/>
-          <rect x="16" y="180" width="520" height="30" rx="8" class="d-box"/><text x="30" y="200" class="d-t">Track □2 · same five slots</text>
-          <rect x="16" y="220" width="520" height="30" rx="8" class="d-box"/><text x="30" y="240" class="d-t">Track ⬡3 · same five slots</text>
-          <rect x="16" y="260" width="520" height="30" rx="8" class="d-box"/><text x="30" y="280" class="d-t">Track ○4 · same five slots</text>
-          <path d="M536 100H556M536 195H556M536 235H556M536 275H556" class="d-line" marker-end="url(#arr)"/>
-          <rect x="556" y="16" width="92" height="274" rx="8" class="d-box"/>
-          <text x="602" y="146" text-anchor="middle" class="d-t b">MIX</text>
-          <text x="602" y="166" text-anchor="middle" class="d-s">level · filter</text>
-          <text x="602" y="182" text-anchor="middle" class="d-s">pan</text>
-          <path d="M648 153H664" class="d-line" marker-end="url(#arr)"/>
-          <rect x="664" y="117" width="80" height="72" rx="8" class="d-box"/>
-          <text x="704" y="148" text-anchor="middle" class="d-t b">MAIN</text>
-          <text x="704" y="168" text-anchor="middle" class="d-s">compress</text>
+          <rect x="544" y="96" width="98" height="44" rx="6" class="d-box" stroke-dasharray="5 4"/>
+          <text x="82" y="66" text-anchor="middle" class="d-s">SOURCE</text>
+          <text x="82" y="83" text-anchor="middle" class="d-t">STREAM</text>
+          <text x="82" y="97" text-anchor="middle" class="d-t">LOOPER</text>
+          <text x="82" y="111" text-anchor="middle" class="d-t">SAMPLER</text>
+          <text x="82" y="125" text-anchor="middle" class="d-t">STRETCH</text>
+          <text x="82" y="141" text-anchor="middle" class="d-t b">STRIKE</text>
+          <text x="82" y="155" text-anchor="middle" class="d-t b">LATTICE</text>
+          <text x="82" y="169" text-anchor="middle" class="d-t b">WAVETABLE</text>
+          <text x="82" y="183" text-anchor="middle" class="d-t b">SWARM</text>
+          <text x="194" y="123" text-anchor="middle" class="d-t b">GRAINS</text>
+          <text x="296" y="123" text-anchor="middle" class="d-t b">RESONATOR</text>
+          <text x="395" y="123" text-anchor="middle" class="d-t b">DRIVE</text>
+          <text x="487" y="123" text-anchor="middle" class="d-t b">ECHO</text>
+          <text x="593" y="118" text-anchor="middle" class="d-t">+ INSERT</text>
+          <text x="593" y="132" text-anchor="middle" class="d-s">up to 2</text>
+          <path d="M134 118H150M236 118H248M342 118H354M434 118H446M526 118H542" class="d-line" marker-end="url(#arr)"/>
+          <path d="M152 84H642" class="d-line" stroke-dasharray="2 4"/>
+          <text x="397" y="76" text-anchor="middle" class="d-s">reorder anything after the source · −/+ with B2 MOVE</text>
+          <text x="152" y="162" class="d-s">core: move or bypass, never removed</text>
+          <text x="152" y="180" class="d-s">inserts: 23 effects in 7 groups · every device costs DSP</text>
+          <rect x="16" y="214" width="640" height="34" rx="8" class="d-box"/><text x="30" y="236" class="d-t">□2 · LATTICE → GRAINS → RESONATOR → DRIVE → ECHO → EQ</text>
+          <rect x="16" y="256" width="640" height="34" rx="8" class="d-box"/><text x="30" y="278" class="d-t">⬡3 · SAMPLER → EQ → GRAINS → RESONATOR → DRIVE → ECHO → REVERB</text>
+          <rect x="16" y="298" width="640" height="34" rx="8" class="d-box"/><text x="30" y="320" class="d-t">○4 · SWARM → GRAINS → RESONATOR → DRIVE → ECHO</text>
+          <path d="M656 118H676M656 231H676M656 273H676M656 315H676" class="d-line" marker-end="url(#arr)"/>
+          <rect x="676" y="16" width="84" height="316" rx="8" class="d-box"/>
+          <text x="718" y="160" text-anchor="middle" class="d-t b">MIX</text>
+          <text x="718" y="180" text-anchor="middle" class="d-s">level · pan</text>
+          <text x="718" y="196" text-anchor="middle" class="d-s">filter</text>
+          <text x="718" y="212" text-anchor="middle" class="d-s">route</text>
+          <path d="M760 174H774" class="d-line" marker-end="url(#arr)"/>
+          <rect x="774" y="138" width="74" height="72" rx="8" class="d-box"/>
+          <text x="811" y="169" text-anchor="middle" class="d-t b">MAIN</text>
+          <text x="811" y="189" text-anchor="middle" class="d-s">compress</text>
         </svg>
       </figure>
     </div>
@@ -144,7 +157,7 @@
     <div class="wrap">
       <p class="num">04</p>
       <h2 id="explore-title">Try it on the MPC's buttons</h2>
-      <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Hold <b>SHIFT</b> to see the labels printed under the pads.</p>
+      <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, pads 9–12 and 5–7 are the track's lane: a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Try <b>+ ADD</b> for an insert effect, <b>B2 MOVE</b> then −/+ to slide it along the lane, and <b>ERASE</b> + a lane pad to remove it. <b>SHIFT</b> shows the labels printed under the pads, and SHIFT + ERASE copies.</p>
 
       <div class="explorer" id="explorer">
         <div class="modes" role="tablist" aria-label="Views, by the MPC button that opens them" id="mode-tabs"></div>
@@ -156,6 +169,7 @@
               <div class="kstrip" aria-hidden="true"><span>K1</span><span>K2</span><span>K3</span><span>◎ ENC</span></div>
               <div class="cstrip" role="group" aria-label="Hardware buttons">
                 <button type="button" id="btn-shift" class="hw" aria-pressed="false">SHIFT</button>
+                <button type="button" id="btn-erase" class="hw" aria-pressed="false">ERASE <small>COPY</small></button>
                 <button type="button" id="btn-minus" class="hw" aria-label="Minus: move to the upper row">−</button>
                 <button type="button" id="btn-plus" class="hw" aria-label="Plus: move to the lower row">+</button>
                 <button type="button" id="btn-bank" class="hw" aria-label="Pad bank">PAD BANK <b id="bank-letter">A</b></button>
@@ -187,12 +201,13 @@
   <section id="apx" class="sec" aria-labelledby="apx-title">
     <div class="wrap">
       <p class="num">05</p>
-      <h2 id="apx-title">STRIKE, LATTICE and one knob called APX</h2>
+      <h2 id="apx-title">Four instruments and one knob called APX</h2>
       <div class="cols">
         <div class="prose">
           <p><strong>STRIKE</strong> is an 8-voice drum synth: BD, SD, TOM, RIM, two hats, CLAP and PERC, each with its own models. Page 1 edits the selected voice, page 2 the kit. Play it in Keys (pads 1–8, accented on 9–16) or program it in Step.</p>
           <p><strong>LATTICE</strong> is a flexible 8-voice synth with four models on one row of controls: <b>FM</b> for bells and glass, <b>SOFT</b> for pads, <b>KEYS</b> for piano and EP, and <b>PLUCK</b> for harp and kalimba. Underneath sits a tuning engine with 19-, 22-, 24- and 31-EDO, just intonation, Bohlen-Pierce, pelog, slendro, and your own Scala files.</p>
-          <p><strong>APX</strong> is on both. It walks a sound from clean to broken in a musical order: pitch first, then texture, then time, then structure. It sits on the ENCODER column of page 1. On STRIKE it's <em>per voice</em>, so the hats can glitch while the kick stays solid, and APX ALL offsets the whole kit. Aftertouch drives it by default.</p>
+          <p><strong>WAVETABLE</strong> and <strong>SWARM</strong> are about motion and noise. WAVETABLE blends two oscillators whose table positions move on their own under 12 animations. SWARM stacks detuned copies of one wave around it, with NOISE and SWARM count right on page 1. Both use LATTICE's tuning tables.</p>
+          <p><strong>APX</strong> is on all four. It walks a sound from clean to broken in a musical order: pitch first, then texture, then time, then structure. It sits on the ENCODER column of page 1. On STRIKE it's <em>per voice</em>, so the hats can glitch while the kick stays solid, and APX ALL offsets the whole kit. Aftertouch drives it by default.</p>
         </div>
         <div class="apx-demo">
           <div class="apx-head">
@@ -201,7 +216,7 @@
           </div>
           <input type="range" id="apx-range" min="0" max="100" value="30" aria-describedby="apx-now">
           <div class="apx-which" role="group" aria-label="Show APX on">
-            <button type="button" class="hw" data-apx="lattice" aria-pressed="true">LATTICE</button>
+            <button type="button" class="hw" data-apx="lattice" aria-pressed="true">SYNTHS</button>
             <button type="button" class="hw" data-apx="strike" aria-pressed="false">STRIKE</button>
           </div>
           <ol class="apx-stages" id="apx-stages"></ol>
@@ -235,7 +250,7 @@
       <div class="cards">
         <article><h3>Vision</h3><p>Values at least 18 px bold and labels 11 px. Ink is 15.9:1 and labels 7.1:1, so all text clears AAA. A Large mode shows one parameter per screen.</p></article>
         <article><h3>Color</h3><p>The screen has none. Tracks are shapes (△ □ ⬡ ○), as on the S-4. Pad colors are Okabe-Ito, and pad state is brightness, never hue.</p></article>
-        <article><h3>Motor</h3><p>Every hold has a latch: B1 for mapping, SHIFT + TEMP, B1 LATCH in Perform. There are no double-taps, even where the S-4 uses one.</p></article>
+        <article><h3>Motor</h3><p>Every hold has a latch: B1 MAP for mapping, B1 LATCH in Perform, B2 MOVE for the lane, and TEMP is a toggle. There are no double-taps, even where the S-4 uses one.</p></article>
         <article><h3>Cognitive</h3><p>Labels mean what they say. The screen always shows what B1–B3 and the action pads do, and any view's button takes you home.</p></article>
         <article><h3>Non-visual</h3><p>UI state could stream over USB MIDI to a companion app that speaks it. This page models that by announcing every screen change.</p></article>
         <article><h3>Photosensitivity</h3><p>Nothing flashes more than 3 times a second. APX's glitch stage is audio only; the screen never flickers with it.</p></article>
@@ -250,9 +265,10 @@
       <ul class="qs">
         <li>What does Akai's firmware SDK expose: pad LEDs, raw poly aftertouch, button remapping, DSP access, Scala file access?</li>
         <li>What's the screen's native resolution, and does it render monochrome cleanly?</li>
-        <li>Do K1–K3 read left to right with the ENCODER to their right? The row-of-four model depends on it.</li>
-        <li>Is there CPU headroom for GRAINS on four tracks plus STRIKE or LATTICE KEYS, on battery?</li>
-        <li>Next step: Web Audio sketches of STRIKE, LATTICE and APX, to tune the four stages by ear.</li>
+        <li>The ENCODER sits beside the pads, not in a row with K1–K3. Should each row show three values, one per knob, with the ENCODER on a fourth?</li>
+        <li>What do the devices really cost? Every DSP number is an estimate; the ratios are the design, and they need profiling on hardware.</li>
+        <li>Is 7 lane positions (source, 4 core, 2 inserts) the right ceiling?</li>
+        <li>Next step: Web Audio sketches of the instruments and APX, to tune the four stages by ear.</li>
       </ul>
     </div>
   </section>
@@ -273,6 +289,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.3.0" defer></script>
+<script src="assets/app.js?v=0.4.0" defer></script>
 </body>
 </html>

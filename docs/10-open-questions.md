@@ -6,8 +6,10 @@
 - [ ] **Screen.** What's the native resolution, and can it render monochrome without dithering or a color cast? Every size here assumes 320 × 240.
 - [x] **Physical order.** Answered from a product photo: K1–K3 read left to right below the top band, but the ENCODER sits to the right of the pads, not in their row. See [Hardware](02-hardware.md#physical-layout).
 - [ ] **Three or four columns?** Given that, should each parameter row show 3 values (one per knob, as Akai's own screens do) with the ENCODER on a fourth, or keep the S-4's 4 per row?
-- [ ] **COPY on SHIFT + ERASE.** ERASE has COPY printed under it, so COPY should move there, freeing the COPY pad.
+- [x] **COPY on SHIFT + ERASE.** Done in v0.4; the freed pad became part of the lane.
 - [ ] **CPU headroom.** Can it run four tracks with GRAINS at 64 grains, plus STRIKE's eight voices or LATTICE's KEYS model, on battery?
+- [ ] **DSP budget.** What do the devices really cost? Every number in [Devices](07-devices.md) is an estimate; the ratios are the design, and they need profiling on hardware.
+- [ ] **Lane length.** Is 7 positions (source + 4 core + 2 inserts) the right ceiling, or would some projects want a third insert at the cost of a core effect?
 - [ ] **APX buffers.** Is ~0.5 s per voice of glitch buffer affordable across 32 voices?
 - [ ] **MIX grid.** MIX uses columns for tracks while every other view uses rows. Is that mismatch comfortable in the hand?
 - [ ] **Pad brightness.** Do the RGB pads hold three clearly distinct brightness tiers in daylight?

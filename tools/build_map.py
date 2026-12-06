@@ -87,6 +87,14 @@ DEVICES = [
                page([("ATTACK", "2", .02), ("DECAY", "400", .4), ("SUSTAIN", "70", .7), ("CURVE", "0", .5)],
                     [("VELOCITY", "50", .5), ("FLT AMT", "0", .5), ("FLT SHP", "LP", .2)])],
      "actions": ["LOAD", "LOOPMODE", "—", "TRIG"]},
+    {"id": "stretch", "slot": "source", "name": "STRETCH", "kind": "core",
+     "what": "Time-stretch and pitch-shift for samples and loops: lock a loop to the tempo, or stretch it free for sound design, smearing it into a pad.",
+     "visual": "wave",
+     "pages": [page([("TEMPO", "SYNC", .2), ("STRETCH", "1.00", .5), ("PITCH", "+0", .5), ("FORMANT", "+0", .5)],
+                    [("GRAIN", "40", .4), ("SMEAR", "20", .2), ("START", "0.00", 0), ("LEVEL", "0.0", .8)]),
+               page([("LENGTH", "1/1", .6), ("LOOP", "ON", 1), ("XFADE", "8", .1), ("RANDOM", "0", 0)],
+                    [("TRANSNT", "KEEP", 1), ("STEREO", "100", 1), None, None])],
+     "actions": ["LOAD", "FREEZE", "REVERSE", "TRIG"]},
     {"id": "strike", "slot": "source", "name": "STRIKE", "kind": "instrument",
      "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own APX amount; page 2 is the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
      "visual": "voices",
@@ -124,6 +132,28 @@ DEVICES = [
      # what the TUNING value cell shows (6 characters max)
      "tuningShort": ["12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO",
                      "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"]},
+    {"id": "wavetable", "slot": "source", "name": "WAVETABLE", "kind": "instrument",
+     "what": "An 8-voice synth with two wavetable oscillators. Each oscillator's position moves under one of 12 animations, and BLEND crossfades them. Page 1 is the motion, with APX on the ENCODER; page 2 is tuning and envelope, using LATTICE's tuning tables.",
+     "visual": "wavetable",
+     "pages": [page([("TABLE A", "GLASS", .1), ("POS A", "24", .24), ("TABLE B", "VOCAL", .5), ("POS B", "70", .7)],
+                    [("BLEND", "40", .4), ("ANIMATE", "SPIRAL", .4), ("A.RATE", "1/4", .45), ("APX", "15", .15)]),
+               page([("TUNING", "12-TET", 0), ("ROOT", "C", 0), ("DETUNE", "8", .08), ("OCTAVE", "+0", .5)],
+                    [("ATTACK", "20", .2), ("DECAY", "800", .55), ("RELEASE", "1.2k", .6), ("LEVEL", "0.0", .8)])],
+     "actions": ["TABLE", "TUNING", "HOLD", "TRIG"],
+     "tables": ["GLASS", "VOCAL", "PULSE", "FORMNT", "BELL", "METAL", "ORGAN", "NOISE", "USER"],
+     "animations": ["SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"],
+     "tunings": "lattice"},
+    {"id": "swarm", "slot": "source", "name": "SWARM", "kind": "instrument",
+     "what": "A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. SWARM sets how many, DETUNE how far apart, NOISE adds breath, and the animated position keeps the stack moving. APX sits on the ENCODER of page 1.",
+     "visual": "swarm",
+     "pages": [page([("TABLE", "PULSE", .2), ("POS", "35", .35), ("ANIMATE", "DRIFT", .3), ("A.RATE", "1/2", .4)],
+                    [("SWARM", "9", .56), ("DETUNE", "28", .28), ("NOISE", "12", .12), ("APX", "20", .2)]),
+               page([("TUNING", "12-TET", 0), ("ROOT", "C", 0), ("OCTAVE", "-1", .35), ("BLEND", "65", .65)],
+                    [("PHASE M", "10", .1), ("RETRIG", "OFF", 0), ("RELEASE", "900", .55), ("LEVEL", "0.0", .8)])],
+     "actions": ["TABLE", "TUNING", "HOLD", "TRIG"],
+     "tables": ["PULSE", "SAW", "GLASS", "VOCAL", "FORMNT", "METAL", "USER"],
+     "animations": ["SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"],
+     "tunings": "lattice"},
     # ---------------- GRAINS
     {"id": "grains", "slot": "grains", "name": "GRAINS", "kind": "core",
      "what": "Granular processing with up to 64 grains over a 4-second buffer.",
@@ -160,11 +190,120 @@ DEVICES = [
      "actions": ["CLEAR", "—", "—", "FREEZE"]},
 ]
 SLOTS = ["source", "grains", "resonator", "drive", "echo"]
+CORE_EFFECTS = SLOTS[1:]
+
+
+def fx(id_, name, group, what, cost, visual, row1, row2):
+    return {"id": id_, "slot": "insert", "name": name, "kind": "insert", "group": group,
+            "what": what, "cost": cost, "visual": visual,
+            "pages": [page(row1, row2), page()], "actions": ["—", "—", "—", "—"]}
+
+
+# Insert effects: up to 2 per track, anywhere after the source. The range
+# covers the usual families of insert effect, under plain names.
+EFFECTS = [
+    # filters
+    fx("filter", "FILTER", "Filter", "Multimode filter with its own envelope.", 1, "filter",
+       [("TYPE", "LP", .1), ("CUTOFF", "1.2k", .55), ("RESO", "30", .3), ("DRIVE", "0", 0)],
+       [("ENV AMT", "0", .5), ("ATTACK", "5", .05), ("DECAY", "200", .3), ("WET", "100", 1)]),
+    fx("lowpass", "LOWPASS", "Filter", "Four-pole ladder lowpass, warm and resonant.", 1, "filter",
+       [("CUTOFF", "800", .45), ("RESO", "45", .45), ("DRIVE", "20", .2), ("KEYTRK", "0", 0)],
+       [("ENV AMT", "0", .5), ("ATTACK", "5", .05), ("DECAY", "200", .3), ("WET", "100", 1)]),
+    fx("comb", "COMB", "Filter", "Comb filter, plus or minus polarity, for metallic and flanged tones.", 1, "comb",
+       [("FREQ", "220", .4), ("FDBK", "60", .6), ("POLARITY", "+", 1), ("DAMP", "30", .3)],
+       [("SPREAD", "10", .1), ("LFO AMT", "0", 0), ("LFO RATE", "1/4", .4), ("WET", "60", .6)]),
+    fx("fold", "FOLD", "Filter", "Folds the waveform before a multimode filter and a drive stage, for extra harmonics and grit.", 2, "filter",
+       [("CUTOFF", "1.0k", .5), ("RESO", "40", .4), ("FOLD", "30", .3), ("BIAS", "0", .5)],
+       [("TONE", "0", .5), ("DRIVE", "10", .1), None, ("WET", "100", 1)]),
+    # EQ
+    fx("eq", "EQ", "EQ", "Three-band channel EQ with low and high cuts.", 1, "eq",
+       [("LOW", "+0", .5), ("MID", "+0", .5), ("HIGH", "+0", .5), ("MID FRQ", "1.0k", .5)],
+       [("LOW CUT", "20", 0), ("HI CUT", "20k", 1), None, ("GAIN", "0.0", .5)]),
+    fx("paraeq", "PARA EQ", "EQ", "Two-band parametric EQ for surgical cuts and boosts.", 1, "eq",
+       [("FREQ 1", "120", .2), ("GAIN 1", "+0", .5), ("FREQ 2", "2.5k", .65), ("GAIN 2", "+0", .5)],
+       [("Q 1", "0.7", .3), ("Q 2", "0.7", .3), ("SHAPE 1", "BELL", .5), ("GAIN", "0.0", .5)]),
+    # modulation
+    fx("chorus", "CHORUS", "Modulation", "Wide stereo chorus.", 1, "mod",
+       [("RATE", "0.5", .3), ("DEPTH", "40", .4), ("DELAY", "8", .3), ("SPREAD", "80", .8)],
+       [("FDBK", "0", 0), ("VOICES", "3", .4), ("TONE", "0", .5), ("WET", "50", .5)]),
+    fx("flanger", "FLANGER", "Modulation", "Flanger that can sweep endlessly up or down.", 1, "mod",
+       [("RATE", "0.2", .2), ("DEPTH", "60", .6), ("FDBK", "50", .5), ("DIR", "UP", 1)],
+       [("SPREAD", "50", .5), ("TONE", "0", .5), None, ("WET", "50", .5)]),
+    fx("phaser", "PHASER", "Modulation", "Classic multi-stage phaser.", 1, "mod",
+       [("RATE", "0.3", .3), ("DEPTH", "50", .5), ("FDBK", "40", .4), ("STAGES", "8", .5)],
+       [("SPREAD", "30", .3), ("CENTER", "800", .45), None, ("WET", "50", .5)]),
+    fx("wow", "WOW", "Modulation", "Tape wow and flutter with saturation and age.", 1, "mod",
+       [("WOW", "30", .3), ("FLUTTER", "20", .2), ("SAT", "15", .15), ("AGE", "40", .4)],
+       [("NOISE", "5", .05), ("TONE", "0", .5), None, ("WET", "100", 1)]),
+    fx("pitch", "PITCH", "Modulation", "Granular pitch shifter with feedback for cascading octaves.", 2, "mod",
+       [("TUNE", "+12", .75), ("FINE", "0", .5), ("WINDOW", "40", .4), ("FDBK", "0", 0)],
+       [("SPREAD", "0", 0), ("TONE", "0", .5), None, ("WET", "50", .5)]),
+    fx("shifter", "SHIFTER", "Modulation", "Frequency shifter for inharmonic, barber-pole sweeps.", 2, "mod",
+       [("SHIFT", "+0", .5), ("SPREAD", "0", 0), ("FDBK", "0", 0), ("RATE", "OFF", 0)],
+       [("DEPTH", "0", 0), ("TONE", "0", .5), None, ("WET", "100", 1)]),
+    # dynamics
+    fx("gate", "GATE", "Dynamics", "Rhythmic gate: chops the sound with a pattern you draw, synced to tempo.", 1, "gate",
+       [("RATE", "1/16", .5), ("PATTERN", "P1", 0), ("DUTY", "50", .5), ("DEPTH", "100", 1)],
+       [("SWING", "50", .5), ("SMOOTH", "10", .1), None, ("WET", "100", 1)]),
+    fx("transient", "TRANSIENT", "Dynamics", "Transient shaper: more or less attack and sustain.", 1, "gate",
+       [("ATTACK", "+30", .65), ("SUSTAIN", "-10", .45), ("SPEED", "50", .5), ("OUT", "0.0", .5)],
+       [None, None, None, None]),
+    fx("comp", "COMP", "Dynamics", "Compressor with a sidechain from any track.", 1, "comp",
+       [("THRESH", "-18", .5), ("RATIO", "4:1", .4), ("ATTACK", "10", .2), ("RELEASE", "120", .3)],
+       [("KNEE", "6", .3), ("MAKEUP", "+3", .55), ("SIDECH", "OFF", 0), ("MIX", "100", 1)]),
+    # dirt
+    fx("crush", "CRUSH", "Dirt", "Bit and rate reduction, dropouts, and a freeze buffer.", 1, "crush",
+       [("BITS", "8", .5), ("RATE", "11k", .5), ("DROPOUT", "0", 0), ("FREEZE", "OFF", 0)],
+       [("JITTER", "0", 0), ("NOISE", "0", 0), None, ("WET", "100", 1)]),
+    fx("shaper", "SHAPER", "Dirt", "Waveshaping distortion with selectable curves.", 1, "curve",
+       [("DRIVE", "40", .4), ("SHAPE", "TANH", .2), ("BIAS", "0", .5), ("TONE", "0", .5)],
+       [("LOW CUT", "40", .1), ("HI CUT", "12k", .8), None, ("WET", "100", 1)]),
+    # delay
+    fx("delay", "DELAY", "Delay", "Clean stereo delay.", 1, "decay",
+       [("TIME", "1/8", .4), ("FDBK", "40", .4), ("SPREAD", "PING", .5), ("TONE", "0", .5)],
+       [("MOD", "0", 0), ("LOW CUT", "80", .15), ("HI CUT", "10k", .75), ("WET", "30", .3)]),
+    fx("tapedly", "TAPE DLY", "Delay", "Saturating tape delay that warbles as it repeats.", 2, "decay",
+       [("TIME", "3/16", .45), ("FDBK", "55", .55), ("SAT", "30", .3), ("WOW", "20", .2)],
+       [("TONE", "-10", .4), ("AGE", "30", .3), None, ("WET", "30", .3)]),
+    # reverb
+    fx("room", "ROOM", "Reverb", "Small, dense room.", 2, "decay",
+       [("SIZE", "30", .3), ("DECAY", "0.8", .2), ("DAMP", "40", .4), ("PRE DLY", "5", .05)],
+       [("EARLY", "60", .6), ("WIDTH", "80", .8), None, ("WET", "25", .25)]),
+    fx("plate", "PLATE", "Reverb", "Metallic plate after early digital and '90s units, from tight metal rooms to huge resonant spaces.", 2, "decay",
+       [("SIZE", "50", .5), ("DECAY", "2.0", .35), ("DAMP", "20", .2), ("PRE DLY", "10", .1)],
+       [("METAL", "40", .4), ("MOD", "15", .15), ("WIDTH", "100", 1), ("WET", "30", .3)]),
+    fx("reverb", "REVERB", "Reverb", "Smooth hall reverb.", 3, "decay",
+       [("SIZE", "70", .7), ("DECAY", "3.5", .45), ("DAMP", "30", .3), ("PRE DLY", "20", .2)],
+       [("MOD", "20", .2), ("WIDTH", "100", 1), ("LOW CUT", "100", .15), ("WET", "30", .3)]),
+    fx("ambient", "AMBIENT", "Reverb", "Enormous reverb with shimmer and freeze, for washes that never end.", 4, "decay",
+       [("SIZE", "100", 1), ("DECAY", "20s", .85), ("SHIMMER", "30", .3), ("FREEZE", "OFF", 0)],
+       [("MOD", "40", .4), ("DAMP", "20", .2), ("WIDTH", "100", 1), ("WET", "40", .4)]),
+]
+
+# Estimated cost of each source and core device, in percent of the DSP
+# budget. Placeholders until profiled on hardware; a bypassed device costs 0.
+COSTS = {"stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
+         "grains": 7, "resonator": 5, "drive": 2, "echo": 3}
+for d in DEVICES:
+    d["cost"] = COSTS[d["id"]]
+
+LANE = {
+    "maxSlots": 7,
+    "maxInserts": 2,
+    "defaultOrder": SLOTS,
+    "rules": [
+        "The source is always first.",
+        "The four core effects (GRAINS, RESONATOR, DRIVE, ECHO) are always in the lane. They can be moved and bypassed, not removed.",
+        "Up to 2 insert effects from the library can go anywhere after the source.",
+        "A device keeps its settings, modulation and macro mappings when it moves.",
+    ],
+    "budget": {"unit": "percent of DSP", "limit": 100, "note": "costs are estimates until profiled"},
+}
 
 # APX: one parameter that walks a sound from clean to broken. Each stage
 # fades in over its quarter of the range and stays in above it, so the
-# stages stack. On LATTICE it's per patch; on STRIKE it's per voice, with
-# APX ALL on the kit page offsetting every voice.
+# stages stack. On LATTICE, WAVETABLE and SWARM it's per patch; on STRIKE
+# it's per voice, with APX ALL on the kit page offsetting every voice.
 APX = {
     "range": [0, 100],
     "stages": [
@@ -212,7 +351,7 @@ LABELS = [
     {"label": "LOOP", "shift": "REVERSE", "chisel": "loop on/off for the focused source", "shiftChisel": "reverse the focused source", "s4": "REVERSE action", "fit": "exact"},
     # editing
     {"label": "SHIFT", "shift": None, "chisel": "secondary functions", "shiftChisel": None, "s4": "[CTRL]", "fit": "exact"},
-    {"label": "ERASE", "shift": None, "chisel": "hold + target to clear: a parameter, device, track or scene", "shiftChisel": None, "s4": "[CLEAR]", "fit": "exact"},
+    {"label": "ERASE", "shift": "COPY", "chisel": "hold + target to clear: a parameter, insert, track or scene", "shiftChisel": "copy the focused device or track; press again on the target to paste", "s4": "[CLEAR] and [COPY]", "fit": "exact"},
     {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "sample browser, loads into the focused source", "shiftChisel": "save the focused buffer", "s4": "LOAD action", "fit": "exact"},
     {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "note repeat in KEYS and STEP", "shiftChisel": "triplet divisions", "s4": "(none)", "fit": "exact"},
     {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap tempo; hold + ENCODER sets BPM", "shiftChisel": "metronome", "s4": "SELECT encoder (tempo)", "fit": "exact"},
@@ -270,15 +409,14 @@ def tracks_row(tap="focus track"):
 
 VIEWS = [
     {"id": "track", "name": "TRACK", "button": "SAMPLE", "s4": "TRACK + device buttons", "home": True,
-     "bButtons": ["PAGE 1", "PAGE 2", "DEVICES"],
+     "bButtons": ["PAGE", "MOVE", "DEVICES"],
      "knobs": "active row of the focused device page",
+     "lane": "pads 9-12 then 5-7 show the lane in order; an empty position reads + ADD",
      "pads": grid([
          tracks_row(),
-         [{"role": "device", "slot": s, "tap": "open; tap again for page 2", "erase": "clear device"} for s in SLOTS[:4]],
-         [{"role": "device", "slot": "echo", "tap": "open; tap again for page 2", "erase": "clear device"},
-          {"role": "utility", "name": "TEMP", "tap": "toggle: start temporary changes, tap again to revert"},
-          {"role": "utility", "name": "COPY", "tap": "first tap copies the focused device; the pad then reads PASTE until tapped again"},
-          {"role": "utility", "name": "ROUTE", "tap": "track sends 1-4 on screen"}],
+         [{"role": "lane", "position": i, "tap": "open; tap again for page 2; + ADD opens the effects list", "erase": "remove an insert, or bypass a core effect"} for i in (1, 2, 3, 4)],
+         [{"role": "lane", "position": i, "tap": "open; tap again for page 2; + ADD opens the effects list", "erase": "remove an insert, or bypass a core effect"} for i in (5, 6, 7)]
+         + [{"role": "utility", "name": "TEMP", "tap": "toggle: start temporary changes, tap again to revert"}],
          [{"role": "action", "index": g, "pressure": True, "source": "focused device"} for g in ACTION_GLYPHS],
      ])},
     {"id": "scene", "name": "SCENE", "button": "SEQ", "s4": "SCENE",
@@ -307,7 +445,8 @@ VIEWS = [
          [{"role": "modulator", "index": g} for g in ACTION_GLYPHS],
      ])},
     {"id": "mix", "name": "MIX", "button": "MUTE", "s4": "MIX", "columnsAreTracks": True,
-     "bButtons": ["PAGE 1", "PAGE 2", "—"],
+     "bButtons": ["PAGE 1", "PAGE 2", "ROUTE"],
+     "route": "B3 opens the focused track's sends to the other tracks, the S-4's track routing",
      "knobs": [["LEVEL 1", "LEVEL 2", "LEVEL 3", "LEVEL 4"], ["FILTER 1", "FILTER 2", "FILTER 3", "FILTER 4"],
                ["PAN 1", "PAN 2", "PAN 3", "PAN 4"], ["COMPRESS", "MAIN", "—", "—"]],
      "pads": grid([
@@ -320,23 +459,27 @@ VIEWS = [
      "bButtons": ["OCT -", "OCT +", "TYPE"],
      "bySource": {
          "lattice": "16 consecutive degrees of the active tuning table from ROOT; PAD BANK moves by one period",
+         "wavetable": "same as LATTICE: degrees of the active tuning table",
+         "swarm": "same as LATTICE: degrees of the active tuning table",
          "sampler": "16 scale degrees; SHIFT + 16 LEVELS picks the scale",
          "strike": "pads 1-8 play voices 1-8, pads 9-16 play them accented",
          "stream": "16 slices (CHOP)",
          "looper": "16 slices (CHOP)",
+         "stretch": "16 slices (CHOP), each stretched to the tempo",
      }},
     {"id": "step", "name": "STEP", "button": "SHIFT + SEQ (STEP EDIT)", "s4": "(none, CHISEL addition)",
      "bButtons": ["VOICE", "ACCENT", "LENGTH"],
-     "bySource": {"strike": "16 steps for the selected voice", "lattice": "16 note triggers; K1 sets the step's degree"}},
+     "bySource": {"strike": "16 steps for the selected voice", "lattice": "16 note triggers; K1 sets the step's degree",
+                  "wavetable": "as LATTICE", "swarm": "as LATTICE"}},
 ]
 
 DOC = {
     "$comment": "CHISEL machine-readable map. Generated by tools/build_map.py; edit there. Pad 1 is bottom-left, pad 16 top-right.",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "screen": SCREEN,
     "controls": {
         "parameterPage": "8 parameters in 2 rows of 4. K1, K2, K3 and the ENCODER edit the active row; -/+ switch rows.",
-        "devicePages": "B1 page 1, B2 page 2, B3 device list. Tapping a device pad again also flips the page, as on the S-4.",
+        "devicePages": "B1 flips page 1 / 2 (tapping the device pad again does too, as on the S-4). B2 MOVE: -/+ move the focused effect earlier or later in the lane. B3 opens the device list for that lane position.",
         "takeover": {"default": "scaled", "options": ["pickup", "scaled", "instant"]},
         "fineAdjust": "SHIFT + turn",
         "parameterModes": "push the ENCODER, then turn a knob to change that parameter's mode",
@@ -347,16 +490,20 @@ DOC = {
     "tracks": TRACKS,
     "slots": SLOTS,
     "devices": DEVICES,
+    "effects": EFFECTS,
+    "lane": LANE,
     "modulators": MODULATORS,
     "apx": APX,
     "views": VIEWS,
     "voices": {"total": 32, "perTrackDefault": 8, "pool": "shared, with per-track caps"},
+    # Lanes list devices in order. Track 3 is "sampler to EQ to grains to drive
+    # to reverb"; track 2 is a synth "with EQ at the end".
     "defaultProject": {
         "tracks": [
-            {"track": "t1", "devices": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains"]},
-            {"track": "t2", "devices": ["lattice", "grains", "resonator", "drive", "echo"], "bypass": ["drive"]},
-            {"track": "t3", "devices": ["looper", "grains", "resonator", "drive", "echo"], "bypass": []},
-            {"track": "t4", "devices": ["stream", "grains", "resonator", "drive", "echo"], "bypass": ["resonator"]},
+            {"track": "t1", "lane": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains"]},
+            {"track": "t2", "lane": ["lattice", "grains", "resonator", "drive", "echo", "eq"], "bypass": ["drive"]},
+            {"track": "t3", "lane": ["sampler", "eq", "grains", "resonator", "drive", "echo", "reverb"], "bypass": ["resonator", "echo"]},
+            {"track": "t4", "lane": ["swarm", "grains", "resonator", "drive", "echo"], "bypass": ["resonator"]},
         ]
     },
 }
@@ -365,30 +512,57 @@ DEVICES_MD = ROOT / "docs" / "07-devices.md"
 SLOT_NAMES = {"source": "Source", "grains": "Grains", "resonator": "Resonator", "drive": "Drive", "echo": "Echo"}
 
 
+def _page_rows(pages):
+    rows = []
+    for pi, pg in enumerate(pages):
+        for ri, row in enumerate(pg):
+            if all(p is None for p in row):
+                continue
+            cells = [f"{p[0]} `{p[1]}`" if p else "—" for p in row]
+            rows.append(f"| {pi + 1} | {ri + 1} | " + " | ".join(cells) + " |")
+    return rows
+
+
 def devices_chapter():
     """docs/07-devices.md, generated so the tables always match the JSON."""
     out = ["# 07 · Devices", "",
            "> Generated by `tools/build_map.py` from [`data/chisel-map.json`](data/chisel-map.json). Edit the generator, not this file.", "",
            "Every device has up to 2 pages of 8 parameters, laid out in 2 rows of 4. **K1, K2, K3** and the **ENCODER** edit the active row; "
-           "**−/+** switch rows; **B1/B2** (or tapping the device pad again) switch pages; **B3** opens the slot's device list. "
+           "**−/+** switch rows; **B1** (or tapping the device pad again) flips the page; **B3** opens the device list for that lane position. "
            "Values shown are the defaults the walkthrough site uses.", "",
-           "The four effect slots each have one device, named for what it does. The source slot has five, and the two instruments, "
-           "STRIKE and LATTICE, are covered in depth in [STRIKE and LATTICE](08-strike-and-lattice.md).", ""]
+           "**Cost** is each device's estimated share of the DSP budget, in percent. These numbers are placeholders until I can profile on hardware; "
+           "what matters is the ratio between devices. A bypassed device costs nothing.", "",
+           "Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. The core effects can be moved and bypassed, and up to two "
+           "[insert effects](#effects-library) can go anywhere after the source. The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) "
+           "are covered in depth in [Instruments](08-instruments.md).", ""]
     cur = None
     for d in DEVICES:
         if d["slot"] != cur:
             cur = d["slot"]
             out += [f"## {SLOT_NAMES[cur]}", ""]
-        out += [f"### {d['name']}", "", d["what"], "",
+        out += [f"### {d['name']}", "", d["what"], "", f"**Cost:** {d['cost']}%", "",
                 "| Page | Row | K1 | K2 | K3 | ENCODER |", "| --- | --- | --- | --- | --- | --- |"]
-        for pi, pg in enumerate(d["pages"]):
-            for ri, row in enumerate(pg):
-                if all(p is None for p in row):
-                    continue
-                cells = [f"{p[0]} `{p[1]}`" if p else "—" for p in row]
-                out.append(f"| {pi + 1} | {ri + 1} | " + " | ".join(cells) + " |")
+        out += _page_rows(d["pages"])
         acts = " · ".join(f"{g} {a}" for g, a in zip(ACTION_GLYPHS, d["actions"]))
         out += ["", f"**Action pads:** {acts}", ""]
+    out += ["## Effects library", "",
+            "Up to two of these per track, anywhere after the source. Each has one page of 8 parameters.", "",
+            "| Effect | Group | Cost | What it does |", "| --- | --- | --- | --- |"]
+    for e in EFFECTS:
+        out.append(f"| [{e['name']}](#{e['name'].lower().replace(' ', '-')}) | {e['group']} | {e['cost']}% | {e['what']} |")
+    out.append("")
+    group = None
+    for e in EFFECTS:
+        if e["group"] != group:
+            group = e["group"]
+            out += [f"### {group}", ""]
+        out += [f"#### {e['name']}", "", e["what"], "",
+                "| Row | K1 | K2 | K3 | ENCODER |", "| --- | --- | --- | --- | --- |"]
+        for ri, row in enumerate(e["pages"][0]):
+            if all(p is None for p in row):
+                continue
+            out.append(f"| {ri + 1} | " + " | ".join(f"{p[0]} `{p[1]}`" if p else "—" for p in row) + " |")
+        out.append("")
     return "\n".join(out)
 
 
@@ -406,8 +580,27 @@ if __name__ == "__main__":
                 assert len(x) <= 6, ("model > 6 chars", x)
         for x in d.get("tuningShort", []):
             assert len(x) <= 6, ("tuning short > 6 chars", x)
-        if "tunings" in d:
+        if isinstance(d.get("tunings"), list):
             assert len(d["tunings"]) == len(d["tuningShort"])
+    ids = {d["id"] for d in DEVICES} | {e["id"] for e in EFFECTS}
+    for e in EFFECTS:
+        assert len(e["name"]) <= 9, ("effect name > 9", e["name"])
+        for row in e["pages"][0]:
+            assert len(row) == 4, e["id"]
+            for prm in row:
+                if prm:
+                    assert len(prm[0]) <= 8, ("label > 8 chars", e["id"], prm[0])
+                    assert len(prm[1]) <= 6, ("value > 6 chars", e["id"], prm[1])
+    for d in DEVICES:
+        for key in ("tables", "animations"):
+            for x in d.get(key, []):
+                assert len(x) <= 6, (key, x)
+    for t in DOC["defaultProject"]["tracks"]:
+        lane = t["lane"]
+        assert len(lane) <= LANE["maxSlots"], t
+        assert [x for x in lane if x in CORE_EFFECTS] and sorted(x for x in lane if x in CORE_EFFECTS) == sorted(CORE_EFFECTS), t
+        assert sum(1 for x in lane if x not in CORE_EFFECTS and x != lane[0]) <= LANE["maxInserts"], t
+        assert all(x in ids for x in lane), t
     for t in MODULATORS["types"].values():
         for row in t:
             for prm in row:
