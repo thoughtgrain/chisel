@@ -51,6 +51,38 @@ on knob move (pos, lastPos):
     if |value - pos| < 0.01: locked = true
 ```
 
+### The fader
+
+The FADER has a job in every view, picked so it does the thing your hands want next in that view:
+
+| View | FADER |
+| --- | --- |
+| TRACK | Level of the focused track |
+| SCENE | **Morph.** Bottom is the playing scene, top is the cued scene. Parameter values crossfade between them, and at the top the cued scene takes over |
+| PERFORM | The selected macro's amount |
+| MOD | Depth of the selected modulator |
+| MIX | Main output level (the four track levels are already on K1–K3 + ENCODER) |
+| KEYS | APX on the focused track's source, so you can play the glitch by hand while the other hand plays pads |
+| STEP | Velocity of the selected step |
+
+Why per view and not one fixed job? A level fader is redundant in MIX and idle in SCENE, and KEYS and STEP leave one hand free for exactly one continuous control. If you'd rather have one job everywhere, **SHIFT + pad 9 (FADER)** pins it to a target (track level, a device's WET, main level or a macro) in every view, and the status bar shows `FDR PIN` until you press it again.
+
+The fader doesn't move when the view changes, so its new target uses the same scaled takeover as the knobs. The screen shows a small `FDR` marker on the target's bar until they meet.
+
+## Help
+
+**Tap SHIFT on its own** (press and release without touching anything else) to turn on HELP. Tap it again to leave.
+
+While HELP is on, nothing acts. Every control explains itself instead: press a button, pad, knob, −/+ or move the fader, and the screen shows what it does in the current view. View buttons explain the view they open without leaving the one you're in.
+
+The screen shows a line drawing of the panel. Controls that have a job in the current view are outlined, the ones that don't are faint, and the last control you pressed is filled. Its name and its job here sit underneath, for example `K2 · RATE: how often grains spawn`.
+
+Why SHIFT, and why a tap:
+
+- SHIFT alone does nothing otherwise, so a lone tap is free. Holding SHIFT with another control still does the printed shift job, so nothing collides.
+- It's a toggle, not a hold, so it needs no timing and no second hand (see [Accessibility](09-accessibility.md)).
+- It works in every view, so it's always the same answer to "what does this do?"
+
 ## Views
 
 ### TRACK · SAMPLE
@@ -149,3 +181,5 @@ New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on th
 | Temporary changes | TEMP pad: tap to start, tap again to revert |
 | Copy / paste | SHIFT + ERASE copies (COPY is printed under ERASE); SHIFT + ERASE on the target pastes |
 | Clear | hold ERASE + target |
+| Help | tap SHIFT alone; tap again to leave |
+| Pin the fader | SHIFT + pad 9 (FADER) |

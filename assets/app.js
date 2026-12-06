@@ -69,6 +69,8 @@
       wavetable: { table: 0, tuning: tet, hold: false },
       swarm: { table: 0, tuning: tet, hold: false },
       temp: false, clipboard: null,   // clipboard: { id, params } from SHIFT + ERASE
+      help: false, helpTarget: null,  // HELP: tap SHIFT alone
+      fader: { pos: 70 }, faderPin: false,
       scene: { bank: 0, playing: 1, stored: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, chain: [], chainMode: false, locked: {}, lockMode: false },
       perform: { sel: 1, vals: [64, 28, 80, 8, 50, 16, 36, 92], latched: { 3: 1, 8: 1 }, pmod: 0 },
       mod: { group: 0, sel: 0, types: [[], [], [], []], map: false },
@@ -136,7 +138,9 @@
     var pg = '<div class="pg">' + m.rows.map(function (r, ri) {
       return '<div class="row' + (ri === m.active ? ' on' : '') + '">' + r.map(cellHtml).join('') + '</div>';
     }).join('') + '</div>';
+    if (m.helpHtml) { vis = '<div class="help">' + m.helpHtml + '</div>'; pg = ''; }
     var acts = '<div class="acts">' + m.acts.map(function (a, i) {
+      if (m.helpHtml) return i ? '' : '<span class="wide">' + esc(a) + '</span>';
       return '<span' + (a === '—' ? ' class="x"' : '') + '>' + GLYPH[i] + ' ' + esc(a) + '</span>';
     }).join('') + '</div>';
     return '<div class="scr" aria-hidden="true">' + sb + bl + vis + pg + acts + '</div>';
@@ -372,6 +376,10 @@
   }
 
   function viewModel() {
+    var m = baseModel();
+    return state.help ? helpModel(m) : m;
+  }
+  function baseModel() {
     var t = state.track, ov = state.overlay;
     var key = state.view, row = state.rows[key] || 0;
     if (state.shift) ov = ov || 'SHIFT: pads show their printed labels';
@@ -475,7 +483,7 @@
 
   function pad(kind, label, sub, o) {
     o = o || {};
-    return { kind: kind, label: label, sub: sub || '', color: o.color, pressure: o.pressure, selected: o.selected, onPress: o.onPress, detail: o.detail };
+    return { kind: kind, label: label, sub: sub || '', color: o.color, pressure: o.pressure, selected: o.selected, onPress: o.onPress, detail: o.detail, help: o.help };
   }
   function tcolor(i) { return MAP.tracks[i].pad; }
 
@@ -484,6 +492,7 @@
       var on = i === state.track;
       return pad(on ? 'full' : 'ring', tr.glyph + ' Track ' + tr.number, on ? 'focused' : '', {
         color: tr.pad, selected: on,
+        help: 'Focus track ' + tr.number + ' (' + srcOf(i).name + ').',
         onPress: function () { state.track = i; state.list = null; if (after) after(i); },
         detail: { h: tr.glyph + ' Track ' + tr.number, p: 'Focuses track ' + tr.number + '. Its source is ' + srcOf(i).name + ', and its lane uses ' + trackCost(state.tracks[i]) + '% of the DSP. On screen the track shows as its shape, ' + tr.glyph + ', because the screen has no color.' }
       });
@@ -539,6 +548,7 @@
           if (!id) {
             if (pos === tr.lane.length && laneHasRoom(tr)) {
               return pad('util', '+ ADD', 'insert ' + (insertCount(tr) + 1) + ' of ' + MAP.lane.maxInserts, {
+                help: 'Lane ' + (pos + 1) + ': empty. Tap to add an insert effect from the library.',
                 onPress: function () { state.erase = false; openList('add', pos); },
                 detail: { h: 'Lane ' + (pos + 1) + ': + ADD', p: 'Opens the effects library. An added effect lands at the end of the lane; B2 MOVE then slides it anywhere after the source. Items that won’t fit in the DSP left (' + budgetLeft() + '%) are marked OVER and can’t be picked.' } });
             }
@@ -548,6 +558,7 @@
           var role = pos === 0 ? 'source' : (d.kind === 'insert' ? 'insert' : 'core');
           return pad(on ? 'full' : (off ? 'dim' : 'ring'), d.name, on ? (state.move && pos ? 'moving' : 'page ' + ((tr.page[d.id] || 0) + 1) + ' of ' + (hasPage2(d) ? 2 : 1)) : (off ? 'off' : role), {
             color: color, selected: on,
+            help: 'Lane ' + (pos + 1) + ' (' + role + '). Tap to open ' + d.name + (hasPage2(d) ? ', again for page 2' : '') + '. ' + (role === 'source' ? 'B3 swaps the source.' : role === 'insert' ? 'ERASE + pad removes it.' : 'ERASE + pad bypasses it.'),
             onPress: function () {
               state.list = null;
               if (state.erase) { eraseAt(pos); return; }
@@ -562,12 +573,14 @@
         var acts = d.actions.map(function (a, i) {
           if (a === '—') return pad('util', GLYPH[i] + ' —', 'no action', { detail: { h: 'Action ' + GLYPH[i], p: d.name + ' has no action on this pad, as on the S-4.' } });
           return pad('act', GLYPH[i] + ' ' + a, '', { pressure: [64, 20, 8, 36][i], onPress: function () { actionPress(d, i); },
+            help: 'Action ' + GLYPH[i] + ' for ' + d.name + ': ' + a + '. Pressure-sensitive.',
             detail: { h: 'Action ' + GLYPH[i] + ': ' + a, p: 'One of the S-4’s four action buttons, now a pressure pad. It follows the focused device (' + d.name + '). The screen’s bottom line always shows what these four do.' } });
         });
         return trackRowPads(function () { state.pos = 0; state.move = false; }).concat(
           [0, 1, 2, 3].map(lanePad),
           [4, 5, 6].map(lanePad),
           [pad(state.temp ? 'full' : 'util', 'TEMP', state.temp ? 'on: tap to revert' : 'tap to start', { color: '#E9E6DC', selected: state.temp,
+            help: 'Tap to start temporary changes; tap again to snap back.',
             onPress: function () { state.temp = !state.temp; state.overlay = state.temp ? 'TEMP ON · changes are temporary' : 'TEMP OFF · reverted'; },
             detail: { h: 'TEMP', p: 'The S-4’s temporary control, and the one function with no printed MPC label. Here it’s a toggle rather than a hold or double-tap, so it never needs timing: tap to start, play, tap again to snap back.' } })]
         ).concat(acts);
@@ -709,6 +722,162 @@
   };
 
   var VIEW_ORDER = ['track', 'scene', 'perform', 'mod', 'mix', 'keys', 'step'];
+
+  /* ------------------------------------------------- help + fader */
+  // HELP (tap SHIFT alone on the hardware): every control explains itself
+  // instead of acting, over a line drawing of the panel. The drawing outlines
+  // the controls that have a job in the current view and fills the last one
+  // pressed. Geometry is a schematic of the MPC Sample's top panel, in the
+  // screen's 300-unit drawing space.
+
+  var PANEL = (function () {
+    var e = [], bw = 26, bh = 9;
+    function btn(id, x, y) { e.push({ id: id, k: 'r', x: x, y: y, w: bw, h: bh }); }
+    ['B1', 'B2', 'B3'].forEach(function (id, i) { e.push({ id: id, k: 'r', x: 112 + i * 27, y: 2, w: 22, h: 5 }); });
+    e.push({ id: 'DISPLAY', k: 'r', x: 108, y: 10, w: 84, h: 20 });
+    btn('SAMPLE', 8, 12); btn('SEQ', 38, 12); btn('PAD FX', 8, 25); btn('KNOB FX', 38, 25);
+    btn('SHIFT', 8, 40); btn('PAD BANK', 38, 40);
+    e.push({ id: 'FADER', k: 'r', x: 20, y: 54, w: 6, h: 42 });
+    btn('ERASE', 8, 104); btn('NOTE REPEAT', 38, 104);
+    ['K1', 'K2', 'K3'].forEach(function (id, i) { e.push({ id: id, k: 'c', x: 122 + i * 28, y: 42, r: 6 }); });
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) e.push({ id: 'P' + padNumber(r * 4 + c), k: 'r', x: 104 + c * 24, y: 54 + r * 16, w: 20, h: 13 });
+    btn('CHOP', 222, 12); btn('MUTE', 252, 12); btn('LOOP', 222, 25); btn('16 LEVELS', 252, 25);
+    btn('SAMPLE SELECT', 222, 38); btn('TAP TEMPO', 252, 38);
+    e.push({ id: 'ENCODER', k: 'c', x: 250, y: 62, r: 9 });
+    btn('MINUS', 222, 76); btn('PLUS', 252, 76);
+    btn('SAMPLE RECORD', 222, 89); btn('SEQ RECORD', 252, 89); btn('STOP', 222, 102); btn('PLAY', 252, 102);
+    return e;
+  })();
+
+  var B_HELP = {
+    'PAGE 1': 'Flip back to page 1 of the focused device.', 'PAGE 2': 'Flip to page 2 of the focused device.',
+    'MOVE': 'Latch MOVE: −/+ then slide the focused effect earlier or later in the lane.', 'MOVE ON': 'MOVE is on: −/+ slide the focused effect. Press again to finish.',
+    'DEVICES': 'Open the list of what can go in this lane position, with each one’s DSP cost.',
+    'BACK': 'Close the list without changing anything.', 'SELECT': 'Load the highlighted item into this lane position.',
+    'CHAIN': 'Latch CHAIN: tap scene pads to add them to the chain.', 'CHAIN ON': 'CHAIN is on. Press again to close it.',
+    'LOCK': 'Latch LOCK: tap scene pads to lock them.', 'LOCK ON': 'LOCK is on. Press again to close it.',
+    'RANDOM': 'Jump to a random stored scene.',
+    'LATCH': 'Latch the selected macro so it holds after you let go.', 'MAP': 'Map: turn any parameter to add it to this macro or modulator.',
+    'MAP ON': 'MAP is on: tap a modulator, then turn any knob. Press again to finish.', 'UNMAP': 'Turn a mapped parameter to remove it.',
+    'BIPOLAR': 'Switch the modulator between bipolar and unipolar.', 'TYPE': 'Cycle the type: modulator shape, or the tuning in Keys.',
+    'ROUTE': 'Show the focused track’s sends to the other tracks.', 'ROUTE ON': 'ROUTE is on. Press again, or PAGE 1 / 2, to leave.',
+    'OCT −': 'Down an octave (or one tuning period).', 'OCT +': 'Up an octave (or one tuning period).',
+    'VOICE': 'Pick the next STRIKE voice to step-edit.', 'ACCENT': 'Accent the next step you tap.', 'LENGTH': 'Set the pattern length.'
+  };
+
+  function labelInfo(name) {
+    var l = MAP.labels.filter(function (x) { return x.label === name; })[0];
+    if (!l) return name;
+    return l.chisel.charAt(0).toUpperCase() + l.chisel.slice(1) + (l.shiftChisel ? '. With SHIFT: ' + l.shiftChisel : '') + '.';
+  }
+
+  // What the control `id` does in the current view: [title, text].
+  function helpFor(id, base) {
+    var v = state.view, view = MAP.views.filter(function (x) { return x.id === v; })[0];
+    if (/^B[123]$/.test(id)) {
+      var b = base.b[+id.charAt(1) - 1];
+      return [id + ' · ' + b, b === '—' ? 'No job in this view right now.' : (B_HELP[b] || b)];
+    }
+    if (/^K[123]$/.test(id) || id === 'ENCODER') {
+      var col = id === 'ENCODER' ? 3 : +id.charAt(1) - 1, c = (base.rows[base.active] || [])[col];
+      if (!c) return [id, 'No parameter on this column of the active row.'];
+      return [id + ' · ' + c.k + ' ' + c.v, 'Turns ' + c.k + ' on the active row. −/+ switch rows.' + (id === 'ENCODER' ? ' Push it to pick this parameter’s mode.' : '')];
+    }
+    if (id === 'MINUS' || id === 'PLUS') {
+      var t = id === 'MINUS' ? '−' : '+';
+      if (v === 'track' && state.list) return [t, (t === '−' ? 'Up' : 'Down') + ' the device list.'];
+      if (v === 'track' && state.move) return [t, 'Slide the focused effect ' + (t === '−' ? 'earlier' : 'later') + ' in the lane.'];
+      if (v === 'scene') return [t, 'Cue the ' + (t === '−' ? 'previous' : 'next') + ' stored scene.'];
+      return [t, 'Move the active parameter row ' + (t === '−' ? 'up' : 'down') + '. With SHIFT: ' + (t === '−' ? 'undo' : 'redo') + '.'];
+    }
+    if (id === 'FADER') return ['FADER · ' + v.toUpperCase(), (state.faderPin ? 'Pinned to the focused track’s level (SHIFT + pad 9 to unpin).' : view.fader.charAt(0).toUpperCase() + view.fader.slice(1) + '.')];
+    if (id === 'SHIFT') return ['SHIFT', 'Hold for the functions printed under the controls. Tap it alone to leave HELP.'];
+    var tab = MAP.views.filter(function (x) { return x.button === id; })[0];
+    if (tab) return [id + ' · ' + tab.name + ' view', VIEWS[tab.id].note.split('. ')[0] + '.'];
+    return [id, labelInfo(id)];
+  }
+
+  // Controls with a job in the current view are outlined; the rest are faint.
+  function activeControls(base) {
+    var v = state.view, on = {};
+    ['SAMPLE', 'SEQ', 'PAD FX', 'KNOB FX', 'MUTE', '16 LEVELS', 'SHIFT', 'ERASE', 'FADER', 'MINUS', 'PLUS', 'PLAY', 'STOP', 'TAP TEMPO', 'SEQ RECORD', 'SAMPLE SELECT', 'SAMPLE RECORD', 'LOOP'].forEach(function (k) { on[k] = 1; });
+    if (v === 'scene' || v === 'keys') on['PAD BANK'] = 1;
+    if (v === 'keys' || v === 'step') { on['NOTE REPEAT'] = 1; on.CHOP = 1; }
+    base.b.forEach(function (b, i) { if (b !== '—') on['B' + (i + 1)] = 1; });
+    (base.rows[base.active] || []).forEach(function (c, i) { if (c) on[i === 3 ? 'ENCODER' : 'K' + (i + 1)] = 1; });
+    for (var n = 1; n <= 16; n++) on['P' + n] = 1;
+    on.DISPLAY = 1;
+    return on;
+  }
+
+  function panelSvg(on, hit) {
+    var out = '';
+    PANEL.forEach(function (e) {
+      var isHit = e.id === hit, act = on[e.id];
+      var stroke = isHit ? INK : (act ? '#9D9B95' : '#3A3936'), fill = isHit ? INK : 'none';
+      var attrs = ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isHit ? 1.5 : 1) + '" vector-effect="non-scaling-stroke"';
+      if (e.k === 'c') out += '<circle cx="' + e.x + '" cy="' + e.y + '" r="' + e.r + '"' + attrs + '/>';
+      else out += '<rect x="' + e.x + '" y="' + e.y + '" width="' + e.w + '" height="' + e.h + '" rx="1.5"' + attrs + '/>';
+    });
+    // fader cap at its current position
+    var fv = faderValue() / 100, fy = 92 - fv * 36;
+    out += '<rect x="16" y="' + fy.toFixed(1) + '" width="14" height="4" fill="' + (hit === 'FADER' ? '#0A0A0A' : INK) + '"/>';
+    return '<svg viewBox="0 0 300 118" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + out + '</svg>';
+  }
+
+  function helpModel(base) {
+    var h = state.helpTarget, on = activeControls(base);
+    var title = h ? h.title : 'PRESS ANY CONTROL', text = h ? h.text : 'Outlined controls have a job in ' + base.view + '. Each one explains itself here instead of acting.';
+    base.helpHtml = panelSvg(on, h ? h.id : null) + '<div class="ht"><b>' + esc(title) + '</b><span>' + esc(text) + '</span></div>';
+    base.view = 'HELP · ' + base.view; base.shape = ''; base.track = '';
+    base.dev = ''; base.page = '';
+    base.acts = ['TAP SHIFT TO LEAVE', '', '', ''];
+    base.overlay = null; base.list = null;
+    return base;
+  }
+
+  function helpPress(id, hl) {
+    var base = baseModel();
+    var r = helpFor(id, base);
+    state.helpTarget = { id: hl || id, title: r[0], text: r[1] };
+    renderAll();
+    showDetail({ h: 'HELP · ' + r[0], p: r[1] });
+  }
+  // Wrap a hardware control's handler: in HELP it explains itself instead.
+  function hw(id, fn) {
+    return function (e) { if (state.help) { helpPress(id); return; } fn(e); };
+  }
+  function setHelp(on) {
+    state.help = on; state.helpTarget = null; state.shift = false; state.overlay = null;
+    var b = document.getElementById('btn-help');
+    if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    renderAll();
+    showDetail(on ? { h: 'HELP is on', p: 'On the hardware you tap SHIFT on its own. Now every control explains itself instead of acting: try a pad, a B button, K1–K3, −/+ or the fader. Tap SHIFT again to leave.' } : null);
+  }
+
+  // FADER: one value per view (it's one physical fader, but the explorer keeps
+  // each view's target value so the takeover story is visible).
+  function faderValue() { var f = state.fader; return f.pos; }
+  function faderMove(pos) {
+    var f = state.fader, v = state.view, t = state.track;
+    f.pos = pos;
+    if (state.faderPin || v === 'track') { state.overlay = 'FADER · LEVEL ' + GLYPH[t] + (t + 1) + ' ' + (pos >= 80 ? '+' : '') + ((pos - 80) * 0.5).toFixed(1) + ' dB' + (state.faderPin ? ' · PIN' : ''); return; }
+    if (v === 'scene') {
+      var s = state.scene, stored = Object.keys(s.stored).map(Number).sort(function (a, b) { return a - b; });
+      var cue = stored[(stored.indexOf(s.playing) + 1) % stored.length];
+      if (pos >= 100) { s.playing = cue; f.pos = 100; state.overlay = 'MORPH DONE · SCENE ' + cue + ' PLAYING'; return; }
+      state.overlay = 'MORPH ' + s.playing + ' → ' + cue + ' · ' + pos + '%'; return;
+    }
+    if (v === 'perform') { state.perform.vals[state.perform.sel - 1] = pos; state.overlay = 'FADER · MACRO ' + state.perform.sel + ' ' + pos + '%'; return; }
+    if (v === 'mod') { state.overlay = 'FADER · DEPTH ' + GLYPH[state.mod.sel] + ' ' + pos + '%'; return; }
+    if (v === 'mix') { state.overlay = 'FADER · MAIN ' + ((pos - 80) * 0.5).toFixed(1) + ' dB'; return; }
+    if (v === 'keys') {
+      var d = srcOf(t);
+      if (d.id === 'strike') state.strike.apx[state.strike.voice] = pos;
+      state.overlay = 'FADER · APX ' + d.name + ' ' + pos; return;
+    }
+    if (v === 'step') { state.overlay = 'FADER · STEP ' + ((state.step.sel || 0) + 1) + ' VELOCITY ' + Math.round(pos * 1.27); return; }
+  }
 
   /* ------------------------------------------------ lane editing */
 
@@ -897,6 +1066,7 @@
   /* ------------------------------------------------------- rendering */
 
   function liveText(m) {
+    if (m.helpHtml) return 'Help. ' + (state.helpTarget ? state.helpTarget.title + ': ' + state.helpTarget.text : 'Press any control to hear what it does in this view. Tap SHIFT again to leave.');
     var r = m.rows[m.active] || [];
     var who = m.shape ? 'Track ' + m.track + ' ' + SHAPE[m.track - 1] + ', ' : '';
     var vals = r.filter(Boolean).map(function (c, i) { return (i === 3 ? 'encoder ' : '') + c.k.toLowerCase() + ' ' + c.v; }).join(', ');
@@ -943,6 +1113,11 @@
       if (p.selected) b.setAttribute('aria-pressed', 'true');
       b.addEventListener('click', function () {
         state.overlay = null;
+        if (state.help) {
+          state.helpTarget = { id: 'P' + n, title: 'PAD ' + n + ' · ' + p.label, text: p.help || (p.detail && p.detail.p ? p.detail.p.split('. ')[0].replace(/\.$/, '') + '.' : (p.sub || 'No job here.')) };
+          renderAll(i); showDetail(p.detail || { h: p.label, p: p.sub || '' });
+          return;
+        }
         if (p.onPress) p.onPress();
         renderAll(i);
         showDetail(p.detail || { h: p.label, p: p.sub ? p.sub.charAt(0).toUpperCase() + p.sub.slice(1) + '.' : '' });
@@ -957,7 +1132,9 @@
     for (var gi = 0; gi < 16; gi++) {
       (function (gi) {
         var n = padNumber(gi), ps = MAP.padShift[n - 1];
-        out.push(pad('shiftlbl', ps.label, ps.chisel, { onPress: function () { state.overlay = 'SHIFT+' + n + ' ' + ps.label; },
+        out.push(pad('shiftlbl', ps.label, ps.chisel, { onPress: function () {
+            if (n === 9) { state.faderPin = !state.faderPin; state.overlay = state.faderPin ? 'FDR PIN · TRACK LEVEL IN EVERY VIEW' : 'FDR UNPINNED · A JOB PER VIEW'; return; }
+            state.overlay = 'SHIFT+' + n + ' ' + ps.label; },
           detail: { h: 'SHIFT + pad ' + n + ': ' + ps.label, p: 'Printed under pad ' + n + ' on the MPC Sample. In CHISEL: ' + ps.chisel + '. SHIFT + pad always does what’s printed, in every view.' } }));
       })(gi);
     }
@@ -982,6 +1159,12 @@
     document.getElementById('ex-live').textContent = liveText(m);
     document.getElementById('bank-letter').textContent = BANKS[state.scene.bank];
     document.getElementById('btn-shift').setAttribute('aria-pressed', state.shift ? 'true' : 'false');
+    var fo = document.getElementById('fader-job');
+    if (fo) {
+      var vw = MAP.views.filter(function (x) { return x.id === state.view; })[0];
+      fo.textContent = state.faderPin ? 'pinned: track level' : vw.fader.split(':')[0].split(';')[0];
+      document.getElementById('fader').setAttribute('aria-valuetext', state.fader.pos + '%, ' + fo.textContent);
+    }
     var er = document.getElementById('btn-erase');
     if (er) er.setAttribute('aria-pressed', state.erase ? 'true' : 'false');
     var lm = state.view === 'track' && state.list ? ['previous item', 'next item']
@@ -1019,7 +1202,7 @@
       var t = el('button', { type: 'button', role: 'tab', id: 'tab-' + key, 'aria-controls': 'mode-panel',
         'aria-selected': key === state.view ? 'true' : 'false', tabindex: key === state.view ? '0' : '-1' },
         [v.button.replace(' (STEP EDIT)', ''), el('small', { text: v.name })]);
-      t.addEventListener('click', function () { setView(key); });
+      t.addEventListener('click', function () { if (state.help) { helpPress(v.button, key === 'step' ? 'SEQ' : v.button); return; } setView(key); });
       t.addEventListener('keydown', function (e) {
         var j = null;
         if (e.key === 'ArrowRight') j = (i + 1) % VIEW_ORDER.length;
@@ -1034,16 +1217,36 @@
     var bb = document.getElementById('ex-bbtns');
     [0, 1, 2].forEach(function (i) {
       var b = el('button', { type: 'button', class: 'hw', 'aria-pressed': 'false' }, [el('b', { text: 'B' + (i + 1) }), el('span')]);
-      b.addEventListener('click', function () { bPress(i); renderAll(); if (state.view === 'track') showDetail(deviceDetail(focusDev(), state.pos)); });
+      b.addEventListener('click', hw('B' + (i + 1), function () { bPress(i); renderAll(); if (state.view === 'track') showDetail(deviceDetail(focusDev(), state.pos)); }));
       bb.appendChild(b);
     });
     function afterRow() { renderAll(); if (state.view === 'track' && !state.list) showDetail(deviceDetail(focusDev(), state.pos)); }
-    document.getElementById('btn-minus').addEventListener('click', function () { rowStep(-1); afterRow(); });
-    document.getElementById('btn-plus').addEventListener('click', function () { rowStep(1); afterRow(); });
-    document.getElementById('btn-shift').addEventListener('click', function () { state.shift = !state.shift; state.overlay = null; renderAll();
+    document.getElementById('btn-minus').addEventListener('click', hw('MINUS', function () { rowStep(-1); afterRow(); }));
+    document.getElementById('btn-plus').addEventListener('click', hw('PLUS', function () { rowStep(1); afterRow(); }));
+    var hb = document.getElementById('btn-help');
+    if (hb) hb.addEventListener('click', function () { setHelp(!state.help); });
+    ['K1', 'K2', 'K3', 'ENCODER'].forEach(function (k) {
+      var kb = document.getElementById('btn-' + k.toLowerCase());
+      if (kb) kb.addEventListener('click', hw(k, function () {
+        var m = viewModel(), c = (m.rows[m.active] || [])[k === 'ENCODER' ? 3 : +k.charAt(1) - 1];
+        state.overlay = c ? k + ' → ' + c.k + ' ' + c.v : k + ': NOTHING ON THIS COLUMN';
+        renderAll();
+      }));
+    });
+    var fd = document.getElementById('fader');
+    if (fd) {
+      fd.value = String(state.fader.pos);
+      var fdHelp = function () { if (state.help) { helpPress('FADER'); return true; } return false; };
+      fd.addEventListener('pointerdown', fdHelp);
+      fd.addEventListener('input', function () {
+        if (state.help) { fd.value = String(state.fader.pos); helpPress('FADER'); return; }
+        faderMove(+fd.value); fd.value = String(state.fader.pos); renderAll();
+      });
+    }
+    document.getElementById('btn-shift').addEventListener('click', function () { if (state.help) { helpPress('SHIFT'); return; } state.shift = !state.shift; state.overlay = null; renderAll();
       showDetail(state.shift ? { h: 'SHIFT', p: 'The pads now show the words printed under them on the MPC Sample, and what each does in CHISEL. That never changes by view, so the printed labels always tell the truth.' } : null); });
     var er = document.getElementById('btn-erase');
-    if (er) er.addEventListener('click', function () {
+    if (er) er.addEventListener('click', hw('ERASE', function () {
       if (!state.erase) state.overlay = null;
       if (state.shift) {                      // SHIFT + ERASE = COPY, as printed
         if (state.view !== 'track') setView('track');
@@ -1058,14 +1261,14 @@
       state.erase = !state.erase; state.move = false; state.list = null;
       renderAll();
       showDetail({ h: 'ERASE', p: state.erase ? 'On hardware you hold ERASE and tap; here it latches. Tap a lane pad: an insert is removed, a core effect is bypassed or brought back, and the source stays. Press ERASE again to finish.' : 'ERASE released.' });
-    });
-    document.getElementById('btn-bank').addEventListener('click', function () {
+    }));
+    document.getElementById('btn-bank').addEventListener('click', hw('PAD BANK', function () {
       state.overlay = null;
       if (state.view === 'scene') { state.scene.bank = (state.scene.bank + 1) % 8; state.overlay = 'BANK ' + BANKS[state.scene.bank] + ' · SCENES ' + (state.scene.bank * 16 + 1) + '–' + (state.scene.bank * 16 + 16); }
       else if (state.view === 'keys') { state.keys.oct = state.keys.oct >= 3 ? -2 : state.keys.oct + 1; state.overlay = 'PERIOD ' + (state.keys.oct >= 0 ? '+' : '') + state.keys.oct; }
       else state.overlay = 'PAD BANK: SCENE AND KEYS ONLY';
       renderAll();
-    });
+    }));
     setView('track');
   }
 
@@ -1195,6 +1398,8 @@
         m: deviceModel(3, 0, { page: 0, row: 1 }) },
       { t: 'Track ⬡3 · B2 MOVE', d: 'With MOVE on, the picture becomes the lane, laid out like pads 9–12 and 5–7. The focused effect is inverted and −/+ slide it. Bypassed devices read OFF, and the status bar shows the project’s DSP use.',
         m: deviceModel(2, 2, { page: 0, row: 0, move: true }) },
+      { t: 'HELP · Track view', d: 'Tap SHIFT on its own and the screen becomes a line drawing of the panel: outlined controls have a job in this view, faint ones don’t, and the last one pressed is filled, with its job underneath.',
+        m: (function () { var h = state.help, ht = state.helpTarget; state.help = true; state.helpTarget = { id: 'K2', title: 'K2 · MODEL ANALOG', text: 'Turns MODEL on the active row. −/+ switch rows.' }; var mm = viewModel(); state.help = h; state.helpTarget = ht; return mm; })() },
       { t: 'STRIKE · voice page', d: 'Page 1 edits the selected voice. Row 2 is active (inverted), so K1–K3 reach TONE, SNAP and LEVEL, and the ENCODER reaches this voice’s APX. The picture shows all 8 voices with their APX steps.',
         m: deviceModel(0, 0, { page: 0, row: 1 }) },
       { t: 'LATTICE · tuning page', d: 'Page 2 is the tuning. The picture is the tuning table across one period; 19-EDO shows 19 ticks with the root taller.',
