@@ -168,8 +168,8 @@
     {
       "label": "NOTE REPEAT",
       "shift": "TRIPLET",
-      "chisel": "note repeat in KEYS and STEP",
-      "shiftChisel": "triplet divisions",
+      "chisel": "the focused track's ARP, from plain note repeat to generative patterns",
+      "shiftChisel": "swap the arp between straight and triplet",
       "s4": "(none)",
       "fit": "exact"
     },

@@ -1,0 +1,95 @@
+// The ARP page in KEYS view (B3). Four knob rows, K1-K3 + ENCODER, −/+ between them:
+//
+//   1  MODE    RATE     OCTAVES  LATCH
+//   2  GATE    CHORD    REPEAT   HUMAN
+//   3  HITS    STEPS    ROTATE   MUTATE     (a Euclidean rhythm that can drift)
+//   4  PROB    RANDOM   JUMP     LOOP       (chance, and LOOP to repeat it)
+//
+// NOTE REPEAT turns the focused track's arp on and off; SHIFT + NOTE REPEAT
+// (TRIPLET) swaps the rate between straight and triplet.
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+#include "ui/app.hpp"
+
+namespace chisel {
+
+namespace {
+screen::Cell cell(std::string label, std::string value, float bar = -1) { return {std::move(label), std::move(value), bar}; }
+std::string pct(int v) { return std::to_string(v) + "%"; }
+int at(float pos01, int lo, int hi) { return lo + static_cast<int>(std::lround(pos01 * static_cast<float>(hi - lo))); }
+}  // namespace
+
+// Every setting as (current index, lowest, highest, setter), so knobs and the ENCODER share one table.
+static int* arp_field(engine::Arp& a, int row, int col, int& lo, int& hi) {
+  struct F { int* v; int lo, hi; };
+  const F table[4][4] = {
+      {{&a.mode, 0, engine::kArpModeCount - 1}, {&a.rate, 0, engine::kArpRateCount - 1}, {&a.octaves, 1, 4}, {nullptr, 0, 1}},
+      {{&a.gate, 5, 200}, {&a.chord, 0, engine::kChordShapeCount - 1}, {&a.repeat, 1, 8}, {&a.humanize, 0, 100}},
+      {{&a.hits, 0, 32}, {&a.steps, 1, 32}, {&a.rotate, 0, 31}, {&a.mutate, 0, 100}},
+      {{&a.prob, 0, 100}, {&a.random, 0, 100}, {&a.jump, 0, 100}, {&a.loop, 0, engine::kArpLoopCount - 1}},
+  };
+  const F& f = table[std::clamp(row, 0, 3)][std::clamp(col, 0, 3)];
+  lo = f.lo; hi = f.hi;
+  return f.v;
+}
+
+void App::arp_knob(int col, float pos01) {
+  auto& a = e_.track(t_).arp;
+  int lo = 0, hi = 0;
+  if (int* v = arp_field(a, arp_row_, col, lo, hi)) *v = at(pos01, lo, hi);
+  else a.latch = pos01 > 0.5f;
+  if (arp_row_ == 2) a.hits = std::min(a.hits, a.steps);
+}
+
+void App::arp_encoder(int delta) {
+  auto& a = e_.track(t_).arp;
+  int lo = 0, hi = 0;
+  if (int* v = arp_field(a, arp_row_, 3, lo, hi)) *v = std::clamp(*v + delta, lo, hi);
+  else { a.latch = delta > 0; if (!a.latch) a.clear(); }
+}
+
+void App::arp_model(screen::Model& m) {
+  auto& tr = e_.track(t_);
+  auto& a = tr.arp;
+  const auto* src = tr.source();
+  const bool drums = src && src->id() == "strike";
+  m.view = "ARP";
+  m.device = std::string(src ? src->spec().name : "") + (a.on ? " · ON" : " · OFF");
+  m.page = std::to_string(arp_row_ / 2 + 1) + "/2";
+  m.right = std::to_string(a.held()) + " HELD";
+  m.b = {"OCT -", "OCT +", "KEYS"};
+  // the rhythm: one cell per step of the pattern (up to two rows), the playing step outlined
+  m.vis = screen::Model::Vis::Grid;
+  m.grid.clear(); m.grid_labels.clear();
+  const int len = a.pattern_len(), rows = len > 16 ? 2 : 1;
+  const int64_t k = a.last_step();
+  const int cur = k >= 0 ? static_cast<int>(k % len) : -1;
+  for (int i = 0; i < rows * 16; ++i) {
+    int st = i >= len ? 6 : a.step_on(i) ? 3 : 0;
+    if (i == cur && a.on && a.held() > 0) st += 16;
+    m.grid.push_back(st);
+  }
+  m.grid_rows = rows;
+  m.grid_labels = rows > 1 ? std::vector<std::string>{"1", "17"} : std::vector<std::string>{"RHY"};
+  m.grid_row_sel = -1;
+  m.grid_col_sel = -1;
+  const std::array<std::array<screen::Cell, 4>, 4> all = {{
+      {cell("MODE", engine::kArpModes[a.mode], -1), cell("RATE", engine::kArpRates[a.rate], static_cast<float>(a.rate) / (engine::kArpRateCount - 1)),
+       cell("OCTAVES", drums ? "—" : std::to_string(a.octaves), static_cast<float>(a.octaves - 1) / 3), cell("LATCH", a.latch ? "ON" : "OFF", -1)},
+      {cell("GATE", pct(a.gate), static_cast<float>(a.gate) / 200), cell("CHORD", engine::kChordShapes[a.chord].name, -1),
+       cell("REPEAT", std::to_string(a.repeat), static_cast<float>(a.repeat - 1) / 7), cell("HUMAN", pct(a.humanize), static_cast<float>(a.humanize) / 100)},
+      {cell("HITS", a.hits == 0 ? "ALL" : std::to_string(a.hits), static_cast<float>(a.hits) / static_cast<float>(std::max(1, a.steps))),
+       cell("STEPS", std::to_string(a.steps), static_cast<float>(a.steps) / 32), cell("ROTATE", std::to_string(a.rotate), static_cast<float>(a.rotate) / 31),
+       cell("MUTATE", pct(a.mutate), static_cast<float>(a.mutate) / 100)},
+      {cell("PROB", pct(a.prob), static_cast<float>(a.prob) / 100), cell("RANDOM", pct(a.random), static_cast<float>(a.random) / 100),
+       cell("JUMP", pct(a.jump), static_cast<float>(a.jump) / 100), cell("LOOP", a.loop ? std::to_string(engine::kArpLoops[a.loop]) : "OFF", -1)},
+  }};
+  m.rows[0] = all[static_cast<size_t>(arp_row_ / 2 * 2)];
+  m.rows[1] = all[static_cast<size_t>(arp_row_ / 2 * 2 + 1)];
+  m.active_row = arp_row_ % 2;
+  m.acts = {"—", "—", "—", "—"};
+}
+
+}  // namespace chisel

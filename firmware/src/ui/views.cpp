@@ -255,7 +255,9 @@ screen::Model App::view_model() {  // engine lock held
         }
       } else {
         m.vis = screen::Model::Vis::Device;
+        if (auto it = zoom_.find(std::to_string(t_) + std::string(d->id())); it != zoom_.end()) m.dv.zoom = it->second;
         d->visual(m.dv);
+        if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
         if (pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) m.dv.flags |= tr.rec_from << 8;  // RESAMPLE source, for the picture
       }
       break;
@@ -368,9 +370,10 @@ screen::Model App::view_model() {  // engine lock held
       break;
     }
     case View::Keys: {
+      if (arp_page_) { arp_model(m); break; }
       m.view = "KEYS";
       m.device = src ? src->spec().name : "";
-      m.b = {"OCT -", "OCT +", "TYPE"};
+      m.b = {"OCT -", "OCT +", "ARP"};
       m.vis = screen::Model::Vis::Text;
       m.visual_big = last_key_text_.empty() ? "PLAY THE PADS" : last_key_text_;
       m.visual_lines = {is_slices(src) ? "16 slices of the sample." : src && src->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "Pressure adds APX. The fader sets it."};
@@ -380,7 +383,7 @@ screen::Model App::view_model() {  // engine lock held
                    cell("OCTAVE", (keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), static_cast<float>(keys_oct_ + 2) / 6), cell("VELO", full_level_ ? "FULL" : "DYN", -1)};
       int ai = src ? params::param_index(src->spec(), "APX") : -1;
       m.rows[1] = {cell("PRESSURE", "APX", -1), cell("APX", ai >= 0 ? src->text(ai) : "—", ai >= 0 ? src->get(ai) : -1),
-                   cell("REPEAT", note_repeat_ ? "1/16" : "OFF", -1), screen::Cell{}};
+                   cell("ARP", tr.arp.on ? std::string(engine::kArpModes[tr.arp.mode]) : "OFF", -1), cell("RATE", engine::kArpRates[tr.arp.rate], -1)};
       m.acts = {"—", "—", "—", "—"};
       break;
     }
@@ -581,7 +584,7 @@ void App::update_lights() {
   view_led(Button::Levels16, view_ == View::Keys);
   view_led(Button::Shift, help_ || held_[static_cast<size_t>(Button::Shift)]);
   view_led(Button::Erase, erase_);
-  view_led(Button::NoteRepeat, note_repeat_);
+  view_led(Button::NoteRepeat, e_.track(t_).arp.on);
   view_led(Button::Play, e_.playing());
   view_led(Button::SeqRecord, e_.main_recording() || e_.seq_rec);
   auto* s = e_.track(t_).source();

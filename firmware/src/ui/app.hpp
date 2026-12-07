@@ -99,6 +99,10 @@ class App {
   void step_model(screen::Model& m);
   void set_chord(engine::Step& st, int shape);
   void mod_seq_pad(int pad, bool down, float vel);
+  // KEYS view's ARP page (arp_view.cpp)
+  void arp_knob(int col, float pos01);
+  void arp_encoder(int delta);
+  void arp_model(screen::Model& m);
   void shift_pad(int pad);
   int keys_note(int pad) const;
   screen::Model view_model();
@@ -113,12 +117,13 @@ class App {
   View view_ = View::Track, prev_view_ = View::Track;
   int t_ = 0, pos_ = 0;
   std::map<const dsp::Device*, int> page_, row_;
+  std::map<std::string, int> zoom_;  // sample engines' picture zoom (1-16), per track and engine
   std::array<Pickup, 4> knob_{};   // K1-K3 and the fader
   Pickup fader_pick_{};
   std::array<float, 3> knob_pos_{{-1, -1, -1}};
   std::array<bool, surface::kButtonCount> held_{};
   bool shift_combo_ = false, help_ = false, move_ = false, erase_ = false, temp_ = false, map_ = false;
-  bool note_repeat_ = false, full_level_ = false, fader_pin_ = false, count_in_ = false;
+  bool full_level_ = false, fader_pin_ = false, count_in_ = false;
   std::string help_hit_, help_title_, help_body_;
   ListState list_;
   std::string overlay_;
@@ -132,7 +137,6 @@ class App {
   std::array<bool, engine::kScenes> locked_{};
   std::array<int, 16> held_notes_{};          // KEYS: note per pad while held (-9999 = none)
   std::array<float, 16> held_vel_{};
-  double repeat_next_ = 0;
   std::vector<Edit> undo_, redo_;
   const void* edit_target_ = nullptr;
   struct Clip { std::string id; std::array<float, 16> v{}; bool full = false; } clip_;
@@ -144,7 +148,10 @@ class App {
   // STEP view: page of 16, knob row (0-3), the step pad held for locks
   int step_page_ = 0, step_knob_row_ = 0, held_step_ = -1;
   int64_t held_step_t_ = 0;
-  bool held_edited_ = false, lock_latched_ = false;  // ENCODER PUSH latches LOCK on the selected step
+  bool held_edited_ = false, lock_latched_ = false;
+  int step_rows_ = 0;
+  bool arp_page_ = false;  // KEYS: B3 shows the focused track's arp
+  int arp_row_ = 0;  // Step grid zoom: 0 = every row, else 4, 2 or 1 larger rows  // ENCODER PUSH latches LOCK on the selected step
   // MOD view: editing a SEQ modulator's steps on the pads
   bool mod_steps_ = false;
   // TRACK view: pad 8 (TEMP) held, so the ENCODER sets TEMP FADE

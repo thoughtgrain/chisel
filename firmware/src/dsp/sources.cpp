@@ -44,15 +44,24 @@ void SampleSource::ensure_record_buffer(float seconds) {
   buf_l_.assign(n, 0.0f); buf_r_.assign(n, 0.0f);
 }
 
+double SampleSource::zoom_centre() const {
+  return buf_l_.empty() ? 0.0 : std::fmod(pos_, static_cast<double>(buf_l_.size())) / static_cast<double>(buf_l_.size());
+}
+
 void SampleSource::visual(Visual& v) const {
   v.kind = Visual::Kind::Wave;
   v.na = 64;
   size_t n = buf_l_.size();
+  // zoom: 1/zoom of the sample around the centre, kept inside the sample
+  const double span = 1.0 / static_cast<double>(std::clamp(v.zoom, 1, 64));
+  const double lo = std::clamp(zoom_centre() - span / 2, 0.0, 1.0 - span);
+  v.view_lo = static_cast<float>(lo); v.view_hi = static_cast<float>(lo + span);
   for (int i = 0; i < 64; ++i) {
     float peak = 0;
     if (n) {
-      size_t a = n * static_cast<size_t>(i) / 64, b = n * static_cast<size_t>(i + 1) / 64;
-      for (size_t k = a; k < b; k += 8) peak = std::max(peak, std::fabs(buf_l_[k]) + std::fabs(buf_r_[k]) * 0.5f);
+      auto a = static_cast<size_t>((lo + span * i / 64) * static_cast<double>(n)), b = static_cast<size_t>((lo + span * (i + 1) / 64) * static_cast<double>(n));
+      const size_t stride = std::max<size_t>(1, (b - a) / 64);
+      for (size_t k = a; k < std::min(b, n); k += stride) peak = std::max(peak, std::fabs(buf_l_[k]) + std::fabs(buf_r_[k]) * 0.5f);
     }
     v.a[static_cast<size_t>(i)] = std::min(1.0f, peak);
   }

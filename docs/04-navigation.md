@@ -22,7 +22,7 @@ Every S-4 device page has 8 parameters in 2 rows of 4. CHISEL keeps that page an
 | --- | --- |
 | **K1, K2, K3** | Columns 1, 2, 3 of the active row |
 | **ENCODER** (turn) | Column 4 of the active row |
-| **ENCODER** (push) | Then turn a knob to change that parameter's mode (SYNC / STRETCH / FREE and so on), the S-4's hold-and-turn |
+| **ENCODER** (push) | Select in lists. On a sample engine in Track view, **ZOOM** its picture (x1, x2, x4, x8, x16). In Step view, the LOCK latch |
 | **− / +** | Move the active row up or down |
 | **SHIFT + turn** | Fine adjust |
 | **ERASE + turn** | Reset that parameter |
@@ -89,6 +89,8 @@ Why SHIFT, and why a tap:
 ### TRACK · SAMPLE
 
 The home view: device pages for the focused track. Select a track on the top pad row, open a device from the lane on the middle rows, play its actions on the bottom row. SHIFT + SAMPLE (INPUT CONFIG) sets the track's audio input.
+
+**Zoom.** On STREAM, LOOPER, SAMPLER and STRETCH, ENCODER PUSH zooms the picture: x2, x4, x8, x16, then back to the whole sample. SAMPLER zooms around its START, so you can set it precisely; the others follow the playhead. A bar above the picture shows where the zoomed window sits in the whole sample, and the status bar says ZOOM x4.
 
 **The lane.** Pads 9–12 then 5–7 show the track's lane in order, so the pads read like the signal flow. Pad 8 is TEMP.
 
@@ -161,7 +163,20 @@ Plays the focused track's source from the pads. What the pads mean depends on th
 | STRIKE | Pads 1–8 play voices 1–8; pads 9–16 play them accented. |
 | STREAM, LOOPER, STRETCH | 16 slices (CHOP). |
 
-NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice and defaults to **APX** on STRIKE and LATTICE.
+Poly aftertouch is per voice and defaults to **APX** on STRIKE and LATTICE.
+
+**ARP.** NOTE REPEAT turns on the focused track's arpeggiator, and B3 opens its page. Out of the box it's the plain note repeat (every held note, every 1/16), so it does what the button says, and from there it goes as far as you want:
+
+| Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- |
+| 1 | MODE: UP, DOWN, UP/DN, ORDER, RANDOM, WALK, CONVRG, DIVRG, CHORD | RATE: 1/32 to 1/1, triplets included | OCTAVES 1–4 (in the track's tuning) | LATCH |
+| 2 | GATE 5–200% | CHORD on every note (5TH, OCT, MAJ, MIN, SUS, 7THS) | REPEAT each note 1–8 times | HUMAN: loose velocity and timing |
+| 3 | HITS | STEPS (1–32) | ROTATE | MUTATE |
+| 4 | PROB per step | RANDOM: another held note | JUMP: an octave either way | LOOP: OFF, 2–32 steps |
+
+Row 3 is a Euclidean rhythm: HITS spread as evenly as they go over STEPS, turned by ROTATE, and drawn on the screen with the playing step outlined. MUTATE flips a step now and then at the top of the pattern, so the rhythm drifts. Row 4 is where it gets generative. LOOP replays the same random choices every N steps, so a phrase you like repeats instead of dissolving, and turning LOOP off lets it wander again.
+
+The arp takes whatever the track is holding: pads in Keys, and notes from the sequencer. A sequenced chord with the arp on is a pattern of its own. On **STRIKE** it arpeggiates the held voices: RANDOM can pick any of the eight voices, JUMP accents, and CHORD stacks other held voices. SHIFT + NOTE REPEAT (TRIPLET) swaps the rate between straight and triplet. It runs on the song's clock while playing and on its own clock when stopped, so you can play it without starting the transport. Live recording records the keys you play, not the arp's notes.
 
 ### STEP · SHIFT + SEQ
 
@@ -169,7 +184,7 @@ STEP EDIT is printed on the SEQ button, so Step lives there. This is a CHISEL ad
 
 **What's sequenced.** STRIKE (a row per voice; B1 picks the voice), SAMPLER, STRETCH (steps retrigger it), LATTICE, WAVETABLE and SWARM. STREAM and LOOPER run on their own clock, so their Step view says so and takes no steps. They're the free-running layer under everything else.
 
-**Patterns.** Up to 64 steps per track; the pads hold 16 at a time and PAD BANK pages through them. The screen shows more than the pads: for a synth track, all four pages at once (rows 1, 17, 33, 49), and for STRIKE, all eight voices of the current page as a drum grid, with the playing step outlined down every row. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.
+**Patterns.** Up to 64 steps per track; the pads hold 16 at a time and PAD BANK pages through them. The screen shows more than the pads: for a synth track, all four pages at once (rows 1, 17, 33, 49), and for STRIKE, all eight voices of the current page as a drum grid, with the playing step outlined down every row. **ROWS** (B1 on a synth track, SHIFT + B1 on STRIKE) trades that for fewer, larger rows: all, 4, 2 or 1, always keeping the row you're editing in view. At 4 or fewer, STRIKE's rows are labelled with their voices. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.
 
 **Steps.** Tap a pad to toggle a step. The ENCODER moves the selection, and K1–K3 set the selected step on four knob rows (−/+ moves between them):
 

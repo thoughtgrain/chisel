@@ -496,7 +496,7 @@ inline constexpr LabelHelp kLabelHelp[] = {
   {"SHIFT", "hold for secondary functions; tap alone to toggle HELP", ""},
   {"ERASE", "hold + target to clear: a parameter, insert, track or scene", "copy the focused device or track; press again on the target to paste"},
   {"SAMPLE SELECT", "sample browser, loads into the focused source", "save the focused buffer"},
-  {"NOTE REPEAT", "note repeat in KEYS and STEP", "triplet divisions"},
+  {"NOTE REPEAT", "the focused track's ARP, from plain note repeat to generative patterns", "swap the arp between straight and triplet"},
   {"TAP TEMPO", "tap tempo; hold + ENCODER sets BPM", "metronome"},
   {"PAD BANK", "SCENE: banks A-H (8 x 16 = 128 scenes); KEYS: octave or tuning period", "previous bank"},
   {"B1 B2 B3", "page and function buttons; their job is printed on screen right above them", ""},

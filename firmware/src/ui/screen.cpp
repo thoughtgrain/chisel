@@ -275,7 +275,9 @@ void cells(Canvas& c, const Model& m, int count, int per_row) {
 // Off = faint outline, on = dim, accent = full ink, a notch = locks, a dot = locks only.
 void step_grid(Canvas& c, const Model& m) {
   const int rows = std::max(1, m.grid_rows);
-  const int left = m.grid_labels.empty() ? 8 : 24, top = 6;
+  int left = 8;
+  for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
+  const int top = 6;
   const int cw = (kVw - left) / 16, pitch = (kVh - top) / rows, ch = std::max(3, pitch - (rows > 4 ? 2 : 4));
   for (int r = 0; r < rows; ++r) {
     const int y = kVy + top + r * pitch;
