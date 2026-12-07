@@ -247,18 +247,32 @@ void App::step_model(screen::Model& m) {
   m.right = e_.fill ? "FILL" : "";  // REC shows in red in the status bar
   m.b = {strike ? "VOICE" : "—", accent_next_ ? "ACCENT ON" : "ACCENT", e_.fill ? "FILL ON" : "FILL"};
   m.b_on = accent_next_ ? 1 : e_.fill ? 2 : -1;
-  m.vis = screen::Model::Vis::Steps;
+  // The grid shows more than the page under your fingers: all four pages of a synth
+  // pattern (64 steps), or all eight STRIKE voices on the current page.
+  m.vis = screen::Model::Vis::Grid;
   const int row = step_row(), ph = e_.track_step(t_);
-  for (int i = 0; i < engine::kPageSteps; ++i) {
-    const int s = step_page_ * engine::kPageSteps + i;
-    const auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(s)];
-    const bool locks = pat.has_locks(s);
-    int state = s >= pat.length ? 6 : st.on ? (locks ? 4 : st.accent ? 3 : 2) : locks ? 5 : 0;
-    if (s == ph) state += 16;  // the playhead
-    m.states[static_cast<size_t>(i)] = state;
+  auto state_of = [&](int r, int s, bool show_locks) {
+    const auto& st = pat.rows[static_cast<size_t>(r)][static_cast<size_t>(s)];
+    const bool locks = show_locks && pat.has_locks(s);
+    int v = s >= pat.length ? 6 : st.on ? (st.accent ? 3 : locks ? 4 : 2) : locks ? 5 : 0;
+    if (s == ph) v += 16;
+    return v;
+  };
+  m.grid.clear(); m.grid_labels.clear();
+  if (strike) {
+    m.grid_rows = 8;
+    for (int r = 0; r < 8; ++r)
+      for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(r, step_page_ * engine::kPageSteps + i, r == row));
+    m.grid_row_sel = row;
+  } else {
+    m.grid_rows = engine::kSteps / engine::kPageSteps;
+    for (int pg = 0; pg < m.grid_rows; ++pg) {
+      m.grid_labels.push_back(std::to_string(pg * engine::kPageSteps + 1));
+      for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(0, pg * engine::kPageSteps + i, true));
+    }
+    m.grid_row_sel = step_page_;
   }
-  m.index = step_sel_ / engine::kPageSteps == step_page_ ? step_sel_ % engine::kPageSteps : -1;
-  m.tag = pages > 1 ? std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16)) : "";
+  m.grid_col_sel = step_sel_ / engine::kPageSteps == step_page_ ? step_sel_ % engine::kPageSteps : -1;
   const auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(std::clamp(step_sel_, 0, engine::kSteps - 1))];
   std::string note;
   if (strike) note = params::kStrikeVoices[strike_row_].name;

@@ -19,6 +19,9 @@ inline constexpr int kLocks = 8;      // parameter locks per step
 inline constexpr int kChord = 4;      // notes per step (the step's note + 3 more)
 inline constexpr int kSeqSteps = 16;  // SEQ modulator values
 inline constexpr int kNoNote = -9999;
+// Record sources for LOOPER and STREAM: the audio input, a track (its lane before the mixer), or the main mix.
+inline constexpr int kFromInput = 0, kFromMain = 5;  // 1-4 = track 1-4
+std::string rec_from_name(int from);
 
 // Step conditions: when a step plays. A:B plays on pass A of every B.
 inline constexpr const char* kConds[] = {"ALWAYS", "FILL", "!FILL", "FIRST", "!FIRST", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4"};
@@ -138,6 +141,9 @@ struct Track {
   std::array<float, dsp::kBlock> route_l{}, route_r{};  // what other tracks sent here last period
   struct Pending { int note; double at; float vel; };
   std::vector<Pending> pending_off, pending_on;  // beat times
+  // RESAMPLE: what this track's LOOPER or STREAM records from.
+  int rec_from = kFromInput;
+  std::array<float, dsp::kBlock> tap_l{}, tap_r{};  // the lane's output before the mixer, for other tracks to record
   int64_t lock_k = -1;   // the step (absolute) whose locks are applied now
   bool locked = false;   // any lane device has locks applied
   dsp::Device* source() const { return lane.empty() ? nullptr : lane[0].get(); }
@@ -224,6 +230,7 @@ class Engine {
   float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
   float main_meter() const { return main_meter_; }
+  void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
  private:
   void init_default_project();
@@ -234,6 +241,7 @@ class Engine {
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
   std::array<Scene, kScenes> scenes_;
+  std::array<float, dsp::kBlock> main_prev_l_{}, main_prev_r_{};  // last period's main output (RESAMPLE from MAIN)
   Scene temp_, temp_from_;
   bool temp_fading_ = false;
   float temp_t_ = 0;

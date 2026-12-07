@@ -545,6 +545,36 @@ void test_add_after() {
   { auto gg = r.e.lock(); CHECK(r.e.track(1).lane.size() == 6 && engine::Engine::sequenced(r.e.track(1).lane[0].get()) && r.e.track(1).lane[2]->id() == "grains"); }
   CHECK(r.app.pos() == 1);
 }
+
+void test_resample() {
+  // RESAMPLE: a LOOPER records another track (before its fader) or the main mix instead of the input
+  engine::Engine e;
+  auto g = e.lock();
+  CHECK(engine::rec_from_name(0) == "INPUT" && engine::rec_from_name(2) == "TRACK 2" && engine::rec_from_name(5) == "MAIN");
+  CHECK(e.replace(2, 0, "looper"));
+  e.cycle_rec_from(2);
+  CHECK(e.track(2).rec_from == 1);
+  e.cycle_rec_from(2); e.cycle_rec_from(2);
+  CHECK(e.track(2).rec_from == 4);  // skipped track 3, itself
+  e.track(2).rec_from = 2;          // LATTICE on track 2
+  e.track(1).mix.mute = true;       // muted still records: the tap is before the fader
+  auto* lp = e.track(2).source();
+  lp->action(3, true, 1);           // REC
+  e.play();
+  g.unlock();
+  run_beats(e, 6);
+  g.lock();
+  auto smp = lp->sample();
+  double sum = 0;
+  if (smp) for (float v : smp->l) sum += static_cast<double>(v) * static_cast<double>(v);
+  CHECK(smp && sum > 1e-3);
+  std::string err;
+  e.track(0).rec_from = engine::kFromMain;
+  CHECK(files::save_project(e, "RS", &err));
+  engine::Engine b;
+  auto gb = b.lock();
+  CHECK(files::load_project(b, "RS", &err) && b.track(0).rec_from == engine::kFromMain && b.track(2).rec_from == 2 && b.track(1).rec_from == 0);
+}
 }  // namespace
 
 int main() {
@@ -559,6 +589,7 @@ int main() {
   test_sequencer();
   test_temp_and_lists();
   test_add_after();
+  test_resample();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

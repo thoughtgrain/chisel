@@ -60,7 +60,7 @@ Every pad has a function printed under it. CHISEL keeps the word and points it a
 | 8 | MIDI CONFIG | MIDI channel per track, program-change scene launch |
 | 9 | FADER | Pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin |
 | 10 | REC QUANTIZE | Scene launch quantize |
-| 11 | RESAMPLE | Resample the focused track into a LOOPER on another track |
+| 11 | RESAMPLE | What the focused LOOPER or STREAM records from: the input, another track (before its fader) or the main mix |
 | 12 | SONG | Scene chain list |
 | 13 | TRIM SAMPLE | STREAM start and length |
 | 14 | TIME CORRECT | STREAM tempo mode: stretch |
