@@ -830,6 +830,110 @@ void test_stream_takes() {
   CHECK(rg.app.overlay().find("TAKE 1:0") != std::string::npos);
   { auto g = e.lock(); CHECK(st->disk() && st->memory_bytes() == 0 && st->disk()->frames() > 61 * 44100 - 200); }
 }
+
+void test_gen() {
+  using engine::Gen;
+  {  // the Euclidean rhythm: 3 over 8 lands on 0, 3, 6; ROTATE moves it
+    Gen g; g.v[0] = engine::kGenReplace; g.v[1] = 8; g.v[2] = 3; g.v[3] = 0;
+    std::string hits;
+    for (int k = 0; k < 8; ++k) hits += g.pulse(k) ? 'x' : '.';
+    CHECK(hits == "x..x..x.");
+    g.v[3] = 1; hits.clear();
+    for (int k = 0; k < 8; ++k) hits += g.pulse(k) ? 'x' : '.';
+    CHECK(hits == ".x..x..x");
+  }
+  {  // deterministic per step, so it can be asked twice; LOOP repeats random choices
+    Gen g; g.v[0] = engine::kGenReplace; g.v[1] = 8; g.v[2] = 8; g.v[21] = 100;  // RANDOM 100%
+    auto a = g.at(5, 12, false), b = g.at(5, 12, false);
+    CHECK(a.hit && a.nnotes == b.nnotes && a.notes[0] == b.notes[0]);
+    g.v[23] = 1;  // LOOP every cycle
+    bool same = true;
+    for (int k = 0; k < 8; ++k) same &= g.at(k, 12, false).notes[0] == g.at(k + 8, 12, false).notes[0];
+    CHECK(same);
+    g.v[23] = 0;
+    bool differ = false;
+    for (int k = 0; k < 8; ++k) differ |= g.at(k, 12, false).notes[0] != g.at(k + 64, 12, false).notes[0];
+    CHECK(differ);
+    Gen h = g; h.seed = 2;  // NEW: the same rules, another sequence
+    bool reseeded = false;
+    for (int k = 0; k < 16; ++k) reseeded |= g.at(k + 64, 12, false).notes[0] != h.at(k + 64, 12, false).notes[0];
+    CHECK(reseeded);
+  }
+  {  // a MAJ chord in 19-EDO, as a CHORD: 0, 6, 11 degrees
+    Gen g; g.v[0] = engine::kGenReplace; g.v[1] = 4; g.v[2] = 4; g.v[5] = 3; g.v[8] = 0; g.v[9] = 0;
+    auto s = g.at(0, 19, false);
+    CHECK(s.hit && s.nnotes == 3 && s.notes[0] == 0 && s.notes[1] == 6 && s.notes[2] == 11);
+    g.v[8] = 2;  // UP through the chord, one note per pulse
+    CHECK(g.at(1, 19, false).nnotes == 1 && g.at(1, 19, false).notes[0] == 6 && g.at(2, 19, false).notes[0] == 11 && g.at(3, 19, false).notes[0] == 19);
+  }
+  {  // MODE as a boolean
+    using engine::gen_mix;
+    CHECK(gen_mix(engine::kGenOff, true, true).steps && !gen_mix(engine::kGenOff, false, true).gen);
+    CHECK(gen_mix(engine::kGenJoin, true, true).steps && !gen_mix(engine::kGenJoin, true, true).gen && gen_mix(engine::kGenJoin, false, true).gen);
+    CHECK(!gen_mix(engine::kGenReplace, true, true).steps && gen_mix(engine::kGenReplace, true, true).gen);
+    CHECK(gen_mix(engine::kGenAnd, true, true).steps && !gen_mix(engine::kGenAnd, true, false).steps && !gen_mix(engine::kGenAnd, false, true).gen);
+    CHECK(!gen_mix(engine::kGenXor, true, true).steps && !gen_mix(engine::kGenXor, true, true).gen && gen_mix(engine::kGenXor, false, true).gen && gen_mix(engine::kGenXor, true, false).steps);
+    CHECK(!gen_mix(engine::kGenMask, true, true).steps && gen_mix(engine::kGenMask, true, false).steps && !gen_mix(engine::kGenMask, false, true).gen);
+  }
+  {  // locks: a GEN setting for one step; GEN locks never move with the lane
+    Gen g; g.v[0] = engine::kGenReplace; g.v[1] = 8; g.v[2] = 0;
+    CHECK(!g.pulse(0));
+    g.set_lock(2, Gen::to01(2, 8));
+    CHECK(g.pulse(0) && g.get(2) == 8);
+    g.clear_locks();
+    CHECK(!g.pulse(0));
+    engine::Pattern p;
+    p.set_lock(3, engine::kGenPos, 2, -1, 0.5f);
+    p.removed_pos(1); p.inserted_pos(1);
+    CHECK(p.find_lock(3, engine::kGenPos, 2, -1));
+  }
+  {  // through the engine: REPLACE plays GEN's notes; MASK never does
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(1);
+    tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4;
+    e.play();
+    g.unlock();
+    run_beats(e, 2.0);
+    g.lock();
+    int played = 0;
+    for (const auto& p : tr.gen.played()) played += p.k >= 0;
+    CHECK(played >= 6);
+    e.stop();
+    engine::Engine m;
+    auto gm = m.lock();
+    m.track(1).gen.v[0] = engine::kGenMask; m.track(1).gen.v[1] = 4; m.track(1).gen.v[2] = 4;
+    m.play();
+    gm.unlock();
+    run_beats(m, 2.0);
+    gm.lock();
+    int none = 0;
+    for (const auto& p : m.track(1).gen.played()) none += p.k >= 0;
+    CHECK(none == 0);
+    std::string err;
+    tr.gen.seed = 7; tr.gen.v[10] = 4;
+    CHECK(files::save_project(e, "GEN", &err));
+    engine::Engine b;
+    auto gb = b.lock();
+    CHECK(files::load_project(b, "GEN", &err) && b.track(1).gen.v[0] == engine::kGenReplace && b.track(1).gen.seed == 7 && b.track(1).gen.v[10] == 4 && !b.track(0).gen.on());
+  }
+  {  // STEP view: B2 opens GEN; K2 sets STEPS; holding a step and turning a knob locks it
+    Rig r;
+    r.app.start();
+    r.send(join({tap(Button::Sample), pad(14)}));
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
+    r.send(tap(Button::B2));
+    CHECK(r.app.model().view == "GEN");
+    r.send({0xB0, 17, 0}, 10); r.send({0xB0, 17, 127}, 10);  // K2: STEPS to 32
+    { auto g = r.e.lock(); CHECK(r.e.track(1).gen.v[1] == 32); }
+    bool was_on;
+    { auto g = r.e.lock(); was_on = r.e.track(1).pattern.rows[0][2].on; }
+    r.send({0x99, surface::kPadNotes[2], 100}, 10);           // hold step 3
+    r.send({0xB0, 18, 10}, 10); r.send({0xB0, 18, 90}, 10);  // K3: PULSES, as a lock
+    r.send({0x89, surface::kPadNotes[2], 0}, 700);
+    { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.find_lock(2, engine::kGenPos, 2, -1)); CHECK(r.e.track(1).pattern.rows[0][2].on == was_on); }
+  }
+}
 }  // namespace
 
 int main() {
@@ -850,6 +954,7 @@ int main() {
   test_loading();
   test_looper_limit();
   test_stream_takes();
+  test_gen();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }
