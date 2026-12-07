@@ -6,6 +6,8 @@
 #include <cmath>
 
 #include "dsp/sources.hpp"
+#include "engine/disk.hpp"
+#include <sys/stat.h>
 #include "engine/files.hpp"
 
 namespace chisel {
@@ -36,7 +38,16 @@ void App::shutdown() {
   for (int p = 1; p <= 16; ++p) out_.write(surface::pad_colour(p, 0, 0, 0));
   for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, surface::Level::Off));
   auto g = e_.lock();
-  for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source()) s->all_off();
+  for (int t = 0; t < engine::kTracks; ++t) {
+    auto* s = e_.track(t).source();
+    if (!s) continue;
+    s->all_off();
+    if (auto rec = s->take_recorder()) {  // a take still going: finish the file so its header is right
+      g.unlock();
+      std::static_pointer_cast<files::DiskRecorder>(rec)->finish(nullptr);
+      g.lock();
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- dispatch */
@@ -225,8 +236,7 @@ void App::button(Button b, bool down, int64_t now) {
     case Button::SampleRecord: {
       auto g = e_.lock();
       auto* s = e_.track(t_).source();
-      if (s && s->disk()) say("PLAYING FROM THE CARD: LOAD A SHORTER FILE TO RECORD");
-      else if (s && (s->id() == "stream" || s->id() == "looper")) looper_or_stream_rec(s);
+      if (s && (s->id() == "stream" || s->id() == "looper")) looper_or_stream_rec(s, g);
       else say("SAMPLE RECORD: LOOPER OR STREAM");
       break;
     }
@@ -778,7 +788,52 @@ void App::pad_pressure(int p, int value) {
 
 // REC on STREAM or LOOPER (SAMPLE RECORD, or the track's REC pad). A new LOOPER loop
 // reserves its tape first, so it's checked against the sample memory budget here.
-void App::looper_or_stream_rec(dsp::Device* s) {
+// STREAM, when it's empty or already playing from the card, records a take straight
+// to the card instead: as long as you like, played back once it's finished.
+void App::looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g) {
+  if (auto* st = dynamic_cast<dsp::Stream*>(s); st && (st->card_recording() || st->memory_bytes() == 0 || st->disk())) {
+    if (st->card_recording()) {  // stop: finish the file (without the lock), then play it like any loaded file
+      auto rec = std::static_pointer_cast<files::DiskRecorder>(st->take_recorder());
+      const size_t used = files::memory_in_use(e_);
+      const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;
+      const double secs = rec->seconds();
+      const bool full = rec->failed();
+      g.unlock();
+      std::string err;
+      const bool ok = rec->finish(&err);
+      files::Loaded got;
+      if (ok) got = files::prepare_sample(rec->path(), true, free_bytes);
+      g.lock();
+      const std::string name = rec->path().substr(rec->path().rfind('/') + 1);
+      if (!ok) { say("TAKE FAILED: " + err, 2500); return; }
+      if (e_.track(t_).source() == st) {
+        if (got.disk) st->set_disk(got.disk);
+        else if (got.sample) st->set_sample(got.sample);
+      }
+      const int t = static_cast<int>(secs);
+      char len[24]; std::snprintf(len, sizeof len, "%d:%02d", t / 60, t % 60);
+      say(std::string(full ? "CARD FULL · " : "") + "TAKE " + len + " SAVED AS " + name, 2500);
+      return;
+    }
+    // start: a new file in CHISEL/samples, named for the track and numbered
+    const std::string dir = files::sd_root() + "/CHISEL/samples";
+    std::string path;
+    for (int n = 1; n < 10000; ++n) {
+      char b[48]; std::snprintf(b, sizeof b, "/TAKE-T%d-%03d.wav", t_ + 1, n);
+      struct stat sb {};
+      if (::stat((dir + b).c_str(), &sb) != 0) { path = dir + b; break; }
+    }
+    g.unlock();
+    ::mkdir((files::sd_root() + "/CHISEL").c_str(), 0755); ::mkdir(dir.c_str(), 0755);
+    std::string err;
+    auto rec = path.empty() ? nullptr : files::DiskRecorder::open(path, &err);
+    g.lock();
+    if (!rec) { say("CAN'T RECORD TO THE CARD: " + (err.empty() ? std::string("NO FREE NAME") : err), 2500); return; }
+    if (e_.track(t_).source() != st) return;
+    st->set_recorder(rec);
+    say("RECORDING TO THE CARD · " + path.substr(path.rfind('/') + 1), 1500);
+    return;
+  }
   auto* lp = dynamic_cast<dsp::Looper*>(s);
   if (lp && !s->recording() && s->memory_bytes() == 0) {
     const double secs = lp->planned_seconds(static_cast<double>(e_.bpm()));

@@ -792,6 +792,44 @@ void test_looper_limit() {
     CHECK(whole.sample && !whole.trimmed && whole.sample->frames() == static_cast<size_t>(40 * 44100));
   }
 }
+
+void test_stream_takes() {
+  // STREAM records a take to the card: open-ended, finished into a proper WAV, then played back
+  Rig rg;
+  auto& e = rg.e;
+  rg.app.start();
+  {
+    auto g = e.lock();
+    e.replace(2, 0, "stream");
+    e.track(2).source()->set_sample(nullptr);
+  }
+  rg.send(join({tap(Button::Sample), pad(15)}));  // track 3, Track view
+  rg.send(tap(Button::SampleRecord));
+  CHECK(rg.app.overlay().find("RECORDING TO THE CARD") != std::string::npos);
+  auto* st = dynamic_cast<dsp::Stream*>(e.track(2).source());
+  { auto g = e.lock(); CHECK(st && st->card_recording() && st->memory_bytes() == 0); }
+  float in[dsp::kBlock], l[dsp::kBlock], r[dsp::kBlock];
+  for (int i = 0; i < dsp::kBlock; ++i) in[i] = 0.25f * std::sin(static_cast<float>(i) * 0.1f);
+  const int periods = static_cast<int>(3.0 * dsp::kSr / dsp::kBlock);  // 3 seconds
+  for (int k = 0; k < periods; ++k) e.render(l, r, in, in, dsp::kBlock);
+  rg.send(tap(Button::SampleRecord));
+  const std::string said = rg.app.overlay();
+  CHECK(said.find("TAKE 0:0") != std::string::npos && said.find("SAVED AS TAKE-T3-") != std::string::npos);
+  { auto g = e.lock(); CHECK(!st->card_recording()); }
+  const std::string path = files::sd_root() + "/CHISEL/samples/" + said.substr(said.find("TAKE-T3-"));
+  files::WavInfo info;
+  CHECK(files::probe_wav(path, &info, nullptr) && info.bits == 24 && info.channels == 2 && std::fabs(info.seconds() - 3.0) < 0.05);
+  auto back = files::load_wav(path, nullptr);
+  CHECK(back && std::fabs(back->l[100] - 0.25f * std::sin(100 * 0.1f)) < 1e-4f);  // what went in came back
+  { auto g = e.lock(); CHECK(st->sample() && st->memory_bytes() == back->frames() * 8); }  // under a minute: it plays from memory
+  // a take over a minute comes back playing from the card, as long as you like
+  { auto g = e.lock(); st->set_sample(nullptr); }
+  rg.send(tap(Button::SampleRecord));
+  for (int k = 0; k < static_cast<int>(61.0 * dsp::kSr / dsp::kBlock); ++k) e.render(l, r, in, in, dsp::kBlock);
+  rg.send(tap(Button::SampleRecord));
+  CHECK(rg.app.overlay().find("TAKE 1:0") != std::string::npos);
+  { auto g = e.lock(); CHECK(st->disk() && st->memory_bytes() == 0 && st->disk()->frames() > 61 * 44100 - 200); }
+}
 }  // namespace
 
 int main() {
@@ -811,6 +849,7 @@ int main() {
   test_zoom();
   test_loading();
   test_looper_limit();
+  test_stream_takes();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

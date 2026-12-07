@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "dsp/sources.hpp"
+
+#include <algorithm>
 #include "dsp/tuning.hpp"
 
 namespace chisel::dsp {
@@ -97,6 +99,14 @@ void Stream::visual(Visual& v) const {
   v.params_from(*this);
   v.flags = (freeze_ ? 1 : 0) | (reverse_ ? 2 : 0) | (record_ ? 4 : 0);
   v.mark[1] = static_cast<float>(rate_now_);
+  if (recorder_) {  // recording to the card: the take's level scrolling in, and its length
+    v.a = take_peaks_;
+    v.view_lo = 0; v.view_hi = 1;
+    v.flags = 4 | 64 | 512 | (recorder_->failed() ? 1024 : 0);
+    v.mark[0] = 1.0f;
+    v.mark[2] = static_cast<float>(recorder_->seconds());
+    return;
+  }
   if (disk_) {  // from the card: the file's overview, no zoom (the audio isn't in memory)
     v.a = disk_->overview();
     v.view_lo = 0; v.view_hi = 1;
@@ -187,6 +197,15 @@ bool Stream::set_disk(DiskPtr d) {
   return true;
 }
 
+bool Stream::set_recorder(SinkPtr r) {
+  SampleSource::set_sample(nullptr);  // a new take replaces what was here
+  disk_.reset();
+  record_ = false;
+  recorder_ = std::move(r);
+  take_peaks_.fill(0); take_peak_ = 0; take_tick_ = 0;
+  return true;
+}
+
 SamplePtr Stream::sample() const {
   if (!disk_) return SampleSource::sample();
   auto s = std::make_shared<Sample>();  // no audio in memory: just where it lives, for projects
@@ -240,6 +259,16 @@ void Stream::process_disk(float* l, float* r, int n, const Ctx& c) {
 }
 
 void Stream::process(float* l, float* r, int n, const Ctx& c) {
+  if (recorder_) {  // a take on the card: hand the input to the writer; nothing plays until it's finished
+    recorder_->push(c.in_l, c.in_r, static_cast<size_t>(n));
+    for (int s = 0; s < n; ++s) take_peak_ = std::max(take_peak_, std::max(std::fabs(c.in_l ? c.in_l[s] : 0.0f), std::fabs(c.in_r ? c.in_r[s] : 0.0f)));
+    if (++take_tick_ >= 16) {  // about every 46 ms, one more bar on the picture
+      std::rotate(take_peaks_.begin(), take_peaks_.begin() + 1, take_peaks_.end());
+      take_peaks_.back() = std::min(1.0f, take_peak_);
+      take_peak_ = 0; take_tick_ = 0;
+    }
+    return;
+  }
   if (disk_) { process_disk(l, r, n, c); return; }
   if (buf_l_.empty()) return;
   const double frames = static_cast<double>(buf_l_.size());
