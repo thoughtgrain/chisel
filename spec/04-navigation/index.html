@@ -363,6 +363,103 @@
 <p><strong>Parameter locks.</strong> Hold a step and turn any knob: that value is locked on that step, for whichever lane device is focused. The ENCODER picks the device while you hold (the source or any effect), −/+ its row and B1 its page; a locked parameter shows <code dir="auto">*</code> after its label. Up to 8 locks per step. A step with locks and no note is a trigless lock: it changes the sound without playing anything. Locks hold until the track’s next step that plays. ERASE + a knob while holding removes that lock. On STRIKE, locks on a voice’s own parameters lock that voice only. ENCODER PUSH is the latch: it opens the same LOCK page on the selected step without holding anything, a pad moves it to another step, and ENCODER PUSH again closes it.</p>
 <p><strong>Live recording.</strong> SEQ RECORD arms recording. While playing, pads in Keys view write notes to the nearest step, notes played inside the same step become a chord, and how long you hold sets the gate. Turning knobs in Track view writes locks on the step that’s playing (motion recording). SHIFT + SEQ RECORD records the main output instead.</p>
 <p>The fader sets the selected step’s velocity.</p>
+<p><strong>GEN.</strong> B2 opens GEN, the track’s algorithmic sequencer, and B2 again closes it. (Accenting the next step moved to SHIFT + B2.) It’s my take on how the Torso T-1 works: instead of placing steps, I set rules, and every step of the track asks the rules whether it plays and what. Six knob rows, −/+ between them, K1–K3 and the ENCODER on each:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>ENCODER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>MODE</td>
+<td>STEPS</td>
+<td>PULSES</td>
+<td>ROTATE</td>
+</tr>
+<tr>
+<td>2</td>
+<td>ROOT</td>
+<td>CHORD</td>
+<td>HARMONY</td>
+<td>VOICING</td>
+</tr>
+<tr>
+<td>3</td>
+<td>STYLE</td>
+<td>MELODY</td>
+<td>PHRASE</td>
+<td>RANGE</td>
+</tr>
+<tr>
+<td>4</td>
+<td>REPEATS</td>
+<td>TIME</td>
+<td>OFFSET</td>
+<td>PACE</td>
+</tr>
+<tr>
+<td>5</td>
+<td>VELO</td>
+<td>ACCENT</td>
+<td>SUSTAIN</td>
+<td>TIMING</td>
+</tr>
+<tr>
+<td>6</td>
+<td>CHANCE</td>
+<td>RANDOM</td>
+<td>MUTATE</td>
+<td>LOOP</td>
+</tr>
+</tbody>
+</table>
+<p>Row 1 is the rhythm: PULSES spread as evenly as they’ll go over STEPS (a Euclidean rhythm, up to 32 steps), turned by ROTATE. Row 2 is the harmony: a chord on ROOT, in the track’s own tuning, that moves through a progression one cycle at a time (STAY, I-IV, I-V, POP, MINOR, MIXO, 2-5-1, 4THS), with VOICING for inversions. Row 3 turns chord tones into a line: STYLE plays the whole CHORD, a single LINE, UP or DOWN through the chord, or BASS (the root below, a line above); MELODY is how often the line moves at all, PHRASE its shape (UP, DOWN, ARCH, VALLEY, ZIGZAG, PEDAL, WALK, RANDOM) and RANGE how many octaves it covers, negative to go downward. Row 4 is note repeats: how many, how far apart (TIME), how far each one steps in pitch (OFFSET), and PACE to speed them up or slow them down. Row 5 is the groove, with ACCENT on the downbeats and TIMING as a loose, late feel. Row 6 is chance: CHANCE drops pulses, RANDOM swaps in random chord tones, MUTATE nudges and flips the rhythm a little each cycle, and LOOP repeats everything every 1–16 cycles so a happy accident keeps coming back.</p>
+<p>It’s deterministic. Every choice is a hash of the step and the seed, so the screen can draw the cycle that’s coming and the same settings always give the same sequence. B3 <strong>NEW</strong> picks a new seed: same rules, a different sequence.</p>
+<p><strong>MODE</strong> combines GEN with the steps I placed by hand, as a boolean, one step at a time. B1 steps through it, and the step grid draws GEN’s pulses faintly behind my steps when they’d add notes:</p>
+<table>
+<thead>
+<tr>
+<th>MODE</th>
+<th>What plays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OFF</td>
+<td>My steps only</td>
+</tr>
+<tr>
+<td>JOIN</td>
+<td>Either; where both would play, my step wins</td>
+</tr>
+<tr>
+<td>REPLACE</td>
+<td>GEN only</td>
+</tr>
+<tr>
+<td>AND</td>
+<td>My steps, but only on GEN’s pulses</td>
+</tr>
+<tr>
+<td>XOR</td>
+<td>Either, never both: a pulse silences a step and a step silences a pulse</td>
+</tr>
+<tr>
+<td>MASK</td>
+<td>My steps, except on GEN’s pulses</td>
+</tr>
+</tbody>
+</table>
+<p>AND and MASK don’t add notes. They use GEN’s rhythm as a gate on mine, which is a quick way to thin out a busy pattern or carve holes in it.</p>
+<p><strong>GEN locks.</strong> Hold a step on the GEN page and turn a knob: that GEN setting is locked on that step, like any other lock, so one step can use a different chord, more repeats or another PHRASE. Locked settings show <code dir="auto">*</code>. They count toward the step’s 8 locks, and they stay on their step when effects move around in the lane.</p>
+<p>GEN plays on SAMPLER around middle C, on the synths in degrees of their tuning, and on STRIKE across the eight voices (ACCENT over 50% plays the accented voices on strong beats). It feeds the arp like the sequencer does, and its settings are saved with the project.</p>
+<p>There’s no PRINT yet, to write what GEN plays into the steps. I’m leaving that until it’s ready.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="resample--shift--pad-11">RESAMPLE · SHIFT + PAD 11</h3><a class="sl-anchor-link" href="#resample--shift--pad-11"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “RESAMPLE · SHIFT + PAD 11”</span></a></div>
 <p>A LOOPER or STREAM normally records the audio input. SHIFT + pad 11 on a LOOPER or STREAM track steps its record source through <strong>INPUT, the other three tracks, and MAIN</strong>, and the picture shows it at the top right (<code dir="auto">FROM T2</code>, red while recording). Then SAMPLE RECORD records as usual.</p>
 <p>A track is taken after its effects and before its fader, so you can mute the track you’re resampling and still record it. MAIN is the finished mix. Tracks rendered later in the period, and MAIN, arrive one period (2.9 ms) late, which is too short to hear as a flam in a loop. A track can’t record itself.</p>
