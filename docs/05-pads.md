@@ -75,7 +75,7 @@ PAD BANK A–H adds 16 per bank, so bank C pad 1 is scene 33. Full = playing, mi
 
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |
-| **13–16** | TRACK group | PERFORM group | SCENE group | MIX group |
+| **13–16** | SEQ | PERFORM group | SCENE group | MIX group |
 | **9–12** | WAVE | RANDOM | FOLLOW | ADSR |
 | **5–8** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
 | **1–4** | Mod △ | Mod □ | Mod ⬡ | Mod ○ |
@@ -106,4 +106,6 @@ Degrees that land on a period (0, 19, 38…) light full. STRIKE uses pads 1–8 
 
 ## STEP · SHIFT + SEQ
 
-Pads 1–16 are steps 1–16, read left to right, bottom to top like the pad numbers. Full = step on, mid = accented, 15% = off. B1 picks the voice (STRIKE), B2 toggles accent on the next step tapped, B3 sets length.
+Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; PAD BANK shows the next 16 (up to 64). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. B1 picks the voice (STRIKE), B2 accents the next step tapped, B3 is FILL. On STREAM and LOOPER the pads stay dark: they take no steps.
+
+When a SEQ modulator's STEPS are open in Mod view, all 16 pads are its values instead: velocity sets each one.

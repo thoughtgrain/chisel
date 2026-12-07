@@ -158,16 +158,25 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
         o << "sample " << path << "\n";
       }
     }
-    o << "pattern " << tr.pattern.length << "\n";
+    o << "pattern " << tr.pattern.length << " " << tr.pattern.speed << " " << tr.pattern.swing << "\n";
     for (int row = 0; row < 8; ++row)
       for (int s = 0; s < engine::kSteps; ++s) {
         const auto& st = tr.pattern.rows[static_cast<size_t>(row)][static_cast<size_t>(s)];
-        if (st.on) o << "step " << row << " " << s << " " << st.note << " " << st.vel << " " << st.accent << "\n";
+        if (!st.on) continue;
+        o << "step " << row << " " << s << " " << st.note << " " << st.vel << " " << st.accent << " " << st.gate << " " << st.prob << " " << st.cond
+          << " " << st.micro << " " << st.ratchet << " " << st.shape;
+        for (int c : st.chord) o << " " << c;
+        o << "\n";
       }
+    for (int s = 0; s < engine::kSteps; ++s)
+      for (const auto& l : tr.pattern.locks[static_cast<size_t>(s)])
+        if (l.pos >= 0) o << "lock " << s << " " << l.pos << " " << l.param << " " << l.voice << " " << l.value << "\n";
     for (int m = 0; m < engine::kMods; ++m) {
       const auto& md = tr.mods[static_cast<size_t>(m)];
       o << "mod " << m << " " << md.type << " " << md.shape << " " << md.rate << " " << md.depth << " " << md.bipolar;
       for (const auto& tg : md.targets) o << " " << tg.pos << " " << tg.param << " " << tg.amount;
+      o << " seq " << md.seq_len << " " << md.glide;
+      for (float v : md.steps) o << " " << v;
       o << "\n";
     }
   }
@@ -215,19 +224,37 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (tr.lane.empty() || !tr.lane.back()->uses_sample()) continue;
       dsp::SamplePtr s = path == "(init)" ? engine::make_init_sample() : load_wav(path, nullptr);
       if (s) tr.lane.back()->set_sample(s);
-    } else if (key == "pattern") in >> e.track(t).pattern.length;
-    else if (key == "step") {
+    } else if (key == "pattern") {
+      auto& p = e.track(t).pattern;
+      in >> p.length;
+      if (!(in >> p.speed >> p.swing)) { p.speed = 3; p.swing = 50; }  // projects from before 0.6
+      p.length = std::clamp(p.length, 1, engine::kSteps); p.speed = std::clamp(p.speed, 0, engine::kSpeedCount - 1);
+    } else if (key == "step") {
       int row, s; engine::Step st; st.on = true;
       in >> row >> s >> st.note >> st.vel >> st.accent;
+      if (in >> st.gate >> st.prob >> st.cond >> st.micro >> st.ratchet >> st.shape) for (int& c : st.chord) in >> c;
+      else st = engine::Step{true, st.accent, st.note, {engine::kNoNote, engine::kNoNote, engine::kNoNote}, 0, st.vel};
+      st.gate = std::clamp(st.gate, 0, engine::kGateCount - 1); st.cond = std::clamp(st.cond, 0, engine::kCondCount - 1);
+      st.prob = std::clamp(st.prob, 0, 100); st.micro = std::clamp(st.micro, -12, 12); st.ratchet = std::clamp(st.ratchet, 1, 8);
       if (row >= 0 && row < 8 && s >= 0 && s < engine::kSteps) e.track(t).pattern.rows[static_cast<size_t>(row)][static_cast<size_t>(s)] = st;
+    } else if (key == "lock") {
+      int s; engine::Lock l;
+      if (in >> s >> l.pos >> l.param >> l.voice >> l.value && s >= 0 && s < engine::kSteps)
+        e.track(t).pattern.set_lock(s, l.pos, l.param, l.voice, std::clamp(l.value, 0.0f, 1.0f));
     } else if (key == "mod") {
       int m, type;
       in >> m;
       if (m < 0 || m >= engine::kMods) continue;
       auto& md = e.track(t).mods[static_cast<size_t>(m)];
       in >> type >> md.shape >> md.rate >> md.depth >> md.bipolar;
-      md.type = static_cast<engine::Modulator::Type>(std::clamp(type, 0, 3));
+      md.type = static_cast<engine::Modulator::Type>(std::clamp(type, 0, engine::Modulator::kTypes - 1));
       for (auto& tg : md.targets) in >> tg.pos >> tg.param >> tg.amount;
+      std::string tag;
+      if (in >> tag && tag == "seq") {
+        in >> md.seq_len >> md.glide;
+        for (float& v : md.steps) in >> v;
+        md.seq_len = std::clamp(md.seq_len, 1, engine::kSeqSteps);
+      }
     }
   }
   for (int k = 0; k < engine::kTracks; ++k)

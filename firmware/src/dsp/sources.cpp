@@ -375,11 +375,24 @@ std::string Strike::text(int i) const {
   return Device::text(i);
 }
 
-float Strike::pv(int vx, int i) const { return params::to_real(spec_.params[i], std::clamp(per_[vx][i] + mod[static_cast<size_t>(i)], 0.0f, 1.0f)); }
+float Strike::pv(int vx, int i) const {
+  const float b = (pv_mask_[static_cast<size_t>(vx)] >> i & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(i)] : per_[vx][i];
+  return params::to_real(spec_.params[i], std::clamp(b + mod[static_cast<size_t>(i)], 0.0f, 1.0f));
+}
+
+void Strike::set_lock(int i, float n, int voice) {
+  if (per_voice(i) && voice >= 0 && voice < 8 && i < 8) {
+    pv_lock_[static_cast<size_t>(voice)][static_cast<size_t>(i)] = n;
+    pv_mask_[static_cast<size_t>(voice)] = static_cast<uint8_t>(pv_mask_[static_cast<size_t>(voice)] | (1u << i));
+    return;
+  }
+  Device::set_lock(i, n, voice);
+}
 
 int Strike::model_of(int vx) const {
   int cnt = params::kStrikeVoices[vx].count;
-  return std::clamp(static_cast<int>(std::lround(per_[vx][model_] * static_cast<float>(cnt - 1))), 0, cnt - 1);
+  const float b = (pv_mask_[static_cast<size_t>(vx)] >> model_ & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(model_)] : per_[vx][model_];
+  return std::clamp(static_cast<int>(std::lround(b * static_cast<float>(cnt - 1))), 0, cnt - 1);
 }
 
 void Strike::note_on(int note, float vel) {

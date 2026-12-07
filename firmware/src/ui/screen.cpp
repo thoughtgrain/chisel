@@ -245,11 +245,23 @@ void cells(Canvas& c, const Model& m, int count, int per_row) {
     int row = m.vis == Model::Vis::Scenes ? 3 - i / per_row : i / per_row;
     Rect r{kVx + (i % per_row) * (cw + 3), kVy + row * (ch + 3) + (m.vis == Model::Vis::Steps ? kVh / 2 - ch : 0), cw, ch};
     int st = m.states[static_cast<size_t>(i)];
+    if (m.vis == Model::Vis::Steps) {
+      // 0 off, 2 on, 3 accent, 4 on with locks, 5 locks only (trigless), 6 past the end; +16 = playhead
+      const int b = st & 15;
+      if (b == 6) { c.fill({r.x + r.w / 2 - 1, r.y + r.h / 2 - 1, 2, 2}, P::kFaint); }
+      else if (b == 2 || b == 3 || b == 4) c.fill(r, P::kInk);
+      else rect_outline(c, r, b == 5 ? P::kDim : P::kFaint);
+      if (b == 3) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
+      if (b == 4) c.fill({r.x + r.w - 6, r.y + 2, 4, 4}, P::kBg);   // a notch: this step carries locks
+      if (b == 5) c.fill({r.x + r.w / 2 - 2, r.y + r.h / 2 - 2, 4, 4}, P::kInk);
+      if (st & 16) c.fill({r.x, r.y - 5, cw, 2}, P::kInk);
+      if (i == m.index) c.fill({r.x, r.y + ch + 3, cw, 3}, P::kInk);
+      continue;
+    }
     if (st == 2) c.fill(r, P::kInk);
     else if (st == 1) c.fill(r, P::kDim);
     else rect_outline(c, r, P::kFaint);
     if (st == 3) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
-    if (m.vis == Model::Vis::Steps && i == m.index) c.fill({r.x, r.y + ch + 3, cw, 3}, P::kInk);
   }
   if (!m.tag.empty()) text::draw(c, kVx + kVw - text::width(Font::Value, m.tag), kVy + kVh - 26, m.tag, P::kDim, Font::Value);
 }
@@ -320,6 +332,19 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Meters: bars(c, m, 4, true); return;
     case Model::Vis::Macros: bars(c, m, 8, true); return;
     case Model::Vis::Mod: {
+      if (m.index == 4) {  // SEQ: 16 values as bars; the playing one bright, the edited one boxed
+        const int bw = (kVw / 2) / 16, bh = kVh - 8;
+        for (int i = 0; i < 16; ++i) {
+          const int st = m.states[static_cast<size_t>(i)];
+          Rect r{kVx + i * bw, kVy + 4, bw - 2, bh};
+          if (st == 6) { c.fill({r.x, r.y + r.h - 1, r.w, 1}, P::kFaint); continue; }
+          int hh = std::max(1, static_cast<int>(std::clamp(m.vals[static_cast<size_t>(i)], 0.0f, 1.0f) * static_cast<float>(bh)));
+          c.fill({r.x, r.y + r.h - hh, r.w, hh}, (st & 2) ? P::kInk : P::kDim);
+          if (st & 8) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
+        }
+        for (size_t k = 0; k < m.items.size() && k < 5; ++k) text::draw(c, kVx + kVw / 2 + 10, kVy + static_cast<int>(k) * 16, fit(m.items[k], 20), k == 0 ? P::kInk : P::kDim, Font::Label);
+        return;
+      }
       std::array<float, 64> pts{};
       for (int i = 0; i < 64; ++i) {
         float p = static_cast<float>(i) / 63;

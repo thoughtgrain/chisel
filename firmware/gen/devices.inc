@@ -505,7 +505,7 @@ inline constexpr LabelHelp kLabelHelp[] = {
   {"- / +", "move the active parameter row up or down; previous / next in lists and scenes", "undo / redo"},
   {"FADER", "a job per view (track level, scene morph, macro, mod depth, main level, APX, step velocity); SHIFT + PAD 9 pins it to one target", ""},
   {"SAMPLE RECORD", "record into the focused LOOPER or STREAM", "grab the last 25 s of input into LOOPER"},
-  {"SEQ RECORD", "record the main output to a file", "save the last loop of output"},
+  {"SEQ RECORD", "record the sequencer: pads write notes, knob moves write locks, while playing", "record the main output to a file"},
   {"PLAY", "start all four tracks in sync", "continue"},
   {"STOP", "stop; press twice to stop all audio", ""},
 };
@@ -532,7 +532,7 @@ inline constexpr ViewHelp kViews[] = {
   {"track", "TRACK", "SAMPLE", "level of the focused track"},
   {"scene", "SCENE", "SEQ", "morph: bottom is the playing scene, top is the cued scene; parameter values crossfade between them, and at the top the cued scene takes over"},
   {"perform", "PERFORM", "PAD FX", "the selected macro's amount"},
-  {"mod", "MOD", "KNOB FX", "depth of the selected modulator"},
+  {"mod", "MOD", "KNOB FX", "depth of the selected modulator; with a SEQ modulator's steps open, the selected step's value"},
   {"mix", "MIX", "MUTE", "main output level"},
   {"keys", "KEYS", "16 LEVELS", "APX on the focused track's source, for playing the glitch by hand"},
   {"step", "STEP", "SHIFT + SEQ (STEP EDIT)", "velocity of the selected step"},
