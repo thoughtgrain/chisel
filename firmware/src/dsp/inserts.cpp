@@ -43,6 +43,8 @@ InsertFx::InsertFx(const params::DeviceSpec& s) : Device(s) {
 }
 
 void InsertFx::process(float* l, float* r, int n, const Ctx& c) {
+  for (int s = 0; s < n; ++s) peak_in_ = std::max(peak_in_, std::max(std::fabs(l[s]), std::fabs(r[s])));
+  beat_ = c.beat; spb_ = c.samples_per_beat();
   switch (fam_) {
     case Family::Filter: filter(l, r, n, c); break;
     case Family::Eq: eq(l, r, n); break;
@@ -51,6 +53,14 @@ void InsertFx::process(float* l, float* r, int n, const Ctx& c) {
     case Family::Dirt: dirt(l, r, n); break;
     case Family::Delay: delay(l, r, n, c); break;
     case Family::Reverb: reverb(l, r, n); break;
+  }
+  for (int s = 0; s < n; ++s) peak_out_ = std::max(peak_out_, std::max(std::fabs(l[s]), std::fabs(r[s])));
+  if (++hist_sub_ >= 4) {
+    hist_sub_ = 0;
+    hist_in_[static_cast<size_t>(hist_pos_)] = std::min(1.0f, peak_in_);
+    hist_out_[static_cast<size_t>(hist_pos_)] = std::min(1.0f, peak_out_);
+    hist_pos_ = (hist_pos_ + 1) % 64;
+    peak_in_ = peak_out_ = 0;
   }
 }
 
@@ -84,6 +94,7 @@ void InsertFx::filter(float* l, float* r, int n, const Ctx& c) {
     int m = std::min(8, n - s);
     float e = envamt != 0 ? fol_.tick((l[s] + r[s]) * 0.5f) : 0.0f;
     float hz = clampf(cutoff * std::exp2(envamt * e * 6.0f) * (1.0f + tone * 0.5f), 20.0f, 18000.0f);
+    live_ = hz;
     for (int k = 0; k < 4; ++k) svf_[static_cast<size_t>(k)].set(hz, k < 2 ? q : 0.707f);
     for (int j = s; j < s + m; ++j) {
       for (int ch = 0; ch < 2; ++ch) {
@@ -157,7 +168,10 @@ void InsertFx::mod(float* l, float* r, int n, const Ctx& c) {
       float beats = params::div_beats(spec_.params[ri].names[static_cast<size_t>(vi(ri))]);
       if (beats > 0) {
         double step = std::floor(c.beat / static_cast<double>(beats));
-        if (step != static_cast<double>(st_[0])) { st_[0] = static_cast<float>(step); st_[1] = std::round(rng_.bi() * PCT("DEPTH", 0) * 12.0f); }
+        if (step != static_cast<double>(st_[0])) {
+          st_[0] = static_cast<float>(step); st_[1] = std::round(rng_.bi() * PCT("DEPTH", 0) * 12.0f);
+          shift_hist_[static_cast<size_t>(shift_pos_)] = st_[1]; shift_pos_ = (shift_pos_ + 1) % 16;
+        }
         st += st_[1];
       }
     }
@@ -249,6 +263,7 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
       bool on = ((pat >> (15 - (step % 16))) & 1) && frac >= 0 && frac < static_cast<double>(duty);
       float target = on ? 1.0f : 1.0f - depth;
       st_[0] = target + (st_[0] - target) * sm;
+      live_ = st_[0];
       l[s] = lerp(l[s], l[s] * st_[0], wet); r[s] = lerp(r[s], r[s] * st_[0], wet);
     }
     return;
@@ -263,6 +278,7 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
       float tr = clampf((fast - slow) / (slow + 1e-4f), 0.0f, 4.0f);
       float g = std::max(0.05f, 1.0f + att * tr * 0.5f) * (1.0f + sus * (1.0f - std::min(1.0f, tr)) * 0.7f);
       l[s] *= g * out; r[s] *= g * out;
+      live_ = g;
     }
     return;
   }
@@ -280,6 +296,8 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
     else if (over > -knee * 0.5f && knee > 0) { float k = over + knee * 0.5f; gr = (1 - 1 / ratio) * k * k / (2 * knee); }
     float g = params::db_to_gain(-gr) * makeup;
     st_[0] = gr;
+    st_[1] = lvl;
+    live_ = gr;
     l[s] = lerp(l[s], l[s] * g, mix); r[s] = lerp(r[s], r[s] * g, mix);
   }
 }
@@ -375,8 +393,23 @@ void InsertFx::reverb(float* l, float* r, int n) {
 
 void InsertFx::visual(Visual& v) const {
   v.kind = Visual::Kind::Effect;
-  v.effect = spec_.visual;
-  v.na = 0;
+  v.effect = spec_.id;  // every insert draws its own picture (ui/pictures.cpp)
+  v.params_from(*this);
+  v.na = v.nb = 64;
+  for (int i = 0; i < 64; ++i) {  // oldest first
+    size_t k = static_cast<size_t>((hist_pos_ + i) % 64);
+    v.a[static_cast<size_t>(i)] = hist_in_[k];
+    v.b[static_cast<size_t>(i)] = hist_out_[k];
+  }
+  if (spec_.id == std::string_view("shifter"))  // the last 16 random steps instead of the output level
+    for (int i = 0; i < 16; ++i) v.b[static_cast<size_t>(i)] = shift_hist_[static_cast<size_t>((shift_pos_ + i) % 16)];
+  v.nmark = 6;
+  v.mark[0] = static_cast<float>(phase_);
+  v.mark[1] = live_;
+  v.mark[2] = static_cast<float>(std::fmod(beat_, 64.0));
+  v.mark[3] = spb_;
+  v.mark[4] = st_[0];
+  v.mark[5] = st_[1];
 }
 
 }  // namespace chisel::dsp

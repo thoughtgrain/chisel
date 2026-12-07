@@ -60,6 +60,60 @@ void SampleSource::visual(Visual& v) const {
   v.mark[0] = n ? static_cast<float>(std::fmod(pos_, static_cast<double>(n)) / static_cast<double>(n)) : 0;
 }
 
+// Each sample engine keeps the base waveform but marks what's particular to it:
+// STREAM its tape head, LOOPER its loop and rotation, SAMPLER its region and
+// voices, STRETCH its grains.
+void Stream::visual(Visual& v) const {
+  SampleSource::visual(v);
+  v.kind = Visual::Kind::Stream;
+  v.params_from(*this);
+  v.flags = (freeze_ ? 1 : 0) | (reverse_ ? 2 : 0) | (record_ ? 4 : 0);
+  v.mark[1] = static_cast<float>(rate_now_);
+}
+
+void Looper::visual(Visual& v) const {
+  SampleSource::visual(v);
+  v.kind = Visual::Kind::Looper;
+  v.params_from(*this);
+  v.flags = (reverse_ ? 2 : 0) | (state_ == Rec::Record ? 4 : 0) | (state_ == Rec::Overdub ? 8 : 0) | (buf_l_.empty() ? 16 : 0) | (monitor_ ? 32 : 0);
+  // where in the drawn loop sound is heard: the read position includes ROTATE
+  const double frames = static_cast<double>(buf_l_.size());
+  if (frames > 0) {
+    double rot = frames / 16.0 * static_cast<double>(v.k[static_cast<size_t>(rotate_)]);
+    double p = std::fmod(pos_ + rot, frames);
+    if (p < 0) p += frames;
+    v.mark[0] = static_cast<float>(p / frames);
+    v.mark[1] = static_cast<float>(std::fmod(rot / frames, 1.0));
+  }
+}
+
+void Sampler::visual(Visual& v) const {
+  SampleSource::visual(v);
+  v.kind = Visual::Kind::Sampler;
+  v.params_from(*this);
+  const double frames = static_cast<double>(std::max<size_t>(1, buf_l_.size()));
+  v.nmark = 8;
+  for (size_t i = 0; i < 8; ++i) v.mark[i] = voices_[i].env.active() ? static_cast<float>(voices_[i].pos / frames) : -1.0f;
+  v.flags = vi(loop_) == 1 ? 1 : 0;
+}
+
+void Stretch::visual(Visual& v) const {
+  SampleSource::visual(v);
+  v.kind = Visual::Kind::Stretch;
+  v.params_from(*this);
+  const double frames = static_cast<double>(std::max<size_t>(1, buf_l_.size()));
+  auto wrap = [&](double p) { p = std::fmod(p, frames); return static_cast<float>((p < 0 ? p + frames : p) / frames); };
+  v.nmark = 5;
+  v.mark[0] = wrap(read_);
+  for (size_t g = 0; g < 2; ++g) {
+    v.mark[1 + g] = wrap(grains_[g].pos);
+    v.mark[3 + g] = grains_[g].len > 0 ? static_cast<float>(grains_[g].age) / static_cast<float>(grains_[g].len) : 0.0f;
+  }
+  v.b[0] = static_cast<float>(grains_[0].len) / static_cast<float>(kSr);  // grain length in seconds
+  v.b[1] = static_cast<float>(frames) / static_cast<float>(kSr);           // sample length in seconds
+  v.flags = (freeze_ ? 1 : 0) | (reverse_ ? 2 : 0) | (running_ ? 4 : 0);
+}
+
 /* ---------------------------------------------------------------- STREAM */
 
 Stream::Stream() : SampleSource(*params::find("stream")) {
@@ -321,11 +375,24 @@ std::string Strike::text(int i) const {
   return Device::text(i);
 }
 
-float Strike::pv(int vx, int i) const { return params::to_real(spec_.params[i], std::clamp(per_[vx][i] + mod[static_cast<size_t>(i)], 0.0f, 1.0f)); }
+float Strike::pv(int vx, int i) const {
+  const float b = (pv_mask_[static_cast<size_t>(vx)] >> i & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(i)] : per_[vx][i];
+  return params::to_real(spec_.params[i], std::clamp(b + mod[static_cast<size_t>(i)], 0.0f, 1.0f));
+}
+
+void Strike::set_lock(int i, float n, int voice) {
+  if (per_voice(i) && voice >= 0 && voice < 8 && i < 8) {
+    pv_lock_[static_cast<size_t>(voice)][static_cast<size_t>(i)] = n;
+    pv_mask_[static_cast<size_t>(voice)] = static_cast<uint8_t>(pv_mask_[static_cast<size_t>(voice)] | (1u << i));
+    return;
+  }
+  Device::set_lock(i, n, voice);
+}
 
 int Strike::model_of(int vx) const {
   int cnt = params::kStrikeVoices[vx].count;
-  return std::clamp(static_cast<int>(std::lround(per_[vx][model_] * static_cast<float>(cnt - 1))), 0, cnt - 1);
+  const float b = (pv_mask_[static_cast<size_t>(vx)] >> model_ & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(model_)] : per_[vx][model_];
+  return std::clamp(static_cast<int>(std::lround(b * static_cast<float>(cnt - 1))), 0, cnt - 1);
 }
 
 void Strike::note_on(int note, float vel) {

@@ -38,10 +38,227 @@ std::vector<uint8_t> cat(std::vector<std::vector<uint8_t>> parts) {
   for (auto& p : parts) v.insert(v.end(), p.begin(), p.end());
   return v;
 }
-struct Step { std::string name; std::vector<uint8_t> bytes; double seconds = 0.4; };
+struct Step {
+  std::string name; std::vector<uint8_t> bytes; double seconds = 0.4;
+  std::function<void(chisel::engine::Engine&)> pre = nullptr;  // set up state first (engine locked)
+};
 }  // namespace
 
+// Device tour: every source, core effect and insert on track 1, with notes
+// playing through it, one screen each. Other tracks are silenced and their
+// cores bypassed so the budget never blocks an insert.
+int run_tour(const std::filesystem::path& out) {
+  namespace P = chisel::params;
+  std::filesystem::create_directories(out / "sd/CHISEL/samples");
+  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  chisel::dsp::enable_flush_to_zero();
+  chisel::engine::Engine engine;
+  chisel::surface::LoopbackPort port;
+  chisel::App app(engine, port);
+  int64_t t_ms = 0, samples = 0;
+  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  });
+  app.start();
+  {
+    auto g = engine.lock();
+    for (int t = 0; t < chisel::engine::kTracks; ++t) {
+      auto& tr = engine.track(t);
+      tr.pattern = chisel::engine::Pattern{};
+      if (t > 0) for (size_t i = 1; i < tr.bypass.size(); ++i) tr.bypass[i] = true;
+    }
+  }
+  std::vector<float> wav_l, wav_r;
+  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
+  chisel::display::Canvas canvas;
+  // A short phrase: drum voices for STRIKE, a minor arpeggio for the rest.
+  const int drums[8] = {36, 38, 42, 36, 39, 42, 37, 46};
+  const int tune[8] = {48, 55, 60, 63, 67, 63, 60, 55};
+  auto play = [&](double seconds, bool is_drums) {
+    const int periods = static_cast<int>(seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
+    const int per_note = static_cast<int>(0.18 * chisel::dsp::kSr / chisel::dsp::kBlock);
+    int last = -1;
+    for (int k = 0; k < periods; ++k) {
+      if (k % per_note == 0) {
+        int i = (k / per_note) % 8;
+        auto g = engine.lock();
+        if (last >= 0) engine.note_off(0, last);
+        last = is_drums ? drums[i] : tune[i];
+        engine.note_on(0, last, 0.6f + 0.05f * static_cast<float>(i % 4));
+      }
+      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
+      wav_l.insert(wav_l.end(), l, l + chisel::dsp::kBlock);
+      wav_r.insert(wav_r.end(), r, r + chisel::dsp::kBlock);
+      samples += chisel::dsp::kBlock;
+      t_ms = static_cast<int64_t>(samples * 1000 / 44100);
+      if (k % 17 == 0) app.tick(t_ms);
+    }
+    auto g = engine.lock();
+    if (last >= 0) engine.note_off(0, last);
+  };
+  auto focus = [&](int pos) {  // track 1, Track view, then the lane slot (pads 9-12 = slots 0-3, 5-7 = 4-6)
+    auto pad_for = [](int p) { return p <= 3 ? 9 + p : 1 + p; };
+    parser.feed(cat({press(Button::Sample), pad(13), pad(pad_for(pos == 1 ? 2 : 1)), pad(pad_for(pos))}));
+  };
+  auto shot = [&](int n, const std::string& id) {
+    app.tick(t_ms);
+    chisel::screen::render(canvas, app.model());
+    char name[96];
+    std::snprintf(name, sizeof name, "%02d-%s.png", n, id.c_str());
+    canvas.save_png((out / name).string());
+    std::printf("%-24s pos=%d  %s\n", name, app.pos(), app.overlay().c_str());
+  };
+  // A few knobs turned so the pictures show the device working rather than at rest
+  // (a flat EQ is correct, but it doesn't show what the EQ draws).
+  struct Tweak { const char* id; const char* label; float value; };
+  static const Tweak kTweaks[] = {
+      {"sampler", "START", 0.15f}, {"sampler", "LENGTH", 55}, {"sampler", "LOOP", 1},
+      {"filter", "RESO", 60}, {"eq", "LOW", 6}, {"eq", "MID", -5}, {"eq", "HIGH", 3}, {"eq", "LOW CUT", 60},
+      {"paraeq", "GAIN 1", 6}, {"paraeq", "GAIN 2", -8}, {"paraeq", "Q 2", 2.0f},
+      {"shifter", "RATE", 6}, {"shifter", "DEPTH", 60}, {"crush", "BITS", 4}, {"crush", "RATE", 4000},
+  };
+  auto tweak = [&](chisel::dsp::Device* dev) {
+    for (const auto& t : kTweaks) {
+      if (dev->id() != t.id) continue;
+      int i = P::param_index(dev->spec(), t.label);
+      if (i >= 0) dev->set(i, P::to_norm(dev->spec().params[i], t.value));
+    }
+  };
+  int n = 0;
+  parser.feed(press(Button::Play));
+  // Sources, with every core effect bypassed so the source is heard and seen alone.
+  for (int i = 0; i < P::kDeviceCount; ++i) {
+    const auto& d = P::kDevices[i];
+    if (d.kind != P::DeviceKind::Source) continue;
+    {
+      auto g = engine.lock();
+      auto& tr = engine.track(0);
+      if (!engine.replace(0, 0, d.id)) { std::printf("could not load %s\n", d.id); continue; }
+      for (size_t k = 1; k < tr.bypass.size(); ++k) tr.bypass[k] = true;
+      tweak(tr.lane[0].get());
+    }
+    focus(0);
+    play(2.4, std::string(d.id) == "strike");
+    shot(++n, d.id);
+  }
+  // Effects run on LATTICE, so there is always something sustained to shape.
+  {
+    auto g = engine.lock();
+    engine.replace(0, 0, "lattice");
+  }
+  for (int i = 0; i < P::kDeviceCount; ++i) {
+    const auto& d = P::kDevices[i];
+    if (d.kind != P::DeviceKind::Core) continue;
+    int pos = -1;
+    {
+      auto g = engine.lock();
+      auto& tr = engine.track(0);
+      for (size_t k = 1; k < tr.lane.size(); ++k) {
+        bool me = tr.lane[k]->id() == d.id;
+        tr.bypass[k] = !me;
+        if (me) pos = static_cast<int>(k);
+      }
+    }
+    if (pos < 0) { std::printf("no %s in the lane\n", d.id); continue; }
+    focus(pos);
+    play(2.4, false);
+    shot(++n, d.id);
+  }
+  for (int i = 0; i < P::kDeviceCount; ++i) {
+    const auto& d = P::kDevices[i];
+    if (d.kind != P::DeviceKind::Insert) continue;
+    int pos = -1;
+    {
+      auto g = engine.lock();
+      auto& tr = engine.track(0);
+      while (engine.insert_count(0) > 0) {
+        for (size_t k = tr.lane.size() - 1; k >= 1; --k) if (engine.remove(0, static_cast<int>(k))) break;
+      }
+      for (size_t k = 1; k < tr.bypass.size(); ++k) tr.bypass[k] = true;
+      if (!engine.add(0, d.id)) { std::printf("could not add %s (budget %d)\n", d.id, engine.project_cost()); continue; }
+      pos = static_cast<int>(tr.lane.size()) - 1;
+      tweak(tr.lane.back().get());
+    }
+    focus(pos);
+    play(2.4, false);
+    shot(++n, d.id);
+  }
+  std::string err;
+  chisel::files::save_wav((out / "tour.wav").string(), wav_l, wav_r, &err);
+  std::printf("tour: %d screens, %.1f s of audio\n", n, static_cast<double>(wav_l.size()) / 44100.0);
+  return 0;
+}
+
+// Sequencer tour: STEP view's pages, knob rows and locks, STRIKE and a free-running
+// STREAM, live recording, the SEQ modulator, TEMP FADE and list scrolling.
+int run_seq(const std::filesystem::path& out) {
+  namespace E = chisel::engine;
+  std::filesystem::create_directories(out / "sd/CHISEL/samples");
+  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  chisel::dsp::enable_flush_to_zero();
+  E::Engine engine;
+  chisel::surface::LoopbackPort port;
+  chisel::App app(engine, port);
+  int64_t t_ms = 0, samples = 0;
+  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  });
+  app.start();
+  auto shift_seq = cat({btn(Button::Shift, true), press(Button::Seq), btn(Button::Shift, false)});
+  auto hold = [](int p) { uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x99, n, 100}; };
+  auto lift = [](int p) { uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x89, n, 0}; };
+  const std::vector<Step> steps = {
+      {"01-step-lattice", cat({press(Button::Sample), pad(14), shift_seq, press(Button::Play)}), 1.2, [](E::Engine& e) {
+         auto& p = e.track(1).pattern;
+         p.length = 32;
+         p.rows[0][1].accent = true; p.rows[0][1].on = true;
+         p.set_lock(4, 1, 0, -1, 0.8f);  // a lock on an on-step
+         p.set_lock(5, 2, 0, -1, 0.3f);  // a trigless lock
+         p.rows[0][9].on = true; p.rows[0][9].prob = 50; p.rows[0][9].cond = 5;
+       }},
+      {"02-step-row2", cat({pad(10), press(Button::Plus)}), 0.6},
+      {"03-step-row3-chord", cat({press(Button::Plus), cc(17, 0), cc(17, 110)}), 0.6},
+      {"04-step-pattern-row", cat({press(Button::Plus), cc(18, 64), cc(18, 90)}), 0.6},
+      {"05-step-page2", press(Button::PadBank), 0.8},
+      {"06-lock-hold", cat({press(Button::PadBank), hold(7), cc(100, 0x01), cc(16, 30), cc(16, 100)}), 0.8},
+      {"07-lock-release", lift(7), 0.6},
+      {"08-step-strike", cat({press(Button::Sample), pad(13), shift_seq, press(Button::B1), press(Button::B1), press(Button::B3)}), 0.8},
+      {"09-step-stream", cat({press(Button::Sample), pad(15), shift_seq}), 0.4, [](E::Engine& e) { e.replace(2, 0, "stream"); }},
+      {"10-rec-armed", cat({press(Button::Sample), pad(14), press(Button::B3), press(Button::SeqRecord), press(Button::Levels16), pad(1), pad(5), pad(8)}), 1.0},
+      {"11-rec-written", cat({press(Button::SeqRecord), shift_seq}), 0.6},
+      {"12-mod-seq", cat({press(Button::KnobFx), pad(13)}), 0.8},
+      {"13-mod-seq-steps", cat({press(Button::B2), pad(1, 30), pad(2, 70), pad(3, 120), pad(4, 90), pad(5, 20), cc(17, 60)}), 1.0},
+      {"14-temp-fade", cat({press(Button::Sample), hold(8), cc(100, 0x01), cc(100, 0x01), cc(100, 0x01)}), 0.3},
+      {"15-project-scroll", cat({lift(8), btn(Button::Shift, true), pad(16), btn(Button::Shift, false), cc(20, 127)}), 0.3},
+  };
+  std::vector<float> wav_l, wav_r;
+  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
+  chisel::display::Canvas canvas;
+  for (const auto& s : steps) {
+    if (s.pre) { auto g = engine.lock(); s.pre(engine); }
+    parser.feed(s.bytes);
+    const int periods = static_cast<int>(s.seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
+    for (int k = 0; k < periods; ++k) {
+      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
+      wav_l.insert(wav_l.end(), l, l + chisel::dsp::kBlock);
+      wav_r.insert(wav_r.end(), r, r + chisel::dsp::kBlock);
+      samples += chisel::dsp::kBlock;
+      t_ms = static_cast<int64_t>(samples * 1000 / 44100);
+      if (k % 17 == 0) app.tick(t_ms);
+    }
+    app.tick(t_ms);
+    chisel::screen::render(canvas, app.model());
+    canvas.save_png((out / (s.name + ".png")).string());
+    std::printf("%-22s view=%d track=%d  %s\n", s.name.c_str(), static_cast<int>(app.view()), app.track(), app.overlay().c_str());
+  }
+  std::string err;
+  chisel::files::save_wav((out / "seq.wav").string(), wav_l, wav_r, &err);
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc > 2 && std::string(argv[1]) == "--tour") return run_tour(argv[2]);
+  if (argc > 2 && std::string(argv[1]) == "--seq") return run_seq(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--title") {  // the SampleBoot menu image
     chisel::screen::Model m;
     m.view = "CHISEL";

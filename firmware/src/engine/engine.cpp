@@ -55,6 +55,7 @@ void Engine::init_default_project() {
     }
     if (tr.source() && tr.source()->uses_sample()) tr.source()->set_sample(init);
     for (auto& m : tr.mods) { m.depth = 0.5f; m.rate = 7; }
+    tr.pending_on.reserve(256); tr.pending_off.reserve(256);  // the audio thread only appends within this
   }
   // A starting groove, so PLAY does something straight away.
   auto& kick = tracks_[0].pattern.rows;
@@ -78,6 +79,56 @@ void Engine::init_default_project() {
   }
   store_scene(0);
 }
+
+/* ---------------------------------------------------------------- patterns */
+
+bool cond_passes(int cond, int64_t pass, bool fill) {
+  static constexpr int kA[] = {0, 0, 0, 0, 0, 1, 2, 1, 2, 3, 1, 2, 3, 4};
+  static constexpr int kB[] = {0, 0, 0, 0, 0, 2, 2, 3, 3, 3, 4, 4, 4, 4};
+  switch (cond) {
+    case 0: return true;
+    case 1: return fill;
+    case 2: return !fill;
+    case 3: return pass == 0;
+    case 4: return pass != 0;
+    default:
+      if (cond < 0 || cond >= kCondCount) return true;
+      return pass % kB[cond] == kA[cond] - 1;
+  }
+}
+
+bool Pattern::has_locks(int s) const {
+  for (const auto& l : locks[static_cast<size_t>(s)]) if (l.pos >= 0) return true;
+  return false;
+}
+const Lock* Pattern::find_lock(int s, int pos, int param, int voice) const {
+  for (const auto& l : locks[static_cast<size_t>(s)]) if (l.pos == pos && l.param == param && l.voice == voice) return &l;
+  return nullptr;
+}
+bool Pattern::set_lock(int s, int pos, int param, int voice, float value) {
+  auto& ls = locks[static_cast<size_t>(s)];
+  for (auto& l : ls) if (l.pos == pos && l.param == param && l.voice == voice) { l.value = value; return true; }
+  for (auto& l : ls) if (l.pos < 0) { l = Lock{pos, param, voice, value}; return true; }
+  return false;
+}
+void Pattern::clear_lock(int s, int pos, int param, int voice) {
+  for (auto& l : locks[static_cast<size_t>(s)]) if (l.pos == pos && l.param == param && l.voice == voice) l = Lock{};
+}
+void Pattern::clear_step(int s) {
+  for (auto& r : rows) r[static_cast<size_t>(s)] = Step{};
+  locks[static_cast<size_t>(s)].fill(Lock{});
+}
+void Pattern::removed_pos(int pos) {
+  for (auto& ls : locks) for (auto& l : ls) { if (l.pos == pos) l = Lock{}; else if (l.pos > pos) --l.pos; }
+}
+void Pattern::swapped_pos(int a, int b) {
+  for (auto& ls : locks) for (auto& l : ls) { if (l.pos == a) l.pos = b; else if (l.pos == b) l.pos = a; }
+}
+void Pattern::replaced_pos(int pos) {
+  for (auto& ls : locks) for (auto& l : ls) if (l.pos == pos) l = Lock{};
+}
+
+bool Engine::sequenced(const dsp::Device* src) { return src && src->id() != "stream" && src->id() != "looper"; }
 
 /* ---------------------------------------------------------------- lanes and budget */
 
@@ -131,6 +182,7 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   if (cur->uses_sample()) cur->set_sample(old_sample ? old_sample : make_init_sample());
   tr.bypass[static_cast<size_t>(pos)] = false;
   for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos == pos) tg = ModTarget{};
+  tr.pattern.replaced_pos(pos);
   return true;
 }
 
@@ -144,6 +196,7 @@ bool Engine::remove(int t, int pos) {
       if (tg.pos == pos) tg = ModTarget{};
       else if (tg.pos > pos) --tg.pos;
     }
+  tr.pattern.removed_pos(pos);
   return true;
 }
 
@@ -160,6 +213,7 @@ bool Engine::move(int t, int pos, int dir) {
       if (tg.pos == pos) tg.pos = to;
       else if (tg.pos == to) tg.pos = pos;
     }
+  tr.pattern.swapped_pos(pos, to);
   return true;
 }
 
@@ -184,11 +238,29 @@ void Engine::note_off(int t, int note) {
 }
 void Engine::pressure(int t, int note, float p) { if (auto* s = track(t).source()) s->pressure(note, p); }
 
-void Engine::play() { if (!playing_) { playing_ = true; beat_ = 0; } }
+void Engine::play() {
+  if (playing_) return;
+  playing_ = true; beat_ = 0;
+  for (int t = 0; t < kTracks; ++t) release_locks(t);  // nothing left over from auditioning a lock
+  for (auto& tr : tracks_) for (auto& m : tr.mods) m.seq_pos = 0;
+  rec_k_.fill(-1);
+}
 void Engine::stop() {
   if (!playing_) { for (auto& tr : tracks_) if (tr.source()) tr.source()->all_off(); }  // twice stops all audio
   playing_ = false;
-  for (auto& tr : tracks_) { tr.pending_off.clear(); tr.pending_on.clear(); }
+  for (auto& tr : tracks_) {
+    if (auto* src = tr.source()) for (const auto& p : tr.pending_off) src->note_off(p.note);
+    tr.pending_off.clear(); tr.pending_on.clear();
+  }
+  for (int t = 0; t < kTracks; ++t) release_locks(t);
+  for (auto& r : rec_open_) r = RecNote{};
+}
+
+void Engine::release_locks(int t) {
+  auto& tr = track(t);
+  if (tr.locked) for (auto& d : tr.lane) d->clear_locks();
+  tr.locked = false;
+  tr.lock_k = -1;
 }
 
 void Engine::tap_tempo(int64_t now_ms) {
@@ -202,50 +274,148 @@ void Engine::tap_tempo(int64_t now_ms) {
   }
 }
 
-int Engine::step_index() const { return playing_ ? static_cast<int>(std::floor(beat_ * 4.0)) % kSteps : -1; }
+int Engine::step_index() const { return playing_ ? static_cast<int>(std::floor(beat_ * 4.0)) : -1; }
 
+int Engine::track_step(int t) const {
+  if (!playing_) return -1;
+  const auto& p = track(t).pattern;
+  auto k = static_cast<int64_t>(std::floor(beat_ / static_cast<double>(p.step_beats())));
+  return static_cast<int>(k % std::clamp(p.length, 1, kSteps));
+}
+
+void Engine::apply_locks(Track& tr, int step) {
+  if (tr.locked) for (auto& d : tr.lane) d->clear_locks();
+  tr.locked = false;
+  for (const auto& l : tr.pattern.locks[static_cast<size_t>(step)]) {
+    if (l.pos < 0 || l.pos >= static_cast<int>(tr.lane.size())) continue;
+    tr.lane[static_cast<size_t>(l.pos)]->set_lock(l.param, l.value, l.voice);
+    tr.locked = true;
+  }
+}
+
+// Steps fire inside [from, to) beats. Each track has its own length, speed
+// and swing; a step plays when its row is on and it passes its probability
+// and condition. Its locks are applied as it plays and stay until the track's
+// next step that plays or carries locks. Ratchets and note-offs are queued
+// as pending events in beats.
 void Engine::run_sequencer(double from, double to) {
-  float swing = 0.5f;
-  int ratchet = 1;
-  if (auto* st = dynamic_cast<dsp::Strike*>(tracks_[0].source())) { swing = st->swing() / 100.0f; ratchet = st->ratchet(); }
   for (int t = 0; t < kTracks; ++t) {
     auto& tr = tracks_[static_cast<size_t>(t)];
     auto* src = tr.source();
     if (!src) continue;
-    // note-offs due in this period
     for (size_t i = 0; i < tr.pending_off.size();) {
-      if (tr.pending_off[i].second < to) { src->note_off(tr.pending_off[i].first); tr.pending_off[i] = tr.pending_off.back(); tr.pending_off.pop_back(); }
+      if (tr.pending_off[i].at < to) { src->note_off(tr.pending_off[i].note); tr.pending_off[i] = tr.pending_off.back(); tr.pending_off.pop_back(); }
       else ++i;
     }
     for (size_t i = 0; i < tr.pending_on.size();) {
-      if (tr.pending_on[i].second < to) { src->note_on(tr.pending_on[i].first, 0.5f); tr.pending_on[i] = tr.pending_on.back(); tr.pending_on.pop_back(); }
-      else ++i;
+      if (tr.pending_on[i].at < to) {
+        src->note_on(tr.pending_on[i].note, tr.pending_on[i].vel);
+        tr.pending_on[i] = tr.pending_on.back(); tr.pending_on.pop_back();
+      } else ++i;
     }
-    if (!tr.mix.playing || tr.mix.mute) continue;
-    const int len = std::clamp(tr.pattern.length, 1, kSteps);
+    if (!tr.mix.playing || tr.mix.mute || !sequenced(src)) continue;
+    auto& pat = tr.pattern;
+    const int len = std::clamp(pat.length, 1, kSteps);
+    const double sd = pat.step_beats();
     auto* strike = dynamic_cast<dsp::Strike*>(src);
-    for (auto k = static_cast<int64_t>(std::floor(from * 4.0)); static_cast<double>(k) * 0.25 < to + 0.25; ++k) {
-      double t0 = static_cast<double>(k) * 0.25;
-      if (k % 2 == 1) t0 += static_cast<double>(swing - 0.5f) * 0.5;  // swing delays odd 1/16s
-      if (t0 < from || t0 >= to) continue;
-      int step = static_cast<int>(((k % len) + len) % len);
-      int rows = strike ? 8 : 1;
+    const double swing = (strike ? static_cast<double>(strike->swing()) : static_cast<double>(pat.swing)) / 100.0;
+    const int hats_ratchet = strike ? strike->ratchet() : 1;
+    const bool fill_now = fill || (strike && strike->fill());
+    const int rows = strike ? 8 : 1;
+    // one step either side, so micro-timing can pull a step into this period
+    for (auto k = static_cast<int64_t>(std::floor(from / sd)) - 1; static_cast<double>(k) * sd < to + sd; ++k) {
+      if (k < 0) continue;
+      const int idx = static_cast<int>(k % len);
+      const int64_t pass = k / len;
+      double grid = static_cast<double>(k) * sd;
+      if (k % 2 == 1) grid += (swing - 0.5) * 2.0 * sd;  // swing delays odd steps
+      bool any_on = false;
+      for (int row = 0; row < rows; ++row) any_on |= pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)].on;
+      // a trigless lock changes the sound on the grid without playing a note
+      if (!any_on && pat.has_locks(idx) && grid >= from && grid < to && tr.lock_k != k) { apply_locks(tr, idx); tr.lock_k = k; }
       for (int row = 0; row < rows; ++row) {
-        const auto& s = tr.pattern.rows[static_cast<size_t>(row)][static_cast<size_t>(step)];
-        bool fill = strike && strike->fill() && row >= 4 && step % 2 == 1;  // FILL: extra hats
-        if (!s.on && !fill) continue;
+        const auto& s = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)];
+        bool fill_hat = strike && strike->fill() && row >= 4 && idx % 2 == 1;  // STRIKE FILL: extra hats
+        if (!s.on && !fill_hat) continue;
+        const double at = grid + static_cast<double>(s.micro) / 24.0 * sd;
+        if (at < from || at >= to) continue;
+        if (s.on && (!cond_passes(s.cond, pass, fill_now) || (s.prob < 100 && rng_.uni() * 100.0f >= static_cast<float>(s.prob)))) continue;
+        if (tr.lock_k != k) { apply_locks(tr, idx); tr.lock_k = k; }
+        const float vel = s.on ? std::min(1.0f, s.vel + (s.accent && !strike ? 0.2f : 0.0f)) : 0.4f;
+        const int hits = std::max(s.on ? s.ratchet : 1, strike && row >= 4 ? hats_ratchet : 1);
         if (strike) {
-          strike->note_on(row + (s.accent ? 8 : 0), s.on ? s.vel : 0.4f);
-          for (int r = 1; r < ratchet && row >= 4; ++r)  // RATCHET repeats the hats inside the step
-            tr.pending_on.push_back({row, t0 + 0.25 * r / ratchet});
-        } else {
-          src->note_on(s.note, s.vel + (s.accent ? 0.2f : 0.0f));
-          tr.pending_off.push_back({s.note, t0 + 0.22});
-          for (auto& m : tr.mods) if (m.type == Modulator::Adsr) m.gate = true;
+          const int note = row + (s.accent ? 8 : 0);
+          src->note_on(note, vel);
+          for (int r = 1; r < hits; ++r) tr.pending_on.push_back({note, at + sd * r / hits, vel * 0.85f});
+          continue;
         }
+        const double gate = std::min(static_cast<double>(kGates[std::clamp(s.gate, 0, kGateCount - 1)]) * sd, hits > 1 ? sd / hits * 0.9 : 1e9);
+        int notes[kChord] = {s.note, s.chord[0], s.chord[1], s.chord[2]};
+        for (int r = 0; r < hits; ++r) {
+          const double on_at = at + sd * r / hits;
+          for (int n : notes) {
+            if (n == kNoNote) continue;
+            if (r == 0) src->note_on(n, vel); else tr.pending_on.push_back({n, on_at, vel * 0.85f});
+            tr.pending_off.push_back({n, on_at + gate, 0});
+          }
+        }
+        for (auto& m : tr.mods) if (m.type == Modulator::Adsr) m.gate = true;
       }
     }
   }
+}
+
+/* ---------------------------------------------------------------- live recording */
+
+void Engine::record_note(int t, int note, float vel) {
+  if (!seq_rec || !playing_) return;
+  auto& tr = track(t);
+  auto* src = tr.source();
+  if (!sequenced(src)) return;
+  auto& pat = tr.pattern;
+  const int len = std::clamp(pat.length, 1, kSteps);
+  const double pos = beat_ / static_cast<double>(pat.step_beats());
+  const auto k = static_cast<int64_t>(std::llround(pos));  // nearest step
+  const int idx = static_cast<int>(k % len);
+  const bool strike = src->id() == "strike";
+  const int row = strike ? (note % 8) : 0;
+  auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)];
+  const bool same_step = rec_k_[static_cast<size_t>(t)] == k && st.on && !strike;
+  if (same_step) {  // more notes on the step this pass: build a chord
+    bool have = st.note == note;
+    for (int c : st.chord) have |= c == note;
+    if (!have) for (auto& c : st.chord) if (c == kNoNote) { c = note; st.shape = kChordRec; break; }
+  } else {
+    st = Step{};
+    st.on = true;
+    st.note = strike ? 0 : note;
+    st.accent = strike && note >= 8;
+    st.vel = vel;
+  }
+  rec_k_[static_cast<size_t>(t)] = k;
+  for (auto& r : rec_open_) if (r.t < 0) { r = RecNote{t, note, row, idx, beat_}; break; }
+}
+
+void Engine::record_release(int t, int note) {
+  for (auto& r : rec_open_) {
+    if (r.t != t || r.note != note) continue;
+    auto& pat = track(t).pattern;
+    const double held = (beat_ - r.start) / static_cast<double>(pat.step_beats());  // in steps
+    auto& st = pat.rows[static_cast<size_t>(r.row)][static_cast<size_t>(r.step)];
+    int best = 0;
+    for (int g = 0; g < kGateCount; ++g) if (std::fabs(static_cast<double>(kGates[g]) - held) < std::fabs(static_cast<double>(kGates[best]) - held)) best = g;
+    if (st.on) st.gate = best;
+    r = RecNote{};
+  }
+}
+
+void Engine::record_lock(int t, int pos, int param, int voice, float value) {
+  if (!seq_rec || !playing_) return;
+  auto& tr = track(t);
+  if (!sequenced(tr.source())) return;
+  int idx = track_step(t);
+  if (idx < 0) return;
+  tr.pattern.set_lock(idx, pos, param, voice, value);
 }
 
 /* ---------------------------------------------------------------- modulation */
@@ -282,6 +452,25 @@ void Engine::apply_modulation(int n) {
           m.env = m.gate ? std::min(1.0f, m.env + 0.2f) : m.env * 0.9f;
           v = m.env * 2 - 1;
           break;
+        case Modulator::Seq: {  // one value per step; synced to the bar while playing, free-running when stopped
+          const int len = std::clamp(m.seq_len, 1, kSeqSteps);
+          float frac;
+          if (playing_) {
+            const double div = static_cast<double>(std::max(1e-3f, params::div_beats(divs[std::clamp(m.rate, 0, 12)])));
+            const double pos = beat_ / div;
+            m.seq_pos = static_cast<int>(static_cast<int64_t>(std::floor(pos)) % len);
+            frac = static_cast<float>(pos - std::floor(pos));
+          } else {
+            if (wrapped) m.seq_pos = (m.seq_pos + 1) % len;
+            m.seq_pos %= len;
+            frac = m.phase;
+          }
+          const float a = m.steps[static_cast<size_t>(m.seq_pos)], b = m.steps[static_cast<size_t>((m.seq_pos + 1) % len)];
+          const float g = std::clamp(m.glide, 0.0f, 1.0f);
+          const float t = g > 0 && frac > 1 - g ? (frac - (1 - g)) / g : 0.0f;  // glide over the last part of the step
+          v = dsp::lerp(a, b, t * t * (3 - 2 * t)) * 2 - 1;
+          break;
+        }
       }
       if (!m.bipolar) v = v * 0.5f + 0.5f;
       m.out = v;
@@ -316,6 +505,11 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   }
   n = std::min(n, kBlock);
   const double beats = static_cast<double>(n) / (60.0 / static_cast<double>(bpm_) * static_cast<double>(kSr));
+  if (temp_fading_) {  // TEMP off with a fade: on the beat clock, playing or not
+    temp_t_ += static_cast<float>(beats) / kTempFades[std::clamp(temp_fade, 1, kTempFadeCount - 1)];
+    apply_scene(temp_from_, &temp_, std::min(1.0f, temp_t_));
+    if (temp_t_ >= 1.0f) { temp_fading_ = false; temp_ = Scene{}; }
+  }
   if (playing_) run_sequencer(beat_, beat_ + beats);
   if (playing_ && cued_scene_ >= 0) {  // launch quantize: a bar, a beat, or at once
     double q = launch_quantize == 0 ? 4.0 : 1.0;
@@ -473,16 +667,29 @@ void Engine::morph(float t) {
   if (t >= 0.999f) { playing_scene_ = target; cued_scene_ = -1; }
 }
 
-void Engine::store_temp() {
+Scene Engine::capture() {  // the current state, without touching the stored scenes
   int keep = playing_scene_;
   Scene saved = scenes_[0];
   store_scene(0);
-  temp_ = scenes_[0];
+  Scene now = scenes_[0];
   scenes_[0] = saved;
   playing_scene_ = keep;
+  return now;
 }
 
-void Engine::recall_temp() { if (temp_.stored) apply_scene(temp_, nullptr, 0); temp_ = Scene{}; }
+void Engine::store_temp() {
+  temp_fading_ = false;  // starting TEMP again mid-fade keeps where the fade had got to
+  temp_ = capture();
+}
+
+void Engine::recall_temp() {
+  if (!temp_.stored) return;
+  const float beats = kTempFades[std::clamp(temp_fade, 0, kTempFadeCount - 1)];
+  if (beats <= 0) { apply_scene(temp_, nullptr, 0); temp_ = Scene{}; return; }
+  temp_from_ = capture();  // glide from here back to the snapshot (render() advances it)
+  temp_t_ = 0;
+  temp_fading_ = true;
+}
 
 void Engine::start_main_record(size_t max_frames) {
   rec_l_.clear(); rec_r_.clear();

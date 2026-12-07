@@ -17,7 +17,7 @@ namespace {
 constexpr const char* kGlyph[4] = {"△", "□", "⬡", "○"};
 constexpr uint32_t kWhite = 0xF2F0EA;
 constexpr const char* kDivs[] = {"1/64", "1/32", "1/16T", "1/16", "1/8T", "1/8", "3/16", "1/4", "3/8", "1/2", "1/1", "2/1", "4/1"};
-constexpr const char* kModTypes[] = {"WAVE", "RANDOM", "FOLLOW", "ADSR"};
+constexpr const char* kModTypes[] = {"WAVE", "RANDOM", "FOLLOW", "ADSR", "SEQ"};
 constexpr const char* kShapes[] = {"SIN", "TRI", "SAW", "SQR"};
 constexpr const char* kNotes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 constexpr int kMinor[7] = {0, 2, 3, 5, 7, 8, 10};
@@ -44,16 +44,22 @@ void App::track_pad(int p, bool down, float vel) {
     if (down) say(std::string(kGlyph[p - 1]) + " " + d->action_label(p - 1) + (d->action_on(p - 1) ? " ON" : ""), 900);
     return;
   }
+  if (p == 8) {  // TEMP toggles when you let go, so holding it can set TEMP FADE with the ENCODER instead
+    if (down) { temp_held_ = true; temp_fade_edited_ = false; return; }
+    temp_held_ = false;
+    if (temp_fade_edited_) return;
+    temp_ = !temp_;
+    if (temp_) { e_.store_temp(); say("TEMP ON · CHANGES ARE TEMPORARY"); }
+    else {
+      e_.recall_temp();
+      say(e_.temp_fading() ? std::string("TEMP OFF · FADING ") + engine::kTempFadeNames[e_.temp_fade] : "TEMP OFF · REVERTED");
+    }
+    return;
+  }
   if (!down) return;
   if (p >= 13) {
     if (erase_) { e_.track(p - 13).pattern = engine::Pattern{}; say("CLEARED PATTERN " + std::to_string(p - 12)); return; }
     t_ = p - 13; pos_ = 0; move_ = false; list_ = ListState{};
-    return;
-  }
-  if (p == 8) {  // TEMP: a toggle, never a hold
-    temp_ = !temp_;
-    if (temp_) { e_.store_temp(); say("TEMP ON · CHANGES ARE TEMPORARY"); }
-    else { e_.recall_temp(); say("TEMP OFF · REVERTED"); }
     return;
   }
   int lane_pos = p >= 9 ? p - 9 : p - 1;  // 9-12 = positions 1-4, 5-7 = positions 5-7
@@ -89,8 +95,8 @@ void App::perform_pad(int p, bool down, float vel) {
 void App::mod_pad(int p, bool down) {
   if (!down) return;
   auto g = e_.lock();
-  if (p >= 13) { if (p != 13) say("TRACK GROUP ONLY IN THIS VERSION"); return; }
-  if (p >= 9) { e_.track(t_).mods[static_cast<size_t>(mod_sel_)].type = static_cast<engine::Modulator::Type>(p - 9); return; }
+  if (p >= 14) { say("TRACK GROUP ONLY IN THIS VERSION"); return; }
+  if (p >= 9) { e_.track(t_).mods[static_cast<size_t>(mod_sel_)].type = static_cast<engine::Modulator::Type>(p - 9); if (p != 13) mod_steps_ = false; return; }
   if (p >= 5) { t_ = p - 5; pos_ = 0; return; }
   mod_sel_ = p - 1;
 }
@@ -121,7 +127,7 @@ void App::keys_pad(int p, bool down, float vel) {
   if (!s) return;
   const auto i = static_cast<size_t>(p - 1);
   if (!down) {
-    if (held_notes_[i] != -9999 && !is_slices(s)) e_.note_off(t_, held_notes_[i]);
+    if (held_notes_[i] != -9999 && !is_slices(s)) { e_.note_off(t_, held_notes_[i]); e_.record_release(t_, held_notes_[i]); }
     held_notes_[i] = -9999;
     return;
   }
@@ -135,6 +141,7 @@ void App::keys_pad(int p, bool down, float vel) {
     return;
   }
   e_.note_on(t_, note, vel);
+  e_.record_note(t_, note, vel);  // SEQ RECORD while playing: written to the nearest step
   held_notes_[i] = note; held_vel_[i] = vel;
   last_key_note_ = note;
   if (s->id() == "strike") last_key_text_ = std::to_string(note % 8 + 1) + " " + params::kStrikeVoices[note % 8].name + (note >= 8 ? " ACC" : "");
@@ -143,25 +150,6 @@ void App::keys_pad(int p, bool down, float vel) {
     int deg = ((note % per) + per) % per;
     last_key_text_ = "DEGREE " + std::to_string(deg) + " · " + params::kTuningShort[s->tuning()];
   } else last_key_text_ = std::string(kNotes[note % 12]) + std::to_string(note / 12 - 1);
-}
-
-void App::step_pad(int p, bool down) {
-  if (!down) return;
-  auto g = e_.lock();
-  auto& tr = e_.track(t_);
-  auto* s = tr.source();
-  const bool strike = s && s->id() == "strike";
-  const int st = p - 1;
-  step_sel_ = st;
-  auto& step = tr.pattern.rows[static_cast<size_t>(strike ? strike_row_ : 0)][static_cast<size_t>(st)];
-  if (erase_) { step = engine::Step{}; return; }
-  if (accent_next_ && step.on) { step.accent = !step.accent; accent_next_ = false; return; }
-  step.on = !step.on;
-  if (step.on) {
-    step.accent = accent_next_;
-    accent_next_ = false;
-    step.note = last_key_note_ != -9999 ? last_key_note_ : (s && s->id() == "sampler" ? 60 : 0);
-  }
 }
 
 void App::shift_pad(int p) {
@@ -315,9 +303,25 @@ screen::Model App::view_model() {  // engine lock held
         ++n;
       }
       if (n == 0) m.items.push_back(map_ ? "TURN A KNOB IN TRACK" : "NO TARGETS · B1 MAP");
-      m.rows[0] = {cell("TYPE", kModTypes[md.type], static_cast<float>(md.type) / 3), cell("RATE", kDivs[md.rate], static_cast<float>(md.rate) / 12),
+      m.rows[0] = {cell("TYPE", kModTypes[md.type], static_cast<float>(md.type) / 4), cell("RATE", kDivs[md.rate], static_cast<float>(md.rate) / 12),
                    cell("AMOUNT", pct(md.depth), md.depth), cell("SHAPE", kShapes[md.shape], static_cast<float>(md.shape) / 3)};
       m.rows[1] = {cell("POLARITY", md.bipolar ? "BI" : "UNI", -1), cell("TARGETS", std::to_string(n), -1), screen::Cell{}, screen::Cell{}};
+      if (md.type == engine::Modulator::Seq) {  // 16 values: bars, playhead, the step being edited
+        m.b[1] = mod_steps_ ? "STEPS ON" : "STEPS";
+        if (mod_steps_ && !map_) m.b_on = 1;
+        for (int i = 0; i < engine::kSeqSteps; ++i) {
+          m.vals[static_cast<size_t>(i)] = md.steps[static_cast<size_t>(i)];
+          m.states[static_cast<size_t>(i)] = i >= md.seq_len ? 6 : (i == md.seq_pos ? 2 : 0) | (mod_steps_ && i == mod_step_sel_ ? 8 : 0);
+        }
+        const float sv = md.steps[static_cast<size_t>(mod_step_sel_)];
+        if (mod_steps_)
+          m.rows[0] = {cell("VALUE", md.bipolar ? bip(sv * 2 - 1) : pct(sv), sv), cell("LENGTH", std::to_string(md.seq_len), static_cast<float>(md.seq_len) / 16),
+                       cell("GLIDE", pct(md.glide), md.glide), cell("STEP", std::to_string(mod_step_sel_ + 1), static_cast<float>(mod_step_sel_) / 15)};
+        else
+          m.rows[1] = {cell("POLARITY", md.bipolar ? "BI" : "UNI", -1), cell("TARGETS", std::to_string(n), -1),
+                       cell("LENGTH", std::to_string(md.seq_len), static_cast<float>(md.seq_len) / 16), cell("GLIDE", pct(md.glide), md.glide)};
+        if (!mod_steps_) m.rows[0][3] = screen::Cell{};
+      }
       m.acts = {"MOD △", "MOD □", "MOD ⬡", "MOD ○"};
       break;
     }
@@ -372,27 +376,7 @@ screen::Model App::view_model() {  // engine lock held
       m.acts = {"—", "—", "—", "—"};
       break;
     }
-    case View::Step: {
-      const bool strike = src && src->id() == "strike";
-      const int r = strike ? strike_row_ : 0;
-      const auto& pat = tr.pattern;
-      m.view = "STEP";
-      m.device = strike ? std::to_string(strike_row_ + 1) + " " + params::kStrikeVoices[strike_row_].name : (src ? src->spec().name : "");
-      m.b = {strike ? "VOICE" : "—", accent_next_ ? "ACCENT ON" : "ACCENT", "LENGTH"};
-      m.b_on = accent_next_ ? 1 : -1;
-      m.vis = screen::Model::Vis::Steps;
-      for (int i = 0; i < 16; ++i) {
-        const auto& s = pat.rows[static_cast<size_t>(r)][static_cast<size_t>(i)];
-        m.states[static_cast<size_t>(i)] = i >= pat.length ? 0 : s.on ? (s.accent ? 3 : 2) : 0;
-      }
-      m.index = e_.step_index() >= 0 ? e_.step_index() % std::max(1, pat.length) : step_sel_;
-      const auto& sel = pat.rows[static_cast<size_t>(r)][static_cast<size_t>(step_sel_)];
-      m.rows[0] = {cell("NOTE", std::to_string(sel.note), -1), cell("VEL", pct(sel.vel), sel.vel), cell("ACCENT", sel.accent ? "ON" : "OFF", -1),
-                   cell("STEP", std::to_string(step_sel_ + 1), static_cast<float>(step_sel_) / 15)};
-      m.rows[1] = {cell("LENGTH", std::to_string(pat.length), static_cast<float>(pat.length) / 16), screen::Cell{}, screen::Cell{}, screen::Cell{}};
-      m.acts = {"—", "—", "—", "—"};
-      break;
-    }
+    case View::Step: step_model(m); break;
     case View::Project: case View::Browser:
       m.view = view_ == View::Project ? "PROJECT" : "SAMPLES";
       m.b = {"BACK", "—", view_ == View::Project ? "OK" : "LOAD"};
@@ -447,15 +431,15 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     switch (view_) {
       case View::Track:
         if (p >= 13) return "Focus track " + std::to_string(p - 12) + ".";
-        if (p == 8) return "TEMP: tap to start temporary changes, tap again to snap back.";
+        if (p == 8) return std::string("TEMP: tap to start temporary changes, tap again to go back (fade: ") + engine::kTempFadeNames[e_.temp_fade] + "). Hold it and turn the ENCODER to set the fade.";
         if (p <= 4) return "Action " + std::string(kGlyph[p - 1]) + ": " + base.acts[static_cast<size_t>(p - 1)] + ". Pressure-sensitive.";
         return "Lane position " + std::to_string(p >= 9 ? p - 8 : p - 4 + 4) + ": tap to open, again for page 2. ERASE + pad removes or bypasses.";
       case View::Scene: return "Scene " + std::to_string(scene_bank_ * 16 + p) + ": tap to cue, or to store if empty. ERASE + pad clears.";
       case View::Perform: return p >= 13 ? "P-mod: pressure pushes a performance effect." : p >= 5 ? "Macro " + std::to_string(p - 4) + ": pressure sets it." : "Action macro: the source's action, with pressure.";
-      case View::Mod: return p >= 13 ? "Modulator group." : p >= 9 ? std::string("Modulator type: ") + kModTypes[p - 9] + "." : p >= 5 ? "Pick track " + std::to_string(p - 4) + "." : std::string("Pick modulator ") + kGlyph[p - 1] + ".";
+      case View::Mod: return p >= 14 ? "Modulator group." : p >= 9 ? std::string("Modulator type: ") + kModTypes[p - 9] + (p == 13 ? ". B2 STEPS edits its 16 values on the pads." : ".") : p >= 5 ? "Pick track " + std::to_string(p - 4) + "." : std::string("Pick modulator ") + kGlyph[p - 1] + ".";
       case View::Mix: return p >= 13 ? "Select track." : p >= 9 ? "Launch or stop the track." : p >= 5 ? "Mute." : "Monitor the input on this track.";
       case View::Keys: return "Plays the focused source. Pressure adds APX.";
-      case View::Step: return "Step " + std::to_string(p) + ": tap to toggle. ERASE + pad clears it.";
+      case View::Step: return "Step " + std::to_string(step_page_ * 16 + p) + ": tap to toggle. Hold and turn a knob to lock it. ERASE + pad clears it.";
       default: return "";
     }
   }
@@ -546,12 +530,16 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
     }
     case View::Step: {
       auto* s = tr.source();
+      if (!engine::Engine::sequenced(s)) break;
       const int r = s && s->id() == "strike" ? strike_row_ : 0;
-      int ph = e_.step_index();
+      const int ph = e_.track_step(t_);
       for (int i = 0; i < 16; ++i) {
-        const auto& st = tr.pattern.rows[static_cast<size_t>(r)][static_cast<size_t>(i)];
-        if (i == ph % std::max(1, tr.pattern.length) && ph >= 0) set(i + 1, kWhite, 3);
-        else set(i + 1, tc, i >= tr.pattern.length ? 0 : st.on ? (st.accent ? 3 : 2) : 1);
+        const int k = step_page_ * engine::kPageSteps + i;
+        const auto& st = tr.pattern.rows[static_cast<size_t>(r)][static_cast<size_t>(k)];
+        if (k == ph) set(i + 1, kWhite, 3);
+        else if (k >= tr.pattern.length) set(i + 1, tc, 0);
+        else if (st.on) set(i + 1, tc, st.accent ? 3 : 2);
+        else set(i + 1, tr.pattern.has_locks(k) ? kWhite : tc, 1);
       }
       break;
     }
@@ -580,7 +568,7 @@ void App::update_lights() {
   view_led(Button::Erase, erase_);
   view_led(Button::NoteRepeat, note_repeat_);
   view_led(Button::Play, e_.playing());
-  view_led(Button::SeqRecord, e_.main_recording());
+  view_led(Button::SeqRecord, e_.main_recording() || e_.seq_rec);
   auto* s = e_.track(t_).source();
   view_led(Button::SampleRecord, s && s->recording());
   // TAP TEMPO blinks on the beat, but never more than 3 times a second (WCAG 2.3.1)
