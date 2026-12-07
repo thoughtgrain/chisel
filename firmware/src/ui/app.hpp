@@ -87,6 +87,18 @@ class App {
   void mix_pad(int pad, bool down);
   void keys_pad(int pad, bool down, float vel);
   void step_pad(int pad, bool down);
+  // STEP view and the SEQ modulator (step_view.cpp)
+  bool step_sequenced();
+  int step_row() const;                         // the pattern row being edited (STRIKE voice, else 0)
+  engine::Step& sel_step();
+  int lock_voice(const dsp::Device* d, int idx) const;
+  void step_knob(int col, float pos01, float delta);
+  void step_encoder(int delta);
+  void step_b(int i);
+  void step_minus_plus(int dir);
+  void step_model(screen::Model& m);
+  void set_chord(engine::Step& st, int shape);
+  void mod_seq_pad(int pad, bool down, float vel);
   void shift_pad(int pad);
   int keys_note(int pad) const;
   screen::Model view_model();
@@ -128,6 +140,15 @@ class App {
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
   int last_key_note_ = -9999;
+  // STEP view: page of 16, knob row (0-3), the step pad held for locks
+  int step_page_ = 0, step_knob_row_ = 0, held_step_ = -1;
+  int64_t held_step_t_ = 0;
+  bool held_edited_ = false, lock_latched_ = false;  // ENCODER PUSH latches LOCK on the selected step
+  // MOD view: editing a SEQ modulator's steps on the pads
+  bool mod_steps_ = false;
+  // TRACK view: pad 8 (TEMP) held, so the ENCODER sets TEMP FADE
+  bool temp_held_ = false, temp_fade_edited_ = false;
+  int mod_step_sel_ = 0;
   std::string last_key_text_;
 };
 

@@ -108,6 +108,9 @@ class Strike final : public Device {
   bool fill() const { return fill_; }
   float swing() const { return v(swing_); }
   int ratchet() const { return vi(ratchet_) == 0 ? 1 : vi(ratchet_) + 1; }
+  void set_lock(int i, float n, int voice) override;  // per-voice parameters lock one voice
+  bool voice_param(int i) const { return per_voice(i); }
+  void clear_locks() override { Device::clear_locks(); pv_mask_.fill(0); }
 
  private:
   struct Voice {
@@ -120,6 +123,8 @@ class Strike final : public Device {
   float voice_sample(int vx, Voice& vc);
   int voice_, model_, tune_, decay_, tone_, snap_, level_, apx_, accent_, apx_all_, swing_, ratchet_, choke_, drive_, comp_, kit_;
   std::array<std::array<float, 8>, 8> per_{};
+  std::array<std::array<float, 8>, 8> pv_lock_{};
+  std::array<uint8_t, 8> pv_mask_{};
   std::array<Voice, 8> voices_{};
   int sel_ = 0;
   bool fill_ = false;

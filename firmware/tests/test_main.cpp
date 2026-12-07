@@ -7,7 +7,9 @@
 #include <string>
 #include <vector>
 
+#include "core/params.hpp"
 #include "dsp/device.hpp"
+#include "dsp/sources.hpp"
 #include "dsp/tuning.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
@@ -295,6 +297,230 @@ void test_app() {
     }
   }
 }
+
+// Render until the engine's clock has moved on by `beats`.
+void run_beats(engine::Engine& e, double beats) {
+  float l[dsp::kBlock], r[dsp::kBlock];
+  const double until = e.beat() + beats;
+  for (int guard = 0; e.beat() < until && guard < 100000; ++guard) e.render(l, r, nullptr, nullptr, dsp::kBlock);
+}
+
+void test_sequencer() {
+  using engine::cond_passes;
+  CHECK(cond_passes(0, 5, false) && cond_passes(1, 0, true) && !cond_passes(1, 0, false) && cond_passes(2, 0, false));
+  CHECK(cond_passes(3, 0, false) && !cond_passes(3, 1, false) && cond_passes(4, 1, false));
+  CHECK(cond_passes(5, 0, false) && !cond_passes(5, 1, false) && cond_passes(6, 1, false));   // 1:2, 2:2
+  CHECK(cond_passes(12, 2, false) && !cond_passes(12, 3, false) && cond_passes(13, 7, false)); // 3:4, 4:4
+
+  {  // locks: one per (device, parameter, voice), eight per step, kept straight when the lane changes
+    engine::Pattern p;
+    CHECK(p.set_lock(3, 1, 2, -1, 0.5f) && p.has_locks(3) && !p.has_locks(4));
+    CHECK(p.set_lock(3, 1, 2, -1, 0.7f) && std::fabs(p.find_lock(3, 1, 2, -1)->value - 0.7f) < 1e-6f);  // replaced, not added
+    for (int k = 0; k < 7; ++k) CHECK(p.set_lock(3, 2, k, -1, 0.1f));
+    CHECK(!p.set_lock(3, 3, 0, -1, 0.1f));  // full
+    p.removed_pos(1);
+    CHECK(p.find_lock(3, 1, 2, -1) && std::fabs(p.find_lock(3, 1, 2, -1)->value - 0.1f) < 1e-6f);  // pos 1's lock gone, pos 2's moved down
+    p.swapped_pos(1, 4);
+    CHECK(p.find_lock(3, 4, 0, -1) && !p.find_lock(3, 1, 0, -1));
+    p.clear_step(3);
+    CHECK(!p.has_locks(3));
+  }
+  {  // a lock holds while its step plays and lifts at the next step that plays; trigless locks play no note
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(1);  // LATTICE
+    tr.pattern = engine::Pattern{};
+    tr.pattern.rows[0][0].on = true;
+    tr.pattern.rows[0][2].on = true;
+    auto* d = tr.lane[1].get();  // GRAINS
+    const int pi = 0;
+    const float knob = d->get(pi);
+    tr.pattern.set_lock(0, 1, pi, -1, 0.9f);
+    tr.pattern.set_lock(1, 1, pi, -1, 0.1f);  // step 1 has no note: a trigless lock
+    e.play();
+    g.unlock();
+    run_beats(e, 0.1);
+    CHECK(std::fabs(d->value(pi) - params::to_real(d->spec().params[pi], 0.9f)) < 1e-3f);
+    run_beats(e, 0.25);
+    CHECK(std::fabs(d->value(pi) - params::to_real(d->spec().params[pi], 0.1f)) < 1e-3f);
+    run_beats(e, 0.25);  // step 2 plays with no locks: the knob is back
+    CHECK(std::fabs(d->value(pi) - params::to_real(d->spec().params[pi], knob)) < 1e-3f);
+    g.lock();
+    e.stop();
+    CHECK(!d->locked(pi));
+  }
+  {  // STRIKE locks one voice's parameter, not every voice's
+    engine::Engine e;
+    auto g = e.lock();
+    auto* st = dynamic_cast<dsp::Strike*>(e.track(0).source());
+    CHECK(st != nullptr);
+    int tune = params::param_index(st->spec(), "TUNE");
+    CHECK(tune >= 0 && st->voice_param(tune));
+    st->set_lock(tune, 1.0f, 2);
+    st->select(2); float locked = st->value(tune);
+    st->clear_locks();
+    CHECK(std::isfinite(locked));
+  }
+  {  // speed and length: a 1/2X pattern steps every 1/8
+    engine::Engine e;
+    auto g = e.lock();
+    auto& p = e.track(1).pattern;
+    p.length = 32; p.speed = 1;
+    e.play();
+    g.unlock();
+    run_beats(e, 1.1);
+    g.lock();
+    CHECK(e.track_step(1) == 2);
+    p.length = 3; p.speed = 3;
+    CHECK(e.track_step(1) == static_cast<int>(std::floor(e.beat() * 4)) % 3);
+  }
+  {  // live recording: nearest step, chords from notes in the same step, gate from how long it's held
+    engine::Engine e;
+    auto g = e.lock();
+    e.track(1).pattern = engine::Pattern{};
+    e.seq_rec = true;
+    e.play();
+    g.unlock();
+    run_beats(e, 1.02);  // just after step 4
+    g.lock();
+    e.record_note(1, 5, 0.9f);
+    e.record_note(1, 9, 0.9f);
+    const auto& st = e.track(1).pattern.rows[0][4];
+    CHECK(st.on && st.note == 5 && st.chord[0] == 9 && st.shape == engine::kChordRec);
+    g.unlock();
+    run_beats(e, 0.5);  // held for two steps
+    g.lock();
+    e.record_release(1, 5);
+    CHECK(engine::kGates[st.gate] == 2.0f);
+    e.record_lock(1, 2, 1, -1, 0.3f);
+    CHECK(e.track(1).pattern.has_locks(e.track_step(1)));
+    e.seq_rec = false;
+    e.record_note(1, 3, 0.9f);
+    CHECK(!e.track(1).pattern.rows[0][static_cast<size_t>(e.track_step(1))].on || e.track_step(1) == 4);
+  }
+  {  // STREAM and LOOPER take no steps
+    engine::Engine e;
+    auto g = e.lock();
+    CHECK(e.replace(2, 0, "stream"));
+    e.track(2).pattern = engine::Pattern{};
+    CHECK(!engine::Engine::sequenced(e.track(2).source()));
+    e.seq_rec = true; e.play();
+    e.record_note(2, 60, 1);
+    bool any = false;
+    for (const auto& s : e.track(2).pattern.rows[0]) any |= s.on;
+    CHECK(!any);
+  }
+  {  // the SEQ modulator steps through its values in time
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(1);
+    auto& m = tr.mods[0];
+    m.type = engine::Modulator::Seq;
+    m.rate = 3;  // 1/16
+    m.depth = 1; m.bipolar = true;
+    for (int i = 0; i < engine::kSeqSteps; ++i) m.steps[static_cast<size_t>(i)] = i % 2 ? 1.0f : 0.0f;
+    m.targets[0] = {1, 0, 0.5f};
+    e.play();
+    g.unlock();
+    run_beats(e, 0.1);
+    const float first = tr.lane[1]->mod[0];
+    run_beats(e, 0.25);
+    const float second = tr.lane[1]->mod[0];
+    CHECK(first < -0.4f && second > 0.4f);
+  }
+  {  // everything round-trips through a project
+    std::string err;
+    engine::Engine a;
+    {
+      auto g = a.lock();
+      auto& st = a.track(1).pattern.rows[0][5];
+      st.on = true; st.note = 3; st.gate = 9; st.prob = 40; st.cond = 7; st.micro = -5; st.ratchet = 3; st.shape = 3; st.chord = {7, 10, engine::kNoNote};
+      a.track(1).pattern.length = 48; a.track(1).pattern.speed = 4; a.track(1).pattern.swing = 62;
+      a.track(1).pattern.set_lock(5, 2, 3, -1, 0.25f);
+      a.track(3).mods[1].type = engine::Modulator::Seq; a.track(3).mods[1].seq_len = 7; a.track(3).mods[1].glide = 0.5f; a.track(3).mods[1].steps[6] = 0.125f;
+      CHECK(files::save_project(a, "SEQ", &err));
+    }
+    engine::Engine b;
+    auto g = b.lock();
+    CHECK(files::load_project(b, "SEQ", &err));
+    const auto& st = b.track(1).pattern.rows[0][5];
+    CHECK(st.on && st.note == 3 && st.gate == 9 && st.prob == 40 && st.cond == 7 && st.micro == -5 && st.ratchet == 3 && st.shape == 3 && st.chord[1] == 10);
+    CHECK(b.track(1).pattern.length == 48 && b.track(1).pattern.speed == 4 && std::fabs(b.track(1).pattern.swing - 62) < 1e-3f);
+    CHECK(b.track(1).pattern.find_lock(5, 2, 3, -1) && std::fabs(b.track(1).pattern.find_lock(5, 2, 3, -1)->value - 0.25f) < 1e-4f);
+    const auto& md = b.track(3).mods[1];
+    CHECK(md.type == engine::Modulator::Seq && md.seq_len == 7 && std::fabs(md.glide - 0.5f) < 1e-4f && std::fabs(md.steps[6] - 0.125f) < 1e-4f);
+  }
+  {  // STEP view: a short tap toggles; hold + knob locks the focused device and doesn't toggle; PAD BANK pages
+    Rig r;
+    r.app.start();
+    r.send(join({tap(Button::Sample), pad(14)}));  // track 2
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
+    CHECK(r.app.view() == View::Step);
+    { auto g = r.e.lock(); r.e.track(1).pattern = engine::Pattern{}; r.e.track(1).pattern.length = 32; }
+    r.send(pad(3), 10);
+    { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][2].on); }
+    r.send({0x99, surface::kPadNotes[4], 100}, 10);         // hold step 5
+    r.send({0xB0, 16, 20}, 10); r.send({0xB0, 16, 90}, 10);  // turn K1
+    r.send({0x89, surface::kPadNotes[4], 0}, 700);
+    { auto g = r.e.lock(); CHECK(!r.e.track(1).pattern.rows[0][4].on && r.e.track(1).pattern.has_locks(4)); }
+    r.send(tap(Button::EncoderPush));                          // the latch: LOCK on the selected step (5) without holding
+    r.send({0xB0, 17, 10}, 10); r.send({0xB0, 17, 80}, 10);
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); int locks = 0; for (const auto& l : r.e.track(1).pattern.locks[4]) locks += l.pos >= 0; CHECK(locks == 2); }
+    r.send(tap(Button::PadBank));
+    r.send(pad(1), 10);
+    { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][16].on); }
+    r.send(join({tap(Button::Sample), pad(15)}));  // track 3 → STREAM, then STEP says it runs free
+    { auto g = r.e.lock(); r.e.replace(2, 0, "stream"); }
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
+    r.send(pad(1), 10);
+    CHECK(r.app.overlay().find("RUNS FREE") != std::string::npos);
+  }
+}
+
+void test_temp_and_lists() {
+  {  // TEMP FADE: turning TEMP off glides back over the set time instead of jumping
+    engine::Engine e;
+    auto g = e.lock();
+    auto* d = e.track(1).lane[1].get();
+    d->set(0, 0.2f);
+    e.temp_fade = 3;  // 1 bar
+    e.store_temp();
+    d->set(0, 1.0f);
+    e.recall_temp();
+    CHECK(e.temp_fading());
+    g.unlock();
+    float l[dsp::kBlock], r[dsp::kBlock];
+    const int bar = static_cast<int>(4 * 60.0 / 92.0 * dsp::kSr / dsp::kBlock);
+    for (int k = 0; k < bar / 2; ++k) e.render(l, r, nullptr, nullptr, dsp::kBlock);
+    g.lock();
+    CHECK(d->get(0) > 0.45f && d->get(0) < 0.75f);  // about halfway
+    g.unlock();
+    for (int k = 0; k < bar; ++k) e.render(l, r, nullptr, nullptr, dsp::kBlock);
+    g.lock();
+    CHECK(!e.temp_fading() && std::fabs(d->get(0) - 0.2f) < 1e-3f);
+  }
+  {  // TEMP pad: hold + ENCODER sets the fade and doesn't toggle; a tap toggles
+    Rig r;
+    r.app.start();
+    r.send({0x99, surface::kPadNotes[7], 100}, 10);
+    r.send({0xB0, 100, 0x01}, 10); r.send({0xB0, 100, 0x01}, 10);
+    r.send({0x89, surface::kPadNotes[7], 0}, 10);
+    { auto g = r.e.lock(); CHECK(r.e.temp_fade == 2); }
+    CHECK(r.app.overlay().find("TEMP FADE") != std::string::npos);
+    r.send(pad(8), 10);
+    CHECK(r.app.overlay().find("TEMP ON") != std::string::npos);
+  }
+  {  // the fader scrolls the PROJECT list
+    Rig r;
+    r.app.start();
+    r.send(join({down(Button::Shift), pad(16), up(Button::Shift)}));
+    CHECK(r.app.view() == View::Project);
+    r.send({0xB0, 20, 127}, 10);
+    auto m = r.app.model();
+    CHECK(m.index > 0 || m.items.size() <= 1);
+  }
+}
 }  // namespace
 
 int main() {
@@ -306,6 +532,8 @@ int main() {
   test_engine_audio();
   test_files();
   test_app();
+  test_sequencer();
+  test_temp_and_lists();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

@@ -87,18 +87,32 @@ class Device {
   // Tuned sources: tuning table index and root, for KEYS.
   virtual int tuning() const { return -1; }
 
+  // Parameter locks: while a step plays, the sequencer holds parameters at the
+  // step's values instead of the knobs'. The knob position (get) is untouched,
+  // so the lock lifts cleanly. voice is for STRIKE's per-voice parameters.
+  virtual void set_lock(int i, float n, int /*voice*/) {
+    if (i < 0 || i >= 16) return;
+    lock_[static_cast<size_t>(i)] = n;
+    lock_mask_ |= static_cast<uint16_t>(1u << i);
+  }
+  virtual void clear_locks() { lock_mask_ = 0; }
+  bool locked(int i) const { return i >= 0 && i < 16 && (lock_mask_ >> i & 1u); }
+
   // Modulation offsets in knob units, written once per period by the engine.
   std::array<float, 16> mod{};
   float meter = 0;  // output level for the screen
 
  protected:
   int P(std::string_view label) const;  // param index by label; aborts in debug if missing
-  float v(int i) const { return params::to_real(spec_.params[i], std::clamp(norm_[i] + mod[i], 0.0f, 1.0f)); }
-  int vi(int i) const { return params::to_index(spec_.params[i], std::clamp(norm_[i] + mod[i], 0.0f, 1.0f)); }
-  float n01(int i) const { return std::clamp(norm_[i] + mod[i], 0.0f, 1.0f); }  // raw position
+  float base(int i) const { return (lock_mask_ >> i & 1u) ? lock_[static_cast<size_t>(i)] : norm_[static_cast<size_t>(i)]; }
+  float v(int i) const { return params::to_real(spec_.params[i], std::clamp(base(i) + mod[i], 0.0f, 1.0f)); }
+  int vi(int i) const { return params::to_index(spec_.params[i], std::clamp(base(i) + mod[i], 0.0f, 1.0f)); }
+  float n01(int i) const { return std::clamp(base(i) + mod[i], 0.0f, 1.0f); }  // raw position
   const char* name_at(int i) const { return spec_.params[i].names[vi(i)]; }
   float pct(int i) const { return v(i) * 0.01f; }  // Pct/Bip as -1..1 or 0..1
   std::array<float, 16> norm_{};
+  std::array<float, 16> lock_{};
+  uint16_t lock_mask_ = 0;
   const params::DeviceSpec& spec_;
 };
 
