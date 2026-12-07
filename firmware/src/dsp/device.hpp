@@ -20,6 +20,20 @@ struct Sample {
 };
 using SamplePtr = std::shared_ptr<const Sample>;
 
+// Audio played straight from a file on the card instead of memory: STREAM uses it
+// for long files. Another thread reads seconds ahead into a buffer; the audio
+// thread only ever takes what's already there, so a slow card never blocks it.
+struct DiskSource {
+  virtual ~DiskSource() = default;
+  virtual size_t pull(float* l, float* r, size_t n) = 0;    // audio thread: up to n frames (fewer if the reader is behind)
+  virtual void set_region(int64_t start, int64_t end) = 0;  // audio thread: loop [start, end) frames; a new start jumps there
+  virtual int64_t frames() const = 0;                       // at 44.1 kHz
+  virtual const std::array<float, 64>& overview() const = 0; // peaks across the whole file, for the picture
+  virtual const std::string& path() const = 0;
+  virtual size_t underruns() const = 0;                      // times the card didn't keep up
+};
+using DiskPtr = std::shared_ptr<DiskSource>;
+
 // What the engine passes to every device each period.
 struct Ctx {
   int frames = kBlock;
@@ -83,6 +97,9 @@ class Device {
   // Sample-based sources.
   virtual bool uses_sample() const { return false; }
   virtual void set_sample(SamplePtr) {}
+  virtual bool set_disk(DiskPtr) { return false; }  // only STREAM plays from the card
+  virtual DiskPtr disk() const { return nullptr; }
+  virtual size_t memory_bytes() const { return 0; }  // audio this device holds in memory
   virtual SamplePtr sample() const { return nullptr; }
   virtual bool recording() const { return false; }
 

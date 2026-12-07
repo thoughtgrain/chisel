@@ -13,6 +13,9 @@
 #include "dsp/tuning.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
+#include "engine/disk.hpp"
+#include <chrono>
+#include <thread>
 #include "hal/display.hpp"
 #include "hal/midi.hpp"
 #include "hal/surface.hpp"
@@ -648,6 +651,88 @@ void test_zoom() {
   dsp::Visual full; d->visual(full);
   CHECK(full.view_lo == 0.0f && full.view_hi == 1.0f);
 }
+
+// A sine WAV on the (simulated) card, seconds long, at a given rate.
+std::string write_tone(const std::string& name, double seconds, int rate) {
+  std::filesystem::create_directories(files::samples_dir());
+  const std::string path = files::samples_dir() + "/" + name;
+  const auto n = static_cast<size_t>(seconds * rate);
+  std::vector<float> l(n), r(n);
+  for (size_t i = 0; i < n; ++i) l[i] = r[i] = 0.5f * std::sin(6.2831853f * 220.0f * static_cast<float>(i) / static_cast<float>(rate));
+  std::string err;
+  files::save_wav(path, l, r, &err);
+  if (rate != 44100) {  // patch the header's rate so it reads as a different-rate file
+    std::FILE* f = std::fopen(path.c_str(), "r+b");
+    uint8_t b[4] = {static_cast<uint8_t>(rate), static_cast<uint8_t>(rate >> 8), static_cast<uint8_t>(rate >> 16), 0};
+    std::fseek(f, 24, SEEK_SET); std::fwrite(b, 1, 4, f);
+    uint32_t bpsec = static_cast<uint32_t>(rate) * 4; uint8_t c[4] = {static_cast<uint8_t>(bpsec), static_cast<uint8_t>(bpsec >> 8), static_cast<uint8_t>(bpsec >> 16), static_cast<uint8_t>(bpsec >> 24)};
+    std::fwrite(c, 1, 4, f);
+    std::fclose(f);
+  }
+  return path;
+}
+
+void test_loading() {
+  {  // copy on write: a loaded sample is played in place; the first write copies it, once
+    engine::Engine e;
+    auto g = e.lock();
+    CHECK(e.replace(2, 0, "stream"));
+    auto* d = e.track(2).source();
+    auto smp = std::make_shared<dsp::Sample>();
+    smp->l.assign(44100, 0.25f); smp->r.assign(44100, 0.25f);
+    dsp::SamplePtr shared = smp;
+    d->set_sample(shared);
+    CHECK(d->memory_bytes() == 44100 * 8);   // one copy, not two
+    CHECK(d->sample() == shared);            // the same sample, untouched
+    d->action(3, true, 1);                   // RECORD: now it copies
+    CHECK(d->recording() && d->memory_bytes() == 44100 * 16);
+    dsp::Ctx c{};
+    float in[dsp::kBlock], l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
+    for (float& x : in) x = 0.5f;
+    c.frames = dsp::kBlock; c.in_l = in; c.in_r = in; c.bpm = 120;
+    d->process(l, r, dsp::kBlock, c);
+    CHECK(smp->l[10] == 0.25f);              // the shared sample never changed
+  }
+  {  // the memory budget: a load that won't fit says so, with how much is free
+    auto got = files::prepare_sample(write_tone("one.wav", 2.0, 44100), false, 1000);
+    CHECK(!got.sample && !got.disk && got.error.find("MB FREE") != std::string::npos);
+    auto ok = files::prepare_sample(files::samples_dir() + "/one.wav", false, files::kMemoryBudget);
+    CHECK(ok.sample && ok.sample->frames() == 88200);
+  }
+  {  // a long file on STREAM plays from the card: converted from 48 kHz, looped, never in memory
+    const std::string path = write_tone("long.wav", files::kCardSeconds + 2.0, 48000);
+    files::WavInfo info;
+    CHECK(files::probe_wav(path, &info, nullptr) && info.rate == 48000 && info.seconds() > files::kCardSeconds);
+    auto got = files::prepare_sample(path, true, files::kMemoryBudget);
+    CHECK(got.disk && !got.sample && got.disk->frames() == info.frames_44k());
+    auto on_other = files::prepare_sample(path, false, files::kMemoryBudget);
+    CHECK(on_other.sample && !on_other.disk);  // other engines load it into memory, when it fits
+    engine::Engine e;
+    auto g = e.lock();
+    CHECK(e.replace(2, 0, "stream"));
+    auto* d = e.track(2).source();
+    CHECK(d->set_disk(got.disk) && d->memory_bytes() == 0);
+    for (int k = 0; k < 400 && !static_cast<files::DiskStream*>(got.disk.get())->ready(); ++k) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    dsp::Ctx c{};
+    c.frames = dsp::kBlock; c.bpm = 120;
+    float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
+    double energy = 0;
+    for (int k = 0; k < 40; ++k) {
+      std::fill(l, l + dsp::kBlock, 0.0f); std::fill(r, r + dsp::kBlock, 0.0f);
+      d->process(l, r, dsp::kBlock, c);
+      for (float x : l) energy += static_cast<double>(x) * x;
+    }
+    CHECK(energy > 1.0);                     // the tone came through
+    d->action(3, true, 1);
+    CHECK(!d->recording());                  // no recording from the card
+    CHECK(d->sample() && d->sample()->path == path && d->sample()->frames() == 0);  // projects keep just the path
+    std::string err;
+    CHECK(files::save_project(e, "CARD", &err));
+    engine::Engine b;
+    auto gb = b.lock();
+    CHECK(files::load_project(b, "CARD", &err) && b.track(2).source()->disk() && b.track(2).source()->disk()->path() == path);
+  }
+}
 }  // namespace
 
 int main() {
@@ -665,6 +750,7 @@ int main() {
   test_resample();
   test_arp();
   test_zoom();
+  test_loading();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

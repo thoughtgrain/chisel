@@ -225,7 +225,8 @@ void App::button(Button b, bool down, int64_t now) {
     case Button::SampleRecord: {
       auto g = e_.lock();
       auto* s = e_.track(t_).source();
-      if (s && (s->id() == "stream" || s->id() == "looper")) { s->action(3, true, 1); say(s->recording() ? "RECORDING" : "RECORD STOPPED"); }
+      if (s && s->disk()) say("PLAYING FROM THE CARD: LOAD A SHORTER FILE TO RECORD");
+      else if (s && (s->id() == "stream" || s->id() == "looper")) { s->action(3, true, 1); say(s->recording() ? "RECORDING" : "RECORD STOPPED"); }
       else say("SAMPLE RECORD: LOOPER OR STREAM");
       break;
     }
@@ -638,13 +639,21 @@ void App::list_select() {
       view_ = prev_view_;
       auto* s = tr.source();
       if (!s || !s->uses_sample() || id.empty()) { say("PICK A STREAM, LOOPER, SAMPLER OR STRETCH TRACK"); break; }
-      std::string err;
-      g.unlock();  // reading a file can take a while; don't hold the audio thread up
-      auto smp = files::load_wav(id, &err);
+      // the budget counts what's loaded now, minus what this load replaces
+      const size_t used = files::memory_in_use(e_) - s->memory_bytes();
+      const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;
+      const bool stream = s->id() == "stream";
+      g.unlock();  // reading the card can take a while; don't hold the audio thread up
+      auto got = files::prepare_sample(id, stream, free_bytes);
       g.lock();
-      if (!smp) { say("LOAD FAILED: " + err, 2500); break; }
-      s->set_sample(smp);
-      say("LOADED " + id.substr(id.rfind('/') + 1));
+      s = tr.source();  // the lane may have changed while the file was read
+      if (!s || !s->uses_sample()) break;
+      const std::string name = id.substr(id.rfind('/') + 1);
+      if (got.disk && s->set_disk(got.disk)) { say("STREAMING " + name + " FROM THE CARD", 1800); break; }
+      if (!got.sample) { say("LOAD FAILED: " + got.error, 2500); break; }
+      s->set_sample(got.sample);
+      const size_t left = files::kMemoryBudget - std::min(files::kMemoryBudget, files::memory_in_use(e_));
+      say("LOADED " + name + " · " + std::to_string(left >> 20) + " MB FREE", 1500);
       break;
     }
     case ListState::Mode::Project: {
