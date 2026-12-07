@@ -40,7 +40,7 @@ void App::track_pad(int p, bool down, float vel) {
     if (std::string(d->action_label(p - 1)) == "—") return;
     if (d->id() == "strike" && p == 2 && down) { set_view(View::Step); return; }  // STEP opens step edit
     if (p == 1 && down && d->uses_sample() && std::string(d->action_label(0)) == "LOAD") { set_view(View::Browser); open_list(ListState::Mode::Browser); return; }
-    if (p == 4 && pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) { if (down) { if (d->disk()) say("PLAYING FROM THE CARD: LOAD A SHORTER FILE TO RECORD"); else looper_or_stream_rec(d); } return; }
+    if (p == 4 && pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) { if (down) looper_or_stream_rec(d, g); return; }
     d->action(p - 1, down, vel);
     if (down) say(std::string(kGlyph[p - 1]) + " " + d->action_label(p - 1) + (d->action_on(p - 1) ? " ON" : ""), 900);
     return;
@@ -83,7 +83,9 @@ void App::scene_pad(int p, bool down) {
 void App::perform_pad(int p, bool down, float vel) {
   auto g = e_.lock();
   if (p <= 4) {  // action macros: the focused track's source actions, with pressure
-    if (auto* s = e_.track(t_).source(); s && std::string(s->action_label(p - 1)) != "—") s->action(p - 1, down, vel);
+    auto* s = e_.track(t_).source();
+    if (s && p == 4 && (s->id() == "looper" || s->id() == "stream")) { if (down) looper_or_stream_rec(s, g); return; }
+    if (s && std::string(s->action_label(p - 1)) != "—") s->action(p - 1, down, vel);
     return;
   }
   int m = p <= 12 ? p - 5 : 8 + (p - 13);

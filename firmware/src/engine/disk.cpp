@@ -163,4 +163,88 @@ void DiskStream::set_region(int64_t start, int64_t end) {
   }
 }
 
+/* ---------------------------------------------------------------- recording */
+
+namespace {
+void le(uint8_t* p, uint32_t v, int n) { for (int i = 0; i < n; ++i) p[i] = static_cast<uint8_t>(v >> (8 * i)); }
+void header(uint8_t* h, uint32_t data_bytes) {  // 24-bit stereo PCM, 44.1 kHz
+  std::memcpy(h, "RIFF", 4); le(h + 4, 36 + data_bytes, 4); std::memcpy(h + 8, "WAVEfmt ", 8);
+  le(h + 16, 16, 4); le(h + 20, 1, 2); le(h + 22, 2, 2); le(h + 24, 44100, 4); le(h + 28, 44100 * 6, 4); le(h + 32, 6, 2); le(h + 34, 24, 2);
+  std::memcpy(h + 36, "data", 4); le(h + 40, data_bytes, 4);
+}
+constexpr uint64_t kWavMax = 0xFFFFFFFFull - 64;  // a WAV can't describe more than 4 GB
+}  // namespace
+
+std::shared_ptr<DiskRecorder> DiskRecorder::open(const std::string& path, std::string* error) {
+  std::shared_ptr<DiskRecorder> d(new DiskRecorder());
+  d->f_ = std::fopen(path.c_str(), "wb");
+  if (!d->f_) { if (error) *error = "can't write " + path; return nullptr; }
+  uint8_t h[44];
+  header(h, 0);
+  if (std::fwrite(h, 1, 44, d->f_) != 44) { std::fclose(d->f_); if (error) *error = "the card refused the file"; return nullptr; }
+  d->path_ = path;
+  d->ring_.assign(kRing * 2, 0.0f);
+  d->thread_ = std::thread([p = d.get()] { p->run(); });
+  return d;
+}
+
+DiskRecorder::~DiskRecorder() {
+  stop_ = true;
+  if (thread_.joinable()) thread_.join();
+  if (f_) std::fclose(f_);
+}
+
+void DiskRecorder::push(const float* l, const float* r, size_t n) {
+  const uint64_t w = write_.load(std::memory_order_relaxed);
+  const uint64_t room = kRing - (w - read_.load());
+  const size_t take = static_cast<size_t>(std::min<uint64_t>(room, n));
+  for (size_t i = 0; i < take; ++i) {
+    const size_t slot = static_cast<size_t>((w + i) % kRing) * 2;
+    ring_[slot] = l ? l[i] : 0.0f; ring_[slot + 1] = r ? r[i] : 0.0f;
+  }
+  write_.store(w + take);
+  pushed_.fetch_add(take);
+  if (take < n) dropped_.fetch_add(n - take);
+}
+
+void DiskRecorder::drain() {
+  std::vector<uint8_t> out;
+  uint64_t rd = read_.load();
+  const uint64_t w = write_.load();
+  out.reserve(static_cast<size_t>(w - rd) * 6);
+  for (; rd < w; ++rd) {
+    const size_t slot = static_cast<size_t>(rd % kRing) * 2;
+    for (int c = 0; c < 2; ++c) {
+      const float x = std::clamp(ring_[slot + static_cast<size_t>(c)], -1.0f, 1.0f);
+      const auto v = static_cast<int32_t>(std::lround(static_cast<double>(x) * 8388607.0));
+      out.push_back(static_cast<uint8_t>(v)); out.push_back(static_cast<uint8_t>(v >> 8)); out.push_back(static_cast<uint8_t>(v >> 16));
+    }
+  }
+  read_.store(rd);
+  if (out.empty() || failed_) return;
+  if (bytes_ + out.size() > kWavMax) { failed_ = true; return; }  // the 4 GB WAV limit: the take ends there
+  if (std::fwrite(out.data(), 1, out.size(), f_) != out.size()) { failed_ = true; return; }
+  bytes_ += out.size();
+}
+
+void DiskRecorder::run() {
+  while (!stop_) {
+    if (write_.load() - read_.load() < 4096) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); continue; }
+    drain();
+  }
+}
+
+bool DiskRecorder::finish(std::string* error) {
+  stop_ = true;
+  if (thread_.joinable()) thread_.join();
+  drain();  // what's left in the ring
+  uint8_t h[44];
+  header(h, static_cast<uint32_t>(bytes_));
+  bool ok = std::fseek(f_, 0, SEEK_SET) == 0 && std::fwrite(h, 1, 44, f_) == 44;
+  ok = std::fclose(f_) == 0 && ok;
+  f_ = nullptr;
+  if (!ok && error) *error = "couldn't finish " + path_;
+  return ok && bytes_ > 0;
+}
+
 }  // namespace chisel::files
