@@ -610,7 +610,13 @@ void App::list_select() {
       say(std::string(dev()->spec().name) + (tr.bypass[static_cast<size_t>(pos_)] ? " OFF" : " ON"));
       break;
     case ListState::Mode::Add:
-      if (e_.add(t_, id)) { pos_ = static_cast<int>(tr.lane.size()) - 1; say("ADDED " + std::string(params::find(id)->name) + " · B2 MOVE TO PLACE"); }
+      if (e_.add(t_, id, add_at_)) {
+        const int n = static_cast<int>(tr.lane.size());
+        pos_ = add_at_ >= 1 && add_at_ < n ? add_at_ : n - 1;
+        const std::string before = pos_ > 0 ? std::string(tr.lane[static_cast<size_t>(pos_ - 1)]->spec().name) : "";
+        say("ADDED " + std::string(params::find(id)->name) + " AFTER " + before + " · B2 MOVE");
+      }
+      add_at_ = -1;
       break;
     case ListState::Mode::Browser: {
       view_ = prev_view_;
@@ -646,7 +652,7 @@ void App::lane_pad(int p) {
   auto& tr = e_.track(t_);
   const int n = static_cast<int>(tr.lane.size());
   if (p >= n) {
-    if (p == n && e_.has_room(t_)) { pos_ = p; open_list(ListState::Mode::Add); }
+    if (p == n && e_.has_room(t_)) { add_at_ = std::clamp(pos_ + 1, 1, n); pos_ = p; open_list(ListState::Mode::Add); }
     return;
   }
   if (erase_) { erase_lane(p); return; }

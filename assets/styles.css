@@ -35,11 +35,11 @@
   --pad-dark: #2B2A27;
   --pad-util: #45443F;
   --pad-light: #F2F0EA;
-  /* track colors: △ blue, □ yellow, ⬡ green, ○ vermillion */
+  /* track colors: △ blue, □ yellow, ⬡ green, ○ reddish purple */
   --t1: #56B4E9;
   --t2: #F0E442;
   --t3: #009E73;
-  --t4: #D55E00;
+  --t4: #CC79A7;
   /* device screen */
   --scr-bg: #0A0A0A;
   --scr-ink: #E9E6DC;
