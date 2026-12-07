@@ -54,10 +54,12 @@ class Arp {
   // for the screen
   int64_t last_step() const { return k_last_; }
   bool step_on(int i) const;        // in the current rhythm pattern
+  struct Played { int64_t k = -1; int note = 0; };
+  const std::array<Played, 64>& played() const { return played_; }  // the last notes played, for the screen
   int pattern_len() const { return std::clamp(steps, 1, 32); }
 
  private:
-  struct Held { int note; float vel; int order; };
+  struct Held { int note; float vel; int order; int count; };  // count: keys and steps holding it
   void rebuild();
   void pick(std::vector<int>& notes, const std::vector<int>& pool, bool drums);
   std::array<Held, 16> held_{};
@@ -68,6 +70,8 @@ class Arp {
   int64_t k_last_ = -1;
   int pos_ = 0, rep_ = 0;
   std::vector<int> last_, pool_, notes_, sound_;
+  std::array<Played, 64> played_{};
+  int played_pos_ = 0;
   dsp::Rng rng_{1234};
 };
 
