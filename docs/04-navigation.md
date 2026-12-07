@@ -235,7 +235,9 @@ AND and MASK don't add notes. They use GEN's rhythm as a gate on mine, which is 
 
 GEN plays on SAMPLER around middle C, on the synths in degrees of their tuning, and on STRIKE across the eight voices (ACCENT over 50% plays the accented voices on strong beats). It feeds the arp like the sequencer does, and its settings are saved with the project.
 
-There's no PRINT yet, to write what GEN plays into the steps. I'm leaving that until it's ready.
+**PRINT.** SHIFT + B3 on the GEN page (the label changes to PRINT while SHIFT is held) writes what GEN and my steps play together into plain steps, and turns GEN off. It prints the pass that's playing, or the first pass when stopped, so what I hear is what I keep. Each step is worked out the way the sequencer does it: its GEN locks first, then MODE. Steps MODE silenced are cleared, and their locks go with them unless GEN plays there. GEN's notes become the step's note and chord (up to four notes, kept exactly, even off the chord list), or STRIKE voices with their accents, along with its velocity, gate and TIMING as micro-timing. Repeats that all fit inside the step become a ratchet; longer ones are written onto the later steps they land on, with their OFFSET, as long as those steps are free. The GEN locks are folded in and removed.
+
+Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH first if I want more of it: a 64-step pattern catches four cycles of a 16-step GEN, and its harmony moving. SHIFT + − undoes a print, and SHIFT + + redoes it.
 
 ### RESAMPLE · SHIFT + PAD 11
 

@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -50,7 +51,12 @@ class App {
     int index = 0, pos = 0;
     std::string title;
   };
-  struct Edit { int t = 0, pos = 0; std::string id; std::array<float, 16> before{}; };
+  // An undo entry: a device's settings before an edit, or (PRINT) the whole pattern
+  // and GEN's MODE before it was printed.
+  struct Edit {
+    int t = 0, pos = 0; std::string id; std::array<float, 16> before{};
+    std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
+  };
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
 
   // input

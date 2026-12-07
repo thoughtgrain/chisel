@@ -199,6 +199,9 @@ class Engine {
 
   // Sequencing. STREAM and LOOPER run free and take no steps.
   static bool sequenced(const dsp::Device* src);
+  // GEN PRINT: write the pass that's playing (or the first, when stopped) into plain
+  // steps, as GEN and MODE play it, then turn GEN off. Returns GEN hits written.
+  int print_gen(int t);
   bool fill = false;     // FILL conditions (Step view B3, or STRIKE's FILL pad)
   bool seq_rec = false;  // SEQ RECORD: pads write notes, knob moves write locks, while playing
   // Live recording, quantized to the nearest step of the track's pattern.

@@ -278,6 +278,8 @@ int run_seq(const std::filesystem::path& out) {
          auto& g = e.track(0).gen; g = E::Gen{};
          g.v[0] = E::kGenJoin; g.v[1] = 12; g.v[2] = 5; g.v[8] = 1; g.v[10] = 7; g.v[17] = 80; g.v[22] = 30;
        }},
+      {"38-gen-print-hold", btn(Button::Shift, true), 0.3},
+      {"39-gen-printed", cat({press(Button::B3), press(Button::B1), btn(Button::Shift, false)}), 1.8},
   };
   std::vector<float> wav_l, wav_r;
   float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
