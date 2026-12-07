@@ -26,14 +26,14 @@ Sample playback streamed from disk, with sync, stretch or free tempo.
 
 ### LOOPER
 
-A virtual tape loop up to 30 seconds long: record, overdub, varispeed. A LENGTH that would run longer at a slow tempo stops at 30 s, and a loaded file keeps its first 30 s.
+A virtual tape loop: record, overdub, varispeed. TAPE sets the longest a loop can be, from a second to 6 minutes. LENGTH is in bars at the tempo, or FREE: press REC again to close the loop. A loaded file keeps its first TAPE seconds.
 
 **Cost:** 2%
 
 | Page | Row | K1 | K2 | K3 | ENCODER |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 1 | SPEED `1.00` | ROTATE `0` | LENGTH `4/1` | LEVEL `0.0` |
-| 1 | 2 | SOS `+0` | XFADE `8` | — | — |
+| 1 | 2 | SOS `+0` | XFADE `8` | TAPE `30` | — |
 
 **Action pads:** △ LOAD · □ REVERSE · ⬡ MONITOR · ○ REC/OVDB
 

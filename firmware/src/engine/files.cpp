@@ -276,7 +276,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       auto* d = tr.lane.back().get();
       if (path == "(init)") { d->set_sample(engine::make_init_sample()); continue; }
       const size_t used = memory_in_use(e) - d->memory_bytes();
-      auto got = prepare_sample(path, d->id() == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0, d->id() == "looper" ? dsp::Looper::kMaxSeconds : 0);
+      auto got = prepare_sample(path, d->id() == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0, d->id() == "looper" ? static_cast<dsp::Looper*>(d)->tape_seconds() : 0);
       if (got.disk) d->set_disk(got.disk);
       else if (got.sample) d->set_sample(got.sample);
     } else if (key == "pattern") {

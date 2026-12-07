@@ -40,6 +40,7 @@ void App::track_pad(int p, bool down, float vel) {
     if (std::string(d->action_label(p - 1)) == "—") return;
     if (d->id() == "strike" && p == 2 && down) { set_view(View::Step); return; }  // STEP opens step edit
     if (p == 1 && down && d->uses_sample() && std::string(d->action_label(0)) == "LOAD") { set_view(View::Browser); open_list(ListState::Mode::Browser); return; }
+    if (p == 4 && pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) { if (down) { if (d->disk()) say("PLAYING FROM THE CARD: LOAD A SHORTER FILE TO RECORD"); else looper_or_stream_rec(d); } return; }
     d->action(p - 1, down, vel);
     if (down) say(std::string(kGlyph[p - 1]) + " " + d->action_label(p - 1) + (d->action_on(p - 1) ? " ON" : ""), 900);
     return;
@@ -258,7 +259,7 @@ screen::Model App::view_model() {  // engine lock held
         if (auto it = zoom_.find(std::to_string(t_) + std::string(d->id())); it != zoom_.end()) m.dv.zoom = it->second;
         d->visual(m.dv);
         if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
-        if (pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) m.dv.flags |= tr.rec_from << 8;  // RESAMPLE source, for the picture
+        if (pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) m.dv.flags |= tr.rec_from << 16;  // RESAMPLE source, for the picture (bits 16+)
       }
       break;
     }
