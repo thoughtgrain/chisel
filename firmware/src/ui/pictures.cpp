@@ -96,6 +96,10 @@ struct Pic {
     return sp->params[i].names[std::clamp(ki(lbl), 0, sp->params[i].count - 1)];
   }
   float beats(const char* lbl) const { return params::div_beats(name(lbl)); }
+  // sample zoom: is only part of the sample drawn, and where a 0-1 sample position lands across the area
+  bool zoomed() const { return v.view_hi - v.view_lo < 0.999f; }
+  float vu(float u) const { return (u - v.view_lo) / std::max(1e-6f, v.view_hi - v.view_lo); }
+  float au(float frac) const { return v.view_lo + frac * (v.view_hi - v.view_lo); }  // area fraction back to sample position
   // log frequency, 20 Hz to 20 kHz across the area
   float fx(float hz) const { return static_cast<float>(r.x) + std::log(std::clamp(hz, 20.0f, 20000.0f) / 20.0f) / std::log(1000.0f) * static_cast<float>(r.w - 1); }
   float hz_at(int col) const { return 20.0f * std::pow(1000.0f, static_cast<float>(col) / static_cast<float>(r.w - 1)); }
@@ -656,10 +660,12 @@ void rec_source(Pic& p, bool recording) {
 
 void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the left, what's coming to the right
   const bool frozen = p.v.flags & 1, rev = p.v.flags & 2, rec = p.v.flags & 4;
-  const int offset = static_cast<int>(std::lround(p.v.mark[0] * 64.0f)) - 32;
+  const bool z = p.zoomed();  // zoomed: the window already follows the head, so no scrolling
+  const int offset = z ? 0 : static_cast<int>(std::lround(p.v.mark[0] * 64.0f)) - 32;
+  const float hf = z ? std::clamp(p.vu(p.v.mark[0]), 0.0f, 1.0f) : 0.5f;
   Rect w{p.r.x, p.r.y + 6, p.r.w, p.r.h - 12};
-  peaks(p.c, p.v, w, [&](int i) { bool ahead = rev ? i < 32 : i >= 32; return ahead ? P::kInk : P::kFaint; }, offset);
-  const int hx = w.x + w.w / 2 - 1;
+  peaks(p.c, p.v, w, [&](int i) { float u = (static_cast<float>(i) + 0.5f) / 64.0f; bool ahead = rev ? u < hf : u >= hf; return ahead ? P::kInk : P::kFaint; }, offset);
+  const int hx = w.x + static_cast<int>(hf * static_cast<float>(w.w - 1)) - (z ? 0 : 1);
   p.c.fill({hx - 1, p.r.y, 4, p.r.h}, P::kBg);
   vline(p.c, hx, p.r.y, p.r.y + p.r.h - 1, P::kInk); vline(p.c, hx + 1, p.r.y, p.r.y + p.r.h - 1, P::kInk);
   arrow(p.c, hx, p.r.y + 4, -1, P::kInk);
@@ -694,8 +700,10 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
   const float beats = std::max(1.0f, p.beats("LENGTH"));
   hline(p.c, x0, x1, ruler, P::kFaint);
   const int every = beats > 32 ? 4 : 1;
-  for (int bt = 0; bt <= static_cast<int>(beats); bt += every) {
-    int x = x0 + static_cast<int>(static_cast<float>(bt) / beats * static_cast<float>(p.r.w - 1));
+  for (int bt = 0; bt <= static_cast<int>(beats); bt += (p.zoomed() ? 1 : every)) {
+    const float f = p.zoomed() ? p.vu(static_cast<float>(bt) / beats) : static_cast<float>(bt) / beats;
+    if (f < 0 || f > 1) continue;
+    int x = x0 + static_cast<int>(f * static_cast<float>(p.r.w - 1));
     vline(p.c, x, ruler, ruler + (bt % 4 == 0 ? 7 : 3), bt % 4 == 0 ? P::kDim : P::kFaint);
   }
   if (empty) {
@@ -706,13 +714,17 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
     return;
   }
   // drawn from where the loop starts after ROTATE, so the left edge is always the downbeat you hear
-  const float rot = p.v.mark[1];
-  const int offset = static_cast<int>(std::lround(rot * 64.0f));
-  const float head = std::fmod(p.v.mark[0] - rot + 1.0f, 1.0f);
+  // zoomed, it's drawn as the buffer around the head instead
+  const bool z = p.zoomed();
+  const float rot = z ? 0.0f : p.v.mark[1];
+  const int offset = z ? 0 : static_cast<int>(std::lround(rot * 64.0f));
+  const float head_abs = std::fmod(p.v.mark[0] - rot + 1.0f, 1.0f);
+  const float head = z ? std::clamp(p.vu(p.v.mark[0]), 0.0f, 1.0f) : head_abs;
   peaks(p.c, p.v, w, [&](int i) {
-    float u = (static_cast<float>(i) + 0.5f) / 64.0f;
-    float behind = std::fmod((rev ? u - head : head - u) + 2.0f, 1.0f);  // how long ago the head passed
-    if (rec) return (rev ? u > head : u < head) ? P::kRec : P::kFaint;  // written this pass (red) vs still empty
+    float u = z ? p.au((static_cast<float>(i) + 0.5f) / 64.0f) : (static_cast<float>(i) + 0.5f) / 64.0f;
+    const float hh = z ? p.v.mark[0] : head;
+    float behind = std::fmod((rev ? u - hh : hh - u) + 2.0f, 1.0f);  // how long ago the head passed
+    if (rec) return (rev ? u > hh : u < hh) ? P::kRec : P::kFaint;  // written this pass (red) vs still empty
     return behind < 0.25f ? P::kInk : P::kDim;
   }, offset);
   rec_source(p, rec || ovdb);
@@ -725,15 +737,17 @@ void sampler(Pic& p) {  // SAMPLER: the region you play brightened, a cut on eac
   const float st = p.k("START", 0), len = p.k("LENGTH", 100) / 100.0f;
   const float en = std::min(1.0f, st + len);
   Rect w{p.r.x, p.r.y, p.r.w, p.r.h - 24};
-  peaks(p.c, p.v, w, [&](int i) { float u = (static_cast<float>(i) + 0.5f) / 64.0f; return u >= st && u <= en ? P::kInk : P::kFaint; });
-  int xs = w.x + static_cast<int>(st * static_cast<float>(w.w - 1)), xe = w.x + static_cast<int>(en * static_cast<float>(w.w - 1));
-  for (int x : {xs, xe}) vline(p.c, x, w.y, w.y + w.h - 1, P::kInk);
-  hline(p.c, xs, xs + 5, w.y, P::kInk); hline(p.c, xs, xs + 5, w.y + w.h - 1, P::kInk);
-  hline(p.c, xe - 5, xe, w.y, P::kInk); hline(p.c, xe - 5, xe, w.y + w.h - 1, P::kInk);
+  peaks(p.c, p.v, w, [&](int i) { float u = p.au((static_cast<float>(i) + 0.5f) / 64.0f); return u >= st && u <= en ? P::kInk : P::kFaint; });
+  auto px = [&](float u) { return w.x + static_cast<int>(std::clamp(p.vu(u), -0.01f, 1.01f) * static_cast<float>(w.w - 1)); };
+  int xs = px(st), xe = px(en);
+  const bool s_in = p.vu(st) >= 0 && p.vu(st) <= 1, e_in = p.vu(en) >= 0 && p.vu(en) <= 1;
+  if (s_in) { vline(p.c, xs, w.y, w.y + w.h - 1, P::kInk); hline(p.c, xs, xs + 5, w.y, P::kInk); hline(p.c, xs, xs + 5, w.y + w.h - 1, P::kInk); }
+  if (e_in) { vline(p.c, xe, w.y, w.y + w.h - 1, P::kInk); hline(p.c, xe - 5, xe, w.y, P::kInk); hline(p.c, xe - 5, xe, w.y + w.h - 1, P::kInk); }
+  xs = std::clamp(xs, w.x, w.x + w.w - 1); xe = std::clamp(xe, w.x, w.x + w.w - 1);
   for (int k = 0; k < 8; ++k) {
     float pos = p.v.mark[static_cast<size_t>(k)];
-    if (pos < 0) continue;
-    int x = w.x + static_cast<int>(pos * static_cast<float>(w.w - 1));
+    if (pos < 0 || p.vu(pos) < 0 || p.vu(pos) > 1) continue;
+    int x = px(pos);
     p.c.fill({x - 1, w.y + 2, 3, w.h - 4}, P::kBg);
     arrow(p.c, x, w.y + 4, 1, P::kInk);
   }
@@ -755,7 +769,7 @@ void stretch(Pic& p) {  // STRETCH: the whole sample with the read head above; b
   const float head = p.v.mark[0], glen = std::max(0.005f, p.v.b[0]), total = std::max(0.1f, p.v.b[1]);
   Rect top{p.r.x, p.r.y, p.r.w, 28};
   peaks(p.c, p.v, top, [&](int) { return P::kDim; });
-  int hx = top.x + static_cast<int>(head * static_cast<float>(top.w - 1));
+  int hx = top.x + static_cast<int>(std::clamp(p.vu(head), 0.0f, 1.0f) * static_cast<float>(top.w - 1));
   vline(p.c, hx, top.y, top.y + top.h - 1, P::kInk);
   // the zoomed window: one second around the head, so grain length reads true
   const float win = std::min(total, 1.0f);
@@ -815,6 +829,11 @@ void sample(Canvas& c, const Visual& v, Rect area) {
     case Visual::Kind::Looper: looper(p); break;
     case Visual::Kind::Sampler: sampler(p); break;
     default: stretch(p); break;
+  }
+  if (p.zoomed()) {  // where the zoomed window sits in the whole sample, in the gap above the picture
+    const int y = area.y - 3, x0 = area.x, w = area.w;
+    c.fill({x0, y, w, 1}, P::kFaint);
+    c.fill({x0 + static_cast<int>(v.view_lo * static_cast<float>(w)), y - 1, std::max(2, static_cast<int>((v.view_hi - v.view_lo) * static_cast<float>(w))), 3}, P::kInk);
   }
 }
 

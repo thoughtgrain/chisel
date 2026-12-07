@@ -141,6 +141,11 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     auto& tr = e.track(t);
     o << "track " << t << "\n";
     if (tr.rec_from != engine::kFromInput) o << "recfrom " << tr.rec_from << "\n";
+    {
+      const auto& a = tr.arp;
+      o << "arp " << a.on << " " << a.latch << " " << a.mode << " " << a.rate << " " << a.octaves << " " << a.gate << " " << a.chord << " " << a.repeat << " "
+        << a.humanize << " " << a.hits << " " << a.steps << " " << a.rotate << " " << a.mutate << " " << a.prob << " " << a.random << " " << a.jump << " " << a.loop << "\n";
+    }
     o << "mix " << tr.mix.level_db << " " << tr.mix.filter << " " << tr.mix.pan << " " << tr.mix.mute << " " << tr.mix.monitor;
     for (float s : tr.mix.send) o << " " << s;
     o << "\n";
@@ -195,7 +200,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
   int t = -1;
   bool lane_reset = false;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; }
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).arp = engine::Arp{}; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -204,6 +209,18 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     else if (key == "main") in >> e.main_db >> e.main_comp;
     else if (key == "track") { in >> t; lane_reset = false; }
     else if (t < 0 || t >= engine::kTracks) continue;
+    else if (key == "arp") {
+      engine::Arp a;
+      if (in >> a.on >> a.latch >> a.mode >> a.rate >> a.octaves >> a.gate >> a.chord >> a.repeat >> a.humanize >> a.hits >> a.steps >> a.rotate >> a.mutate >> a.prob >> a.random >> a.jump >> a.loop) {
+        auto& d = e.track(t).arp;
+        d.on = a.on; d.latch = a.latch;
+        d.mode = std::clamp(a.mode, 0, engine::kArpModeCount - 1); d.rate = std::clamp(a.rate, 0, engine::kArpRateCount - 1);
+        d.octaves = std::clamp(a.octaves, 1, 4); d.gate = std::clamp(a.gate, 5, 200); d.chord = std::clamp(a.chord, 0, engine::kChordShapeCount - 1);
+        d.repeat = std::clamp(a.repeat, 1, 8); d.humanize = std::clamp(a.humanize, 0, 100); d.steps = std::clamp(a.steps, 1, 32);
+        d.hits = std::clamp(a.hits, 0, d.steps); d.rotate = std::clamp(a.rotate, 0, 31); d.mutate = std::clamp(a.mutate, 0, 100);
+        d.prob = std::clamp(a.prob, 0, 100); d.random = std::clamp(a.random, 0, 100); d.jump = std::clamp(a.jump, 0, 100); d.loop = std::clamp(a.loop, 0, engine::kArpLoopCount - 1);
+      }
+    }
     else if (key == "recfrom") { int from = 0; in >> from; e.track(t).rec_from = std::clamp(from, 0, engine::kFromMain); }
     else if (key == "mix") {
       auto& m = e.track(t).mix;

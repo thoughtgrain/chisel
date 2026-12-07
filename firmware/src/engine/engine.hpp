@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "dsp/device.hpp"
+#include "engine/arp.hpp"
 
 namespace chisel::engine {
 
@@ -139,7 +140,8 @@ struct Track {
   float meter = 0;
   std::array<float, dsp::kBlock> out_l{}, out_r{}, mono{};
   std::array<float, dsp::kBlock> route_l{}, route_r{};  // what other tracks sent here last period
-  struct Pending { int note; double at; float vel; };
+  struct Pending { int note; double at; float vel; bool raw = false; };  // raw: straight to the source, past the arp
+  Arp arp;
   std::vector<Pending> pending_off, pending_on;  // beat times
   // RESAMPLE: what this track's LOOPER or STREAM records from.
   int rec_from = kFromInput;
@@ -254,6 +256,13 @@ class Engine {
   std::array<RecNote, 16> rec_open_{};   // notes being held while recording
   std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)
   void apply_locks(Track& tr, int step);
+  // Notes into a track go through its arp when it's on; raw ones (the arp's own) don't.
+  void play_on(Track& tr, int note, float vel);
+  void play_off(Track& tr, int note);
+  void run_pending(double from, double to);
+  void run_arps(double from, double to);
+  double free_ = 0;  // a clock that runs when stopped too, for the arp
+  std::vector<ArpEvent> arp_events_;
   float bpm_ = 92.0f;
   double beat_ = 0;
   bool playing_ = false;

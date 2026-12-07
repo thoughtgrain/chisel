@@ -47,6 +47,8 @@ struct Visual {
   std::string effect;          // the device id, for pictures drawn per device (inserts)
   std::array<float, 24> k{};   // every parameter's value in spec order: real units, or the index for Enum/Div
   int flags = 0;               // device states: freeze, reverse, record...
+  int zoom = 1;                // set by the UI before visual(): sample engines draw 1/zoom of the sample
+  float view_lo = 0, view_hi = 1;  // the part of the sample drawn, 0-1 (sample engines fill these in)
   void params_from(const Device& d);
 };
 

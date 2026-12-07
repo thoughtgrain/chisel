@@ -31,7 +31,7 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **SHIFT** | | Hold for secondary functions. Tap alone to toggle HELP | CTRL | exact |
 | **ERASE** | COPY | Hold + parameter, insert, track or scene to clear it. SHIFT + ERASE copies; again on the target pastes | CLEAR, COPY | exact |
 | **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused source; SHIFT saves the buffer | LOAD action | exact |
-| **NOTE REPEAT** | (triplet) | Note repeat in Keys and Step | none | exact |
+| **NOTE REPEAT** | (triplet) | The focused track's ARP, which defaults to plain note repeat; SHIFT swaps straight and triplet | none | exact |
 | **TAP TEMPO** | METRO | Tap tempo; hold + ENCODER sets BPM | SELECT encoder | exact |
 | **PAD BANK** | (previous bank) | Scene banks A–H; in Keys, octave or tuning period | scene list | good |
 | **B1 B2 B3** | | Page and function buttons; the job prints on screen above each | tap device again, CTRL + device | exact |

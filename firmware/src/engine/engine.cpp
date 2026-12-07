@@ -38,6 +38,7 @@ dsp::SamplePtr make_init_sample() {
 
 Engine::Engine() {
   main_env_.set(10, 200);
+  arp_events_.reserve(256);
   init_default_project();
 }
 
@@ -55,7 +56,7 @@ void Engine::init_default_project() {
     }
     if (tr.source() && tr.source()->uses_sample()) tr.source()->set_sample(init);
     for (auto& m : tr.mods) { m.depth = 0.5f; m.rate = 7; }
-    tr.pending_on.reserve(256); tr.pending_off.reserve(256);  // the audio thread only appends within this
+    tr.pending_on.reserve(512); tr.pending_off.reserve(512);  // the audio thread only appends within this
   }
   // A starting groove, so PLAY does something straight away.
   auto& kick = tracks_[0].pattern.rows;
@@ -251,18 +252,73 @@ void Engine::toggle_bypass(int t, int pos) {
 /* ---------------------------------------------------------------- notes and transport */
 
 void Engine::note_on(int t, int note, float vel) {
-  if (auto* s = track(t).source()) s->note_on(note, vel);
+  play_on(track(t), note, vel);
   for (auto& m : track(t).mods) if (m.type == Modulator::Adsr) m.gate = true;
 }
 void Engine::note_off(int t, int note) {
-  if (auto* s = track(t).source()) s->note_off(note);
+  play_off(track(t), note);
   for (auto& m : track(t).mods) if (m.type == Modulator::Adsr) m.gate = false;
+}
+
+void Engine::play_on(Track& tr, int note, float vel) {
+  auto* s = tr.source();
+  if (!s) return;
+  if (tr.arp.on && sequenced(s)) tr.arp.hold(note, vel);
+  else s->note_on(note, vel);
+}
+void Engine::play_off(Track& tr, int note) {
+  auto* s = tr.source();
+  if (!s) return;
+  if (tr.arp.on && sequenced(s)) tr.arp.release(note);
+  else s->note_off(note);
+}
+
+void Engine::run_pending(double from, double to) {
+  for (auto& tr : tracks_) {
+    auto* src = tr.source();
+    if (!src) continue;
+    for (size_t i = 0; i < tr.pending_off.size();) {
+      if (tr.pending_off[i].at < to) {
+        if (tr.pending_off[i].raw) src->note_off(tr.pending_off[i].note); else play_off(tr, tr.pending_off[i].note);
+        tr.pending_off[i] = tr.pending_off.back(); tr.pending_off.pop_back();
+      } else ++i;
+    }
+    for (size_t i = 0; i < tr.pending_on.size();) {
+      if (tr.pending_on[i].at < to) {
+        if (tr.pending_on[i].raw) src->note_on(tr.pending_on[i].note, tr.pending_on[i].vel); else play_on(tr, tr.pending_on[i].note, tr.pending_on[i].vel);
+        tr.pending_on[i] = tr.pending_on.back(); tr.pending_on.pop_back();
+      } else ++i;
+    }
+  }
+  (void)from;
+}
+
+void Engine::run_arps(double from, double to) {
+  for (auto& tr : tracks_) {
+    auto* src = tr.source();
+    if (!tr.arp.on || !sequenced(src) || tr.arp.held() == 0) continue;
+    const bool drums = src->id() == "strike";
+    const int period = drums ? 0 : src->tuning() >= 0 ? dsp::degrees_per_period(src->tuning()) : 12;
+    arp_events_.clear();
+    tr.arp.run(from, to, period, drums, arp_events_);
+    for (const auto& ev : arp_events_) {
+      if (ev.at < to) src->note_on(ev.note, ev.vel);
+      else if (tr.pending_on.size() < tr.pending_on.capacity()) tr.pending_on.push_back({ev.note, ev.at, ev.vel, true});
+      if (tr.pending_off.size() < tr.pending_off.capacity()) tr.pending_off.push_back({ev.note, ev.off, 0, true});
+      for (auto& m : tr.mods) if (m.type == Modulator::Adsr) m.gate = true;
+    }
+  }
 }
 void Engine::pressure(int t, int note, float p) { if (auto* s = track(t).source()) s->pressure(note, p); }
 
 void Engine::play() {
   if (playing_) return;
   playing_ = true; beat_ = 0;
+  for (auto& tr : tracks_) {  // the clock jumps to the song's: settle what the free clock left sounding
+    if (auto* src = tr.source()) for (const auto& p : tr.pending_off) src->note_off(p.note);
+    tr.pending_off.clear(); tr.pending_on.clear();
+    tr.arp.resync();
+  }
   for (int t = 0; t < kTracks; ++t) release_locks(t);  // nothing left over from auditioning a lock
   for (auto& tr : tracks_) for (auto& m : tr.mods) m.seq_pos = 0;
   rec_k_.fill(-1);
@@ -273,6 +329,8 @@ void Engine::stop() {
   for (auto& tr : tracks_) {
     if (auto* src = tr.source()) for (const auto& p : tr.pending_off) src->note_off(p.note);
     tr.pending_off.clear(); tr.pending_on.clear();
+    if (!tr.arp.latch) tr.arp.clear();  // the sequencer's notes leave the arp; a latched chord stays
+    tr.arp.resync();
   }
   for (int t = 0; t < kTracks; ++t) release_locks(t);
   for (auto& r : rec_open_) r = RecNote{};
@@ -325,16 +383,6 @@ void Engine::run_sequencer(double from, double to) {
     auto& tr = tracks_[static_cast<size_t>(t)];
     auto* src = tr.source();
     if (!src) continue;
-    for (size_t i = 0; i < tr.pending_off.size();) {
-      if (tr.pending_off[i].at < to) { src->note_off(tr.pending_off[i].note); tr.pending_off[i] = tr.pending_off.back(); tr.pending_off.pop_back(); }
-      else ++i;
-    }
-    for (size_t i = 0; i < tr.pending_on.size();) {
-      if (tr.pending_on[i].at < to) {
-        src->note_on(tr.pending_on[i].note, tr.pending_on[i].vel);
-        tr.pending_on[i] = tr.pending_on.back(); tr.pending_on.pop_back();
-      } else ++i;
-    }
     if (!tr.mix.playing || tr.mix.mute || !sequenced(src)) continue;
     auto& pat = tr.pattern;
     const int len = std::clamp(pat.length, 1, kSteps);
@@ -367,7 +415,8 @@ void Engine::run_sequencer(double from, double to) {
         const int hits = std::max(s.on ? s.ratchet : 1, strike && row >= 4 ? hats_ratchet : 1);
         if (strike) {
           const int note = row + (s.accent ? 8 : 0);
-          src->note_on(note, vel);
+          play_on(tr, note, vel);
+          if (tr.arp.on) tr.pending_off.push_back({note, at + sd * 0.9, 0});  // the arp holds the voice for the step
           for (int r = 1; r < hits; ++r) tr.pending_on.push_back({note, at + sd * r / hits, vel * 0.85f});
           continue;
         }
@@ -377,7 +426,7 @@ void Engine::run_sequencer(double from, double to) {
           const double on_at = at + sd * r / hits;
           for (int n : notes) {
             if (n == kNoNote) continue;
-            if (r == 0) src->note_on(n, vel); else tr.pending_on.push_back({n, on_at, vel * 0.85f});
+            if (r == 0) play_on(tr, n, vel); else tr.pending_on.push_back({n, on_at, vel * 0.85f});
             tr.pending_off.push_back({n, on_at + gate, 0});
           }
         }
@@ -532,7 +581,13 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     apply_scene(temp_from_, &temp_, std::min(1.0f, temp_t_));
     if (temp_t_ >= 1.0f) { temp_fading_ = false; temp_ = Scene{}; }
   }
-  if (playing_) run_sequencer(beat_, beat_ + beats);
+  {  // one clock for pending notes and the arp: the song's while playing, a free one when stopped
+    const double from = playing_ ? beat_ : free_;
+    run_pending(from, from + beats);
+    if (playing_) run_sequencer(beat_, beat_ + beats);
+    run_arps(from, from + beats);
+    free_ += beats;
+  }
   if (playing_ && cued_scene_ >= 0) {  // launch quantize: a bar, a beat, or at once
     double q = launch_quantize == 0 ? 4.0 : 1.0;
     if (launch_quantize == 2 || std::floor((beat_ + beats) / q) > std::floor(beat_ / q) || beat_ == 0) {

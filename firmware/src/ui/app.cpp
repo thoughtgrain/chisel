@@ -69,18 +69,6 @@ void App::tick(int64_t now) {
     if (quit_since_ < 0) quit_since_ = now;
     if (now - quit_since_ >= kQuitHoldMs) quit_ = true;
   } else quit_since_ = -1;
-  if (note_repeat_ && (view_ == View::Keys)) {  // NOTE REPEAT: held pads retrigger every 1/16
-    auto g = e_.lock();
-    double b = e_.playing() ? e_.beat() : static_cast<double>(now) / (60000.0 / static_cast<double>(e_.bpm()));
-    if (b >= repeat_next_) {
-      repeat_next_ = std::floor(b * 4.0 + 1.0) / 4.0;
-      for (int p = 0; p < 16; ++p)
-        if (held_notes_[static_cast<size_t>(p)] != -9999) {
-          e_.note_off(t_, held_notes_[static_cast<size_t>(p)]);
-          e_.note_on(t_, held_notes_[static_cast<size_t>(p)], held_vel_[static_cast<size_t>(p)]);
-        }
-    }
-  }
   update_lights();
 }
 
@@ -147,7 +135,23 @@ void App::button(Button b, bool down, int64_t now) {
       erase_ = true;
       say("ERASE: TAP A TARGET", 800);
       break;
-    case Button::NoteRepeat: note_repeat_ = !note_repeat_; say(note_repeat_ ? "NOTE REPEAT 1/16" : "NOTE REPEAT OFF"); break;
+    case Button::NoteRepeat: {  // the focused track's ARP (its default is the classic note repeat); SHIFT = TRIPLET
+      auto g = e_.lock();
+      auto& tr = e_.track(t_);
+      if (!engine::Engine::sequenced(tr.source())) { say("ARP: NOT ON STREAM OR LOOPER"); break; }
+      auto& a = tr.arp;
+      if (shift) {
+        static constexpr int kSwap[engine::kArpRateCount] = {1, 0, 1, 4, 3, 6, 5, 7, 8};  // straight ↔ triplet
+        a.rate = kSwap[a.rate];
+        say(std::string("ARP RATE ") + engine::kArpRates[a.rate]);
+        break;
+      }
+      a.on = !a.on;
+      if (!a.on) { a.clear(); for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) e_.note_off(t_, held_notes_[static_cast<size_t>(p)]); }
+      else for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) a.hold(held_notes_[static_cast<size_t>(p)], held_vel_[static_cast<size_t>(p)]);
+      say(a.on ? std::string("ARP ON · ") + engine::kArpModes[a.mode] + " " + engine::kArpRates[a.rate] + " · B3 IN KEYS" : "ARP OFF");
+      break;
+    }
     case Button::PadBank:
       if (view_ == View::Scene) { scene_bank_ = (scene_bank_ + (shift ? 7 : 1)) % 8; say(std::string("BANK ") + "ABCDEFGH"[scene_bank_]); }
       else if (view_ == View::Keys) { keys_oct_ = keys_oct_ >= 3 ? -2 : keys_oct_ + 1; say("PERIOD " + std::to_string(keys_oct_)); }
@@ -203,6 +207,16 @@ void App::button(Button b, bool down, int64_t now) {
         if (lock_latched_) { lock_latched_ = false; held_step_ = -1; if (!e_.playing()) e_.release_locks(t_); say("LOCK DONE", 700); }
         else { lock_latched_ = true; held_step_ = step_sel_; held_edited_ = true; for (auto& k : knob_) k = Pickup{}; say("LOCK STEP " + std::to_string(step_sel_ + 1), 900); }
         break;
+      }
+      if (view_ == View::Track) {  // ZOOM the focused sample engine's picture: x1 → x2 → x4 → x8 → x16
+        auto g = e_.lock();
+        auto* d = dev();
+        if (d->uses_sample()) {
+          int& z = zoom_[std::to_string(t_) + std::string(d->id())];
+          z = z >= 16 ? 1 : std::max(1, z) * 2;
+          say("ZOOM x" + std::to_string(z), 700);
+          break;
+        }
       }
       say("ENCODER: COLUMN 4", 800);
       break;
@@ -291,7 +305,7 @@ void App::b_button(int i) {
     case View::Keys:
       if (i == 0) keys_oct_ = std::max(-3, keys_oct_ - 1);
       if (i == 1) keys_oct_ = std::min(4, keys_oct_ + 1);
-      if (i == 2) { g.unlock(); held_[static_cast<size_t>(Button::Shift)] = true; button(Button::Levels16, true, now_); held_[static_cast<size_t>(Button::Shift)] = false; return; }
+      if (i == 2) { arp_page_ = !arp_page_; arp_row_ = 0; for (auto& k : knob_) k = Pickup{}; }  // ARP page (TYPE is SHIFT + 16 LEVELS)
       break;
     case View::Step: step_b(i); break;
     case View::Project: case View::Browser: break;
@@ -315,6 +329,7 @@ void App::minus_plus(int dir) {
     return;
   }
   if (view_ == View::Step) { step_minus_plus(dir); return; }
+  if (view_ == View::Keys && arp_page_) { arp_row_ = std::clamp(arp_row_ + dir, 0, 3); for (auto& k : knob_) k = Pickup{}; return; }
   if (view_ == View::Track) { auto* d = dev(); row_[d] = dir < 0 ? 0 : 1; }
   for (auto& k : knob_) k = Pickup{};
 }
@@ -399,6 +414,7 @@ void App::absolute(surface::Control c, int value) {
       break;
     }
     case View::Keys: {
+      if (arp_page_) { arp_knob(col, pos01); break; }
       auto* s = e_.track(t_).source();
       int ri = s ? params::param_index(s->spec(), "ROOT") : -1;
       if (col == 1 && ri >= 0) s->set(ri, pos01);
@@ -449,7 +465,7 @@ void App::encoder(int delta) {
       m.shape = (m.shape + delta + 4) % 4;
       break;
     }
-    case View::Keys: full_level_ = delta > 0 ? true : false; break;
+    case View::Keys: if (arp_page_) arp_encoder(delta); else full_level_ = delta > 0; break;
     case View::Step: step_encoder(delta); break;
     default: break;
   }
