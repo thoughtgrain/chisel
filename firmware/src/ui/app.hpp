@@ -1,0 +1,134 @@
+// CHISEL's user interface: turns panel events into engine changes and the
+// engine's state into a screen model, button lights and pad colours.
+//
+// The views follow docs/04-navigation.md and docs/05-pads.md:
+//   SAMPLE = TRACK, SEQ = SCENE (SHIFT = STEP), PAD FX = PERFORM,
+//   KNOB FX = MOD, MUTE = MIX, 16 LEVELS = KEYS.
+// SHIFT held + a control does what's printed under it. SHIFT tapped alone
+// toggles HELP. Every hold has a latch (B2 MOVE, B1 MAP, B1 LATCH...).
+#pragma once
+#include <array>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "engine/engine.hpp"
+#include "hal/surface.hpp"
+#include "ui/screen.hpp"
+
+namespace chisel {
+
+enum class View { Track, Scene, Perform, Mod, Mix, Keys, Step, Project, Browser };
+
+class App {
+ public:
+  App(engine::Engine& e, surface::Port& out);
+
+  void start();
+  void shutdown();
+  void handle(const surface::Event& ev, int64_t now_ms);
+  void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
+  screen::Model model();               // takes the engine lock
+  bool quit_requested() const { return quit_; }
+
+  // for tests and the simulator
+  View view() const { return view_; }
+  bool help() const { return help_; }
+  int track() const { return t_; }
+  int pos() const { return pos_; }
+  std::string overlay() const { return overlay_; }
+
+  static constexpr int64_t kQuitHoldMs = 1000;
+
+ private:
+  struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; };
+  struct ListState {
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project } mode = Mode::None;
+    std::vector<std::string> items, notes, ids;
+    std::vector<int> flags;
+    int index = 0, pos = 0;
+    std::string title;
+  };
+  struct Edit { int t = 0, pos = 0; std::string id; std::array<float, 16> before{}; };
+  struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
+
+  // input
+  void button(surface::Button b, bool down, int64_t now);
+  void pad(int pad, bool down, int value, int64_t now);
+  void pad_pressure(int pad, int value);
+  void absolute(surface::Control c, int value);
+  void encoder(int delta);
+  void b_button(int i);
+  void minus_plus(int dir);
+  void set_view(View v);
+  void say(std::string s, int64_t ms = 1500);
+  void explain(const std::string& id, const std::string& title);  // HELP: takes the lock
+
+  // TRACK view
+  dsp::Device* dev();
+  int page(const dsp::Device* d) const;
+  int row(const dsp::Device* d) const;
+  int param_at(const dsp::Device* d, int col) const;  // on the active row
+  void open_list(ListState::Mode mode);
+  void list_select();
+  void lane_pad(int pos);
+  void erase_lane(int pos);
+  void copy_paste();
+  void begin_edit(dsp::Device* d);
+  void undo(bool redo);
+  void turn_param(dsp::Device* d, int idx, float pos01, Pickup& p, bool fine, float delta);
+
+  // views: pads, screen, lights (views.cpp)
+  void track_pad(int pad, bool down, float vel);
+  void scene_pad(int pad, bool down);
+  void perform_pad(int pad, bool down, float vel);
+  void mod_pad(int pad, bool down);
+  void mix_pad(int pad, bool down);
+  void keys_pad(int pad, bool down, float vel);
+  void step_pad(int pad, bool down);
+  void shift_pad(int pad);
+  int keys_note(int pad) const;
+  screen::Model view_model();
+  void fill_help(screen::Model& m);
+  std::string help_text(const std::string& id, const screen::Model& base);
+  std::array<PadLook, 16> pad_looks();
+  void update_lights();
+  void fader(int value);
+
+  engine::Engine& e_;
+  surface::Port& out_;
+  View view_ = View::Track, prev_view_ = View::Track;
+  int t_ = 0, pos_ = 0;
+  std::map<const dsp::Device*, int> page_, row_;
+  std::array<Pickup, 4> knob_{};   // K1-K3 and the fader
+  Pickup fader_pick_{};
+  std::array<float, 3> knob_pos_{{-1, -1, -1}};
+  std::array<bool, surface::kButtonCount> held_{};
+  bool shift_combo_ = false, help_ = false, move_ = false, erase_ = false, temp_ = false, map_ = false;
+  bool note_repeat_ = false, full_level_ = false, fader_pin_ = false, count_in_ = false;
+  std::string help_hit_, help_title_, help_body_;
+  ListState list_;
+  std::string overlay_;
+  int64_t overlay_until_ = 0, now_ = 0, quit_since_ = -1, tap_hold_since_ = -1;
+  bool quit_ = false;
+  // per-view state
+  int scene_bank_ = 0, macro_sel_ = 0, mod_sel_ = 0, mix_page_ = 0, keys_oct_ = 0, step_sel_ = 0, strike_row_ = 0;
+  bool chain_ = false, lock_ = false, latch_ = false, route_ = false, accent_next_ = false;
+  std::vector<int> chain_list_;
+  size_t chain_pos_ = 0;
+  std::array<bool, engine::kScenes> locked_{};
+  std::array<int, 16> held_notes_{};          // KEYS: note per pad while held (-9999 = none)
+  std::array<float, 16> held_vel_{};
+  double repeat_next_ = 0;
+  std::vector<Edit> undo_, redo_;
+  const void* edit_target_ = nullptr;
+  struct Clip { std::string id; std::array<float, 16> v{}; bool full = false; } clip_;
+  std::array<PadLook, 16> sent_pads_{};
+  std::array<surface::Level, surface::kButtonCount> sent_led_{};
+  int sent_bank_ = -1;
+  int last_key_note_ = -9999;
+  std::string last_key_text_;
+};
+
+}  // namespace chisel
