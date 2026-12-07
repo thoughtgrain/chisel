@@ -175,79 +175,14 @@
 <li><strong>Core 0 is left for the UI and Linux.</strong> The DSP budget in the spec becomes a real number: <strong>100% means roughly 70% of three cores’ time in each period</strong>, leaving headroom for the scheduler. Every cost in <a href="/chisel/spec/07-devices/">Devices</a> is still an estimate until it’s profiled, but now there’s a clock to profile against.</li>
 </ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="the-source-tree">The source tree</h3><a class="sl-anchor-link" href="#the-source-tree"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The source tree”</span></a></div>
-<p>CHISEL is written in <strong>C++20</strong> and cross-built with <code dir="auto">zig c++</code> into one static AArch64 binary, so nothing needs installing on the unit. C++ suits a project with 11 devices and 23 effects that share a shape, it’s the usual language for audio DSP, and it can call the community’s C code directly. <a href="#build-order">M0</a> exists now; later paths are marked as planned.</p>
-<table>
-<thead>
-<tr>
-<th>Path</th>
-<th>Job</th>
-<th>Status</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code dir="auto">firmware/Makefile</code></td>
-<td><code dir="auto">make test</code> (host, sanitizers), <code dir="auto">make sim</code> (PNG frames), <code dir="auto">make device</code> (static AArch64)</td>
-<td>M0</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/main.cpp</code></td>
-<td>The device loop: poll the panel, 20 fps frame clock, clean exit so the stock app always comes back</td>
-<td>M0</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/hal/surface.*</code></td>
-<td>Control Surface rawmidi in and out: pad remap, buttons, CCs, button lights, pad colour SysEx</td>
-<td>M0</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/hal/display.*</code></td>
-<td>The 320 × 240 canvas, <code dir="auto">/dev/fb0</code> output, dirty rectangles</td>
-<td>M0 (DRM later if fbdev is too slow)</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/ui/</code></td>
-<td>The monochrome renderer: palette, 11 and 18 px fonts, the five screen zones</td>
-<td>M0</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/core/</code></td>
-<td>M0’s app today; then project state, views, takeover, the fader’s jobs, HELP</td>
-<td>M0, growing</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/hal/audio.*</code></td>
-<td>ALSA <code dir="auto">hw:</code> found through <code dir="auto">/dev/snd/by-path/platform-sound</code> (the card number changes between boots), S32_LE, 2 channels, period 128</td>
-<td>planned, M1</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/src/dsp/</code></td>
-<td>Sources, the four core effects, inserts, APX, the lane runner and its cost meter</td>
-<td>planned, M1–M5</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/gen/</code></td>
-<td>Generated code: the fonts now, and later C++ tables from <code dir="auto">docs/data/chisel-map.json</code>, so the device keeps the single source of truth</td>
-<td>M0, growing</td>
-</tr>
-<tr>
-<td><code dir="auto">firmware/sim/</code>, <code dir="auto">firmware/tests/</code></td>
-<td>Host simulator and tests; later a WebAssembly build for the walkthrough explorer</td>
-<td>M0</td>
-</tr>
-<tr>
-<td><code dir="auto">tools/run-on-device.sh</code></td>
-<td>Copies the build to <code dir="auto">/run</code> and runs it through the <code dir="auto">systemd-run</code> swap below</td>
-<td>M0</td>
-</tr>
-<tr>
-<td><code dir="auto">packaging/</code></td>
-<td>The SD-card autorun folder and a SampleBoot entry</td>
-<td>planned</td>
-</tr>
-</tbody>
-</table>
-<p>How to build and run it is in <a href="https://github.com/thoughtgrain/chisel/blob/main/firmware/README.md"><code dir="auto">firmware/README.md</code></a>.</p>
+<p>CHISEL is written in <strong>C++20</strong> and cross-built with <code dir="auto">zig c++</code> into one static AArch64 binary, so nothing needs installing on the unit. C++ suits 11 devices and 23 effects that share a shape, it’s the usual language for audio DSP, and it can call the community’s C code directly. The whole design is built; the table is in <a href="https://github.com/thoughtgrain/chisel/blob/main/firmware/README.md#how-its-built"><code dir="auto">firmware/README.md</code></a>.</p>
+<p>The parts that matter for the design:</p>
+<ul>
+<li><strong><code dir="auto">tools/gen_params.py</code></strong> turns every page in <code dir="auto">docs/data/chisel-map.json</code> into typed parameters (unit, range, default), so the firmware boots into exactly the defaults this spec shows and can’t drift from it.</li>
+<li><strong><code dir="auto">src/hal/</code></strong> talks to the panel (rawmidi), the screen (<code dir="auto">/dev/fb0</code>) and the audio device (ALSA through kernel ioctls, no libasound).</li>
+<li><strong><code dir="auto">src/engine/</code></strong> is the lanes, budget, mixer, clock, scenes, modulators and macros. <strong><code dir="auto">src/dsp/</code></strong> is every source and effect. <strong><code dir="auto">src/ui/</code></strong> is every view.</li>
+<li><strong><code dir="auto">make sim</code></strong> runs a scripted session through every view and writes the screens as PNGs and the audio as a WAV, so the design can be checked without a unit.</li>
+</ul>
 <p>For drawing, <a href="https://github.com/garrettjwilke/mpc-ui-toolkit">mpc-ui-toolkit</a> is CC0, so its DRM and drawing code can be vendored outright. CHISEL’s own look (the palette, the inverted rows, the 11 and 18 px fonts) sits on top of it.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-it-gets-onto-a-unit">How it gets onto a unit</h2><a class="sl-anchor-link" href="#how-it-gets-onto-a-unit"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How it gets onto a unit”</span></a></div>
 <p>From the community’s risk ladder, CHISEL stays at <strong>tier 4: a custom app running from RAM</strong>. It never goes near tier 6 (persistent flash changes), which is blocked by firmware signing anyway.</p>
@@ -286,41 +221,50 @@
 <li><strong>A real unit</strong>, over SSH, through the <code dir="auto">systemd-run</code> swap above.</li>
 </ol>
 <div class="sl-heading-wrapper level-h2"><h2 id="build-order">Build order</h2><a class="sl-anchor-link" href="#build-order"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Build order”</span></a></div>
+<p>All six milestones are built. None has run on a unit yet.</p>
 <table>
 <thead>
 <tr>
 <th>Milestone</th>
-<th>What works at the end of it</th>
+<th>What works</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>M0 · Hello panel</strong> ✓</td>
-<td>Read every control, light every LED, draw the status bar and B labels. Exit cleanly back to stock. <strong>Built</strong>, tested on the host and in the simulator; waiting for a run on a real unit</td>
+<td><strong>M0 · Hello panel</strong></td>
+<td>Every control read, every light driven, the screen, a clean exit back to stock</td>
+<td>built</td>
 </tr>
 <tr>
 <td><strong>M1 · One track</strong></td>
-<td>SAMPLER on track 1 with Track view, a parameter page, −/+ rows, scaled takeover and WAVs from the SD card</td>
+<td>Sources with sound, Track view pages, −/+ rows, scaled takeover, WAVs from the card</td>
+<td>built</td>
 </tr>
 <tr>
 <td><strong>M2 · The lane</strong></td>
-<td>GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the DSP meter reading real per-period time, replacing the estimates</td>
+<td>GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the budget and a measured DSP meter</td>
+<td>built</td>
 </tr>
 <tr>
 <td><strong>M3 · Views</strong></td>
-<td>Scenes (128, with the fader morph), Mix, Perform, Mod</td>
+<td>128 scenes with the fader morph, Mix with routing, Perform, Mod</td>
+<td>built</td>
 </tr>
 <tr>
 <td><strong>M4 · Instruments</strong></td>
-<td>STRIKE, LATTICE and APX, then Keys and Step</td>
+<td>STRIKE, LATTICE, APX, Keys, Step</td>
+<td>built</td>
 </tr>
 <tr>
 <td><strong>M5 · The rest</strong></td>
-<td>Insert library, WAVETABLE, SWARM, STRETCH, HELP, project save and load</td>
+<td>23 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo</td>
+<td>built</td>
 </tr>
 </tbody>
 </table>
-<p>A side path worth doing early: firmware 1.4 lets the stock app load effects built with inMusic’s official <a href="https://github.com/inmusic-software/mpc-plugin-builder-sdk">Plugin Builder SDK</a> (MIT) as Knob FX. GRAINS or RESONATOR built that way would let people hear CHISEL’s sound before the full app exists, on a completely official path.</p>
+<p>What’s simplified or still to come is listed in <a href="https://github.com/thoughtgrain/chisel/blob/main/firmware/README.md#not-in-this-version"><code dir="auto">firmware/README.md</code></a>.</p>
+<p>A side path worth doing: firmware 1.4 lets the stock app load effects built with inMusic’s official <a href="https://github.com/inmusic-software/mpc-plugin-builder-sdk">Plugin Builder SDK</a> (MIT) as Knob FX. GRAINS or RESONATOR built that way would let people hear CHISEL’s sound before the full app exists, on a completely official path.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="what-this-changes-in-the-spec">What this changes in the spec</h2><a class="sl-anchor-link" href="#what-this-changes-in-the-spec"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What this changes in the spec”</span></a></div>
 <ul>
 <li><strong>The screen is confirmed at 320 × 240.</strong> Every size in <a href="/chisel/spec/06-screen/">Screen</a> stands. It’s a colour panel, so the monochrome palette is a choice the firmware makes, and it costs nothing.</li>
