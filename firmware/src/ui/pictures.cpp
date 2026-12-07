@@ -13,6 +13,7 @@
 #include <cmath>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "core/params.hpp"
 #include "ui/palette.hpp"
@@ -269,31 +270,27 @@ void phaser(Pic& p) {  // PHASER: a few wide notches (one per two stages), fille
   dotted_v(p.c, static_cast<int>(p.fx(centre)), p.r.y, base, P::kInk);
 }
 
-void reel(Canvas& c, int cx, int cy, int r, float turn) {
-  circle(c, cx, cy, r, P::kInk);
-  circle(c, cx, cy, 3, P::kInk);
-  for (int s = 0; s < 3; ++s) {
-    float a = 2 * kPi * (turn + static_cast<float>(s) / 3.0f);
-    line(c, cx + static_cast<int>(std::cos(a) * 4), cy + static_cast<int>(std::sin(a) * 4), cx + static_cast<int>(std::cos(a) * (r - 2)), cy + static_cast<int>(std::sin(a) * (r - 2)), P::kDim);
+void wow(Pic& p) {  // WOW: the pitch drift on top, and a steady tone underneath, its cycles bunching and spreading with it
+  const float w = p.k("WOW", 30) / 100.0f, fl = p.k("FLUTTER", 20) / 100.0f, nz = p.k("NOISE", 5) / 100.0f, ph = p.v.mark[0];
+  const float secs = 3.0f;
+  auto drift = [&](float s) {  // pitch offset at s seconds ago, roughly -1..1
+    return w * std::sin(2 * kPi * (ph - s * 0.6f)) * 0.8f + fl * 0.25f * std::sin(2 * kPi * s * 8.0f);
+  };
+  Rect top{p.r.x, p.r.y, p.r.w, 26};
+  const float tm = static_cast<float>(top.y + top.h / 2);
+  dotted_h(p.c, top.x, top.x + top.w - 1, static_cast<int>(tm), P::kFaint);
+  trace(p.c, top, [&](int i) { return tm - std::clamp(drift(secs * static_cast<float>(top.w - i) / static_cast<float>(top.w)) * 2.5f, -1.0f, 1.0f) * static_cast<float>(top.h / 2 - 1); }, P::kInk);
+  // the tone: phase advances faster where the tape runs fast, so its cycles visibly squeeze and stretch
+  Rect tone{p.r.x, p.r.y + 34, p.r.w, p.r.h - 34};
+  const float mid = static_cast<float>(tone.y + tone.h / 2), amp = static_cast<float>(tone.h / 2 - 2);
+  std::vector<float> phase(static_cast<size_t>(tone.w));
+  float acc = 0;
+  for (int i = 0; i < tone.w; ++i) {
+    acc += (1.0f + std::clamp(drift(secs * static_cast<float>(tone.w - i) / static_cast<float>(tone.w)) * 1.6f, -0.7f, 0.7f)) * 10.0f / static_cast<float>(tone.w);
+    phase[static_cast<size_t>(i)] = acc;
   }
-}
-
-void wow(Pic& p) {  // WOW: two turning reels and the pitch they wobble, slow wow plus fast flutter
-  const float w = p.k("WOW", 30) / 100.0f, fl = p.k("FLUTTER", 20) / 100.0f, ph = p.v.mark[0];
-  const int cy = p.r.y + p.r.h / 2 - 4, r = 17;
-  reel(p.c, p.r.x + r + 1, cy, r, ph * 3);
-  reel(p.c, p.r.x + 3 * r + 12, cy, r, ph * 3 + 0.2f);
-  hline(p.c, p.r.x + r + 1, p.r.x + 3 * r + 12, cy + r, P::kDim);
-  p.c.fill({p.r.x + 2 * r + 3, cy + r - 3, 6, 6}, P::kInk);  // the head
-  Rect t{p.r.x + 4 * r + 24, p.r.y, p.r.w - (4 * r + 24), p.r.h};
-  const float mid = static_cast<float>(t.y + t.h / 2), amp = static_cast<float>(t.h / 2 - 3);
-  hline(p.c, t.x, t.x + t.w - 1, static_cast<int>(mid), P::kFaint);
-  trace(p.c, t, [&](int i) {
-    float s = 3.0f * static_cast<float>(t.w - i) / static_cast<float>(t.w);  // seconds ago
-    float x = w * std::sin(2 * kPi * (ph - s * 0.6f)) * 0.8f + fl * 0.25f * std::sin(2 * kPi * s * 8.0f) * (0.7f + 0.3f * hash(i / 3));
-    return mid - x * amp;
-  }, P::kInk);
-  label(p.c, t.x, t.y, "PITCH", P::kDim);
+  trace(p.c, tone, [&](int i) { return mid - std::sin(2 * kPi * 10.0f * static_cast<float>(i) / static_cast<float>(tone.w)) * amp; }, P::kFaint);
+  trace(p.c, tone, [&](int i) { return mid - std::sin(2 * kPi * phase[static_cast<size_t>(i)]) * amp + (hash(i) - 0.5f) * nz * 10.0f; }, P::kInk);
 }
 
 void keyboard(Pic& p, Rect kb, int from, int to) {  // 4 octaves, semitone 24 in the middle
