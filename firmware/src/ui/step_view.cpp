@@ -5,7 +5,8 @@
 //   K1-K3         the selected step's settings, on four knob rows (−/+):
 //                   NOTE VEL GATE · PROB COND MICRO · RATCHET CHORD ACCENT · LENGTH SPEED SWING
 //   ENCODER       select a step
-//   B1 B2 B3      VOICE (STRIKE) · ACCENT the next step · FILL
+//   B1 B2 B3      VOICE (STRIKE) or ROWS · ACCENT the next step · FILL
+//   SHIFT + B1    ROWS on STRIKE: the grid shows every row, or 4, 2 or 1 larger
 //   hold a step   K1-K3 lock the focused lane device's parameters on that step;
 //                 ENCODER picks the lane device, −/+ its row, B1 its page;
 //                 ERASE + knob removes a lock; let go to finish
@@ -184,8 +185,16 @@ void App::step_b(int i) {
     if (i == 0) { auto* d = dev(); if (d->spec().pages > 1) page_[d] = (page(d) + 1) % d->spec().pages; for (auto& k : knob_) k = Pickup{}; }
     return;
   }
+  const bool strike = src && src->id() == "strike";
+  if (i == 0 && (!strike || held_[static_cast<size_t>(surface::Button::Shift)])) {  // ROWS: fewer, larger rows
+    static constexpr int kZoom[] = {0, 4, 2, 1};
+    int k = 0;
+    while (k < 3 && kZoom[k] != step_rows_) ++k;
+    step_rows_ = kZoom[(k + 1) % 4];
+    say(step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL"), 800);
+    return;
+  }
   if (i == 0) {
-    if (!src || src->id() != "strike") return;
     strike_row_ = (strike_row_ + 1) % 8;
     if (auto* st = dynamic_cast<dsp::Strike*>(src)) st->select(strike_row_);
     say("VOICE " + std::to_string(strike_row_ + 1) + " " + params::kStrikeVoices[strike_row_].name);
@@ -245,7 +254,8 @@ void App::step_model(screen::Model& m) {
   m.device = strike ? std::to_string(strike_row_ + 1) + " " + params::kStrikeVoices[strike_row_].name : src->spec().name;
   m.page = std::to_string(step_page_ + 1) + "/" + std::to_string(pages);
   m.right = e_.fill ? "FILL" : "";  // REC shows in red in the status bar
-  m.b = {strike ? "VOICE" : "—", accent_next_ ? "ACCENT ON" : "ACCENT", e_.fill ? "FILL ON" : "FILL"};
+  const std::string rows_label = step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL");
+  m.b = {strike ? (held_[static_cast<size_t>(surface::Button::Shift)] ? rows_label : "VOICE") : rows_label, accent_next_ ? "ACCENT ON" : "ACCENT", e_.fill ? "FILL ON" : "FILL"};
   m.b_on = accent_next_ ? 1 : e_.fill ? 2 : -1;
   // The grid shows more than the page under your fingers: all four pages of a synth
   // pattern (64 steps), or all eight STRIKE voices on the current page.
@@ -260,17 +270,25 @@ void App::step_model(screen::Model& m) {
   };
   m.grid.clear(); m.grid_labels.clear();
   if (strike) {
-    m.grid_rows = 8;
-    for (int r = 0; r < 8; ++r)
+    // ROWS zoom: a window of voices that always holds the one being edited
+    const int n = step_rows_ ? std::min(step_rows_, 8) : 8;
+    const int first = std::clamp(row - n / 2, 0, 8 - n);
+    m.grid_rows = n;
+    for (int r = first; r < first + n; ++r) {
+      if (n <= 4) m.grid_labels.push_back(params::kStrikeVoices[r].name);
       for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(r, step_page_ * engine::kPageSteps + i, r == row));
-    m.grid_row_sel = row;
+    }
+    m.grid_row_sel = row - first;
   } else {
-    m.grid_rows = engine::kSteps / engine::kPageSteps;
-    for (int pg = 0; pg < m.grid_rows; ++pg) {
+    const int pages_all = engine::kSteps / engine::kPageSteps;
+    const int n = step_rows_ ? std::min(step_rows_, pages_all) : pages_all;
+    const int first = std::clamp(step_page_ - (n - 1) / 2, 0, pages_all - n);
+    m.grid_rows = n;
+    for (int pg = first; pg < first + n; ++pg) {
       m.grid_labels.push_back(std::to_string(pg * engine::kPageSteps + 1));
       for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(0, pg * engine::kPageSteps + i, true));
     }
-    m.grid_row_sel = step_page_;
+    m.grid_row_sel = step_page_ - first;
   }
   m.grid_col_sel = step_sel_ / engine::kPageSteps == step_page_ ? step_sel_ % engine::kPageSteps : -1;
   const auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(std::clamp(step_sel_, 0, engine::kSteps - 1))];

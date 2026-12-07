@@ -353,7 +353,7 @@ LABELS = [
     {"label": "SHIFT", "shift": None, "chisel": "hold for secondary functions; tap alone to toggle HELP", "shiftChisel": None, "s4": "[CTRL]", "fit": "exact"},
     {"label": "ERASE", "shift": "COPY", "chisel": "hold + target to clear: a parameter, insert, track or scene", "shiftChisel": "copy the focused device or track; press again on the target to paste", "s4": "[CLEAR] and [COPY]", "fit": "exact"},
     {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "sample browser, loads into the focused source", "shiftChisel": "save the focused buffer", "s4": "LOAD action", "fit": "exact"},
-    {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "note repeat in KEYS and STEP", "shiftChisel": "triplet divisions", "s4": "(none)", "fit": "exact"},
+    {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "the focused track's ARP, from plain note repeat to generative patterns", "shiftChisel": "swap the arp between straight and triplet", "s4": "(none)", "fit": "exact"},
     {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap tempo; hold + ENCODER sets BPM", "shiftChisel": "metronome", "s4": "SELECT encoder (tempo)", "fit": "exact"},
     {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "SCENE: banks A-H (8 x 16 = 128 scenes); KEYS: octave or tuning period", "shiftChisel": "previous bank", "s4": "(scene list)", "fit": "good"},
     # navigation

@@ -25,6 +25,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
   | KNOB FX (mapping) | B1 MAP |
   | TEMP | it's a toggle, so there's nothing to hold (holding it only sets TEMP FADE) |
   | Step pad (parameter locks) | ENCODER PUSH opens LOCK on the selected step until pushed again |
+  | Holding keys for the ARP | LATCH (ARP page, ENCODER on row 1) keeps the chord after you let go |
   | PAD FX macro (pressure) | B1 LATCH |
   | Scene chain and lock | B1 CHAIN and B2 LOCK stay on until pressed again |
   | Lane pad + −/+ (move an effect) | B2 MOVE stays on until pressed again |
