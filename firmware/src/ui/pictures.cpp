@@ -667,35 +667,49 @@ void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the le
   if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kInk); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kInk); }
 }
 
-void looper(Pic& p) {  // LOOPER: the loop as a ring, sound as spokes, a sweeping playhead; ROTATE moves the start mark
-  const int cx = p.r.x + p.r.h / 2 + 2, cy = p.r.y + p.r.h / 2, inner = 14, outer = p.r.h / 2 - 1;
+void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a return arrow over it, a bar ruler under it
   const bool empty = p.v.flags & 16, rec = p.v.flags & 4, ovdb = p.v.flags & 8, rev = p.v.flags & 2;
-  const float head = p.v.mark[0];
-  auto at = [&](float u, float rad) { float a = 2 * kPi * u - kPi / 2; return std::pair<int, int>{cx + static_cast<int>(std::lround(std::cos(a) * rad)), cy + static_cast<int>(std::lround(std::sin(a) * rad))}; };
-  if (empty) {
-    for (int i = 0; i < 48; i += 2) { auto a = at(static_cast<float>(i) / 48, static_cast<float>(outer)); p.c.fill({a.first, a.second, 2, 2}, P::kDim); }
-  } else {
-    circle(p.c, cx, cy, inner - 2, P::kFaint);
-    for (int i = 0; i < 64; ++i) {
-      float u = static_cast<float>(i) / 64.0f;
-      float behind = std::fmod((rev ? u - head : head - u) + 2.0f, 1.0f);  // how long ago the head passed
-      uint32_t ink = behind < 0.25f ? P::kInk : P::kDim;
-      float len = static_cast<float>(inner) + p.v.a[static_cast<size_t>(i)] * static_cast<float>(outer - inner);
-      auto a = at(u, static_cast<float>(inner)), b = at(u, len);
-      line(p.c, a.first, a.second, b.first, b.second, ink);
-    }
-    auto h0 = at(head, 3), h1 = at(head, static_cast<float>(outer + 1));
-    line(p.c, h0.first, h0.second, h1.first, h1.second, P::kInk);
-    line(p.c, h0.first + 1, h0.second, h1.first + 1, h1.second, P::kInk);
-    auto s = at(p.v.mark[1], static_cast<float>(outer));  // where the loop starts after ROTATE
-    p.c.fill({s.first - 2, s.second - 2, 5, 5}, P::kInk);
+  const int x0 = p.r.x, x1 = p.r.x + p.r.w - 1;
+  Rect w{p.r.x, p.r.y + 14, p.r.w, p.r.h - 28};
+  const int ruler = w.y + w.h + 4;
+  // the return arrow: off the end and back to the start, with the loop's length (and state) on it
+  const int ay = p.r.y + 4;
+  hline(p.c, x0 + 3, x1 - 3, ay, P::kDim);
+  vline(p.c, x1 - 3, ay, w.y - 3, P::kDim);
+  vline(p.c, x0 + 3, ay, w.y - 5, P::kDim);
+  arrow(p.c, x0 + 3, w.y - 2, 1, P::kDim);
+  std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + p.name("LENGTH");
+  int tw = label_w(tag), tx = p.r.x + (p.r.w - tw) / 2;
+  p.c.fill({tx - 6 - ((rec || ovdb) ? 10 : 0), p.r.y - 2, tw + 12 + ((rec || ovdb) ? 10 : 0), 14}, P::kBg);
+  label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kInk : P::kDim);
+  if (rec || ovdb) dot(p.c, tx - 9, p.r.y + 4, 2, P::kInk);
+  // the bar ruler: a tick per beat, taller per bar (per bar only on long loops)
+  const float beats = std::max(1.0f, p.beats("LENGTH"));
+  hline(p.c, x0, x1, ruler, P::kFaint);
+  const int every = beats > 32 ? 4 : 1;
+  for (int bt = 0; bt <= static_cast<int>(beats); bt += every) {
+    int x = x0 + static_cast<int>(static_cast<float>(bt) / beats * static_cast<float>(p.r.w - 1));
+    vline(p.c, x, ruler, ruler + (bt % 4 == 0 ? 7 : 3), bt % 4 == 0 ? P::kDim : P::kFaint);
   }
-  // to the right: what the loop is doing, in words
-  const int tx = cx + outer + 18;
-  text::draw(p.c, tx, p.r.y + 8, p.name("LENGTH"), P::kInk, text::Font::Value);
-  label(p.c, tx, p.r.y + 36, empty ? "EMPTY" : rec ? "RECORDING" : ovdb ? "OVERDUBBING" : "PLAYING", rec || ovdb ? P::kInk : P::kDim);
-  label(p.c, tx, p.r.y + 54, empty ? "PAD 4 TO RECORD" : rev ? "REVERSED" : "", P::kDim);
-  if (rec || ovdb) dot(p.c, tx + label_w(rec ? "RECORDING" : "OVERDUBBING") + 8, p.r.y + 44, 3, P::kInk);
+  if (empty) {
+    for (int x = x0; x <= x1; x += 4) { p.c.blend(x, w.y, P::kDim, 255); p.c.blend(x, w.y + w.h - 1, P::kDim, 255); }
+    const std::string t = "EMPTY · PAD 4 RECORDS A LOOP";
+    label(p.c, p.r.x + (p.r.w - label_w(t)) / 2, w.y + w.h / 2 - 8, t, P::kDim);
+    return;
+  }
+  // drawn from where the loop starts after ROTATE, so the left edge is always the downbeat you hear
+  const float rot = p.v.mark[1];
+  const int offset = static_cast<int>(std::lround(rot * 64.0f));
+  const float head = std::fmod(p.v.mark[0] - rot + 1.0f, 1.0f);
+  peaks(p.c, p.v, w, [&](int i) {
+    float u = (static_cast<float>(i) + 0.5f) / 64.0f;
+    float behind = std::fmod((rev ? u - head : head - u) + 2.0f, 1.0f);  // how long ago the head passed
+    if (rec) return (rev ? u > head : u < head) ? P::kInk : P::kFaint;  // written this pass vs still empty
+    return behind < 0.25f ? P::kInk : P::kDim;
+  }, offset);
+  const int hx = w.x + static_cast<int>(head * static_cast<float>(w.w - 1));
+  p.c.fill({hx - 1, w.y, 4, w.h}, P::kBg);
+  vline(p.c, hx, w.y - 1, ruler + 7, P::kInk); vline(p.c, hx + 1, w.y - 1, ruler + 7, P::kInk);
 }
 
 void sampler(Pic& p) {  // SAMPLER: the region you play brightened, a cut on each voice's playhead, the envelope below
