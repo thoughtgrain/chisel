@@ -934,6 +934,96 @@ void test_gen() {
     { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.find_lock(2, engine::kGenPos, 2, -1)); CHECK(r.e.track(1).pattern.rows[0][2].on == was_on); }
   }
 }
+
+void test_gen_print() {
+  {  // REPLACE: the printed pass plays the same notes GEN would have, then GEN is off
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(1);
+    tr.pattern = engine::Pattern{};
+    tr.pattern.rows[0][1].on = true;  // a hand step REPLACE silences
+    tr.pattern.set_lock(1, 0, 0, -1, 0.3f);
+    tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 8; tr.gen.v[2] = 3; tr.gen.v[5] = 3; tr.gen.v[8] = 0;  // MAJ chords
+    std::array<engine::GenStep, 16> want;
+    for (int i = 0; i < 16; ++i) want[static_cast<size_t>(i)] = tr.gen.at(i, chisel::dsp::degrees_per_period(tr.source()->tuning()), false);
+    const int n = e.print_gen(1);
+    CHECK(n == 6 && tr.gen.v[0] == engine::kGenOff);
+    bool same = true;
+    for (int i = 0; i < 16; ++i) {
+      const auto& s = tr.pattern.rows[0][static_cast<size_t>(i)];
+      const auto& w = want[static_cast<size_t>(i)];
+      same &= s.on == w.hit;
+      if (w.hit) same &= s.note == w.notes[0] && s.chord[0] == w.notes[1] && s.chord[1] == w.notes[2] && s.shape == engine::kChordRec;
+    }
+    CHECK(same);
+    CHECK(!tr.pattern.has_locks(1));  // the silenced step's lock went with it
+  }
+  {  // JOIN keeps hand steps where both play; MASK prints holes; GEN locks fold in
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(1);
+    tr.pattern = engine::Pattern{};
+    for (int i = 0; i < 16; ++i) { tr.pattern.rows[0][static_cast<size_t>(i)].on = true; tr.pattern.rows[0][static_cast<size_t>(i)].note = 3; }
+    tr.gen.v[0] = engine::kGenMask; tr.gen.v[1] = 4; tr.gen.v[2] = 1;  // pulses on 0, 4, 8, 12
+    tr.pattern.set_lock(5, engine::kGenPos, 2, -1, 1.0f);           // step 6: every step a pulse
+    CHECK(e.print_gen(1) == 0);
+    std::string hits;
+    for (int i = 0; i < 16; ++i) hits += tr.pattern.rows[0][static_cast<size_t>(i)].on ? 'x' : '.';
+    CHECK(hits == ".xxx..xx.xxx.xxx");
+    if (hits != ".xxx..xx.xxx.xxx") std::printf("  mask print: %s\n", hits.c_str());
+    CHECK(!tr.pattern.find_lock(5, engine::kGenPos, 2, -1));
+    tr.pattern.rows[0][0].on = true; tr.pattern.rows[0][0].note = 3;
+    tr.gen.v[0] = engine::kGenJoin;
+    e.print_gen(1);
+    CHECK(tr.pattern.rows[0][0].note == 3 && tr.pattern.rows[0][4].on && tr.pattern.rows[0][1].note == 3);
+  }
+  {  // repeats: inside the step a ratchet; longer ones land on later steps with OFFSET
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(1);
+    tr.pattern = engine::Pattern{};
+    tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 16; tr.gen.v[2] = 1; tr.gen.v[8] = 1; tr.gen.v[9] = 0;
+    tr.gen.v[12] = 3; tr.gen.v[13] = 3;  // 3 repeats, 1/4 step apart
+    e.print_gen(1);
+    CHECK(tr.pattern.rows[0][0].ratchet == 4);
+    tr.pattern = engine::Pattern{};
+    tr.gen.v[0] = engine::kGenReplace; tr.gen.v[13] = 0; tr.gen.v[14] = 2;  // a step apart, +2 each
+    e.print_gen(1);
+    const auto& r = tr.pattern.rows[0];
+    CHECK(r[0].on && r[1].on && r[2].on && r[3].on && !r[4].on && r[1].note == r[0].note + 2 && r[3].note == r[0].note + 6 && r[3].vel < r[0].vel);
+  }
+  {  // STRIKE: voices become rows, accented voices accented
+    engine::Engine e;
+    auto g = e.lock();
+    auto& tr = e.track(0);
+    tr.pattern = engine::Pattern{};
+    tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 8; tr.gen.v[2] = 8; tr.gen.v[17] = 100;
+    std::array<engine::GenStep, 8> want;
+    for (int i = 0; i < 8; ++i) want[static_cast<size_t>(i)] = tr.gen.at(i, 8, true);
+    e.print_gen(0);
+    bool ok = true;
+    for (int i = 0; i < 8; ++i) {
+      const int n = want[static_cast<size_t>(i)].notes[0];
+      ok &= tr.pattern.rows[static_cast<size_t>(n & 7)][static_cast<size_t>(i)].on && tr.pattern.rows[static_cast<size_t>(n & 7)][static_cast<size_t>(i)].accent == (n >= 8);
+    }
+    CHECK(ok);
+  }
+  {  // on the device: SHIFT + B3 on the GEN page prints, SHIFT + − undoes, SHIFT + + redoes
+    Rig r;
+    r.app.start();
+    r.send(join({tap(Button::Sample), pad(14)}));
+    { auto g = r.e.lock(); auto& tr = r.e.track(1); tr.pattern = engine::Pattern{}; tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4; }
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
+    r.send(tap(Button::B2));
+    r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][0].on && r.e.track(1).pattern.rows[0][15].on && r.e.track(1).gen.v[0] == engine::kGenOff); }
+    CHECK(r.app.model().view == "STEP");
+    r.send(join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(!r.e.track(1).pattern.rows[0][0].on && r.e.track(1).gen.v[0] == engine::kGenReplace); }
+    r.send(join({down(Button::Shift), tap(Button::Plus), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][0].on && r.e.track(1).gen.v[0] == engine::kGenOff); }
+  }
+}
 }  // namespace
 
 int main() {
@@ -955,6 +1045,7 @@ int main() {
   test_looper_limit();
   test_stream_takes();
   test_gen();
+  test_gen_print();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

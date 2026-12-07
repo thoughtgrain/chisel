@@ -66,7 +66,7 @@
       <h2 id="new-title">What's new in v0.5</h2>
       <p class="intro">CHISEL is now built: a complete firmware in C++ that runs every view, device and effect below, waiting for its first run on a real unit. This version adds a full step sequencer and gives every effect its own picture. The details are in the <a href="spec/">docs</a>.</p>
       <ul class="news">
-        <li><h3>The firmware</h3><p>Every view, source, effect, APX, scenes, modulators and projects, with a SampleBoot package for the SD card. It passes 1,308 checks and runs end to end in a simulator; it hasn't run on hardware yet.</p></li>
+        <li><h3>The firmware</h3><p>Every view, source, effect, APX, scenes, modulators and projects, with a SampleBoot package for the SD card. It passes 1,322 checks and runs end to end in a simulator; it hasn't run on hardware yet.</p></li>
         <li><h3>Step sequencer</h3><p>Up to 64 steps per track, paged with <b>PAD BANK</b>, each track with its own length, speed and swing. Every step has probability, conditions (FILL, FIRST, 1:2…), micro-timing, gate length, ratchets and chords. STREAM and LOOPER run free.</p></li>
         <li><h3>Parameter locks</h3><p>Hold a step and turn any knob to lock it on that step, for the source or any effect in the lane. Steps with locks and no note change the sound without playing. <b>ENCODER PUSH</b> latches it, so nothing has to be held.</p></li>
         <li><h3>Live recording</h3><p><b>SEQ RECORD</b> writes what you play on the pads to the nearest step, and knob moves as locks. SHIFT + SEQ RECORD captures the main output.</p></li>
@@ -76,7 +76,7 @@
         <li><h3>Resample</h3><p>SHIFT + pad 11 points a LOOPER or STREAM at another track or the main mix instead of the input, so you can bounce a sequence into a loop and keep sculpting it.</p></li>
         <li><h3>A bigger step view</h3><p>The screen shows the whole 64-step pattern for synths, and all eight voices for STRIKE, while the pads edit one page.</p></li>
         <li><h3>A generative arp</h3><p><b>NOTE REPEAT</b> is now a full arpeggiator per track: nine modes, octaves in any tuning, chords on every note, a Euclidean rhythm that can mutate, chance and random notes, and LOOP to repeat a phrase it found. It works on STRIKE too, and the sequencer can feed it.</p></li>
-        <li><h3>GEN</h3><p>A T-1-style algorithmic sequencer on every track: a Euclidean rhythm, chords that move through a progression in any tuning, melody shapes, note repeats, chance, mutation and LOOP. MODE combines it with your own steps as JOIN, REPLACE, AND, XOR or MASK, and every GEN setting can be locked per step.</p></li>
+        <li><h3>GEN</h3><p>A T-1-style algorithmic sequencer on every track: a Euclidean rhythm, chords that move through a progression in any tuning, melody shapes, note repeats, chance, mutation and LOOP. MODE combines it with your own steps as JOIN, REPLACE, AND, XOR or MASK, every GEN setting can be locked per step, and PRINT freezes what it plays into steps you can edit by hand.</p></li>
         <li><h3>Zoom</h3><p>ENCODER PUSH zooms the sample engines' pictures up to x16, and ROWS lets the step grid show fewer, larger rows.</p></li>
         <li><h3>Long files, light memory</h3><p>Samples play from memory, shared without copies, under one budget so a load can't run the unit out. Files over a minute on STREAM play straight from the card instead. LOOPER's TAPE runs up to 6 minutes, in bars or FREE length, and STREAM records takes of any length straight to the card.</p></li>
         <li><h3>Smaller things</h3><p><b>TEMP</b> can fade back over up to 8 bars (hold it and turn the ENCODER). A new effect lands straight after the device you had selected. The fader scrolls the Project and Samples lists.</p></li>
@@ -321,7 +321,7 @@
       <ul class="news">
         <li><h3>What's confirmed</h3><p>A 320 × 240 screen, four Cortex-A55 cores, audio fixed at 44.1 kHz in 2.9 ms periods, and every pad, button, knob and LED as plain MIDI, including per-pad aftertouch.</p></li>
         <li><h3>How it runs</h3><p>CHISEL replaces the stock app while it runs, then hands back. Developers start it over SSH, and players pick it from a SampleBoot menu on the SD card. Stock is always one press away.</p></li>
-        <li><h3>Built</h3><p>The whole firmware exists: every view, device and effect, in C++, with a SampleBoot package. It passes 1,308 checks and runs end to end in a simulator, and it is waiting for its first run on a real unit.</p></li>
+        <li><h3>Built</h3><p>The whole firmware exists: every view, device and effect, in C++, with a SampleBoot package. It passes 1,322 checks and runs end to end in a simulator, and it is waiting for its first run on a real unit.</p></li>
       </ul>
       <h3 class="lib-h">Still open</h3>
       <ul class="qs">
