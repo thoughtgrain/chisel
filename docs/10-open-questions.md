@@ -17,11 +17,12 @@
 - [ ] **Firmware target.** Support both 1.3.0.12 and 1.4.0.8? CHISEL doesn't patch the stock app, so probably yes, but the autorun details differ.
 - [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?
 - [ ] **Official path.** What do the "open to custom coding" units and the NAMM Creator Lab (Jan 28–30, 2027) offer?
-- [ ] **Licence.** Which licence should CHISEL use before code lands?
+- [x] **Licence.** MIT.
+- [ ] **M0 probes.** On a real unit: is encoder `0x01` clockwise, do CC 57–64 light PAD BANK A–H, and does pad-colour index 0 mean pad 1? See [`firmware/README.md`](../firmware/README.md).
 
 ## Next steps
 
-1. **Pick a licence and a language** for `firmware/`, then start M0 (hello panel) from [Building it](11-building.md#build-order).
+1. **Run M0 on a unit** and answer the three probes, then start M1 (one track with sound) from [Building it](11-building.md#build-order).
 2. **Profile the costs.** Replace every estimated DSP cost with a measured one as each device lands (M2 onward).
 3. **Web Audio sketches.** Prototype STRIKE, LATTICE and APX by ear, or better, compile the real DSP to WebAssembly and run it in the explorer.
 4. **Usability pass.** Five players, three tasks each: map a modulator, chain three scenes, glitch the hats but not the kick.

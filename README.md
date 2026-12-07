@@ -13,6 +13,7 @@ This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it'
 ## What's new
 
 - **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
+- **M0 firmware (Dec 2026):** the first real code. [`firmware/`](firmware/) reads every control, drives every light and draws CHISEL's screen on the unit, from RAM, and exits cleanly back to stock. MIT licensed.
 - **Building it (Dec 2026):** a new chapter, [11 · Building it](docs/11-building.md), turns the community's research (via [MPC Sample Secrets](https://github.com/c1t1zen1/MPC-Sample-Secrets)) into a plan: the real hardware, how CHISEL runs from RAM without flashing, SampleBoot for players, and a build order.
 - **v0.3: plain names.** Every stage and device is named for what it does: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with STREAM, LOOPER, SAMPLER, STRIKE and LATTICE in the source slot.
 - **v0.2: S-4 navigation, instruments and APX.**
@@ -30,6 +31,7 @@ This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it'
 | [`docs/data/chisel-map.json`](docs/data/chisel-map.json) | The single source of truth: labels, views, pad grids, devices, APX. The site reads it at runtime |
 | [`tools/build_map.py`](tools/build_map.py) | Generates the JSON; edit tables here |
 | [`index.html`](index.html), [`assets/`](assets/) | The walkthrough site: static HTML, CSS and JS, no build step. Also on `gh-pages` |
+| [`firmware/`](firmware/) | CHISEL itself, in C++: at M0 (hello panel). `make test`, `make sim`, `make device`. See [`firmware/README.md`](firmware/README.md) |
 | [`site/`](site/) | The docs site: Astro + Starlight. `npm run build` copies `docs/*.md` in and builds to `site/dist`, which goes to `spec/` on `gh-pages` |
 
 ## The six rules
@@ -57,3 +59,7 @@ Concept stage. The open questions are mostly about Akai's firmware SDK. See [doc
 ## Disclaimer
 
 CHISEL is an independent concept. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The bundled screen fonts are JetBrains Mono under the SIL Open Font License 1.1.
