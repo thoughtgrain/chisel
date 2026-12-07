@@ -1,5 +1,7 @@
 #include "engine/files.hpp"
 
+#include "engine/disk.hpp"
+
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -29,7 +31,6 @@ bool mkdirs(const std::string& path) {
   struct stat st {};
   return ::stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
-constexpr size_t kMaxFrames = static_cast<size_t>(dsp::kSr * 60 * 5);  // 5 minutes per sample is plenty on 2 GB
 }  // namespace
 
 dsp::SamplePtr load_wav(const std::string& path, std::string* error) {
@@ -52,7 +53,7 @@ dsp::SamplePtr load_wav(const std::string& path, std::string* error) {
   }
   if (!data || !ch || !rate) { if (error) *error = "WAV has no audio"; return nullptr; }
   if (!((fmt == 1 && (bits == 16 || bits == 24 || bits == 32)) || (fmt == 3 && bits == 32))) { if (error) *error = "unsupported WAV format"; return nullptr; }
-  const size_t bps = bits / 8, frames = std::min(data_len / (bps * ch), kMaxFrames);
+  const size_t bps = bits / 8, frames = data_len / (bps * ch);  // the memory budget, not a length cap, decides what fits
   auto sample_at = [&](size_t i, size_t c) -> float {
     const uint8_t* q = data + (i * ch + c) * bps;
     if (fmt == 3) { float x; std::memcpy(&x, q, 4); return std::isfinite(x) ? x : 0.0f; }
@@ -74,6 +75,31 @@ dsp::SamplePtr load_wav(const std::string& path, std::string* error) {
     s->r[i] = ch > 1 ? dsp::lerp(sample_at(a, 1), sample_at(b, 1), t) : s->l[i];
   }
   return s;
+}
+
+size_t memory_in_use(const engine::Engine& e) {
+  size_t bytes = 0;
+  for (int t = 0; t < engine::kTracks; ++t)
+    for (const auto& d : e.track(t).lane) bytes += d->memory_bytes();
+  return bytes;
+}
+
+Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_bytes) {
+  Loaded out;
+  WavInfo info;
+  if (!probe_wav(path, &info, &out.error)) return out;
+  if (stream_engine && info.seconds() > kCardSeconds) {  // long, on STREAM: play it from the card
+    out.disk = DiskStream::open(path, &out.error);
+    return out;
+  }
+  // in memory: the converted audio, plus the file itself while it's being read
+  const size_t need = static_cast<size_t>(info.frames_44k()) * 8;
+  if (need > free_bytes) {
+    out.error = "NEEDS " + std::to_string(need >> 20) + " MB, " + std::to_string(free_bytes >> 20) + " MB FREE" + (stream_engine ? "" : " · LONG FILES PLAY ON STREAM");
+    return out;
+  }
+  out.sample = load_wav(path, &out.error);
+  return out;
 }
 
 bool save_wav(const std::string& path, const std::vector<float>& l, const std::vector<float>& r, std::string* error) {
@@ -154,6 +180,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       o << "device " << d.id() << " " << (tr.bypass[i] ? 1 : 0);
       for (int k = 0; k < d.count(); ++k) o << " " << d.get(k);
       o << "\n";
+      if (auto disk = d.disk()) { o << "sample " << disk->path() << "\n"; continue; }  // from the card: just where it is
       if (auto smp = d.sample()) {
         std::string path = smp->path;
         if (path.empty() || path == "(init)" || d.recording()) {  // recorded or generated audio is saved with the project
@@ -241,8 +268,12 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       std::getline(in >> std::ws, path);
       auto& tr = e.track(t);
       if (tr.lane.empty() || !tr.lane.back()->uses_sample()) continue;
-      dsp::SamplePtr s = path == "(init)" ? engine::make_init_sample() : load_wav(path, nullptr);
-      if (s) tr.lane.back()->set_sample(s);
+      auto* d = tr.lane.back().get();
+      if (path == "(init)") { d->set_sample(engine::make_init_sample()); continue; }
+      const size_t used = memory_in_use(e) - d->memory_bytes();
+      auto got = prepare_sample(path, d->id() == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0);
+      if (got.disk) d->set_disk(got.disk);
+      else if (got.sample) d->set_sample(got.sample);
     } else if (key == "pattern") {
       auto& p = e.track(t).pattern;
       in >> p.length;

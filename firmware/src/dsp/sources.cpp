@@ -9,7 +9,7 @@
 namespace chisel::dsp {
 
 namespace {
-float sread(const std::vector<float>& d, double pos) {
+float sread(std::span<const float> d, double pos) {
   if (d.empty()) return 0;
   auto n = static_cast<double>(d.size());
   pos = std::fmod(pos, n);
@@ -24,24 +24,40 @@ float sread(const std::vector<float>& d, double pos) {
 
 void SampleSource::set_sample(SamplePtr s) {
   sample_ = s;
-  if (s) { buf_l_ = s->l; buf_r_ = s->r; }
-  else { buf_l_.clear(); buf_r_.clear(); }
+  own_l_ = {}; own_r_ = {};  // release any recording buffers
+  owned_ = false;
+  dirty_ = false;
+  // play the shared sample directly; const_cast is safe because nothing writes before make_writable()
+  if (s) { buf_l_ = {const_cast<float*>(s->l.data()), s->l.size()}; buf_r_ = {const_cast<float*>(s->r.data()), s->r.size()}; }
+  else { buf_l_ = {}; buf_r_ = {}; }
   pos_ = 0;
+}
+
+void SampleSource::own(size_t frames) {
+  own_l_.assign(frames, 0.0f); own_r_.assign(frames, 0.0f);
+  buf_l_ = own_l_; buf_r_ = own_r_;
+  owned_ = true;
+}
+
+void SampleSource::make_writable() {
+  if (owned_ || buf_l_.empty()) return;
+  own_l_.assign(buf_l_.begin(), buf_l_.end()); own_r_.assign(buf_r_.begin(), buf_r_.end());
+  buf_l_ = own_l_; buf_r_ = own_r_;
+  owned_ = true;
 }
 
 SamplePtr SampleSource::sample() const {
   if (buf_l_.empty()) return nullptr;
   if (!dirty_ && sample_) return sample_;
   auto s = std::make_shared<Sample>();  // recorded audio becomes a fresh sample (UI thread only)
-  s->l = buf_l_; s->r = buf_r_;
+  s->l.assign(buf_l_.begin(), buf_l_.end()); s->r.assign(buf_r_.begin(), buf_r_.end());
   s->path = sample_ ? sample_->path : "";
   return s;
 }
 
 void SampleSource::ensure_record_buffer(float seconds) {
-  if (!buf_l_.empty()) return;
-  auto n = static_cast<size_t>(seconds * kSr);
-  buf_l_.assign(n, 0.0f); buf_r_.assign(n, 0.0f);
+  if (!buf_l_.empty()) { make_writable(); return; }  // recording over a loaded sample: copy it first, once
+  own(static_cast<size_t>(seconds * kSr));
 }
 
 double SampleSource::zoom_centre() const {
@@ -78,6 +94,12 @@ void Stream::visual(Visual& v) const {
   v.params_from(*this);
   v.flags = (freeze_ ? 1 : 0) | (reverse_ ? 2 : 0) | (record_ ? 4 : 0);
   v.mark[1] = static_cast<float>(rate_now_);
+  if (disk_) {  // from the card: the file's overview, no zoom (the audio isn't in memory)
+    v.a = disk_->overview();
+    v.view_lo = 0; v.view_hi = 1;
+    v.mark[0] = static_cast<float>(pos_ / std::max<double>(1.0, static_cast<double>(disk_->frames())));
+    v.flags |= 64;
+  }
 }
 
 void Looper::visual(Visual& v) const {
@@ -134,10 +156,73 @@ void Stream::action(int i, bool down, float) {
   if (!down) return;
   if (i == 1) freeze_ = !freeze_;
   if (i == 2) reverse_ = !reverse_;
+  if (disk_ && (i == 2 || i == 3)) return;  // from the card: forward only, no recording
   if (i == 3) { record_ = !record_; if (record_) { ensure_record_buffer(30); dirty_ = true; } }
 }
 
+bool Stream::set_disk(DiskPtr d) {
+  SampleSource::set_sample(nullptr);  // the memory copy goes; the card takes over
+  disk_ = std::move(d);
+  record_ = false; reverse_ = false;
+  blk_n_ = blk_i_ = 0; phase_ = played_ = 0;
+  if (hist_l_.empty()) { hist_l_.assign(static_cast<size_t>(kSr * 2), 0.0f); hist_r_.assign(static_cast<size_t>(kSr * 2), 0.0f); }
+  return true;
+}
+
+SamplePtr Stream::sample() const {
+  if (!disk_) return SampleSource::sample();
+  auto s = std::make_shared<Sample>();  // no audio in memory: just where it lives, for projects
+  s->path = disk_->path();
+  return s;
+}
+
+// STREAM from the card: forward only (REVERSE and RECORD need the file in memory),
+// SPEED and PITCH by reading the ring at a fractional rate, the region looped by
+// the reader, FREEZE from the last two seconds played.
+void Stream::process_disk(float* l, float* r, int n, const Ctx& c) {
+  const double frames = static_cast<double>(disk_->frames());
+  const double rate = std::clamp(static_cast<double>(v(speed_) * semis(v(pitch_))), 0.0, 4.0);
+  double region_start = static_cast<double>(v(start_)) * frames;
+  double region = frames - region_start;
+  if (vi(tempo_) == 0) region = std::min(region, static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat()) * std::max(rate, 1e-3));
+  region = std::max(region, 64.0);
+  region_start += region / 16.0 * static_cast<double>(v(offset_));
+  disk_->set_region(static_cast<int64_t>(region_start), static_cast<int64_t>(region_start + region));
+  const float gain = params::db_to_gain(v(level_));
+  const float density = pct(density_);
+  const size_t hist_n = hist_l_.size();
+  const auto frz = static_cast<size_t>(std::clamp(static_cast<double>(c.samples_per_beat()) * 0.25, 64.0, static_cast<double>(hist_n - 1)));
+  for (int s = 0; s < n; ++s) {
+    float a, b;
+    if (freeze_ && hist_n) {  // hold the last quarter beat played, looping it
+      const size_t i = (hist_w_ + hist_n - frz + frz_i_ % frz) % hist_n;
+      a = hist_l_[i]; b = hist_r_[i];
+      ++frz_i_;
+    } else {
+      frz_i_ = 0;
+      phase_ += rate;
+      while (phase_ >= 1.0) {  // step through the ring at SPEED
+        if (blk_i_ >= blk_n_) { blk_n_ = disk_->pull(blk_l_.data(), blk_r_.data(), blk_l_.size()); blk_i_ = 0; if (blk_n_ == 0) break; }
+        cur_l_ = next_l_; cur_r_ = next_r_;
+        next_l_ = blk_l_[blk_i_]; next_r_ = blk_r_[blk_i_]; ++blk_i_;
+        phase_ -= 1.0;
+        played_ += 1.0;
+      }
+      if (phase_ >= 1.0) phase_ = 0;  // the card fell behind: hold (silence comes from an empty ring)
+      const float t = static_cast<float>(phase_);
+      a = cur_l_ + (next_l_ - cur_l_) * t; b = cur_r_ + (next_r_ - cur_r_) * t;
+      if (hist_n) { hist_l_[hist_w_] = a; hist_r_[hist_w_] = b; hist_w_ = (hist_w_ + 1) % hist_n; }
+    }
+    double step = std::floor((c.beat + s / static_cast<double>(c.samples_per_beat())) * 4.0);
+    if (step != last_step_) { last_step_ = step; open_ = rng_.uni() < density; }
+    const float g = open_ ? gain : 0.0f;
+    l[s] += a * g; r[s] += b * g;
+  }
+  pos_ = region_start + std::fmod(played_, region);  // for the picture
+}
+
 void Stream::process(float* l, float* r, int n, const Ctx& c) {
+  if (disk_) { process_disk(l, r, n, c); return; }
   if (buf_l_.empty()) return;
   const double frames = static_cast<double>(buf_l_.size());
   double rate = static_cast<double>(v(speed_) * semis(v(pitch_))) * (reverse_ ? -1.0 : 1.0);
@@ -192,7 +277,7 @@ void Looper::action(int i, bool down, float) {
   if (i == 3) {
     if (state_ == Rec::Off && buf_l_.empty()) { arm_ = true; dirty_ = true; }  // first press: record a new loop
     else if (state_ == Rec::Record) state_ = Rec::Off;
-    else state_ = state_ == Rec::Overdub ? Rec::Off : Rec::Overdub;
+    else { if (state_ != Rec::Overdub) make_writable(); state_ = state_ == Rec::Overdub ? Rec::Off : Rec::Overdub; }  // overdub writes: copy a loaded loop once
     dirty_ = true;
   }
 }
@@ -200,7 +285,7 @@ void Looper::action(int i, bool down, float) {
 void Looper::process(float* l, float* r, int n, const Ctx& c) {
   if (arm_) {  // allocate on the audio thread only at the very first record: one resize, then never again
     loop_len_ = static_cast<size_t>(params::div_beats(name_at(length_)) * c.samples_per_beat());
-    buf_l_.assign(loop_len_, 0.0f); buf_r_.assign(loop_len_, 0.0f);
+    own(loop_len_);
     pos_ = 0; state_ = Rec::Record; arm_ = false;
   }
   const float gain = params::db_to_gain(v(level_));
