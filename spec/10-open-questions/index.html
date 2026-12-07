@@ -63,11 +63,12 @@
 <li class="task-list-item"><input type="checkbox" disabled> <strong>Firmware target.</strong> Support both 1.3.0.12 and 1.4.0.8? CHISEL doesn’t patch the stock app, so probably yes, but the autorun details differ.</li>
 <li class="task-list-item"><input type="checkbox" disabled> <strong>Developer Mode.</strong> Is turning it on recorded permanently on the unit, as SampleBoot’s README says?</li>
 <li class="task-list-item"><input type="checkbox" disabled> <strong>Official path.</strong> What do the “open to custom coding” units and the NAMM Creator Lab (Jan 28–30, 2027) offer?</li>
-<li class="task-list-item"><input type="checkbox" disabled> <strong>Licence.</strong> Which licence should CHISEL use before code lands?</li>
+<li class="task-list-item"><input type="checkbox" checked disabled> <strong>Licence.</strong> MIT.</li>
+<li class="task-list-item"><input type="checkbox" disabled> <strong>M0 probes.</strong> On a real unit: is encoder <code dir="auto">0x01</code> clockwise, do CC 57–64 light PAD BANK A–H, and does pad-colour index 0 mean pad 1? See <a href="https://github.com/thoughtgrain/chisel/blob/main/firmware/README.md"><code dir="auto">firmware/README.md</code></a>.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="next-steps">Next steps</h2><a class="sl-anchor-link" href="#next-steps"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Next steps”</span></a></div>
 <ol>
-<li><strong>Pick a licence and a language</strong> for <code dir="auto">firmware/</code>, then start M0 (hello panel) from <a href="/chisel/spec/11-building/#build-order">Building it</a>.</li>
+<li><strong>Run M0 on a unit</strong> and answer the three probes, then start M1 (one track with sound) from <a href="/chisel/spec/11-building/#build-order">Building it</a>.</li>
 <li><strong>Profile the costs.</strong> Replace every estimated DSP cost with a measured one as each device lands (M2 onward).</li>
 <li><strong>Web Audio sketches.</strong> Prototype STRIKE, LATTICE and APX by ear, or better, compile the real DSP to WebAssembly and run it in the explorer.</li>
 <li><strong>Usability pass.</strong> Five players, three tasks each: map a modulator, chain three scenes, glitch the hats but not the kick.</li>
