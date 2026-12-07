@@ -4,7 +4,9 @@ Grids list the **top row first** (pads 13–16), the way you see the hardware. P
 
 ## Pad lighting
 
-Track colors follow the S-4's action shapes: △ blue `#56B4E9`, □ yellow `#F0E442`, ⬡ green `#009E73`, ○ vermillion `#D55E00`. They're Okabe-Ito colors, so they stay distinct for color-blind players.
+Track colors follow the S-4's action shapes: △ blue `#56B4E9`, □ yellow `#F0E442`, ⬡ green `#009E73`, ○ reddish purple `#CC79A7`. They're Okabe-Ito colors, so they stay distinct for color-blind players.
+
+**Red means recording, and nothing else.** No track or state uses red, so a red light or red text always means something is being recorded: SEQ RECORD armed, a LOOPER or STREAM recording, or the main output being captured. Track ○ was vermillion until I gave red that job; it's reddish purple now, still from the Okabe-Ito set.
 
 | Look | Meaning |
 | --- | --- |

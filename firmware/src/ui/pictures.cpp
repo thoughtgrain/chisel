@@ -660,7 +660,7 @@ void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the le
     for (int d = 0; d < 4; ++d) { int yy = p.r.y + 2 + d, xx = rev ? ax - d : ax + d; p.c.blend(xx, yy, frozen ? P::kFaint : P::kInk, 255); p.c.blend(xx, p.r.y + 9 - d, frozen ? P::kFaint : P::kInk, 255); }
   }
   if (frozen) { int tw = label_w("FROZEN"); p.c.fill({hx + 6, p.r.y + p.r.h - 18, tw + 8, 18}, P::kInk); label(p.c, hx + 10, p.r.y + p.r.h - 17, "FROZEN", P::kBg); }
-  if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kInk); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kInk); }
+  if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kRec); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kRec); }
 }
 
 void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a return arrow over it, a bar ruler under it
@@ -677,8 +677,8 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
   std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + p.name("LENGTH");
   int tw = label_w(tag), tx = p.r.x + (p.r.w - tw) / 2;
   p.c.fill({tx - 6 - ((rec || ovdb) ? 10 : 0), p.r.y - 2, tw + 12 + ((rec || ovdb) ? 10 : 0), 14}, P::kBg);
-  label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kInk : P::kDim);
-  if (rec || ovdb) dot(p.c, tx - 9, p.r.y + 4, 2, P::kInk);
+  label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kRec : P::kDim);
+  if (rec || ovdb) dot(p.c, tx - 9, p.r.y + 4, 2, P::kRec);
   // the bar ruler: a tick per beat, taller per bar (per bar only on long loops)
   const float beats = std::max(1.0f, p.beats("LENGTH"));
   hline(p.c, x0, x1, ruler, P::kFaint);
@@ -700,7 +700,7 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
   peaks(p.c, p.v, w, [&](int i) {
     float u = (static_cast<float>(i) + 0.5f) / 64.0f;
     float behind = std::fmod((rev ? u - head : head - u) + 2.0f, 1.0f);  // how long ago the head passed
-    if (rec) return (rev ? u > head : u < head) ? P::kInk : P::kFaint;  // written this pass vs still empty
+    if (rec) return (rev ? u > head : u < head) ? P::kRec : P::kFaint;  // written this pass (red) vs still empty
     return behind < 0.25f ? P::kInk : P::kDim;
   }, offset);
   const int hx = w.x + static_cast<int>(head * static_cast<float>(w.w - 1));

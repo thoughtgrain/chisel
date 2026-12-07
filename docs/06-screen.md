@@ -1,6 +1,6 @@
 # 06 · Screen
 
-The screen is **monochrome: soft white on black**, like an Elektron box. Color stays on the pads, where it marks tracks. On screen, meaning comes from shapes (△ □ ⬡ ○ for tracks and modulators), inverted text (the active row), and three ink levels.
+The screen is **monochrome: soft white on black**, like an Elektron box, with one exception: **red means recording**, and it's the only colour that ever appears. Color otherwise stays on the pads, where it marks tracks. On screen, meaning comes from shapes (△ □ ⬡ ○ for tracks and modulators), inverted text (the active row), and three ink levels.
 
 ## Palette
 
@@ -10,8 +10,11 @@ The screen is **monochrome: soft white on black**, like an Elektron box. Color s
 | Ink | `#E9E6DC` | Values, active labels, lines |
 | Dim | ink at 66% (`#9D9B95`) | Labels, inactive pages, secondary info |
 | Faint | ink at 22% | Rules, empty slots, the track of a bar; never text |
+| Record | `#FF6B5E` | Recording only: the REC mark in the status bar, a LOOPER or STREAM being written. 7.1:1, so it passes the same bar as text |
 
 Ink on background is 15.9:1 and Dim is 7.1:1, so every piece of text clears the 7:1 (AAA) bar I'm holding the small screen to. Faint is 1.75:1, so it's for decoration only, never text. Values are always full ink.
+
+Red is reserved so it can't be misread. Whenever anything is recording (SEQ RECORD armed, a LOOPER or STREAM taking input, the main output being captured) a red dot and REC appear at the top right, the pads involved turn red, and nothing else on the panel is ever red. It's never the only signal: the word REC and the SEQ RECORD and SAMPLE RECORD lights say the same thing.
 
 The soft white matters. Pure `#FFFFFF` on black blooms on small LCDs and reads harsh at night. A slightly warm white keeps strokes crisp.
 

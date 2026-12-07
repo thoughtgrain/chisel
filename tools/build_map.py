@@ -27,7 +27,7 @@ TRACKS = [
     {"id": "t1", "number": 1, "shape": "triangle", "glyph": "△", "pad": "#56B4E9"},
     {"id": "t2", "number": 2, "shape": "square",   "glyph": "□", "pad": "#F0E442"},
     {"id": "t3", "number": 3, "shape": "hexagon",  "glyph": "⬡", "pad": "#009E73"},
-    {"id": "t4", "number": 4, "shape": "circle",   "glyph": "○", "pad": "#D55E00"},
+    {"id": "t4", "number": 4, "shape": "circle",   "glyph": "○", "pad": "#CC79A7"},
 ]
 ACTION_GLYPHS = ["△", "□", "⬡", "○"]
 
@@ -364,7 +364,7 @@ LABELS = [
     {"label": "FADER", "shift": None, "chisel": "a job per view (track level, scene morph, macro, mod depth, main level, APX, step velocity); SHIFT + PAD 9 pins it to one target", "shiftChisel": None, "s4": "(none)", "fit": "exact"},
     # transport and recording
     {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "record into the focused LOOPER or STREAM", "shiftChisel": "grab the last 25 s of input into LOOPER", "s4": "RECORD action", "fit": "exact"},
-    {"label": "SEQ RECORD", "shift": "RECALL", "chisel": "record the main output to a file", "shiftChisel": "save the last loop of output", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
+    {"label": "SEQ RECORD", "shift": "RECALL", "chisel": "record the sequencer: pads write notes, knob moves write locks, while playing", "shiftChisel": "record the main output to a file", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
     {"label": "PLAY", "shift": "CONTINUE", "chisel": "start all four tracks in sync", "shiftChisel": "continue", "s4": "[PLAY/STOP]", "fit": "exact"},
     {"label": "STOP", "shift": None, "chisel": "stop; press twice to stop all audio", "shiftChisel": None, "s4": "[PLAY/STOP]", "fit": "exact"},
 ]
@@ -434,7 +434,7 @@ VIEWS = [
          [{"role": "macro", "index": i, "pressure": True} for i in (1, 2, 3, 4)],
          [{"role": "action-macro", "index": g, "pressure": True} for g in ACTION_GLYPHS],
      ])},
-    {"id": "mod", "name": "MOD", "fader": 'depth of the selected modulator', "button": "KNOB FX", "s4": "MOD",
+    {"id": "mod", "name": "MOD", "fader": "depth of the selected modulator; with a SEQ modulator's steps open, the selected step's value", "button": "KNOB FX", "s4": "MOD",
      "bButtons": ["MAP", "BIPOLAR", "TYPE"],
      "knobs": "active row of the selected modulator",
      "mapping": "hold KNOB FX (or B1 to latch), tap a modulator pad, open any device page and turn a knob; the direction sets the sign",

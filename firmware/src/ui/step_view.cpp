@@ -244,7 +244,7 @@ void App::step_model(screen::Model& m) {
   }
   m.device = strike ? std::to_string(strike_row_ + 1) + " " + params::kStrikeVoices[strike_row_].name : src->spec().name;
   m.page = std::to_string(step_page_ + 1) + "/" + std::to_string(pages);
-  m.right = e_.seq_rec ? (e_.fill ? "REC FILL" : "REC") : (e_.fill ? "FILL" : "");
+  m.right = e_.fill ? "FILL" : "";  // REC shows in red in the status bar
   m.b = {strike ? "VOICE" : "—", accent_next_ ? "ACCENT ON" : "ACCENT", e_.fill ? "FILL ON" : "FILL"};
   m.b_on = accent_next_ ? 1 : e_.fill ? 2 : -1;
   m.vis = screen::Model::Vis::Steps;
