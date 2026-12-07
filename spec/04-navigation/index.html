@@ -74,7 +74,7 @@
 </tr>
 <tr>
 <td><strong>ENCODER</strong> (push)</td>
-<td>Then turn a knob to change that parameter’s mode (SYNC / STRETCH / FREE and so on), the S-4’s hold-and-turn</td>
+<td>Select in lists. On a sample engine in Track view, <strong>ZOOM</strong> its picture (x1, x2, x4, x8, x16). In Step view, the LOCK latch</td>
 </tr>
 <tr>
 <td><strong>− / +</strong></td>
@@ -167,6 +167,7 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="views">Views</h2><a class="sl-anchor-link" href="#views"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Views”</span></a></div>
 <div class="sl-heading-wrapper level-h3"><h3 id="track--sample">TRACK · SAMPLE</h3><a class="sl-anchor-link" href="#track--sample"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “TRACK · SAMPLE”</span></a></div>
 <p>The home view: device pages for the focused track. Select a track on the top pad row, open a device from the lane on the middle rows, play its actions on the bottom row. SHIFT + SAMPLE (INPUT CONFIG) sets the track’s audio input.</p>
+<p><strong>Zoom.</strong> On STREAM, LOOPER, SAMPLER and STRETCH, ENCODER PUSH zooms the picture: x2, x4, x8, x16, then back to the whole sample. SAMPLER zooms around its START, so you can set it precisely; the others follow the playhead. A bar above the picture shows where the zoomed window sits in the whole sample, and the status bar says ZOOM x4.</p>
 <p><strong>The lane.</strong> Pads 9–12 then 5–7 show the track’s lane in order, so the pads read like the signal flow. Pad 8 is TEMP.</p>
 <table>
 <thead>
@@ -272,11 +273,55 @@
 </tr>
 </tbody>
 </table>
-<p>NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice and defaults to <strong>APX</strong> on STRIKE and LATTICE.</p>
+<p>Poly aftertouch is per voice and defaults to <strong>APX</strong> on STRIKE and LATTICE.</p>
+<p><strong>ARP.</strong> NOTE REPEAT turns on the focused track’s arpeggiator, and B3 opens its page. Out of the box it’s the plain note repeat (every held note, every 1/16), so it does what the button says, and from there it goes as far as you want:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>ENCODER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>MODE: UP, DOWN, UP/DN, ORDER, RANDOM, WALK, CONVRG, DIVRG, CHORD</td>
+<td>RATE: 1/32 to 1/1, triplets included</td>
+<td>OCTAVES 1–4 (in the track’s tuning)</td>
+<td>LATCH</td>
+</tr>
+<tr>
+<td>2</td>
+<td>GATE 5–200%</td>
+<td>CHORD on every note (5TH, OCT, MAJ, MIN, SUS, 7THS)</td>
+<td>REPEAT each note 1–8 times</td>
+<td>HUMAN: loose velocity and timing</td>
+</tr>
+<tr>
+<td>3</td>
+<td>HITS</td>
+<td>STEPS (1–32)</td>
+<td>ROTATE</td>
+<td>MUTATE</td>
+</tr>
+<tr>
+<td>4</td>
+<td>PROB per step</td>
+<td>RANDOM: another held note</td>
+<td>JUMP: an octave either way</td>
+<td>LOOP: OFF, 2–32 steps</td>
+</tr>
+</tbody>
+</table>
+<p>Row 3 is a Euclidean rhythm: HITS spread as evenly as they go over STEPS, turned by ROTATE, and drawn on the screen with the playing step outlined. MUTATE flips a step now and then at the top of the pattern, so the rhythm drifts. Row 4 is where it gets generative. LOOP replays the same random choices every N steps, so a phrase you like repeats instead of dissolving, and turning LOOP off lets it wander again.</p>
+<p>The arp takes whatever the track is holding: pads in Keys, and notes from the sequencer. A sequenced chord with the arp on is a pattern of its own. On <strong>STRIKE</strong> it arpeggiates the held voices: RANDOM can pick any of the eight voices, JUMP accents, and CHORD stacks other held voices. SHIFT + NOTE REPEAT (TRIPLET) swaps the rate between straight and triplet. It runs on the song’s clock while playing and on its own clock when stopped, so you can play it without starting the transport. Live recording records the keys you play, not the arp’s notes.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="step--shift--seq">STEP · SHIFT + SEQ</h3><a class="sl-anchor-link" href="#step--shift--seq"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “STEP · SHIFT + SEQ”</span></a></div>
 <p>STEP EDIT is printed on the SEQ button, so Step lives there. This is a CHISEL addition, because the S-4 has no step sequencer of its own. I built it the way I’d want one on a sampler this small: every track gets a pattern, every step can carry its own settings, and any knob in the lane can be locked per step.</p>
 <p><strong>What’s sequenced.</strong> STRIKE (a row per voice; B1 picks the voice), SAMPLER, STRETCH (steps retrigger it), LATTICE, WAVETABLE and SWARM. STREAM and LOOPER run on their own clock, so their Step view says so and takes no steps. They’re the free-running layer under everything else.</p>
-<p><strong>Patterns.</strong> Up to 64 steps per track; the pads hold 16 at a time and PAD BANK pages through them. The screen shows more than the pads: for a synth track, all four pages at once (rows 1, 17, 33, 49), and for STRIKE, all eight voices of the current page as a drum grid, with the playing step outlined down every row. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.</p>
+<p><strong>Patterns.</strong> Up to 64 steps per track; the pads hold 16 at a time and PAD BANK pages through them. The screen shows more than the pads: for a synth track, all four pages at once (rows 1, 17, 33, 49), and for STRIKE, all eight voices of the current page as a drum grid, with the playing step outlined down every row. <strong>ROWS</strong> (B1 on a synth track, SHIFT + B1 on STRIKE) trades that for fewer, larger rows: all, 4, 2 or 1, always keeping the row you’re editing in view. At 4 or fewer, STRIKE’s rows are labelled with their voices. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.</p>
 <p><strong>Steps.</strong> Tap a pad to toggle a step. The ENCODER moves the selection, and K1–K3 set the selected step on four knob rows (−/+ moves between them):</p>
 <table>
 <thead>
