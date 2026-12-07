@@ -2,7 +2,7 @@
 
 This is CHISEL itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
-> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes 1,239 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
+> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes 1,258 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
 
 > **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. CHISEL never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
 
@@ -58,6 +58,7 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 | `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX's four stages |
 | `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (64-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
 | `src/engine/arp.*` | The arpeggiator: modes, octaves, chords, Euclidean rhythm with MUTATE, chance and LOOP |
+| `src/engine/disk.*` | STREAM's long files from the card: a reader thread, a lock-free ring, seamless loops |
 | `src/engine/files.*` | WAV in (any bit depth and rate) and out, projects as plain text |
 | `src/ui/app.cpp`, `views.cpp` | Every view, knob takeover, HELP, lists, undo, lights |
 | `src/ui/step_view.cpp` | Step view: pages, the grid and ROWS, step settings, parameter locks, the SEQ modulator's steps |
@@ -73,7 +74,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 | Verified here | Needs a unit |
 | --- | --- |
 | Builds for AArch64 (static, ~1 MB) | That it starts, and the audio device opens as expected |
-| 1,239 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
+| 1,258 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
 | A 20-second scripted session through every view, with audio | Real CPU cost on four Cortex-A55 cores (on this desktop the default project uses ~9% of one core) |
 | | Whether the speaker and amp need ALSA mixer settings after the stock app stops |
 

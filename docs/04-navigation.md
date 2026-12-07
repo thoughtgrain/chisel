@@ -213,6 +213,18 @@ A track is taken after its effects and before its fader, so you can mute the tra
 
 New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on the S-4.
 
+### SAMPLES · SAMPLE SELECT
+
+SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one you pick into the focused STREAM, LOOPER, SAMPLER or STRETCH. The fader scrolls the list.
+
+**Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything CHISEL does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
+
+**One copy.** A loaded sample is shared: projects, copy and paste, undo and other tracks all point at the same audio, and engines play it in place. The only time it's copied is the moment you start recording or overdubbing into it on STREAM or LOOPER, so the shared sample never changes underneath anything else.
+
+**A memory budget.** All the samples in memory together get 1 GB of the unit's 2 GB (it has no swap, so running out would end CHISEL, not slow it down). A load that won't fit says what it needs and what's free, and the status after every load says how much is left.
+
+**Long files on STREAM play from the card.** On STREAM, a file longer than 60 seconds isn't loaded: a reader thread decodes it a few seconds ahead of the playhead and loops the region itself, so an hour-long recording costs a few hundred KB. The picture shows FROM CARD and the file's overview. Because the audio isn't in memory, a card stream plays forward only: REVERSE and recording are off, ZOOM shows the whole file, and FREEZE holds the last quarter beat played. Moving START jumps there with a moment's silence while the reader catches up. Load a file under a minute (or trim it) to get everything back; on the other engines, long files load into memory when they fit the budget.
+
 ## Global functions
 
 | Function | Control |
