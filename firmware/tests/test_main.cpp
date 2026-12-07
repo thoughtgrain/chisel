@@ -575,6 +575,77 @@ void test_resample() {
   auto gb = b.lock();
   CHECK(files::load_project(b, "RS", &err) && b.track(0).rec_from == engine::kFromMain && b.track(2).rec_from == 2 && b.track(1).rec_from == 0);
 }
+
+void test_arp() {
+  {  // the pattern logic on its own
+    engine::Arp a;
+    a.on = true; a.mode = 0; a.rate = 2;  // UP, 1/16
+    a.hold(7, 0.8f); a.hold(0, 0.8f); a.hold(4, 0.8f);
+    std::vector<engine::ArpEvent> ev;
+    a.run(0, 1.0, 12, false, ev);
+    CHECK(ev.size() == 4 && ev[0].note == 0 && ev[1].note == 4 && ev[2].note == 7 && ev[3].note == 0);
+    ev.clear(); a.run(1.0, 1.0, 12, false, ev); CHECK(ev.empty());   // nothing twice
+    engine::Arp b; b.mode = 8; b.hold(0, 1); b.hold(4, 1);          // CHORD = note repeat
+    ev.clear(); b.run(0, 0.5, 12, false, ev); CHECK(ev.size() == 4);
+    engine::Arp c; c.mode = 0; c.octaves = 2; c.hold(0, 1); c.hold(3, 1);
+    ev.clear(); c.run(0, 1.0, 19, false, ev);  // 19-EDO: the second octave is +19
+    CHECK(ev.size() == 4 && ev[2].note == 19 && ev[3].note == 22);
+    engine::Arp d; d.mode = 8; d.hits = 3; d.steps = 8; d.hold(0, 1);  // Euclid 3 of 8
+    ev.clear(); d.run(0, 2.0, 12, false, ev); CHECK(ev.size() == 3);
+    engine::Arp e; e.mode = 0; e.chord = 3; e.hold(0, 1);              // a MAJ chord on every note
+    ev.clear(); e.run(0, 0.25, 12, false, ev); CHECK(ev.size() == 3 && ev[1].note == 4 && ev[2].note == 7);
+    engine::Arp f; f.mode = 4; f.random = 100; f.loop = 2; f.hold(0, 1); f.hold(1, 1); f.hold(2, 1);  // LOOP repeats the random choices
+    std::vector<engine::ArpEvent> one, two;
+    f.run(0, 1.0, 12, true, one); f.run(1.0, 2.0, 12, true, two);
+    bool same = one.size() == two.size();
+    for (size_t i = 0; same && i < one.size(); ++i) same = one[i].note == two[i].note;
+    CHECK(same);
+    engine::Arp g; g.latch = true; g.hold(0, 1); g.release(0); CHECK(g.held() == 1);
+    g.hold(5, 1); CHECK(g.held() == 1);  // a new chord after letting go replaces the latched one
+    engine::Arp h; h.hold(0, 1); h.release(0); CHECK(h.held() == 0);
+  }
+  {  // through the engine: held keys play on the free clock while stopped; the sequencer feeds it while playing
+    engine::Engine e;
+    auto g = e.lock();
+    auto& a = e.track(1).arp;
+    a.on = true; a.mode = 0;
+    e.note_on(1, 0, 0.9f);
+    CHECK(a.held() == 1);
+    g.unlock();
+    run_beats(e, 0.01);  // stopped: beat doesn't move, so run periods instead
+    float l[dsp::kBlock], r[dsp::kBlock];
+    for (int k = 0; k < 200; ++k) e.render(l, r, nullptr, nullptr, dsp::kBlock);
+    g.lock();
+    CHECK(a.last_step() > 0);
+    e.note_off(1, 0);
+    CHECK(a.held() == 0);
+    std::string err;
+    a.mode = 5; a.hits = 5; a.steps = 13; a.loop = 3; a.latch = true;
+    CHECK(files::save_project(e, "ARP", &err));
+    engine::Engine b;
+    auto gb = b.lock();
+    CHECK(files::load_project(b, "ARP", &err));
+    const auto& ba = b.track(1).arp;
+    CHECK(ba.on && ba.latch && ba.mode == 5 && ba.hits == 5 && ba.steps == 13 && ba.loop == 3 && !b.track(0).arp.on);
+  }
+}
+
+void test_zoom() {
+  engine::Engine e;
+  auto g = e.lock();
+  CHECK(e.replace(2, 0, "sampler"));
+  auto* d = e.track(2).source();
+  d->set(params::param_index(d->spec(), "START"), 0.5f);
+  dsp::Visual v;
+  v.zoom = 4;
+  d->visual(v);
+  CHECK(std::fabs(v.view_lo - 0.375f) < 1e-3f && std::fabs(v.view_hi - 0.625f) < 1e-3f);  // a quarter, centred on START
+  d->set(params::param_index(d->spec(), "START"), 0.0f);
+  dsp::Visual w; w.zoom = 8; d->visual(w);
+  CHECK(w.view_lo == 0.0f && std::fabs(w.view_hi - 0.125f) < 1e-3f);  // kept inside the sample
+  dsp::Visual full; d->visual(full);
+  CHECK(full.view_lo == 0.0f && full.view_hi == 1.0f);
+}
 }  // namespace
 
 int main() {
@@ -590,6 +661,8 @@ int main() {
   test_temp_and_lists();
   test_add_after();
   test_resample();
+  test_arp();
+  test_zoom();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

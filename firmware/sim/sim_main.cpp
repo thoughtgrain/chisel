@@ -231,6 +231,16 @@ int run_seq(const std::filesystem::path& out) {
       {"14-temp-fade", cat({press(Button::Sample), hold(8), cc(100, 0x01), cc(100, 0x01), cc(100, 0x01)}), 0.3},
       {"15-project-scroll", cat({lift(8), btn(Button::Shift, true), pad(16), btn(Button::Shift, false), cc(20, 127)}), 0.3},
       {"16-resample", cat({press(Button::B1), press(Button::Sample), pad(15), btn(Button::Shift, true), pad(11), pad(11), btn(Button::Shift, false), press(Button::SampleRecord)}), 1.2},
+      {"17-step-rows4", cat({press(Button::SampleRecord), press(Button::Sample), pad(13), shift_seq, btn(Button::Shift, true), press(Button::B1), btn(Button::Shift, false)}), 0.8},
+      {"18-step-rows1", cat({press(Button::Sample), pad(14), shift_seq, press(Button::B1), press(Button::B1)}), 0.6},
+      {"19-arp-page", cat({press(Button::Levels16), press(Button::NoteRepeat), press(Button::B3), cc(16, 0), cc(16, 10), press(Button::Plus), press(Button::Plus), cc(16, 0), cc(16, 20), cc(17, 0), cc(17, 60), cc(18, 0), cc(18, 20),
+                           pad(1, 110, false), pad(3, 100, false), pad(5, 90, false)}), 1.6, [](E::Engine& e) { e.track(1).arp.mode = 0; e.track(1).arp.octaves = 2; }},
+      {"20-arp-strike", cat({lift(1), lift(3), lift(5), press(Button::Sample), pad(13), press(Button::Levels16), press(Button::NoteRepeat), press(Button::Plus), press(Button::Plus), pad(1, 120, false), pad(5, 90, false), pad(6, 80, false)}), 1.6,
+       [](E::Engine& e) { auto& a = e.track(0).arp; a.mode = 4; a.hits = 5; a.steps = 8; a.loop = 3; a.rate = 2; }},
+      {"21-zoom-sampler", cat({lift(1), lift(5), lift(6), press(Button::Sample), pad(15), pad(9), press(Button::EncoderPush), press(Button::EncoderPush)}), 0.6,
+       [](E::Engine& e) { e.replace(2, 0, "sampler"); auto* d = e.track(2).source(); d->set(chisel::params::param_index(d->spec(), "START"), 0.3f); d->set(chisel::params::param_index(d->spec(), "LENGTH"), 0.2f); }},
+      {"22-zoom-stream", cat({pad(10), pad(9), press(Button::EncoderPush), press(Button::EncoderPush), press(Button::EncoderPush)}), 1.0,
+       [](E::Engine& e) { e.replace(2, 0, "stream"); }},
   };
   std::vector<float> wav_l, wav_r;
   float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];

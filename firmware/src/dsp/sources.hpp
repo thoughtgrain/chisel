@@ -1,6 +1,7 @@
 // Source devices. See sources.cpp for what each does.
 #pragma once
 #include <array>
+#include <cmath>
 
 #include "dsp/device.hpp"
 #include "dsp/tuning.hpp"
@@ -16,6 +17,7 @@ class SampleSource : public Device {
   void visual(Visual& v) const override;
 
  protected:
+  virtual double zoom_centre() const;  // where zoom looks: the playhead, or SAMPLER's start
   void ensure_record_buffer(float seconds);
   std::vector<float> buf_l_, buf_r_;  // the device's own copy, so recording never touches a shared sample
   SamplePtr sample_;
@@ -67,6 +69,8 @@ class Sampler final : public SampleSource {
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return i == 1 && const_cast<Sampler*>(this)->vi(loop_) == 1; }
 
+  double zoom_centre() const override { return static_cast<double>(v(start_)); }
+
  private:
   struct Voice { bool on = false; int note = 0; float vel = 1; double pos = 0; Env env, fenv; Svf fl, fr; };
   int pitch_, start_, length_, level_, loop_, xfade_, attack_, decay_, sustain_, curve_, velocity_, flt_amt_, flt_shp_;
@@ -81,6 +85,8 @@ class Stretch final : public SampleSource {
   void process(float* l, float* r, int n, const Ctx& c) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return (i == 1 && freeze_) || (i == 2 && reverse_) || (i == 3 && running_); }
+
+  double zoom_centre() const override { return buf_l_.empty() ? 0.0 : std::fmod(std::fmod(read_, static_cast<double>(buf_l_.size())) + static_cast<double>(buf_l_.size()), static_cast<double>(buf_l_.size())) / static_cast<double>(buf_l_.size()); }
 
  private:
   struct Grain { double pos = 0; int len = 0, age = 0; float rate = 1; };
