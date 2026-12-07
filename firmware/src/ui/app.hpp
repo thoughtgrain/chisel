@@ -140,6 +140,7 @@ class App {
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
   int last_key_note_ = -9999;
+  int add_at_ = -1;  // + ADD puts the new effect straight after the device that was selected
   // STEP view: page of 16, knob row (0-3), the step pad held for locks
   int step_page_ = 0, step_knob_row_ = 0, held_step_ = -1;
   int64_t held_step_t_ = 0;

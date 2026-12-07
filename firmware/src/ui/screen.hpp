@@ -24,6 +24,7 @@ struct Model {
   std::string page;          // e.g. 1/2
   std::string right;         // e.g. DSP 71%
   int meter = 0;             // 0-4 bars
+  bool rec = false;          // something is recording: a red REC in the status bar
   std::array<std::string, 3> b;  // what B1-B3 do now; "" or "—" for nothing
   int b_on = -1;             // which B label is inverted (the only on-state B buttons have)
   // The visual zone (90 px). One of these, chosen by vis:

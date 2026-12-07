@@ -193,6 +193,8 @@ void App::shift_pad(int p) {
 screen::Model App::model() {
   auto g = e_.lock();
   screen::Model m = view_model();
+  m.rec = e_.seq_rec || e_.main_recording();
+  for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source(); s && s->recording()) m.rec = true;
   if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = view_ == View::Track && move_; }
   if (help_) fill_help(m);  // HELP owns the screen: no messages over the drawing
   // chained scenes: cue the next one each time the playing one is reached
@@ -478,7 +480,10 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
   auto& tr = e_.track(t_);
   switch (view_) {
     case View::Track: {
-      for (int t = 0; t < 4; ++t) set(13 + t, palette::kTrack[t], t == t_ ? 3 : 2);
+      for (int t = 0; t < 4; ++t) {
+        auto* src = e_.track(t).source();
+        set(13 + t, src && src->recording() ? palette::kRecPad : palette::kTrack[t], t == t_ ? 3 : 2);  // red: recording
+      }
       for (int i = 0; i < 7; ++i) {
         int pad = i < 4 ? 9 + i : 5 + (i - 4);
         if (i < static_cast<int>(tr.lane.size())) set(pad, tc, i == pos_ ? 3 : tr.bypass[static_cast<size_t>(i)] ? 1 : 2);
@@ -486,7 +491,11 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
       }
       set(8, kWhite, temp_ ? 3 : 1);
       auto* d = dev();
-      for (int i = 0; i < 4; ++i) if (std::string(d->action_label(i)) != "—") set(1 + i, kWhite, d->action_on(i) ? 3 : 2);
+      for (int i = 0; i < 4; ++i) {
+        if (std::string(d->action_label(i)) == "—") continue;
+        const bool rec_action = i == 3 && pos_ == 0 && d->recording();
+        set(1 + i, rec_action ? palette::kRecPad : kWhite, d->action_on(i) ? 3 : 2);
+      }
       break;
     }
     case View::Scene:
@@ -524,7 +533,7 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
         bool held = held_notes_[static_cast<size_t>(p - 1)] != -9999;
         int note = keys_note(p);
         bool root = is_tuned(s) ? ((note % per) + per) % per == 0 : s && s->id() == "sampler" ? (p - 1) % 7 == 0 : false;
-        set(p, tc, held ? 3 : root ? 2 : 1);
+        set(p, held && e_.seq_rec && e_.playing() ? palette::kRecPad : tc, held ? 3 : root ? 2 : 1);  // red: being recorded
       }
       break;
     }
@@ -536,7 +545,7 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
       for (int i = 0; i < 16; ++i) {
         const int k = step_page_ * engine::kPageSteps + i;
         const auto& st = tr.pattern.rows[static_cast<size_t>(r)][static_cast<size_t>(k)];
-        if (k == ph) set(i + 1, kWhite, 3);
+        if (k == ph) set(i + 1, e_.seq_rec ? palette::kRecPad : kWhite, 3);  // recording: the step being written is red
         else if (k >= tr.pattern.length) set(i + 1, tc, 0);
         else if (st.on) set(i + 1, tc, st.accent ? 3 : 2);
         else set(i + 1, tr.pattern.has_locks(k) ? kWhite : tc, 1);

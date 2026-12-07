@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css?v=0.5.0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23CC79A7'/%3E%3C/svg%3E">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -48,7 +48,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="kicker">Design concept · v0.4 · December 2026</p>
+        <p class="kicker">Firmware · v0.5 · December 2026</p>
         <h1 id="hero-title"><span class="box">CHISEL</span><span class="desc">sculpting<br>sampler<br>firmware</span></h1>
         <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, a fixed effects chain you're allowed to rearrange and add to, and four instruments of its own that all glitch on command.</p>
         <p class="ctas"><a class="btn primary" href="#explore">Try it on the buttons</a><a class="btn" href="spec/">Read the docs</a></p>
@@ -63,20 +63,22 @@
   <section id="new" class="sec" aria-labelledby="new-title">
     <div class="wrap">
       <p class="num">01</p>
-      <h2 id="new-title">What's new in v0.4</h2>
-      <p class="intro">This version turns each track's fixed chain into a lane you can rearrange and add to, adds three new sources, and gives every device a DSP cost so the screen can tell you what fits. Everything below is live in the <a href="#explore">explorer</a> and written up in the <a href="spec/">docs</a>.</p>
+      <h2 id="new-title">What's new in v0.5</h2>
+      <p class="intro">CHISEL is now built: a complete firmware in C++ that runs every view, device and effect below, waiting for its first run on a real unit. This version adds a full step sequencer and gives every effect its own picture. The details are in the <a href="spec/">docs</a>.</p>
       <ul class="news">
-        <li><h3>Lanes</h3><p>Each track starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. <b>B2 MOVE</b> then −/+ slides any effect after the source, and <b>ERASE</b> + a lane pad bypasses a core effect.</p></li>
-        <li><h3>Inserts</h3><p>Up to two more effects per track from a library of <span id="fx-count">23</span>: filters, EQs, chorus, flanger, phaser, gate, transient shaper, compressor, crush, delays, plate, hall and ambient reverbs. The <b>+ ADD</b> pad opens the list.</p></li>
-        <li><h3>New sources</h3><p><b>WAVETABLE</b> blends two animated wavetables, <b>SWARM</b> stacks detuned copies of one wave with noise, and <b>STRETCH</b> time-stretches and pitch-shifts loops. The synths share LATTICE's tunings and APX.</p></li>
-        <li><h3>DSP budget</h3><p>Every device has a cost. The status bar shows the project total (71% by default), and the device list marks anything that won't fit as OVER.</p></li>
-        <li><h3>Labels that fit</h3><p>COPY moved to SHIFT + ERASE, where it's printed. Track ROUTE moved to B3 in Mix view. TEMP on pad 8 is now the only function without a printed label.</p></li>
-        <li><h3>Help and the fader</h3><p>Tap <b>SHIFT</b> on its own and every control explains itself over a line drawing of the panel. The <b>FADER</b> now has a job per view: track level, scene morph, macro, mod depth, main level, APX in Keys, step velocity.</p></li>
-        <li><h3>New pad layout</h3><p>In Track view, pads 9–12 are lane positions 1–4, and pads 5–7 are positions 5–7 with TEMP on pad 8. An empty position reads <b>+ ADD</b>.</p></li>
+        <li><h3>The firmware</h3><p>Every view, source, effect, APX, scenes, modulators and projects, with a SampleBoot package for the SD card. It passes 1,212 checks and runs end to end in a simulator; it hasn't run on hardware yet.</p></li>
+        <li><h3>Step sequencer</h3><p>Up to 64 steps per track, paged with <b>PAD BANK</b>, each track with its own length, speed and swing. Every step has probability, conditions (FILL, FIRST, 1:2…), micro-timing, gate length, ratchets and chords. STREAM and LOOPER run free.</p></li>
+        <li><h3>Parameter locks</h3><p>Hold a step and turn any knob to lock it on that step, for the source or any effect in the lane. Steps with locks and no note change the sound without playing. <b>ENCODER PUSH</b> latches it, so nothing has to be held.</p></li>
+        <li><h3>Live recording</h3><p><b>SEQ RECORD</b> writes what you play on the pads to the nearest step, and knob moves as locks. SHIFT + SEQ RECORD captures the main output.</p></li>
+        <li><h3>SEQ modulator</h3><p>A fifth modulator type: 16 values with their own length, rate and glide. Hit the pads to set them; how hard you hit is the value.</p></li>
+        <li><h3>A picture per device</h3><p>Every insert draws what it does from its real settings: true filter and comb responses, the compressor's curve with the signal on it, a keyboard for PITCH, a floor plan for ROOM. The four sample engines each look different.</p></li>
+        <li><h3>Red means recording</h3><p>Red is the only colour on the screen, and it only ever means something is recording. Track ○ moved from vermillion to reddish purple to keep it that way.</p></li>
+        <li><h3>Smaller things</h3><p><b>TEMP</b> can fade back over up to 8 bars (hold it and turn the ENCODER). A new effect lands straight after the device you had selected. The fader scrolls the Project and Samples lists.</p></li>
       </ul>
       <details class="older">
         <summary>Earlier versions</summary>
         <dl>
+          <dt>v0.4</dt><dd>Lanes you can rearrange and add to, 23 insert effects, WAVETABLE, SWARM and STRETCH, a DSP budget, HELP on SHIFT, and a job for the fader in every view.</dd>
           <dt>v0.3</dt><dd>Plain names: every stage and device is named for what it does.</dd>
           <dt>v0.2</dt><dd>The S-4's views on the MPC's printed buttons, 8-parameter pages on K1–K3 + ENCODER, the STRIKE drum synth and the LATTICE microtonal synth, APX, and the monochrome screen.</dd>
           <dt>v0.1</dt><dd>The first sketch, with its own navigation.</dd>
@@ -313,7 +315,7 @@
       <ul class="news">
         <li><h3>What's confirmed</h3><p>A 320 × 240 screen, four Cortex-A55 cores, audio fixed at 44.1 kHz in 2.9 ms periods, and every pad, button, knob and LED as plain MIDI, including per-pad aftertouch.</p></li>
         <li><h3>How it runs</h3><p>CHISEL replaces the stock app while it runs, then hands back. Developers start it over SSH, and players pick it from a SampleBoot menu on the SD card. Stock is always one press away.</p></li>
-        <li><h3>Built</h3><p>The whole firmware exists: every view, device and effect, in C++, with a SampleBoot package. It passes 1,205 checks and runs end to end in a simulator, and it is waiting for its first run on a real unit.</p></li>
+        <li><h3>Built</h3><p>The whole firmware exists: every view, device and effect, in C++, with a SampleBoot package. It passes 1,212 checks and runs end to end in a simulator, and it is waiting for its first run on a real unit.</p></li>
       </ul>
       <h3 class="lib-h">Still open</h3>
       <ul class="qs">

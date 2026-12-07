@@ -121,6 +121,9 @@ void Pattern::clear_step(int s) {
 void Pattern::removed_pos(int pos) {
   for (auto& ls : locks) for (auto& l : ls) { if (l.pos == pos) l = Lock{}; else if (l.pos > pos) --l.pos; }
 }
+void Pattern::inserted_pos(int pos) {
+  for (auto& ls : locks) for (auto& l : ls) if (l.pos >= pos) ++l.pos;
+}
 void Pattern::swapped_pos(int a, int b) {
   for (auto& ls : locks) for (auto& l : ls) { if (l.pos == a) l.pos = b; else if (l.pos == b) l.pos = a; }
 }
@@ -156,12 +159,19 @@ bool Engine::has_room(int t) const {
   return static_cast<int>(track(t).lane.size()) < params::kLaneMax && insert_count(t) < params::kInsertMax;
 }
 
-bool Engine::add(int t, std::string_view id) {
+bool Engine::add(int t, std::string_view id, int at) {
   const auto* spec = params::find(id);
   if (!spec || spec->kind != params::DeviceKind::Insert || !has_room(t) || !can_afford(spec->cost)) return false;
   for (const auto& d : track(t).lane) if (d->id() == id) return false;  // one of each per lane
-  track(t).lane.push_back(dsp::make_device(id));
-  track(t).bypass.push_back(false);
+  auto& tr = track(t);
+  const int n = static_cast<int>(tr.lane.size());
+  if (at < 1 || at > n) at = n;
+  tr.lane.insert(tr.lane.begin() + at, dsp::make_device(id));
+  tr.bypass.insert(tr.bypass.begin() + at, false);
+  if (at < n) {  // devices after it moved up one: their mappings and locks go with them
+    for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= at) ++tg.pos;
+    tr.pattern.inserted_pos(at);
+  }
   return true;
 }
 
