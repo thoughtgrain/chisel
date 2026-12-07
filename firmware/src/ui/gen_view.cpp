@@ -9,7 +9,8 @@
 //   6 CHANCE  RANDOM   MUTATE   LOOP
 //
 // B1 steps MODE through OFF, JOIN, REPLACE, AND, XOR, MASK. B3 is NEW: a new seed,
-// so the same rules make a different sequence.
+// so the same rules make a different sequence. SHIFT + B3 is PRINT: the pass that's
+// playing becomes plain steps and GEN turns off (SHIFT + − undoes it).
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -75,7 +76,8 @@ void App::gen_model(screen::Model& m) {
   m.view = held_step_ >= 0 ? "LOCK" : "GEN";
   m.device = held_step_ >= 0 ? "STEP " + std::to_string(held_step_ + 1) + " · GEN" : std::string(src ? src->spec().name : "");
   m.page = std::to_string(gen_row_ / 2 + 1) + "/3";
-  m.b = {engine::kGenModes[std::clamp(g.v[0], 0, 5)], "STEPS", "NEW"};
+  const bool shift = held_[static_cast<size_t>(surface::Button::Shift)];
+  m.b = {engine::kGenModes[std::clamp(g.v[0], 0, 5)], "STEPS", shift ? "PRINT" : "NEW"};
   m.acts = {"—", "—", "—", "—"};
   // the rhythm of the cycle that's playing, and the notes GEN played
   m.vis = screen::Model::Vis::Arp;
