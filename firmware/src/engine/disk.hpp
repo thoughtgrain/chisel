@@ -64,4 +64,35 @@ class DiskStream final : public dsp::DiskSource {
   std::thread thread_;
 };
 
+// STREAM's takes, written to the card as 24-bit stereo WAV at 44.1 kHz while they
+// play in. The header's sizes are filled in when the take finishes. If the writer
+// falls more than ~3 s behind (a very slow card) frames are dropped and counted,
+// rather than stalling the audio.
+class DiskRecorder final : public dsp::DiskSink {
+ public:
+  static std::shared_ptr<DiskRecorder> open(const std::string& path, std::string* error);
+  ~DiskRecorder() override;
+  void push(const float* l, const float* r, size_t n) override;
+  double seconds() const override { return static_cast<double>(pushed_.load()) / 44100.0; }
+  bool failed() const override { return failed_.load(); }
+  // Stop: write what's left, fix the header, close. UI thread, without the engine lock.
+  bool finish(std::string* error);
+  const std::string& path() const { return path_; }
+  size_t dropped() const { return dropped_.load(); }
+
+ private:
+  DiskRecorder() = default;
+  void run();
+  void drain();
+  static constexpr size_t kRing = 1u << 17;
+  std::string path_;
+  FILE* f_ = nullptr;
+  std::vector<float> ring_;
+  std::atomic<uint64_t> write_{0}, read_{0}, pushed_{0};
+  std::atomic<size_t> dropped_{0};
+  std::atomic<bool> stop_{false}, failed_{false};
+  uint64_t bytes_ = 0;
+  std::thread thread_;
+};
+
 }  // namespace chisel::files

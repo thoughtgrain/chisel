@@ -659,6 +659,17 @@ void rec_source(Pic& p, bool recording) {
 }
 
 void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the left, what's coming to the right
+  if (p.v.flags & 512) {  // a take going to the card: its level scrolling in from the right, and a tape counter
+    Rect w{p.r.x, p.r.y + 16, p.r.w, p.r.h - 16};
+    peaks(p.c, p.v, w, [](int) { return P::kRec; });
+    const int t = static_cast<int>(p.v.mark[2]);
+    char b[40];
+    std::snprintf(b, sizeof b, "REC %d:%02d TO CARD", t / 60, t % 60);
+    dot(p.c, p.r.x + 4, p.r.y + 4, 3, P::kRec);
+    label(p.c, p.r.x + 12, p.r.y - 3, (p.v.flags & 1024) ? "CARD FULL · TAKE ENDED" : b, P::kRec);
+    rec_source(p, true);
+    return;
+  }
   const bool frozen = p.v.flags & 1, rev = p.v.flags & 2, rec = p.v.flags & 4;
   const bool z = p.zoomed();  // zoomed: the window already follows the head, so no scrolling
   const int offset = z ? 0 : static_cast<int>(std::lround(p.v.mark[0] * 64.0f)) - 32;
