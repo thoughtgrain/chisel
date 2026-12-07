@@ -17,7 +17,7 @@ The soft white matters. Pure `#FFFFFF` on black blooms on small LCDs and reads h
 
 ## Zones
 
-Sizes assume a 320 × 240 panel until I can confirm the real resolution.
+The panel is 320 × 240 (confirmed; see [Building it](11-building.md#the-hardware-for-real)). It's a colour SPI panel that refreshes about 20 full frames a second, so the renderer redraws only what changed.
 
 ```
 ┌──────────────────────────────────────────────┐

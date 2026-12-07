@@ -73,6 +73,10 @@ Only one S-4 function has no MPC label that fits: **TEMP**. It lives on pad 8 in
 
 The same rule works the other way: **SHIFT + pad always does what's printed under the pad**, in every view. On the S-4, CTRL + a device button opens the device list and CTRL + COPY pastes. On CHISEL those would collide with the printed pad labels (SHIFT + pad 9 is FADER, SHIFT + pad 7 is DOUBLE SPEED), so the device list moves to B3, COPY and paste move to SHIFT + ERASE (where COPY is printed), scene lock moves to B2, and TEMP becomes a toggle.
 
+## The control surface
+
+Under the panel, the pads, buttons, knobs, fader and LEDs are one microcontroller speaking plain MIDI to the Linux side. Pads send velocity and per-pad poly aftertouch, K1–K3 and the fader are 7-bit absolute, the ENCODER is relative, button LEDs take off, dim or full, B1–B3 have no LEDs, and each pad takes 7-bit RGB. The full table, and what it changes in the design, is in [Building it](11-building.md#the-controls-in-chisels-terms).
+
 ## Physical layout
 
 ![CHISEL on an MPC Sample-style top panel, drawn without logos](img/chisel-device.png)
