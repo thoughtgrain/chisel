@@ -12,6 +12,16 @@
 
 namespace chisel::files {
 
+// Loading samples. Everything plays from memory except long files on STREAM, which
+// play from the card (engine/disk.hpp). Memory for samples has one budget shared by
+// every track, so a load can never run the unit (2 GB, no swap) out of memory.
+inline constexpr double kCardSeconds = 60.0;                       // STREAM: longer than this plays from the card
+inline constexpr size_t kMemoryBudget = static_cast<size_t>(1024) << 20;  // bytes, all samples together
+size_t memory_in_use(const engine::Engine& e);                     // what the tracks hold now (call with the engine locked)
+struct Loaded { dsp::SamplePtr sample; dsp::DiskPtr disk; std::string error; };
+// Reads the card, so call it without the engine lock. free_bytes: what the budget leaves.
+Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_bytes);
+
 // 16/24/32-bit PCM or 32-bit float, mono or stereo, any rate (converted to 44.1 kHz).
 dsp::SamplePtr load_wav(const std::string& path, std::string* error);
 bool save_wav(const std::string& path, const std::vector<float>& l, const std::vector<float>& r, std::string* error);

@@ -2,6 +2,7 @@
 #pragma once
 #include <array>
 #include <cmath>
+#include <span>
 
 #include "dsp/device.hpp"
 #include "dsp/tuning.hpp"
@@ -15,11 +16,20 @@ class SampleSource : public Device {
   void set_sample(SamplePtr s) override;
   SamplePtr sample() const override;
   void visual(Visual& v) const override;
+  size_t memory_bytes() const override { return (sample_ ? sample_->frames() * 8 : 0) + (owned_ ? own_l_.size() * 8 : 0); }
 
  protected:
   virtual double zoom_centre() const;  // where zoom looks: the playhead, or SAMPLER's start
   void ensure_record_buffer(float seconds);
-  std::vector<float> buf_l_, buf_r_;  // the device's own copy, so recording never touches a shared sample
+  // Copy on write. buf_l_/buf_r_ are what the engine plays: the shared, loaded sample
+  // itself (no copy), or this device's own buffers once it records. A loaded sample is
+  // shared by projects, copy and paste, undo and other tracks, so it's never written:
+  // the first write into one copies it here (make_writable), once.
+  void own(size_t frames);    // fresh, silent buffers of this length (recording into nothing)
+  void make_writable();       // copy the shared sample into own buffers before the first write
+  std::span<float> buf_l_, buf_r_;
+  std::vector<float> own_l_, own_r_;
+  bool owned_ = false;
   SamplePtr sample_;
   double pos_ = 0;
   bool dirty_ = false;                // recorded into since loading
@@ -33,10 +43,25 @@ class Stream final : public SampleSource {
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return (i == 1 && freeze_) || (i == 2 && reverse_) || (i == 3 && record_); }
   bool recording() const override { return record_; }
+  // Long files play from the card instead of memory (see engine/disk.hpp).
+  bool set_disk(DiskPtr d) override;
+  DiskPtr disk() const override { return disk_; }
+  void set_sample(SamplePtr s) override { disk_.reset(); SampleSource::set_sample(std::move(s)); }
+  SamplePtr sample() const override;
 
  private:
+  void process_disk(float* l, float* r, int n, const Ctx& c);
   int speed_, pitch_, tempo_, start_, length_, offset_, xfade_, glide_, level_, sos_, density_;
   bool freeze_ = false, reverse_ = false, record_ = false, open_ = true;
+  // card playback: a small block from the ring, a fractional read position for SPEED/PITCH,
+  // and the last two seconds played, so FREEZE can hold a slice without the card
+  DiskPtr disk_;
+  std::array<float, 256> blk_l_{}, blk_r_{};
+  size_t blk_n_ = 0, blk_i_ = 0;
+  float cur_l_ = 0, cur_r_ = 0, next_l_ = 0, next_r_ = 0;
+  double phase_ = 0, played_ = 0;
+  std::vector<float> hist_l_, hist_r_;
+  size_t hist_w_ = 0, frz_i_ = 0;
   double rate_now_ = 1, last_step_ = -1;
   Rng rng_{11};
 };

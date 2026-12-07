@@ -677,7 +677,11 @@ void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the le
   }
   if (frozen) { int tw = label_w("FROZEN"); p.c.fill({hx + 6, p.r.y + p.r.h - 18, tw + 8, 18}, P::kInk); label(p.c, hx + 10, p.r.y + p.r.h - 17, "FROZEN", P::kBg); }
   if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kRec); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kRec); }
-  rec_source(p, rec);
+  if (p.v.flags & 64) {  // playing from the card: say so where the record source would be
+    const int cw = label_w("FROM CARD");
+    p.c.fill({p.r.x + p.r.w - cw - 4, p.r.y - 3, cw + 4, 14}, P::kBg);
+    label(p.c, p.r.x + p.r.w - cw, p.r.y - 3, "FROM CARD", P::kDim);
+  } else rec_source(p, rec);
 }
 
 void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a return arrow over it, a bar ruler under it
