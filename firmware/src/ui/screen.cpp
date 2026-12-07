@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <string>
 
 #include "ui/palette.hpp"
 #include "ui/text.hpp"
@@ -70,7 +71,262 @@ void b_labels(Canvas& c, const Model& m) {
   c.fill({0, kVisualY - 1, display::kWidth, 1}, P::kFaint);
 }
 
+constexpr int kVx = 10, kVy = kVisualY + 4, kVw = display::kWidth - 20, kVh = 82;  // the drawing area
+
+void rect_outline(Canvas& c, Rect r, uint32_t rgb) {
+  c.fill({r.x, r.y, r.w, 1}, rgb); c.fill({r.x, r.y + r.h - 1, r.w, 1}, rgb);
+  c.fill({r.x, r.y, 1, r.h}, rgb); c.fill({r.x + r.w - 1, r.y, 1, r.h}, rgb);
+}
+
+void polyline(Canvas& c, const float* v, int n, int x, int y, int w, int h, uint32_t rgb, float lo = -1, float hi = 1) {
+  int px = -1, py = 0;
+  for (int i = 0; i < n; ++i) {
+    int xx = x + (n > 1 ? i * (w - 1) / (n - 1) : 0);
+    int yy = y + h - 1 - static_cast<int>(std::lround((std::clamp(v[i], lo, hi) - lo) / (hi - lo) * static_cast<float>(h - 1)));
+    if (px >= 0) line(c, px, py, xx, yy, rgb);
+    px = xx; py = yy;
+  }
+}
+
+void device_picture(Canvas& c, const dsp::Visual& v) {
+  using K = dsp::Visual::Kind;
+  const int x = kVx, y = kVy, w = kVw, h = kVh;
+  switch (v.kind) {
+    case K::Wave: case K::Grains: {
+      int mid = y + h / 2;
+      float spray_from = v.kind == K::Grains && v.nmark > 0 ? v.mark[0] : 2.0f;
+      for (int i = 0; i < v.na; ++i) {
+        int xx = x + i * w / std::max(1, v.na);
+        int hh = std::max(1, static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(h / 2 - 4)));
+        bool lit = static_cast<float>(i) / static_cast<float>(v.na) >= spray_from || v.kind == K::Wave;
+        c.fill({xx, mid - hh, std::max(1, w / v.na - 1), hh * 2}, lit ? P::kInk : P::kDim);
+      }
+      if (v.kind == K::Wave && v.nmark > 0) c.fill({x + static_cast<int>(v.mark[0] * static_cast<float>(w)), y, 2, h}, P::kInk);
+      if (v.kind == K::Grains) {
+        c.fill({x, y + h - 10, w, 1}, P::kFaint);
+        for (int i = 0; i < v.nb; ++i) c.fill({x + static_cast<int>(v.b[static_cast<size_t>(i)] * static_cast<float>(w - 6)), y + h - 8, 6, 6}, P::kInk);
+      }
+      break;
+    }
+    case K::Voices: {
+      int cw = w / 8;
+      for (int i = 0; i < 8; ++i) {
+        int hh = static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(h - 20));
+        c.fill({x + i * cw + 6, y + h - 14 - hh, cw - 12, hh}, i == v.sel ? P::kInk : P::kDim);
+        if (i == v.sel) rect_outline(c, {x + i * cw + 2, y + 2, cw - 4, h - 14}, P::kInk);
+      }
+      int steps = static_cast<int>(v.b[0] * 4.0f + 0.5f);  // APX amount as a 4-step bar
+      for (int k = 0; k < 4; ++k) c.fill({x + w - 60 + k * 14, y + h - 8, 12, 6}, k < steps ? P::kInk : P::kFaint);
+      break;
+    }
+    case K::Tuning: {
+      int base = y + h - 16;
+      c.fill({x, base, w, 1}, P::kDim);
+      for (int i = 0; i < v.na; ++i) {
+        int xx = x + static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(w - 1));
+        bool active = false;
+        for (int k = 0; k < v.nb; ++k) if (static_cast<int>(v.b[static_cast<size_t>(k)]) == i) active = true;
+        c.fill({xx, active ? y + 6 : base - 14, active ? 3 : 1, active ? base - y - 6 : 14}, active ? P::kInk : P::kDim);
+      }
+      break;
+    }
+    case K::Table: {
+      polyline(c, v.b.data(), v.nb, x, y + 4, w / 2 - 6, h - 20, P::kDim);
+      polyline(c, v.a.data(), v.na, x, y + 4, w / 2 - 6, h - 20, P::kInk);
+      std::array<float, 64> mix{};
+      for (int i = 0; i < 64; ++i) mix[static_cast<size_t>(i)] = dsp::lerp(v.a[static_cast<size_t>(i)], v.b[static_cast<size_t>(i)], v.mark[2]);
+      for (int i = 0; i < 63; i += 2) polyline(c, &mix[static_cast<size_t>(i)], 2, x + w / 2 + 6 + i * (w / 2 - 6) / 63, y + 4, (w / 2 - 6) / 31, h - 20, P::kInk);
+      c.fill({x, y + h - 8, w, 1}, P::kFaint);
+      c.fill({x + static_cast<int>(v.mark[0] * static_cast<float>(w - 6)), y + h - 12, 6, 9}, P::kInk);
+      rect_outline(c, {x + static_cast<int>(v.mark[1] * static_cast<float>(w - 6)), y + h - 12, 6, 9}, P::kInk);
+      break;
+    }
+    case K::Swarm: {
+      int copies = std::clamp(v.sel, 1, 16);
+      for (int k = 0; k < copies; ++k) {
+        float off = copies > 1 ? (static_cast<float>(k) / static_cast<float>(copies - 1) - 0.5f) * v.mark[0] * 10.0f : 0.0f;
+        polyline(c, v.a.data(), v.na, x + static_cast<int>(off), y + 4, w, h - 8, P::kFaint);
+      }
+      polyline(c, v.a.data(), v.na, x, y + 4, w, h - 8, P::kInk);
+      for (int g = 0; g < static_cast<int>(v.mark[1] * 60.0f); ++g) c.fill({x + (g * 53) % w, y + 4 + (g * 29) % (h - 8), 2, 2}, P::kDim);
+      break;
+    }
+    case K::Bands: {
+      int bw = w / std::max(1, v.na);
+      for (int i = 0; i < v.na; ++i) {
+        int hh = static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(h - 4));
+        c.fill({x + i * bw + bw / 2 - 1, y + h - hh, 2, hh}, P::kInk);
+      }
+      break;
+    }
+    case K::Curve:
+      line(c, x + w / 2, y, x + w / 2, y + h, P::kFaint); line(c, x, y + h / 2, x + w, y + h / 2, P::kFaint);
+      polyline(c, v.a.data(), v.na, x + w / 2 - h / 2, y, h, h, P::kInk);
+      break;
+    case K::Taps: {
+      for (int i = 0; i < v.na; ++i) {
+        int hh = static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(h - 6));
+        c.fill({x + 10 + i * (w - 20) / v.na, y + h - hh, 3, hh}, P::kInk);
+      }
+      std::array<float, 32> env{};
+      for (int i = 0; i < 32; ++i) env[static_cast<size_t>(i)] = std::exp(-static_cast<float>(i) / (1.0f + v.mark[0] * 20.0f)) * v.mark[1];
+      polyline(c, env.data(), 32, x, y, w, h, P::kDim, 0, 1);
+      break;
+    }
+    case K::Effect: {
+      std::array<float, 64> pts{};
+      const std::string& e = v.effect;
+      for (int i = 0; i < 64; ++i) {
+        float t = static_cast<float>(i) / 63;
+        float yv = 0;
+        if (e == "filter") yv = t < 0.55f ? 0.6f : 0.6f + 0.35f * std::exp(-(t - 0.6f) * (t - 0.6f) * 400) - (t - 0.55f) * 2.5f;
+        else if (e == "comb") yv = 0.5f + 0.4f * std::cos(t * 50) * (1 - t * 0.5f);
+        else if (e == "eq") yv = 0.5f + 0.3f * std::exp(-(t - 0.25f) * (t - 0.25f) * 80) - 0.2f * std::exp(-(t - 0.7f) * (t - 0.7f) * 60);
+        else if (e == "mod") yv = 0.5f + 0.4f * std::sin(t * 15.7f);
+        else if (e == "gate") yv = (static_cast<int>(t * 8) % 2) ? 0.1f : 0.9f;
+        else if (e == "comp") yv = t < 0.55f ? t : 0.55f + (t - 0.55f) * 0.25f;
+        else if (e == "crush") yv = std::floor((0.5f + 0.45f * std::sin(t * 12.6f)) * 6) / 6;
+        else if (e == "curve") yv = 0.5f + 0.45f * std::tanh((t - 0.5f) * 6);
+        else yv = std::exp(-t * 4) * (0.6f + 0.4f * ((i % 8) == 0));  // decay with taps
+        pts[static_cast<size_t>(i)] = yv;
+      }
+      polyline(c, pts.data(), 64, x, y + 4, w, h - 8, P::kInk, 0, 1);
+      break;
+    }
+    case K::None: break;
+  }
+}
+
+void lane_boxes(Canvas& c, const Model& m) {
+  // 2 rows x 4, laid out like pads 9-12 over 5-8
+  const int bw = (kVw - 9) / 4, bh = (kVh - 3) / 2;
+  for (int i = 0; i < 8 && i < static_cast<int>(m.items.size()); ++i) {
+    int col = i % 4, row = i / 4;
+    Rect r{kVx + col * (bw + 3), kVy + row * (bh + 3), bw, bh};
+    int f = i < static_cast<int>(m.flags.size()) ? m.flags[static_cast<size_t>(i)] : 0;
+    bool focus = f & 1, off = f & 2, empty = f & 4;
+    if (focus) c.fill(r, P::kInk);
+    else if (!empty) rect_outline(c, r, off ? P::kFaint : P::kDim);
+    uint32_t tc = focus ? P::kBg : (off || empty ? P::kDim : P::kInk);
+    text::draw(c, r.x + 4, r.y + 4, fit(m.items[static_cast<size_t>(i)], 10), tc, Font::Label);
+    if (i < static_cast<int>(m.notes.size())) text::draw(c, r.x + 4, r.y + 20, fit(m.notes[static_cast<size_t>(i)], 10), focus ? P::kBg : P::kDim, Font::Label);
+  }
+}
+
+void list(Canvas& c, const Model& m) {
+  const int rows = 5, rh = 16;
+  int n = static_cast<int>(m.items.size());
+  int start = std::clamp(m.index - 2, 0, std::max(0, n - rows));
+  for (int k = 0; k < rows && start + k < n; ++k) {
+    int i = start + k;
+    int y = kVy + k * rh;
+    int f = i < static_cast<int>(m.flags.size()) ? m.flags[static_cast<size_t>(i)] : 0;
+    bool on = i == m.index, off = f & 2;
+    if (on) c.fill({kVx - 4, y, kVw + 8, rh}, P::kInk);
+    std::string label = fit(m.items[static_cast<size_t>(i)], 28) + ((f & 1) ? " <" : "");
+    text::draw(c, kVx, y, label, on ? P::kBg : (off ? P::kDim : P::kInk), Font::Label);
+    if (i < static_cast<int>(m.notes.size())) {
+      std::string note = fit(m.notes[static_cast<size_t>(i)], 10);
+      text::draw(c, kVx + kVw - text::width(Font::Label, note), y, note, on ? P::kBg : P::kDim, Font::Label);
+    }
+  }
+}
+
+void cells(Canvas& c, const Model& m, int count, int per_row) {
+  // SCENE grid (16, top row = 13-16) and STEP cells (16 in a row)
+  int rows = (count + per_row - 1) / per_row;
+  int cw = (kVw - 3 * (per_row - 1)) / per_row, ch = std::min(20, (kVh - 3 * (rows - 1)) / rows);
+  for (int i = 0; i < count; ++i) {
+    int row = m.vis == Model::Vis::Scenes ? 3 - i / per_row : i / per_row;
+    Rect r{kVx + (i % per_row) * (cw + 3), kVy + row * (ch + 3) + (m.vis == Model::Vis::Steps ? kVh / 2 - ch : 0), cw, ch};
+    int st = m.states[static_cast<size_t>(i)];
+    if (st == 2) c.fill(r, P::kInk);
+    else if (st == 1) c.fill(r, P::kDim);
+    else rect_outline(c, r, P::kFaint);
+    if (st == 3) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
+    if (m.vis == Model::Vis::Steps && i == m.index) c.fill({r.x, r.y + ch + 3, cw, 3}, P::kInk);
+  }
+  if (!m.tag.empty()) text::draw(c, kVx + kVw - text::width(Font::Value, m.tag), kVy + kVh - 26, m.tag, P::kDim, Font::Value);
+}
+
+void bars(Canvas& c, const Model& m, int count, bool labels) {
+  int bw = kVw / count;
+  for (int i = 0; i < count; ++i) {
+    int hh = static_cast<int>(std::clamp(m.vals[static_cast<size_t>(i)], 0.0f, 1.0f) * static_cast<float>(kVh - 22));
+    c.fill({kVx + i * bw + 6, kVy + kVh - 18 - (kVh - 22), bw - 12, kVh - 22}, P::kFaint);
+    c.fill({kVx + i * bw + 6, kVy + kVh - 18 - hh, bw - 12, hh}, i == m.index ? P::kInk : P::kDim);
+    if (labels && i < static_cast<int>(m.items.size())) text::draw(c, kVx + i * bw + 6, kVy + kVh - 16, fit(m.items[static_cast<size_t>(i)], static_cast<size_t>(bw / 7)), P::kDim, Font::Label);
+  }
+}
+
+// HELP: a line drawing of the panel, in the screen's 300 x 118 drawing space,
+// scaled into the visual and parameter zones.
+struct PanelPart { const char* id; int x, y, w, h; bool round; };
+constexpr PanelPart kPanel[] = {
+  {"B1", 112, 2, 22, 5, false}, {"B2", 139, 2, 22, 5, false}, {"B3", 166, 2, 22, 5, false}, {"DISPLAY", 108, 10, 84, 20, false},
+  {"SAMPLE", 8, 12, 26, 9, false}, {"SEQ", 38, 12, 26, 9, false}, {"PAD FX", 8, 25, 26, 9, false}, {"KNOB FX", 38, 25, 26, 9, false},
+  {"SHIFT", 8, 40, 26, 9, false}, {"PAD BANK", 38, 40, 26, 9, false}, {"FADER", 20, 54, 6, 42, false},
+  {"ERASE", 8, 104, 26, 9, false}, {"NOTE REPEAT", 38, 104, 26, 9, false},
+  {"K1", 116, 36, 12, 12, true}, {"K2", 144, 36, 12, 12, true}, {"K3", 172, 36, 12, 12, true},
+  {"CHOP", 222, 12, 26, 9, false}, {"MUTE", 252, 12, 26, 9, false}, {"LOOP", 222, 25, 26, 9, false}, {"16 LEVELS", 252, 25, 26, 9, false},
+  {"SAMPLE SELECT", 222, 38, 26, 9, false}, {"TAP TEMPO", 252, 38, 26, 9, false}, {"ENCODER", 241, 53, 18, 18, true},
+  {"-", 222, 76, 26, 9, false}, {"+", 252, 76, 26, 9, false}, {"SAMPLE RECORD", 222, 89, 26, 9, false}, {"SEQ RECORD", 252, 89, 26, 9, false},
+  {"STOP", 222, 102, 26, 9, false}, {"PLAY", 252, 102, 26, 9, false},
+};
+
+void help(Canvas& c, const Model& m) {
+  const int ox = 10, oy = kVisualY + 2;  // the drawing is 300 x 118 at 1:1
+  auto active = [&](const std::string& id) { return std::find(m.help_on.begin(), m.help_on.end(), id) != m.help_on.end(); };
+  auto part = [&](const PanelPart& p) {
+    Rect r{ox + p.x, oy + p.y, p.w, p.h};
+    bool hit = m.help_hit == p.id, on = active(p.id);
+    if (hit) { c.fill(r, P::kInk); return; }
+    uint32_t col = on ? P::kDim : P::kFaint;
+    if (p.round) { draw_shape(c, 3, r.x, r.y, r.w, col); return; }
+    rect_outline(c, r, col);
+  };
+  for (const auto& p : kPanel) part(p);
+  for (int row = 0; row < 4; ++row)
+    for (int col = 0; col < 4; ++col) {
+      int pad = (3 - row) * 4 + col + 1;  // pad 1 is bottom-left
+      std::string id = "P" + std::to_string(pad);
+      part({id.c_str(), 104 + col * 24, 52 + row * 16, 20, 13, false});
+    }
+  // name and job under the drawing
+  int y = oy + 120;
+  std::string title = m.items.empty() ? "PRESS ANY CONTROL" : m.items[0];
+  text::draw(c, 6, y, fit(title, 44), P::kInk, Font::Label);
+  if (m.items.size() > 1) {
+    // wrap the job text over two lines
+    const std::string& t = m.items[1];
+    size_t cut = t.size() > 44 ? t.rfind(' ', 44) : std::string::npos;
+    text::draw(c, 6, y + 16, fit(t.substr(0, cut), 44), P::kDim, Font::Label);
+    if (cut != std::string::npos) text::draw(c, 6, y + 32, fit(t.substr(cut + 1), 44), P::kDim, Font::Label);
+  }
+}
+
 void visual(Canvas& c, const Model& m) {
+  switch (m.vis) {
+    case Model::Vis::Device: device_picture(c, m.dv); return;
+    case Model::Vis::Lane: lane_boxes(c, m); return;
+    case Model::Vis::List: list(c, m); return;
+    case Model::Vis::Scenes: cells(c, m, 16, 4); return;
+    case Model::Vis::Steps: cells(c, m, 16, 16); return;
+    case Model::Vis::Meters: bars(c, m, 4, true); return;
+    case Model::Vis::Macros: bars(c, m, 8, true); return;
+    case Model::Vis::Mod: {
+      std::array<float, 64> pts{};
+      for (int i = 0; i < 64; ++i) {
+        float p = static_cast<float>(i) / 63;
+        pts[static_cast<size_t>(i)] = m.index == 0 ? std::sin(dsp::kTwoPi * p) : m.index == 1 ? (std::sin(static_cast<float>(i * 7919 % 97)) ) : m.index == 2 ? (p < 0.1f ? p * 10 : 1 - (p - 0.1f) * 0.5f) * 2 - 1 : (p < 0.2f ? p * 5 : p < 0.7f ? 0.6f : 0.6f - (p - 0.7f) * 2) * 2 - 1;
+      }
+      polyline(c, pts.data(), 64, kVx, kVy + 4, kVw / 2, kVh - 8, P::kInk);
+      for (size_t k = 0; k < m.items.size() && k < 5; ++k) text::draw(c, kVx + kVw / 2 + 10, kVy + static_cast<int>(k) * 16, fit(m.items[k], 20), k == 0 ? P::kInk : P::kDim, Font::Label);
+      return;
+    }
+    case Model::Vis::Help: return;  // drawn over the parameter zone too, in render()
+    case Model::Vis::Text: break;
+  }
   int y = kVisualY + 8;
   if (!m.visual_big.empty()) {
     text::draw(c, 10, y, fit(m.visual_big, 27), P::kInk, Font::Value);
@@ -152,7 +408,14 @@ void render(Canvas& c, const Model& m) {
   status(c, m);
   b_labels(c, m);
   visual(c, m);
-  params(c, m);
+  if (m.vis == Model::Vis::Help) help(c, m);
+  else params(c, m);
+  if (!m.overlay.empty()) {  // a message strip over the visual zone, or over its bottom edge
+    std::string o = fit(m.overlay, 42);
+    int w = text::width(Font::Label, o) + 12, y = m.overlay_low ? kParamsY - 22 : kVisualY + 30;
+    c.fill({(display::kWidth - w) / 2, y, w, 20}, P::kInk);
+    text::draw(c, (display::kWidth - w) / 2 + 6, y + 2, o, P::kBg, Font::Label);
+  }
   acts(c, m);
 }
 

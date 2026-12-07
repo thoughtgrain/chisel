@@ -25,7 +25,7 @@ DEFAULT_FILES = ROOT / "site/node_modules/@fontsource/jetbrains-mono/files"
 OUT = ROOT / "firmware/gen"
 
 # ASCII printable, plus the few non-ASCII characters CHISEL's labels use.
-EXTRA = "·−◎"
+EXTRA = "·−◎—→△□⬡○"
 CHARS = [chr(c) for c in range(32, 127)] + list(EXTRA)
 
 FONTS = [
@@ -55,6 +55,26 @@ def render(files: Path, name: str, weight_file: str, size: int) -> str:
             d = max(2, size // 7)
             cx, cy = cell_w // 2, ascent - size // 3
             draw.rectangle([cx - d // 2, cy - d // 2, cx - d // 2 + d - 1, cy - d // 2 + d - 1], fill=255)
+        elif ch in "—→":
+            y = ascent - size // 3
+            draw.line([0, y, cell_w - 1, y], fill=255, width=max(1, size // 10))
+            if ch == "→":
+                h = max(2, size // 5)
+                draw.line([cell_w - 1 - h, y - h, cell_w - 1, y], fill=255, width=1)
+                draw.line([cell_w - 1 - h, y + h, cell_w - 1, y], fill=255, width=1)
+        elif ch in "△□⬡○":
+            # the track shapes, drawn to sit on the baseline like capitals
+            top, bot = ascent - int(size * 0.72), ascent - 1
+            l, r = 0, cell_w - 1
+            if ch == "△":
+                draw.polygon([(l, bot), ((l + r) / 2, top), (r, bot)], outline=255)
+            elif ch == "□":
+                draw.rectangle([l, top, r, bot], outline=255)
+            elif ch == "⬡":
+                q = (r - l) / 4
+                draw.polygon([(l + q, top), (r - q, top), (r, (top + bot) / 2), (r - q, bot), (l + q, bot), (l, (top + bot) / 2)], outline=255)
+            else:
+                draw.ellipse([l, top, r, bot], outline=255)
         elif ch == "−":
             y = ascent - size // 3
             draw.line([1, y, cell_w - 2, y], fill=255, width=max(1, size // 9))
