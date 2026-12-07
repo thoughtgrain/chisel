@@ -733,6 +733,45 @@ void test_loading() {
     CHECK(files::load_project(b, "CARD", &err) && b.track(2).source()->disk() && b.track(2).source()->disk()->path() == path);
   }
 }
+
+void test_looper_limit() {
+  {  // recording: 4 bars at 20 BPM would be 48 s; the tape stops it at 30 s
+    engine::Engine e;
+    auto g = e.lock();
+    CHECK(e.replace(2, 0, "looper"));
+    auto* lp = dynamic_cast<dsp::Looper*>(e.track(2).source());
+    CHECK(lp != nullptr);
+    lp->set_sample(nullptr);  // empty, so REC records a new loop
+    lp->action(3, true, 1);
+    dsp::Ctx c{};
+    float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
+    c.frames = dsp::kBlock; c.bpm = 20;
+    lp->process(l, r, dsp::kBlock, c);
+    CHECK(lp->capped() && lp->memory_bytes() == static_cast<size_t>(dsp::Looper::kMaxSeconds * dsp::kSr) * 8);
+    dsp::Visual v; lp->visual(v);
+    CHECK(v.flags & 128);
+  }
+  {  // at a normal tempo it's LENGTH, as before
+    engine::Engine e;
+    auto g = e.lock();
+    CHECK(e.replace(2, 0, "looper"));
+    auto* lp = dynamic_cast<dsp::Looper*>(e.track(2).source());
+    lp->set_sample(nullptr);
+    lp->action(3, true, 1);
+    dsp::Ctx c{};
+    float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
+    c.frames = dsp::kBlock; c.bpm = 120;
+    lp->process(l, r, dsp::kBlock, c);
+    CHECK(!lp->capped() && lp->memory_bytes() == static_cast<size_t>(8.0 * dsp::kSr) * 8);  // 4 bars at 120 = 8 s
+  }
+  {  // loading: a 40 s file into LOOPER keeps its first 30 s
+    const std::string path = write_tone("forty.wav", 40.0, 44100);
+    auto got = files::prepare_sample(path, false, files::kMemoryBudget, dsp::Looper::kMaxSeconds);
+    CHECK(got.sample && got.trimmed && got.sample->frames() == static_cast<size_t>(30 * 44100));
+    auto whole = files::prepare_sample(path, false, files::kMemoryBudget);
+    CHECK(whole.sample && !whole.trimmed && whole.sample->frames() == static_cast<size_t>(40 * 44100));
+  }
+}
 }  // namespace
 
 int main() {
@@ -751,6 +790,7 @@ int main() {
   test_arp();
   test_zoom();
   test_loading();
+  test_looper_limit();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }
