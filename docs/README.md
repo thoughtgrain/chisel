@@ -12,7 +12,8 @@ Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's prin
 8. [Instruments](08-instruments.md): STRIKE, LATTICE, WAVETABLE, SWARM and APX
 9. [Accessibility](09-accessibility.md)
 10. [Open questions](10-open-questions.md)
-11. [Sources](sources.md)
+11. [Building it](11-building.md): the real hardware, how CHISEL runs from RAM, how it gets onto a unit, and the build order
+12. [Sources](sources.md)
 
 ## Data
 
@@ -31,4 +32,4 @@ The script checks that every page row has 4 slots and every screen label fits in
 - **Pad numbering** follows the MPC: pad 1 bottom-left, pad 16 top-right. Grids list the top row first.
 - **Tracks** are identified by the S-4's action shapes: △ 1, □ 2, ⬡ 3, ○ 4. Pads light in matching colors; the screen shows only the shape.
 - **Labels** in capitals (SAMPLE, PAD FX, B1) are printed on the MPC Sample, taken from Akai's MPC Sample guide.
-- **Screen sizes** assume 320 × 240 until confirmed.
+- **Screen sizes** are for the 320 × 240 panel, confirmed in [Building it](11-building.md).
