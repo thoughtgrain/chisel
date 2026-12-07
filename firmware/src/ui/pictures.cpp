@@ -213,8 +213,7 @@ void paraeq(Pic& p) {  // PARA EQ: two numbered bells, each with a bracket showi
   const float fs[2] = {f1, f2}, qs[2] = {q1, q2};
   for (int b = 0; b < 2; ++b) {
     int x = static_cast<int>(p.fx(fs[b])), y = static_cast<int>(p.ydb(curve(fs[b]), -18, 18));
-    outline(p.c, {x - 4, y - 4, 9, 9}, P::kInk);
-    p.c.fill({x - 1, y - 1, 3, 3}, P::kInk);
+    p.c.fill({x - 3, y - 3, 7, 7}, P::kInk);  // the same handle as EQ
     if (b == 0 && shape != 0) continue;
     float half = 0.5f / qs[b];
     int xa = static_cast<int>(p.fx(fs[b] / std::exp2(half))), xb = static_cast<int>(p.fx(fs[b] * std::exp2(half)));
