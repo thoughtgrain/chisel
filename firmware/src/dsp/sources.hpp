@@ -70,7 +70,11 @@ class Stream final : public SampleSource {
   void process(float* l, float* r, int n, const Ctx& c) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return (i == 1 && freeze_) || (i == 2 && reverse_) || (i == 3 && record_); }
-  bool recording() const override { return record_; }
+  bool recording() const override { return record_ || recorder_ != nullptr; }
+  // A take on the card (engine/disk.hpp): open-ended, it plays back once it's finished.
+  bool set_recorder(SinkPtr r) override;
+  SinkPtr take_recorder() override { SinkPtr r = std::move(recorder_); recorder_.reset(); return r; }
+  bool card_recording() const { return recorder_ != nullptr; }
   // Long files play from the card instead of memory (see engine/disk.hpp).
   bool set_disk(DiskPtr d) override;
   DiskPtr disk() const override { return disk_; }
@@ -84,6 +88,10 @@ class Stream final : public SampleSource {
   // card playback: a small block from the ring, a fractional read position for SPEED/PITCH,
   // and the last two seconds played, so FREEZE can hold a slice without the card
   DiskPtr disk_;
+  SinkPtr recorder_;
+  std::array<float, 64> take_peaks_{};  // the take's level, newest last, for the picture
+  float take_peak_ = 0;
+  int take_tick_ = 0;
   std::array<float, 256> blk_l_{}, blk_r_{};
   size_t blk_n_ = 0, blk_i_ = 0;
   float cur_l_ = 0, cur_r_ = 0, next_l_ = 0, next_r_ = 0;

@@ -34,6 +34,16 @@ struct DiskSource {
 };
 using DiskPtr = std::shared_ptr<DiskSource>;
 
+// The other direction: STREAM recording straight to a file on the card. The audio
+// thread only copies into a ring; another thread writes the file.
+struct DiskSink {
+  virtual ~DiskSink() = default;
+  virtual void push(const float* l, const float* r, size_t n) = 0;  // audio thread
+  virtual double seconds() const = 0;                               // recorded so far
+  virtual bool failed() const = 0;                                  // the card filled or refused a write
+};
+using SinkPtr = std::shared_ptr<DiskSink>;
+
 // What the engine passes to every device each period.
 struct Ctx {
   int frames = kBlock;
@@ -99,6 +109,8 @@ class Device {
   virtual void set_sample(SamplePtr) {}
   virtual bool set_disk(DiskPtr) { return false; }  // only STREAM plays from the card
   virtual DiskPtr disk() const { return nullptr; }
+  virtual bool set_recorder(SinkPtr) { return false; }  // only STREAM records to the card
+  virtual SinkPtr take_recorder() { return nullptr; }
   virtual size_t memory_bytes() const { return 0; }  // audio this device holds in memory
   virtual SamplePtr sample() const { return nullptr; }
   virtual bool recording() const { return false; }
