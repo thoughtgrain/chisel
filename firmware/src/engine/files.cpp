@@ -140,6 +140,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   for (int t = 0; t < engine::kTracks; ++t) {
     auto& tr = e.track(t);
     o << "track " << t << "\n";
+    if (tr.rec_from != engine::kFromInput) o << "recfrom " << tr.rec_from << "\n";
     o << "mix " << tr.mix.level_db << " " << tr.mix.filter << " " << tr.mix.pan << " " << tr.mix.mute << " " << tr.mix.monitor;
     for (float s : tr.mix.send) o << " " << s;
     o << "\n";
@@ -194,7 +195,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
   int t = -1;
   bool lane_reset = false;
-  for (int k = 0; k < engine::kTracks; ++k) e.track(k).pattern = engine::Pattern{};
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -203,6 +204,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     else if (key == "main") in >> e.main_db >> e.main_comp;
     else if (key == "track") { in >> t; lane_reset = false; }
     else if (t < 0 || t >= engine::kTracks) continue;
+    else if (key == "recfrom") { int from = 0; in >> from; e.track(t).rec_from = std::clamp(from, 0, engine::kFromMain); }
     else if (key == "mix") {
       auto& m = e.track(t).mix;
       in >> m.level_db >> m.filter >> m.pan >> m.mute >> m.monitor;

@@ -644,6 +644,16 @@ void peaks(Canvas& c, const Visual& v, Rect r, const std::function<uint32_t(int)
   }
 }
 
+// Where a LOOPER or STREAM records from (RESAMPLE), top right; red while it records.
+void rec_source(Pic& p, bool recording) {
+  static const char* kFrom[] = {"FROM IN", "FROM T1", "FROM T2", "FROM T3", "FROM T4", "FROM MAIN"};
+  const int from = std::clamp(p.v.flags >> 8, 0, 5);
+  const std::string t = kFrom[from];
+  const int w = label_w(t), x = p.r.x + p.r.w - w;
+  p.c.fill({x - 4, p.r.y - 3, w + 4, 14}, P::kBg);
+  label(p.c, x, p.r.y - 3, t, recording ? P::kRec : P::kDim);
+}
+
 void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the left, what's coming to the right
   const bool frozen = p.v.flags & 1, rev = p.v.flags & 2, rec = p.v.flags & 4;
   const int offset = static_cast<int>(std::lround(p.v.mark[0] * 64.0f)) - 32;
@@ -661,6 +671,7 @@ void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the le
   }
   if (frozen) { int tw = label_w("FROZEN"); p.c.fill({hx + 6, p.r.y + p.r.h - 18, tw + 8, 18}, P::kInk); label(p.c, hx + 10, p.r.y + p.r.h - 17, "FROZEN", P::kBg); }
   if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kRec); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kRec); }
+  rec_source(p, rec);
 }
 
 void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a return arrow over it, a bar ruler under it
@@ -691,6 +702,7 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
     for (int x = x0; x <= x1; x += 4) { p.c.blend(x, w.y, P::kDim, 255); p.c.blend(x, w.y + w.h - 1, P::kDim, 255); }
     const std::string t = "EMPTY · PAD 4 RECORDS A LOOP";
     label(p.c, p.r.x + (p.r.w - label_w(t)) / 2, w.y + w.h / 2 - 8, t, P::kDim);
+    rec_source(p, false);
     return;
   }
   // drawn from where the loop starts after ROTATE, so the left edge is always the downbeat you hear
@@ -703,6 +715,7 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
     if (rec) return (rev ? u > head : u < head) ? P::kRec : P::kFaint;  // written this pass (red) vs still empty
     return behind < 0.25f ? P::kInk : P::kDim;
   }, offset);
+  rec_source(p, rec || ovdb);
   const int hx = w.x + static_cast<int>(head * static_cast<float>(w.w - 1));
   p.c.fill({hx - 1, w.y, 4, w.h}, P::kBg);
   vline(p.c, hx, w.y - 1, ruler + 7, P::kInk); vline(p.c, hx + 1, w.y - 1, ruler + 7, P::kInk);
