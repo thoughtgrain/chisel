@@ -6,6 +6,7 @@
 #include <string>
 
 #include "ui/palette.hpp"
+#include "ui/pictures.hpp"
 #include "ui/text.hpp"
 
 namespace chisel::screen {
@@ -173,7 +174,11 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       polyline(c, env.data(), 32, x, y, w, h, P::kDim, 0, 1);
       break;
     }
+    case K::Stream: case K::Looper: case K::Sampler: case K::Stretch:
+      pictures::sample(c, v, {x, y, w, h});
+      break;
     case K::Effect: {
+      if (pictures::insert(c, v, {x, y, w, h})) break;
       std::array<float, 64> pts{};
       const std::string& e = v.effect;
       for (int i = 0; i < 64; ++i) {

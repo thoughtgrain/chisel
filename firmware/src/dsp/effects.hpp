@@ -102,6 +102,14 @@ class InsertFx final : public Device {
   Fdn fdn_;
   Rng rng_{55};
   double phase_ = 0;
+  // For the picture: peak in and out over the last ~0.75 s (4 periods per slot),
+  // the clock, and one live value per family (filter Hz, gate level, gain change).
+  std::array<float, 64> hist_in_{}, hist_out_{};
+  int hist_pos_ = 0, hist_sub_ = 0, shift_pos_ = 0;
+  std::array<float, 16> shift_hist_{};
+  float peak_in_ = 0, peak_out_ = 0, live_ = 0;
+  double beat_ = 0;
+  float spb_ = 22050;
 };
 
 }  // namespace chisel::dsp
