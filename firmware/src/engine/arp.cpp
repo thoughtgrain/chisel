@@ -11,9 +11,9 @@ void Arp::hold(int note, float vel) {
   if (latch && stale_latch_) { nheld_ = 0; stale_latch_ = false; }  // a fresh chord after letting go
   ++down_;
   for (int i = 0; i < nheld_; ++i)
-    if (held_[static_cast<size_t>(i)].note == note) { held_[static_cast<size_t>(i)].vel = vel; return; }
+    if (held_[static_cast<size_t>(i)].note == note) { held_[static_cast<size_t>(i)].vel = vel; ++held_[static_cast<size_t>(i)].count; return; }
   if (nheld_ == static_cast<int>(held_.size())) return;
-  held_[static_cast<size_t>(nheld_++)] = Held{note, vel, order_++};
+  held_[static_cast<size_t>(nheld_++)] = Held{note, vel, order_++, 1};
 }
 
 void Arp::release(int note) {
@@ -21,6 +21,7 @@ void Arp::release(int note) {
   if (latch) { if (down_ == 0) stale_latch_ = true; return; }
   for (int i = 0; i < nheld_; ++i)
     if (held_[static_cast<size_t>(i)].note == note) {
+      if (--held_[static_cast<size_t>(i)].count > 0) return;  // a key and a step both held it
       for (int k = i; k + 1 < nheld_; ++k) held_[static_cast<size_t>(k)] = held_[static_cast<size_t>(k + 1)];
       --nheld_;
       return;
@@ -139,6 +140,10 @@ void Arp::run(double from, double to, int period, bool drums, std::vector<ArpEve
       }
     }
     const float hz = static_cast<float>(std::clamp(humanize, 0, 100)) / 100.0f;
+    for (size_t i = 0; i < playing.size() && i < 4; ++i) {  // remember what played, for the screen's note trail
+      played_[static_cast<size_t>(played_pos_)] = Played{k, playing[i]};
+      played_pos_ = (played_pos_ + 1) % static_cast<int>(played_.size());
+    }
     for (int nn : playing) {
       const double at = t0 + static_cast<double>(hz * 0.2f * rng_.uni()) * div;
       const float v = std::clamp(vel * (1.0f - hz * 0.4f * rng_.uni()), 0.05f, 1.0f);
