@@ -24,7 +24,7 @@ float sread(std::span<const float> d, double pos) {
 
 void SampleSource::set_sample(SamplePtr s) {
   sample_ = s;
-  own_l_ = {}; own_r_ = {};  // release any recording buffers
+  own_l_ = AudioBuf{}; own_r_ = AudioBuf{};  // release any recording buffers
   owned_ = false;
   dirty_ = false;
   // play the shared sample directly; const_cast is safe because nothing writes before make_writable()
@@ -34,15 +34,18 @@ void SampleSource::set_sample(SamplePtr s) {
 }
 
 void SampleSource::own(size_t frames) {
-  own_l_.assign(frames, 0.0f); own_r_.assign(frames, 0.0f);
-  buf_l_ = own_l_; buf_r_ = own_r_;
+  own_l_ = AudioBuf(frames); own_r_ = AudioBuf(frames);
+  buf_l_ = own_l_.span(); buf_r_ = own_r_.span();
   owned_ = true;
 }
 
 void SampleSource::make_writable() {
   if (owned_ || buf_l_.empty()) return;
-  own_l_.assign(buf_l_.begin(), buf_l_.end()); own_r_.assign(buf_r_.begin(), buf_r_.end());
-  buf_l_ = own_l_; buf_r_ = own_r_;
+  AudioBuf l(buf_l_.size()), r(buf_r_.size());
+  std::memcpy(l.data(), buf_l_.data(), buf_l_.size() * sizeof(float));
+  std::memcpy(r.data(), buf_r_.data(), buf_r_.size() * sizeof(float));
+  own_l_ = std::move(l); own_r_ = std::move(r);
+  buf_l_ = own_l_.span(); buf_r_ = own_r_.span();
   owned_ = true;
 }
 
@@ -107,7 +110,21 @@ void Looper::visual(Visual& v) const {
   v.kind = Visual::Kind::Looper;
   v.params_from(*this);
   v.flags = (reverse_ ? 2 : 0) | (state_ == Rec::Record ? 4 : 0) | (state_ == Rec::Overdub ? 8 : 0) | (buf_l_.empty() ? 16 : 0) | (monitor_ ? 32 : 0);
-  if (capped_) v.flags |= 128;  // at the 30 s limit
+  if (capped_) v.flags |= 128;  // at TAPE's limit
+  if (free_length()) v.flags |= 256;
+  v.mark[2] = static_cast<float>(recorded_seconds());
+  if (free_rec_ && state_ == Rec::Record && !buf_l_.empty()) {  // FREE, recording: draw what's recorded so far, not the whole tape
+    const double span = std::max(pos_, 2.0 * kSr);
+    for (int i = 0; i < 64; ++i) {
+      const auto a = static_cast<size_t>(span * i / 64), b = std::min(buf_l_.size(), static_cast<size_t>(span * (i + 1) / 64));
+      float peak = 0;
+      for (size_t k = a; k < b; k += std::max<size_t>(1, (b - a) / 64)) peak = std::max(peak, std::fabs(buf_l_[k]) + std::fabs(buf_r_[k]) * 0.5f);
+      v.a[static_cast<size_t>(i)] = std::min(1.0f, peak);
+    }
+    v.mark[0] = static_cast<float>(std::min(0.999, pos_ / span));  // the record head, at the newest audio
+    v.mark[1] = 0;
+    v.view_lo = 0; v.view_hi = 1;
+  }
   // where in the drawn loop sound is heard: the read position includes ROTATE
   const double frames = static_cast<double>(buf_l_.size());
   if (frames > 0) {
@@ -268,13 +285,23 @@ void Stream::process(float* l, float* r, int n, const Ctx& c) {
 /* ---------------------------------------------------------------- LOOPER */
 
 Looper::Looper() : SampleSource(*params::find("looper")) {
-  speed_ = P("SPEED"); rotate_ = P("ROTATE"); length_ = P("LENGTH"); level_ = P("LEVEL"); sos_ = P("SOS"); xfade_ = P("XFADE");
+  speed_ = P("SPEED"); rotate_ = P("ROTATE"); length_ = P("LENGTH"); level_ = P("LEVEL"); sos_ = P("SOS"); xfade_ = P("XFADE"); tape_ = P("TAPE");
 }
 
-// A loaded file longer than the tape plays its first 30 s (the loader trims it, so this only guards).
+void Looper::close_free_loop() {
+  const auto len = static_cast<size_t>(std::clamp(pos_, 64.0, static_cast<double>(buf_l_.size())));
+  own_l_.shrink(len); own_r_.shrink(len);  // give back the tape that wasn't used (no copy)
+  buf_l_ = own_l_.span(); buf_r_ = own_r_.span();
+  loop_len_ = len;
+  free_rec_ = false;
+  pos_ = 0;
+}
+
+// A loaded file longer than TAPE plays its first TAPE seconds (the loader trims it, so this only guards).
 void Looper::set_sample(SamplePtr s) {
   SampleSource::set_sample(s);
-  const auto cap = static_cast<size_t>(kMaxSeconds * kSr);
+  free_rec_ = false;
+  const auto cap = static_cast<size_t>(std::min(tape_seconds(), kMaxSeconds) * kSr);
   capped_ = s && s->frames() > cap;
   if (capped_) { buf_l_ = buf_l_.first(cap); buf_r_ = buf_r_.first(cap); }
 }
@@ -285,7 +312,7 @@ void Looper::action(int i, bool down, float) {
   if (i == 2) monitor_ = !monitor_;
   if (i == 3) {
     if (state_ == Rec::Off && buf_l_.empty()) { arm_ = true; dirty_ = true; }  // first press: record a new loop
-    else if (state_ == Rec::Record) state_ = Rec::Off;
+    else if (state_ == Rec::Record) { if (free_rec_) close_free_loop(); state_ = Rec::Off; }  // FREE: this press sets the length
     else { if (state_ != Rec::Overdub) make_writable(); state_ = state_ == Rec::Overdub ? Rec::Off : Rec::Overdub; }  // overdub writes: copy a loaded loop once
     dirty_ = true;
   }
@@ -293,12 +320,13 @@ void Looper::action(int i, bool down, float) {
 
 void Looper::process(float* l, float* r, int n, const Ctx& c) {
   if (arm_) {  // allocate on the audio thread only at the very first record: one resize, then never again
-    // LENGTH in beats at this tempo, up to the 30 s tape: 4 bars below 32 BPM would be longer
-    const double want = static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat());
-    const double cap = kMaxSeconds * kSr;
-    capped_ = want > cap;
-    loop_len_ = static_cast<size_t>(std::min(want, cap));
-    own(loop_len_);
+    // LENGTH in bars at this tempo, or FREE (the whole TAPE, closed by the next REC). Never longer than TAPE.
+    const double cap = std::min(tape_seconds(), kMaxSeconds) * kSr;
+    free_rec_ = free_length();
+    const double want = free_rec_ ? cap : static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat());
+    capped_ = !free_rec_ && want > cap;
+    loop_len_ = static_cast<size_t>(std::max(64.0, std::min(want, cap)));
+    own(loop_len_);  // calloc: big tapes become real memory only as they're written
     pos_ = 0; state_ = Rec::Record; arm_ = false;
   }
   const float gain = params::db_to_gain(v(level_));
@@ -321,7 +349,7 @@ void Looper::process(float* l, float* r, int n, const Ctx& c) {
     l[s] += sread(buf_l_, p) * gain;
     r[s] += sread(buf_r_, p) * gain;
     pos_ += rate;
-    if (state_ == Rec::Record && pos_ >= frames) state_ = Rec::Off;  // one pass, then play
+    if (state_ == Rec::Record && pos_ >= frames) { if (free_rec_) capped_ = true; free_rec_ = false; state_ = Rec::Off; }  // one pass (or the whole TAPE), then play
   }
 }
 

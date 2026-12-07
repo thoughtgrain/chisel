@@ -2,7 +2,7 @@
 
 This is CHISEL itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
-> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes 1,266 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
+> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes 1,273 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
 
 > **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. CHISEL never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
 
@@ -74,7 +74,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 | Verified here | Needs a unit |
 | --- | --- |
 | Builds for AArch64 (static, ~1 MB) | That it starts, and the audio device opens as expected |
-| 1,266 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
+| 1,273 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
 | A 20-second scripted session through every view, with audio | Real CPU cost on four Cortex-A55 cores (on this desktop the default project uses ~9% of one core) |
 | | Whether the speaker and amp need ALSA mixer settings after the stock app stops |
 

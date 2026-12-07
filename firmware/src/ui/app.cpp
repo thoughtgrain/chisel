@@ -226,11 +226,7 @@ void App::button(Button b, bool down, int64_t now) {
       auto g = e_.lock();
       auto* s = e_.track(t_).source();
       if (s && s->disk()) say("PLAYING FROM THE CARD: LOAD A SHORTER FILE TO RECORD");
-      else if (s && (s->id() == "stream" || s->id() == "looper")) {
-        s->action(3, true, 1);
-        auto* lp = dynamic_cast<dsp::Looper*>(s);
-        say(s->recording() ? (lp ? "RECORDING · LOOPS UP TO 30 S" : "RECORDING") : "RECORD STOPPED");
-      }
+      else if (s && (s->id() == "stream" || s->id() == "looper")) looper_or_stream_rec(s);
       else say("SAMPLE RECORD: LOOPER OR STREAM");
       break;
     }
@@ -648,7 +644,8 @@ void App::list_select() {
       const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;
       const bool stream = s->id() == "stream";
       g.unlock();  // reading the card can take a while; don't hold the audio thread up
-      const double max_s = s->id() == "looper" ? dsp::Looper::kMaxSeconds : 0;
+      auto* lp = dynamic_cast<dsp::Looper*>(s);
+      const double max_s = lp ? lp->tape_seconds() : 0;  // LOOPER keeps its first TAPE seconds
       auto got = files::prepare_sample(id, stream, free_bytes, max_s);
       g.lock();
       s = tr.source();  // the lane may have changed while the file was read
@@ -658,7 +655,7 @@ void App::list_select() {
       if (!got.sample) { say("LOAD FAILED: " + got.error, 2500); break; }
       s->set_sample(got.sample);
       const size_t left = files::kMemoryBudget - std::min(files::kMemoryBudget, files::memory_in_use(e_));
-      say(got.trimmed ? "LOADED THE FIRST 30 S OF " + name + " · LOOPER'S LIMIT" : "LOADED " + name + " · " + std::to_string(left >> 20) + " MB FREE", got.trimmed ? 2200 : 1500);
+      say(got.trimmed ? "LOADED THE FIRST " + params::format(lp->spec().params[params::param_index(lp->spec(), "TAPE")], params::to_norm(lp->spec().params[params::param_index(lp->spec(), "TAPE")], static_cast<float>(max_s))) + " OF " + name + " · TAPE" : "LOADED " + name + " · " + std::to_string(left >> 20) + " MB FREE", got.trimmed ? 2200 : 1500);
       break;
     }
     case ListState::Mode::Project: {
@@ -777,6 +774,24 @@ void App::pad_pressure(int p, int value) {
   if ((view_ == View::Track || view_ == View::Perform) && p <= 4) {
     if (auto* s = e_.track(t_).source()) s->pressure(0, pr);
   }
+}
+
+// REC on STREAM or LOOPER (SAMPLE RECORD, or the track's REC pad). A new LOOPER loop
+// reserves its tape first, so it's checked against the sample memory budget here.
+void App::looper_or_stream_rec(dsp::Device* s) {
+  auto* lp = dynamic_cast<dsp::Looper*>(s);
+  if (lp && !s->recording() && s->memory_bytes() == 0) {
+    const double secs = lp->planned_seconds(static_cast<double>(e_.bpm()));
+    const auto need = static_cast<size_t>(secs * dsp::kSr) * 8;
+    const size_t used = files::memory_in_use(e_);
+    const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;
+    if (need > free_bytes) { say("TAPE NEEDS " + std::to_string(need >> 20) + " MB, " + std::to_string(free_bytes >> 20) + " MB FREE · SHORTEN TAPE", 2500); return; }
+  }
+  const bool was_free = lp && lp->free_length() && s->recording();
+  s->action(3, true, 1);
+  if (lp && lp->recording()) say(lp->free_length() ? "RECORDING · REC AGAIN SETS THE LOOP" : "RECORDING", 1500);
+  else if (was_free) say("LOOP SET", 900);
+  else say(s->recording() ? "RECORDING" : "RECORD STOPPED");
 }
 
 }  // namespace chisel

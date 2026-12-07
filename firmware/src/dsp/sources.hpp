@@ -2,12 +2,40 @@
 #pragma once
 #include <array>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <span>
 
 #include "dsp/device.hpp"
 #include "dsp/tuning.hpp"
 
 namespace chisel::dsp {
+
+// A recording buffer. calloc, not std::vector: for a big buffer the OS hands back
+// zero pages that only become real memory as they're written, so starting a
+// 6-minute LOOPER doesn't stop the audio to fill 127 MB with zeros, and shrink()
+// gives back what a FREE loop didn't use without copying.
+class AudioBuf {
+ public:
+  AudioBuf() = default;
+  explicit AudioBuf(size_t n) : p_(static_cast<float*>(std::calloc(n ? n : 1, sizeof(float)))), n_(p_ ? n : 0) {}
+  AudioBuf(AudioBuf&& o) noexcept : p_(o.p_), n_(o.n_) { o.p_ = nullptr; o.n_ = 0; }
+  AudioBuf& operator=(AudioBuf&& o) noexcept { if (this != &o) { std::free(p_); p_ = o.p_; n_ = o.n_; o.p_ = nullptr; o.n_ = 0; } return *this; }
+  AudioBuf(const AudioBuf&) = delete;
+  AudioBuf& operator=(const AudioBuf&) = delete;
+  ~AudioBuf() { std::free(p_); }
+  float* data() { return p_; }
+  size_t size() const { return n_; }
+  std::span<float> span() { return {p_, n_}; }
+  void shrink(size_t n) {
+    if (n >= n_ || n == 0) return;
+    if (auto* q = static_cast<float*>(std::realloc(p_, n * sizeof(float)))) { p_ = q; n_ = n; }
+  }
+
+ private:
+  float* p_ = nullptr;
+  size_t n_ = 0;
+};
 
 class SampleSource : public Device {
  public:
@@ -28,7 +56,7 @@ class SampleSource : public Device {
   void own(size_t frames);    // fresh, silent buffers of this length (recording into nothing)
   void make_writable();       // copy the shared sample into own buffers before the first write
   std::span<float> buf_l_, buf_r_;
-  std::vector<float> own_l_, own_r_;
+  AudioBuf own_l_, own_r_;
   bool owned_ = false;
   SamplePtr sample_;
   double pos_ = 0;
@@ -68,9 +96,16 @@ class Stream final : public SampleSource {
 
 class Looper final : public SampleSource {
  public:
-  static constexpr double kMaxSeconds = 30.0;  // the tape: a loop (recorded or loaded) is at most this long
+  static constexpr double kMaxSeconds = 360.0;  // TAPE's longest: 6 minutes
   Looper();
   bool capped() const { return capped_; }
+  double tape_seconds() const { return static_cast<double>(v(tape_)); }  // the longest this loop can be now
+  bool free_length() const { return name_at(length_) == std::string_view("FREE"); }
+  double recorded_seconds() const { return state_ == Rec::Record ? pos_ / kSr : 0.0; }
+  double planned_seconds(double bpm) const {  // how long the next new loop will be
+    const double cap = std::min(tape_seconds(), kMaxSeconds);
+    return free_length() ? cap : std::min(cap, static_cast<double>(params::div_beats(name_at(length_))) * 60.0 / std::max(1.0, bpm));
+  }
   void set_sample(SamplePtr s) override;
   void visual(Visual& v) const override;
   void process(float* l, float* r, int n, const Ctx& c) override;
@@ -81,8 +116,10 @@ class Looper final : public SampleSource {
 
  private:
   enum class Rec { Off, Record, Overdub } state_ = Rec::Off;
-  int speed_, rotate_, length_, level_, sos_, xfade_;
-  bool reverse_ = false, monitor_ = false, arm_ = false, capped_ = false;  // capped_: the loop hit the time limit
+  void close_free_loop();  // FREE: the loop is as long as what was recorded
+  int speed_, rotate_, length_, level_, sos_, xfade_, tape_;
+  bool reverse_ = false, monitor_ = false, arm_ = false, capped_ = false;  // capped_: the loop hit TAPE
+  bool free_rec_ = false;  // recording a FREE loop: it ends when REC is pressed (or TAPE runs out)
   size_t loop_len_ = 0;
 };
 

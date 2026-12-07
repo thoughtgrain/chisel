@@ -651,7 +651,7 @@ void peaks(Canvas& c, const Visual& v, Rect r, const std::function<uint32_t(int)
 // Where a LOOPER or STREAM records from (RESAMPLE), top right; red while it records.
 void rec_source(Pic& p, bool recording) {
   static const char* kFrom[] = {"FROM IN", "FROM T1", "FROM T2", "FROM T3", "FROM T4", "FROM MAIN"};
-  const int from = std::clamp(p.v.flags >> 8, 0, 5);
+  const int from = std::clamp(p.v.flags >> 16, 0, 5);  // bits 16+: the source (lower bits are device states)
   const std::string t = kFrom[from];
   const int w = label_w(t), x = p.r.x + p.r.w - w;
   p.c.fill({x - 4, p.r.y - 3, w + 4, 14}, P::kBg);
@@ -695,16 +695,23 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
   vline(p.c, x1 - 3, ay, w.y - 3, P::kDim);
   vline(p.c, x0 + 3, ay, w.y - 5, P::kDim);
   arrow(p.c, x0 + 3, w.y - 2, 1, P::kDim);
-  std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + ((p.v.flags & 128) ? "30 S MAX" : p.name("LENGTH"));  // at the tape's limit
+  const bool free_len = p.v.flags & 256;
+  std::string len = (p.v.flags & 128) ? "TAPE MAX" : p.name("LENGTH");
+  if (rec && free_len) {  // FREE: a running tape counter until REC closes the loop
+    const int t = static_cast<int>(p.v.mark[2]);
+    char b[24]; std::snprintf(b, sizeof b, "%d:%02d", t / 60, t % 60);
+    len = b;
+  }
+  std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + len;
   int tw = label_w(tag), tx = p.r.x + (p.r.w - tw) / 2;
   p.c.fill({tx - 6 - ((rec || ovdb) ? 10 : 0), p.r.y - 2, tw + 12 + ((rec || ovdb) ? 10 : 0), 14}, P::kBg);
   label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kRec : P::kDim);
   if (rec || ovdb) dot(p.c, tx - 9, p.r.y + 4, 2, P::kRec);
   // the bar ruler: a tick per beat, taller per bar (per bar only on long loops)
-  const float beats = std::max(1.0f, p.beats("LENGTH"));
+  const float beats = free_len ? 0.0f : std::max(1.0f, p.beats("LENGTH"));  // FREE has no bars to mark
   hline(p.c, x0, x1, ruler, P::kFaint);
   const int every = beats > 32 ? 4 : 1;
-  for (int bt = 0; bt <= static_cast<int>(beats); bt += (p.zoomed() ? 1 : every)) {
+  for (int bt = 0; beats > 0 && bt <= static_cast<int>(beats); bt += (p.zoomed() ? 1 : every)) {
     const float f = p.zoomed() ? p.vu(static_cast<float>(bt) / beats) : static_cast<float>(bt) / beats;
     if (f < 0 || f > 1) continue;
     int x = x0 + static_cast<int>(f * static_cast<float>(p.r.w - 1));
