@@ -58,23 +58,26 @@ Why this shape:
 - **The screen is slow, so draw less.** At about 20 full frames per second, the renderer only sends the rectangles that changed: a value, a bar, a moving playhead. That also keeps the flash rule (no more than 3 flashes a second) easy to keep.
 - **Core 0 is left for the UI and Linux.** The DSP budget in the spec becomes a real number: **100% means roughly 70% of three cores' time in each period**, leaving headroom for the scheduler. Every cost in [Devices](07-devices.md) is still an estimate until it's profiled, but now there's a clock to profile against.
 
-### The source tree (proposed)
+### The source tree
 
-None of this exists yet. These are the paths I'd start with, so the shape is agreed before any code lands:
+CHISEL is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits a project with 11 devices and 23 effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. [M0](#build-order) exists now; later paths are marked as planned.
 
-| Path | Job |
-| --- | --- |
-| `firmware/Makefile` | Cross-builds a static AArch64 binary with `zig cc`, the toolchain the community already uses, plus a host build for tests |
-| `firmware/src/main.c` | Startup, threads, clean shutdown so the stock app always comes back |
-| `firmware/src/hal/surface.c` | Control Surface rawmidi in and out: pad remap, buttons, CCs, button LEDs, pad SysEx |
-| `firmware/src/hal/display.c` | DRM output, dirty-rectangle flush, frame pacing |
-| `firmware/src/hal/audio.c` | ALSA `hw:` found through `/dev/snd/by-path/platform-sound` (the card number changes between boots), S32_LE, 2 channels, period 128 |
-| `firmware/src/core/` | Project state, views, SHIFT tap vs hold, takeover, the fader's per-view jobs, HELP |
-| `firmware/src/dsp/` | Sources, the four core effects, inserts, APX, the lane runner and its cost meter |
-| `firmware/src/ui/` | The monochrome renderer: the two fonts (11 px labels, 18 px values), the device pictures, the panel drawing for HELP |
-| `firmware/gen/` | C tables generated from `docs/data/chisel-map.json` by `tools/build_map.py`, so the device keeps the single source of truth too |
-| `firmware/sim/` | The same core built for a desktop window, and for WebAssembly so the walkthrough site's explorer can run the real code |
-| `packaging/` | The SD-card autorun folder and a SampleBoot entry |
+| Path | Job | Status |
+| --- | --- | --- |
+| `firmware/Makefile` | `make test` (host, sanitizers), `make sim` (PNG frames), `make device` (static AArch64) | M0 |
+| `firmware/src/main.cpp` | The device loop: poll the panel, 20 fps frame clock, clean exit so the stock app always comes back | M0 |
+| `firmware/src/hal/surface.*` | Control Surface rawmidi in and out: pad remap, buttons, CCs, button lights, pad colour SysEx | M0 |
+| `firmware/src/hal/display.*` | The 320 × 240 canvas, `/dev/fb0` output, dirty rectangles | M0 (DRM later if fbdev is too slow) |
+| `firmware/src/ui/` | The monochrome renderer: palette, 11 and 18 px fonts, the five screen zones | M0 |
+| `firmware/src/core/` | M0's app today; then project state, views, takeover, the fader's jobs, HELP | M0, growing |
+| `firmware/src/hal/audio.*` | ALSA `hw:` found through `/dev/snd/by-path/platform-sound` (the card number changes between boots), S32_LE, 2 channels, period 128 | planned, M1 |
+| `firmware/src/dsp/` | Sources, the four core effects, inserts, APX, the lane runner and its cost meter | planned, M1–M5 |
+| `firmware/gen/` | Generated code: the fonts now, and later C++ tables from `docs/data/chisel-map.json`, so the device keeps the single source of truth | M0, growing |
+| `firmware/sim/`, `firmware/tests/` | Host simulator and tests; later a WebAssembly build for the walkthrough explorer | M0 |
+| `tools/run-on-device.sh` | Copies the build to `/run` and runs it through the `systemd-run` swap below | M0 |
+| `packaging/` | The SD-card autorun folder and a SampleBoot entry | planned |
+
+How to build and run it is in [`firmware/README.md`](../firmware/README.md).
 
 For drawing, [mpc-ui-toolkit](https://github.com/garrettjwilke/mpc-ui-toolkit) is CC0, so its DRM and drawing code can be vendored outright. CHISEL's own look (the palette, the inverted rows, the 11 and 18 px fonts) sits on top of it.
 
@@ -101,7 +104,7 @@ CHISEL doesn't patch Akai's app, so it shouldn't care much which firmware is ins
 
 | Milestone | What works at the end of it |
 | --- | --- |
-| **M0 · Hello panel** | Read every control, light every LED, draw the status bar and B labels. Exit cleanly back to stock |
+| **M0 · Hello panel** ✓ | Read every control, light every LED, draw the status bar and B labels. Exit cleanly back to stock. **Built**, tested on the host and in the simulator; waiting for a run on a real unit |
 | **M1 · One track** | SAMPLER on track 1 with Track view, a parameter page, −/+ rows, scaled takeover and WAVs from the SD card |
 | **M2 · The lane** | GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the DSP meter reading real per-period time, replacing the estimates |
 | **M3 · Views** | Scenes (128, with the fader morph), Mix, Perform, Mod |
@@ -121,9 +124,10 @@ A side path worth doing early: firmware 1.4 lets the stock app load effects buil
 
 ## Licensing
 
-- CHISEL needs a licence before any code lands. Right now the repo has none, which means nobody can legally reuse it.
+- CHISEL is **MIT** licensed, the same as most of the projects it learns from, so anyone can fork it or build on it.
 - [mpc-ui-toolkit](https://github.com/garrettjwilke/mpc-ui-toolkit) is CC0, and [virtual-mpc-sample](https://github.com/orrpunk-art/virtual-mpc-sample), [SampleBoot](https://github.com/pxcm/SampleBoot), [mpc-sample-sdk](https://github.com/ioma8/mpc-sample-sdk) and inMusic's [Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) are MIT.
-- [mpc-sample-lab](https://github.com/gospodindilly-ops/mpc-sample-lab) has **no licence**, so I'll read its docs and learn from it, but not copy its code.
+- [mpc-sample-lab](https://github.com/gospodindilly-ops/mpc-sample-lab) has **no licence**. CHISEL uses the facts in its protocol notes (note and CC numbers) but copies none of its code.
+- The screen fonts are baked from JetBrains Mono, under the SIL Open Font License 1.1, which allows embedding.
 - CHISEL never ships Akai firmware, binaries or factory content.
 
 ## Still unknown
@@ -131,6 +135,7 @@ A side path worth doing early: firmware 1.4 lets the stock app load effects buil
 - Whether turning on Developer Mode is recorded permanently on the unit (SampleBoot's README says so; Akai hasn't confirmed).
 - SampleBoot has an open black-screen issue on real 1.4 hardware.
 - Most community findings were verified on one or two units.
+- Three things M0 is built to check on first contact: which encoder value is clockwise, whether CC 57–64 light the PAD BANK A–H indicators, and whether the pad-colour SysEx counts pads from 0 in the same order as the pad notes.
 - inMusic says "open to custom coding" versions of the MPC Sample are coming, with a Creator Lab at NAMM, Jan 28–30, 2027. That could make an official path that beats everything above, so this chapter should be re-checked after NAMM.
 
 ## Sources
