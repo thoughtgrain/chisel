@@ -695,7 +695,7 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
   vline(p.c, x1 - 3, ay, w.y - 3, P::kDim);
   vline(p.c, x0 + 3, ay, w.y - 5, P::kDim);
   arrow(p.c, x0 + 3, w.y - 2, 1, P::kDim);
-  std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + p.name("LENGTH");
+  std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + ((p.v.flags & 128) ? "30 S MAX" : p.name("LENGTH"));  // at the tape's limit
   int tw = label_w(tag), tx = p.r.x + (p.r.w - tw) / 2;
   p.c.fill({tx - 6 - ((rec || ovdb) ? 10 : 0), p.r.y - 2, tw + 12 + ((rec || ovdb) ? 10 : 0), 14}, P::kBg);
   label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kRec : P::kDim);

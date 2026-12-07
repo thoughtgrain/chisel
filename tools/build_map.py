@@ -73,7 +73,7 @@ DEVICES = [
                page([("GLIDE", "0", 0), ("LEVEL", "0.0", .8), ("SOS", "0", .5), ("DENSITY", "100", 1)])],
      "actions": ["LOAD", "FREEZE", "REVERSE", "RECORD"]},
     {"id": "looper", "slot": "source", "name": "LOOPER", "kind": "core",
-     "what": "A virtual tape loop with a 30-second buffer: record, overdub, varispeed.",
+     "what": "A virtual tape loop up to 30 seconds long: record, overdub, varispeed. A LENGTH that would run longer at a slow tempo stops at 30 s, and a loaded file keeps its first 30 s.",
      "visual": "reel",
      "pages": [page([("SPEED", "1.00", .5), ("ROTATE", "0", 0), ("LENGTH", "4/1", .7), ("LEVEL", "0.0", .8)],
                     [("SOS", "+0", .5), ("XFADE", "8", .1)]),
