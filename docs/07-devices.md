@@ -26,7 +26,7 @@ Sample playback streamed from disk, with sync, stretch or free tempo.
 
 ### LOOPER
 
-A virtual tape loop with a 30-second buffer: record, overdub, varispeed.
+A virtual tape loop up to 30 seconds long: record, overdub, varispeed. A LENGTH that would run longer at a slow tempo stops at 30 s, and a loaded file keeps its first 30 s.
 
 **Cost:** 2%
 

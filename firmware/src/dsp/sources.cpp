@@ -107,6 +107,7 @@ void Looper::visual(Visual& v) const {
   v.kind = Visual::Kind::Looper;
   v.params_from(*this);
   v.flags = (reverse_ ? 2 : 0) | (state_ == Rec::Record ? 4 : 0) | (state_ == Rec::Overdub ? 8 : 0) | (buf_l_.empty() ? 16 : 0) | (monitor_ ? 32 : 0);
+  if (capped_) v.flags |= 128;  // at the 30 s limit
   // where in the drawn loop sound is heard: the read position includes ROTATE
   const double frames = static_cast<double>(buf_l_.size());
   if (frames > 0) {
@@ -270,6 +271,14 @@ Looper::Looper() : SampleSource(*params::find("looper")) {
   speed_ = P("SPEED"); rotate_ = P("ROTATE"); length_ = P("LENGTH"); level_ = P("LEVEL"); sos_ = P("SOS"); xfade_ = P("XFADE");
 }
 
+// A loaded file longer than the tape plays its first 30 s (the loader trims it, so this only guards).
+void Looper::set_sample(SamplePtr s) {
+  SampleSource::set_sample(s);
+  const auto cap = static_cast<size_t>(kMaxSeconds * kSr);
+  capped_ = s && s->frames() > cap;
+  if (capped_) { buf_l_ = buf_l_.first(cap); buf_r_ = buf_r_.first(cap); }
+}
+
 void Looper::action(int i, bool down, float) {
   if (!down) return;
   if (i == 1) reverse_ = !reverse_;
@@ -284,7 +293,11 @@ void Looper::action(int i, bool down, float) {
 
 void Looper::process(float* l, float* r, int n, const Ctx& c) {
   if (arm_) {  // allocate on the audio thread only at the very first record: one resize, then never again
-    loop_len_ = static_cast<size_t>(params::div_beats(name_at(length_)) * c.samples_per_beat());
+    // LENGTH in beats at this tempo, up to the 30 s tape: 4 bars below 32 BPM would be longer
+    const double want = static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat());
+    const double cap = kMaxSeconds * kSr;
+    capped_ = want > cap;
+    loop_len_ = static_cast<size_t>(std::min(want, cap));
     own(loop_len_);
     pos_ = 0; state_ = Rec::Record; arm_ = false;
   }

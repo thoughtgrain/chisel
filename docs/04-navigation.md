@@ -225,6 +225,8 @@ SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit,
 
 **Long files on STREAM play from the card.** On STREAM, a file longer than 60 seconds isn't loaded: a reader thread decodes it a few seconds ahead of the playhead and loops the region itself, so an hour-long recording costs a few hundred KB. The picture shows FROM CARD and the file's overview. Because the audio isn't in memory, a card stream plays forward only: REVERSE and recording are off, ZOOM shows the whole file, and FREEZE holds the last quarter beat played. Moving START jumps there with a moment's silence while the reader catches up. Load a file under a minute (or trim it) to get everything back; on the other engines, long files load into memory when they fit the budget.
 
+**LOOPER is a 30-second tape.** A loop is at most 30 s, recorded or loaded. Recording uses LENGTH at the current tempo, so 4 bars below 32 BPM would run past it: the loop stops at 30 s and the picture says 30 S MAX. Loading a longer file keeps its first 30 s, and the screen says so.
+
 ## Global functions
 
 | Function | Control |
