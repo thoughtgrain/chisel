@@ -2,7 +2,7 @@
 
 This is CHISEL itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
-> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes 1,151 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
+> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes 1,205 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
 
 > **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. CHISEL never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
 
@@ -25,6 +25,7 @@ You need a C++20 compiler for the host, and zig (`pip install ziglang`) as the c
 cd firmware
 make test      # host build with ASan/UBSan; runs the tests
 make sim       # scripted session: build/sim/*.png screens, session.wav audio, midi-out.txt
+make tour      # every device with sound through it (build/tour), and the sequencer (build/seq)
 make device    # build/device/chisel: one static AArch64 binary, nothing to install on the unit
 make package   # build/package/CHISEL (the SampleBoot folder) and chisel-sampleboot.zip
 make params    # regenerate gen/devices.inc from docs/data/chisel-map.json
@@ -55,9 +56,11 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 | `src/dsp/sources.*` | STREAM, LOOPER, SAMPLER, STRETCH, STRIKE, LATTICE, WAVETABLE, SWARM |
 | `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 23 inserts in seven families |
 | `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX's four stages |
-| `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, clock and steps, scenes and morph, modulators, macros, TEMP, main recording |
+| `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (64-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
 | `src/engine/files.*` | WAV in (any bit depth and rate) and out, projects as plain text |
 | `src/ui/app.cpp`, `views.cpp` | Every view, knob takeover, HELP, lists, undo, lights |
+| `src/ui/step_view.cpp` | Step view: pages, step settings, parameter locks, the SEQ modulator's steps |
+| `src/ui/pictures.cpp` | A picture per insert and sample engine, drawn from its real parameters |
 | `src/ui/screen.*`, `text.*` | The monochrome renderer and its device pictures |
 | `packaging/` | The SD-card launcher and readme |
 
@@ -68,7 +71,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 | Verified here | Needs a unit |
 | --- | --- |
 | Builds for AArch64 (static, ~1 MB) | That it starts, and the audio device opens as expected |
-| 1,151 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
+| 1,205 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
 | A 20-second scripted session through every view, with audio | Real CPU cost on four Cortex-A55 cores (on this desktop the default project uses ~9% of one core) |
 | | Whether the speaker and amp need ALSA mixer settings after the stock app stops |
 
@@ -76,7 +79,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 
 I built everything the views need. A few corners of the spec are simpler than it describes, or wait for the hardware:
 
-- **MOD:** only the TRACK group. Each modulator has TYPE, RATE, AMOUNT, SHAPE and polarity, rather than the spec's full eight-parameter pages.
+- **MOD:** only the TRACK group. Each modulator has TYPE, RATE, AMOUNT, SHAPE and polarity (plus LENGTH and GLIDE for SEQ), rather than the spec's full eight-parameter pages.
 - **RESONATOR** has 16 bands rather than 48, and **GRAINS** caps at 32 grains, until the CPU is measured.
 - **STRETCH:** FORMANT and TRANSNT are kept in the pages but don't do anything yet.
 - **Not yet:** metronome, MIDI in and out (and MIDI CONFIG), RESAMPLE, INPUT CONFIG, count-in, SAMPLE RECORD's recall, USB audio, the screen-reader SysEx stream, and using the other cores for DSP. Each shows a message on screen rather than doing nothing silently.

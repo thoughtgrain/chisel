@@ -60,10 +60,11 @@ The FADER has a job in every view, picked so it does the thing your hands want n
 | TRACK | Level of the focused track |
 | SCENE | **Morph.** Bottom is the playing scene, top is the cued scene. Parameter values crossfade between them, and at the top the cued scene takes over |
 | PERFORM | The selected macro's amount |
-| MOD | Depth of the selected modulator |
+| MOD | Depth of the selected modulator; with a SEQ modulator's STEPS open, the selected step's value |
 | MIX | Main output level (the four track levels are already on K1–K3 + ENCODER) |
 | KEYS | APX on the focused track's source, so you can play the glitch by hand while the other hand plays pads |
 | STEP | Velocity of the selected step |
+| PROJECT, SAMPLES | Scrolls the list, top to bottom |
 
 Why per view and not one fixed job? A level fader is redundant in MIX and idle in SCENE, and KEYS and STEP leave one hand free for exactly one continuous control. If you'd rather have one job everywhere, **SHIFT + pad 9 (FADER)** pins it to a target (track level, a device's WET, main level or a macro) in every view, and the status bar shows `FDR PIN` until you press it again.
 
@@ -135,7 +136,9 @@ Akai's Knob FX means "the knobs drive an effect", which is the S-4's MOD idea. T
 3. Open any device page with its pad (the grid switches to the Track layout while you're mapping) and turn a knob. The direction sets the sign.
 4. Release KNOB FX, or press B1 again.
 
-B2 toggles a mapping between bipolar and unipolar. B3 (or SHIFT + KNOB FX, FX SELECT) picks the modulator type: WAVE, RANDOM, FOLLOW or ADSR.
+B2 toggles a mapping between bipolar and unipolar. B3 (or SHIFT + KNOB FX, FX SELECT) picks the modulator type: WAVE, RANDOM, FOLLOW, ADSR or SEQ.
+
+**SEQ** is a step sequencer as a modulator: 16 values played in order at RATE, locked to the transport from PLAY, with its own LENGTH (1–16) and GLIDE, mapped to anything like the other types. Pick it with pad 13, then B2 STEPS opens its values on the pads: hit a pad and how hard you hit it is that step's value. K1 fine-tunes the selected value, K2 sets the length, K3 the glide, and the fader sets the selected value too. SHIFT + B2 unmaps a SEQ modulator, since B2 is STEPS there. It runs on its own clock, so a 5-step SEQ over a 16-step pattern drifts against it on purpose.
 
 ### MIX · MUTE
 
@@ -162,7 +165,28 @@ NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice a
 
 ### STEP · SHIFT + SEQ
 
-STEP EDIT is printed on the SEQ button, so Step lives there. It's 16 steps on the pads for STRIKE (one voice at a time) and LATTICE (note triggers; K1 sets each step's degree). SHIFT + PAD 2 / 3 halve or double the length. This is a CHISEL addition, because the S-4 has no sequencer.
+STEP EDIT is printed on the SEQ button, so Step lives there. This is a CHISEL addition, because the S-4 has no step sequencer of its own. I built it the way I'd want one on a sampler this small: every track gets a pattern, every step can carry its own settings, and any knob in the lane can be locked per step.
+
+**What's sequenced.** STRIKE (a row per voice; B1 picks the voice), SAMPLER, STRETCH (steps retrigger it), LATTICE, WAVETABLE and SWARM. STREAM and LOOPER run on their own clock, so their Step view says so and takes no steps. They're the free-running layer under everything else.
+
+**Patterns.** Up to 64 steps per track, shown 16 at a time; PAD BANK pages through them. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.
+
+**Steps.** Tap a pad to toggle a step. The ENCODER moves the selection, and K1–K3 set the selected step on four knob rows (−/+ moves between them):
+
+| Row | K1 | K2 | K3 |
+| --- | --- | --- | --- |
+| 1 | NOTE (a tuning degree, or a note for SAMPLER) | VEL | GATE (1/8 of a step to 16 steps) |
+| 2 | PROB (0–100%) | COND | MICRO (±12/24 of a step) |
+| 3 | RATCHET (1–8 hits) | CHORD | ACCENT |
+| 4 | LENGTH | SPEED | SWING |
+
+COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass A of every B, from 1:2 to 4:4). B3 FILL turns fill on for every track, and STRIKE's FILL pad does too. CHORD stacks up to three more notes on a step (5TH, OCT, MAJ, MIN, SUS2, SUS4, MAJ7, MIN7, DOM7), scaled to the track's tuning so a fifth stays close to a fifth in 19- or 31-EDO.
+
+**Parameter locks.** Hold a step and turn any knob: that value is locked on that step, for whichever lane device is focused. The ENCODER picks the device while you hold (the source or any effect), −/+ its row and B1 its page; a locked parameter shows `*` after its label. Up to 8 locks per step. A step with locks and no note is a trigless lock: it changes the sound without playing anything. Locks hold until the track's next step that plays. ERASE + a knob while holding removes that lock. On STRIKE, locks on a voice's own parameters lock that voice only. ENCODER PUSH is the latch: it opens the same LOCK page on the selected step without holding anything, a pad moves it to another step, and ENCODER PUSH again closes it.
+
+**Live recording.** SEQ RECORD arms recording. While playing, pads in Keys view write notes to the nearest step, notes played inside the same step become a chord, and how long you hold sets the gate. Turning knobs in Track view writes locks on the step that's playing (motion recording). SHIFT + SEQ RECORD records the main output instead.
+
+The fader sets the selected step's velocity.
 
 ### PROJECT · SHIFT + PAD 16
 
@@ -174,11 +198,12 @@ New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on th
 | --- | --- |
 | Tempo | TAP TEMPO, or hold it + turn ENCODER |
 | Play / stop all | PLAY, STOP |
-| Main recording | SEQ RECORD |
+| Record the sequencer (notes and knob moves) | SEQ RECORD |
+| Main recording | SHIFT + SEQ RECORD |
 | Record into LOOPER or STREAM | SAMPLE RECORD |
 | Grab last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
 | Undo / redo | SHIFT + − / + |
-| Temporary changes | TEMP pad: tap to start, tap again to revert |
+| Temporary changes | TEMP pad: tap to start, tap again to go back. Hold it + turn ENCODER for TEMP FADE (now, 1 beat up to 8 bars) |
 | Copy / paste | SHIFT + ERASE copies (COPY is printed under ERASE); SHIFT + ERASE on the target pastes |
 | Clear | hold ERASE + target |
 | Help | tap SHIFT alone; tap again to leave |

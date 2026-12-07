@@ -240,8 +240,8 @@
     {
       "label": "SEQ RECORD",
       "shift": "RECALL",
-      "chisel": "record the main output to a file",
-      "shiftChisel": "save the last loop of output",
+      "chisel": "record the sequencer: pads write notes, knob moves write locks, while playing",
+      "shiftChisel": "record the main output to a file",
       "s4": "[CTRL] + [PLAY/STOP]",
       "fit": "good"
     },
@@ -4114,7 +4114,7 @@
     {
       "id": "mod",
       "name": "MOD",
-      "fader": "depth of the selected modulator",
+      "fader": "depth of the selected modulator; with a SEQ modulator's steps open, the selected step's value",
       "button": "KNOB FX",
       "s4": "MOD",
       "bButtons": [

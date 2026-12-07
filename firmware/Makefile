@@ -11,15 +11,15 @@
 
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
-SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp \
-             src/ui/app.cpp src/ui/views.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
+SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
+             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
              src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/files.cpp
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test sim device package fonts params clean
+.PHONY: test sim tour device package fonts params clean
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -34,6 +34,10 @@ test: build/host/chisel-tests
 
 sim: build/host/chisel-sim
 	./build/host/chisel-sim build/sim
+
+tour: build/host/chisel-sim
+	./build/host/chisel-sim --tour build/tour
+	./build/host/chisel-sim --seq build/seq
 
 build/device/chisel: $(SRC) src/main.cpp $(HDRS)
 	@mkdir -p $(@D)

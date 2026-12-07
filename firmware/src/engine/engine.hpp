@@ -14,27 +14,100 @@
 
 namespace chisel::engine {
 
-inline constexpr int kTracks = 4, kSteps = 16, kScenes = 128, kMods = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
+inline constexpr int kTracks = 4, kSteps = 64, kPageSteps = 16, kScenes = 128, kMods = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
+inline constexpr int kLocks = 8;      // parameter locks per step
+inline constexpr int kChord = 4;      // notes per step (the step's note + 3 more)
+inline constexpr int kSeqSteps = 16;  // SEQ modulator values
+inline constexpr int kNoNote = -9999;
 
-struct Step { bool on = false; bool accent = false; int note = 0; float vel = 0.8f; };
+// Step conditions: when a step plays. A:B plays on pass A of every B.
+inline constexpr const char* kConds[] = {"ALWAYS", "FILL", "!FILL", "FIRST", "!FIRST", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4"};
+inline constexpr int kCondCount = 14;
+bool cond_passes(int cond, int64_t pass, bool fill);
 
-// One pattern per track. STRIKE uses a row per voice; other sources use row 0
-// with a note per step (a tuning degree, or semitones from C for SAMPLER).
+// Pattern speeds, as multiples of 1/16 steps.
+inline constexpr float kSpeeds[] = {0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
+inline constexpr const char* kSpeedNames[] = {"1/4X", "1/2X", "3/4X", "1X", "3/2X", "2X"};
+inline constexpr int kSpeedCount = 6;
+
+// Gate lengths a step can have, in steps.
+inline constexpr float kGates[] = {0.125f, 0.25f, 0.5f, 0.75f, 0.9f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 12.0f, 16.0f};
+inline constexpr int kGateCount = 14;
+
+// Chord shapes in 12-TET semitones above the step's note (converted to the
+// track's tuning when chosen). REC marks notes played in by live recording.
+struct ChordShape { const char* name; int n; int semis[3]; };
+inline constexpr ChordShape kChordShapes[] = {
+    {"—", 0, {0, 0, 0}}, {"5TH", 1, {7, 0, 0}}, {"OCT", 1, {12, 0, 0}}, {"MAJ", 2, {4, 7, 0}}, {"MIN", 2, {3, 7, 0}},
+    {"SUS2", 2, {2, 7, 0}}, {"SUS4", 2, {5, 7, 0}}, {"MAJ7", 3, {4, 7, 11}}, {"MIN7", 3, {3, 7, 10}}, {"DOM7", 3, {4, 7, 10}}};
+inline constexpr int kChordShapeCount = 10;
+inline constexpr int kChordRec = 255;
+
+// TEMP FADE: how long turning TEMP off takes to glide back, in beats.
+inline constexpr float kTempFades[] = {0, 1, 2, 4, 8, 16, 32};
+inline constexpr const char* kTempFadeNames[] = {"NOW", "1 BEAT", "2 BEATS", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
+inline constexpr int kTempFadeCount = 7;
+
+struct Step {
+  bool on = false;
+  bool accent = false;
+  int note = 0;                    // a tuning degree, or a MIDI note for SAMPLER; STRIKE uses the row
+  std::array<int, kChord - 1> chord{kNoNote, kNoNote, kNoNote};  // more notes, absolute
+  int shape = 0;                   // index into kChordShapes, or kChordRec
+  float vel = 0.8f;
+  int gate = 4;                    // index into kGates
+  int prob = 100;                  // percent
+  int cond = 0;                    // index into kConds
+  int micro = 0;                   // -12..+12, in 24ths of a step
+  int ratchet = 1;                 // 1-8 hits inside the step
+};
+
+// A parameter lock: one lane device's parameter held at a value while its step plays.
+struct Lock {
+  int pos = -1;      // lane position (0 = the source)
+  int param = -1;
+  int voice = -1;    // STRIKE's per-voice parameters: which voice
+  float value = 0;   // 0-1, like a knob
+};
+
+// One pattern per track, up to 64 steps. STRIKE uses a row per voice; other
+// sources use row 0. Locks belong to the step position, so on STRIKE they
+// apply whichever voices play there; a step with locks and no notes is a
+// trigless lock, which changes the sound without playing anything.
 struct Pattern {
   int length = 16;
+  int speed = 3;      // index into kSpeeds
+  float swing = 50;   // 50 = straight, 75 = heavy
   std::array<std::array<Step, kSteps>, 8> rows{};
+  std::array<std::array<Lock, kLocks>, kSteps> locks{};
+
+  bool has_locks(int s) const;
+  const Lock* find_lock(int s, int pos, int param, int voice) const;
+  bool set_lock(int s, int pos, int param, int voice, float value);  // false when the step's locks are full
+  void clear_lock(int s, int pos, int param, int voice);
+  void clear_step(int s);           // every row and every lock at s
+  void removed_pos(int pos);   // a device left the lane: drop its locks, shift the ones after it
+  void swapped_pos(int a, int b);
+  void replaced_pos(int pos);  // a different device at pos: its old locks no longer mean anything
+  float step_beats() const { return 0.25f / kSpeeds[std::clamp(speed, 0, kSpeedCount - 1)]; }
 };
 
 struct ModTarget { int pos = -1; int param = -1; float amount = 0; };  // pos = lane position
 
 struct Modulator {
-  enum Type { Wave, Random, Follow, Adsr } type = Wave;
+  enum Type { Wave, Random, Follow, Adsr, Seq } type = Wave;
+  static constexpr int kTypes = 5;
   int shape = 0;          // WAVE: sine, triangle, saw, square
   int rate = 7;           // index into the division list (1/4)
   float depth = 1.0f;
   bool bipolar = true;
   std::array<ModTarget, kModTargets> targets{};
+  // SEQ: one value per step (0-1), stepping at RATE, with optional glide into the next
+  std::array<float, kSeqSteps> steps{0.5f, 0.75f, 1.0f, 0.75f, 0.5f, 0.25f, 0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 0.75f, 0.5f, 0.25f, 0.0f, 0.25f};
+  int seq_len = 16;
+  float glide = 0;
   // state
+  int seq_pos = 0;
   float phase = 0, out = 0, held = 0, env = 0;
   bool gate = false;
 };
@@ -62,7 +135,10 @@ struct Track {
   float meter = 0;
   std::array<float, dsp::kBlock> out_l{}, out_r{}, mono{};
   std::array<float, dsp::kBlock> route_l{}, route_r{};  // what other tracks sent here last period
-  std::vector<std::pair<int, double>> pending_off, pending_on;  // note, beat
+  struct Pending { int note; double at; float vel; };
+  std::vector<Pending> pending_off, pending_on;  // beat times
+  int64_t lock_k = -1;   // the step (absolute) whose locks are applied now
+  bool locked = false;   // any lane device has locks applied
   dsp::Device* source() const { return lane.empty() ? nullptr : lane[0].get(); }
 };
 
@@ -106,7 +182,18 @@ class Engine {
   float bpm() const { return bpm_; }
   void set_bpm(float b) { bpm_ = dsp::clampf(b, 40.0f, 240.0f); }
   double beat() const { return beat_; }
-  int step_index() const;  // current 1/16 step 0-15, -1 when stopped
+  int step_index() const;  // current 1/16 step since play, -1 when stopped
+  int track_step(int t) const;  // the step track t is on in its own pattern (length, speed), -1 when stopped
+
+  // Sequencing. STREAM and LOOPER run free and take no steps.
+  static bool sequenced(const dsp::Device* src);
+  bool fill = false;     // FILL conditions (Step view B3, or STRIKE's FILL pad)
+  bool seq_rec = false;  // SEQ RECORD: pads write notes, knob moves write locks, while playing
+  // Live recording, quantized to the nearest step of the track's pattern.
+  void record_note(int t, int note, float vel);
+  void record_release(int t, int note);
+  void record_lock(int t, int pos, int param, int voice, float value);
+  void release_locks(int t);  // drop applied locks (stop, edits)
 
   // scenes
   void store_scene(int i);
@@ -120,9 +207,11 @@ class Engine {
 
   std::array<Macro, kMacros>& macros() { return macros_; }
 
-  // TEMP: a snapshot to snap back to
+  // TEMP: a snapshot to go back to, at once or faded over TEMP FADE
   void store_temp();
   void recall_temp();
+  bool temp_fading() const { return temp_fading_; }
+  int temp_fade = 0;  // index into kTempFades
 
   // SEQ RECORD: the main output into memory; the UI reserves the space first,
   // so the audio thread only ever appends without allocating.
@@ -144,11 +233,18 @@ class Engine {
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
   std::array<Scene, kScenes> scenes_;
-  Scene temp_;
+  Scene temp_, temp_from_;
+  bool temp_fading_ = false;
+  float temp_t_ = 0;
+  Scene capture();
   bool main_rec_ = false;
   std::vector<float> rec_l_, rec_r_;
   std::array<Macro, kMacros> macros_{};
   int playing_scene_ = 0, cued_scene_ = -1;
+  struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; };
+  std::array<RecNote, 16> rec_open_{};   // notes being held while recording
+  std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)
+  void apply_locks(Track& tr, int step);
   float bpm_ = 92.0f;
   double beat_ = 0;
   bool playing_ = false;

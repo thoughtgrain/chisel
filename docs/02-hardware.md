@@ -38,9 +38,9 @@ The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it
 | **K1 K2 K3** | (fine) | Columns 1–3 of the active row | parameter encoders | exact |
 | **ENCODER** | (fine) | Column 4 of the active row; scrolls lists; push to pick a parameter's mode | SELECT + 4th encoder | good |
 | **− / +** | UNDO / REDO | Move the active row; previous / next in lists and scenes | UP / DOWN actions | exact |
-| **FADER** | | A job per view: track level, scene morph, macro, mod depth, main level, APX, step velocity ([Navigation](04-navigation.md#the-fader)). SHIFT + PAD 9 pins it | none | exact |
+| **FADER** | | A job per view: track level, scene morph, macro, mod depth (or a SEQ step), main level, APX, step velocity, list scroll in Project and Samples ([Navigation](04-navigation.md#the-fader)). SHIFT + PAD 9 pins it | none | exact |
 | **SAMPLE RECORD** | RECALL | Record into the focused LOOPER or STREAM; SHIFT grabs the last 25 s of input | RECORD action | exact |
-| **SEQ RECORD** | RECALL | Record the main output to a file | CTRL + PLAY/STOP | good |
+| **SEQ RECORD** | RECALL | Record the sequencer: pads write notes, knob moves write locks. SHIFT records the main output to a file | CTRL + PLAY/STOP | good |
 | **PLAY** | CONTINUE | Start all four tracks in sync | PLAY/STOP | exact |
 | **STOP** | | Stop; twice stops all audio | PLAY/STOP | exact |
 
