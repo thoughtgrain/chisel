@@ -381,7 +381,7 @@ PAD_SHIFT = [
     (8, "MIDI CONFIG", "MIDI channel per track, program-change scene launch"),
     (9, "FADER", "pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin"),
     (10, "REC QUANTIZE", "scene launch quantize"),
-    (11, "RESAMPLE", "resample the focused track into a LOOPER on another track"),
+    (11, "RESAMPLE", "what the focused LOOPER or STREAM records from: the input, another track (before its fader) or the main mix"),
     (12, "SONG", "scene chain list"),
     (13, "TRIM SAMPLE", "STREAM start and length"),
     (14, "TIME CORRECT", "STREAM tempo mode: stretch"),

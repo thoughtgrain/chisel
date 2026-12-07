@@ -174,7 +174,12 @@ void App::shift_pad(int p) {
     case 8: say("MIDI: TRACK n ON CHANNEL n"); break;
     case 9: fader_pin_ = !fader_pin_; say(fader_pin_ ? "FDR PIN · TRACK LEVEL EVERYWHERE" : "FDR UNPINNED · A JOB PER VIEW"); break;
     case 10: e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); break;
-    case 11: say("RESAMPLE: USE SEQ RECORD, THEN SAMPLE SELECT"); break;
+    case 11: {  // RESAMPLE: what the focused LOOPER or STREAM records from
+      if (!s || (s->id() != "looper" && s->id() != "stream")) { say("RESAMPLE: FOCUS A LOOPER OR STREAM TRACK"); break; }
+      e_.cycle_rec_from(t_);
+      say(std::string(s->spec().name) + " RECORDS FROM " + engine::rec_from_name(e_.track(t_).rec_from), 1800);
+      break;
+    }
     case 12: set_view(View::Scene); chain_ = true; chain_list_.clear(); say("SONG: TAP SCENES IN ORDER"); break;
     case 13: set_view(View::Track); pos_ = 0; say("TRIM: START AND LENGTH ARE ON THIS PAGE"); break;
     case 14: { int ti = s ? params::param_index(s->spec(), "TEMPO") : -1; if (ti >= 0) { s->set(ti, 0); say("TIME CORRECT: SYNC"); } else say("TIME CORRECT: STREAM OR STRETCH"); break; }
@@ -251,6 +256,7 @@ screen::Model App::view_model() {  // engine lock held
       } else {
         m.vis = screen::Model::Vis::Device;
         d->visual(m.dv);
+        if (pos_ == 0 && (d->id() == "looper" || d->id() == "stream")) m.dv.flags |= tr.rec_from << 8;  // RESAMPLE source, for the picture
       }
       break;
     }

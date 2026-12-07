@@ -169,7 +169,7 @@ STEP EDIT is printed on the SEQ button, so Step lives there. This is a CHISEL ad
 
 **What's sequenced.** STRIKE (a row per voice; B1 picks the voice), SAMPLER, STRETCH (steps retrigger it), LATTICE, WAVETABLE and SWARM. STREAM and LOOPER run on their own clock, so their Step view says so and takes no steps. They're the free-running layer under everything else.
 
-**Patterns.** Up to 64 steps per track, shown 16 at a time; PAD BANK pages through them. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.
+**Patterns.** Up to 64 steps per track; the pads hold 16 at a time and PAD BANK pages through them. The screen shows more than the pads: for a synth track, all four pages at once (rows 1, 17, 33, 49), and for STRIKE, all eight voices of the current page as a drum grid, with the playing step outlined down every row. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.
 
 **Steps.** Tap a pad to toggle a step. The ENCODER moves the selection, and K1–K3 set the selected step on four knob rows (−/+ moves between them):
 
@@ -188,6 +188,12 @@ COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass 
 
 The fader sets the selected step's velocity.
 
+### RESAMPLE · SHIFT + PAD 11
+
+A LOOPER or STREAM normally records the audio input. SHIFT + pad 11 on a LOOPER or STREAM track steps its record source through **INPUT, the other three tracks, and MAIN**, and the picture shows it at the top right (`FROM T2`, red while recording). Then SAMPLE RECORD records as usual.
+
+A track is taken after its effects and before its fader, so you can mute the track you're resampling and still record it. MAIN is the finished mix. Tracks rendered later in the period, and MAIN, arrive one period (2.9 ms) late, which is too short to hear as a flam in a loop. A track can't record itself.
+
 ### PROJECT · SHIFT + PAD 16
 
 New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on the S-4.
@@ -201,6 +207,7 @@ New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on th
 | Record the sequencer (notes and knob moves) | SEQ RECORD |
 | Main recording | SHIFT + SEQ RECORD |
 | Record into LOOPER or STREAM | SAMPLE RECORD |
+| Record another track or the main mix into it | SHIFT + pad 11 (RESAMPLE) picks the source: INPUT, TRACK 1–4 or MAIN. Then SAMPLE RECORD as usual |
 | Grab last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
 | Undo / redo | SHIFT + − / + |
 | Temporary changes | TEMP pad: tap to start, tap again to go back. Hold it + turn ENCODER for TEMP FADE (now, 1 beat up to 8 bars) |

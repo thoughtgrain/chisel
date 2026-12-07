@@ -230,6 +230,7 @@ int run_seq(const std::filesystem::path& out) {
       {"13-mod-seq-steps", cat({press(Button::B2), pad(1, 30), pad(2, 70), pad(3, 120), pad(4, 90), pad(5, 20), cc(17, 60)}), 1.0},
       {"14-temp-fade", cat({press(Button::Sample), hold(8), cc(100, 0x01), cc(100, 0x01), cc(100, 0x01)}), 0.3},
       {"15-project-scroll", cat({lift(8), btn(Button::Shift, true), pad(16), btn(Button::Shift, false), cc(20, 127)}), 0.3},
+      {"16-resample", cat({press(Button::B1), press(Button::Sample), pad(15), btn(Button::Shift, true), pad(11), pad(11), btn(Button::Shift, false), press(Button::SampleRecord)}), 1.2},
   };
   std::vector<float> wav_l, wav_r;
   float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];

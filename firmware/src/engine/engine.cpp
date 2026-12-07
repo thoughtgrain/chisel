@@ -131,6 +131,18 @@ void Pattern::replaced_pos(int pos) {
   for (auto& ls : locks) for (auto& l : ls) if (l.pos == pos) l = Lock{};
 }
 
+std::string rec_from_name(int from) {
+  if (from == kFromMain) return "MAIN";
+  if (from >= 1 && from <= kTracks) return "TRACK " + std::to_string(from);
+  return "INPUT";
+}
+
+void Engine::cycle_rec_from(int t) {
+  auto& tr = track(t);
+  do tr.rec_from = (tr.rec_from + 1) % (kFromMain + 1);
+  while (tr.rec_from == t + 1);  // never itself
+}
+
 bool Engine::sequenced(const dsp::Device* src) { return src && src->id() != "stream" && src->id() != "looper"; }
 
 /* ---------------------------------------------------------------- lanes and budget */
@@ -542,11 +554,23 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     float* l = tr.out_l.data();
     float* r = tr.out_r.data();
     std::fill_n(l, n, 0.0f); std::fill_n(r, n, 0.0f);
-    if (!tr.lane.empty()) tr.lane[0]->process(l, r, n, c);
+    if (!tr.lane.empty()) {
+      // RESAMPLE: the source hears another track or the main mix instead of the input. Tracks
+      // before this one are this period's audio, the rest (and MAIN) the previous period's: 2.9 ms.
+      if (tr.rec_from >= 1 && tr.rec_from <= kTracks && tr.rec_from != t + 1) {
+        const auto& from = tracks_[static_cast<size_t>(tr.rec_from - 1)];
+        c.in_l = from.tap_l.data(); c.in_r = from.tap_r.data();
+      } else if (tr.rec_from == kFromMain) {
+        c.in_l = main_prev_l_.data(); c.in_r = main_prev_r_.data();
+      }
+      tr.lane[0]->process(l, r, n, c);
+      c.in_l = in_l ? in_l : zeros_.data(); c.in_r = in_r ? in_r : zeros_.data();
+    }
     for (int s = 0; s < n; ++s) { l[s] += tr.route_l[static_cast<size_t>(s)]; r[s] += tr.route_r[static_cast<size_t>(s)]; }
     if (tr.mix.monitor && in_l) for (int s = 0; s < n; ++s) { l[s] += in_l[s]; r[s] += in_r[s]; }
     for (size_t i = 1; i < tr.lane.size(); ++i)
       if (!tr.bypass[i]) tr.lane[i]->process(l, r, n, c);
+    std::copy_n(l, n, tr.tap_l.data()); std::copy_n(r, n, tr.tap_r.data());  // before the fader: a muted track can still be resampled
     // mixer: DJ filter, pan, level, mute
     float f = tr.mix.filter;
     if (std::fabs(f) > 0.02f) {
@@ -591,6 +615,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     peak = std::max(peak, std::fabs(out_l[s]));
   }
   main_meter_ = std::max(peak, main_meter_ * 0.9f);
+  std::copy_n(out_l, n, main_prev_l_.data()); std::copy_n(out_r, n, main_prev_r_.data());
   if (main_rec_) {
     size_t room = rec_l_.capacity() - rec_l_.size();
     size_t k = std::min(room, static_cast<size_t>(n));

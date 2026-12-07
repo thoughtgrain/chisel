@@ -316,7 +316,7 @@
     {
       "pad": 11,
       "label": "RESAMPLE",
-      "chisel": "resample the focused track into a LOOPER on another track"
+      "chisel": "what the focused LOOPER or STREAM records from: the input, another track (before its fader) or the main mix"
     },
     {
       "pad": 12,

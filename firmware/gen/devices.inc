@@ -520,7 +520,7 @@ inline constexpr const char* kPadShift[16][2] = {
   {"MIDI CONFIG", "MIDI channel per track, program-change scene launch"},
   {"FADER", "pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin"},
   {"REC QUANTIZE", "scene launch quantize"},
-  {"RESAMPLE", "resample the focused track into a LOOPER on another track"},
+  {"RESAMPLE", "what the focused LOOPER or STREAM records from: the input, another track (before its fader) or the main mix"},
   {"SONG", "scene chain list"},
   {"TRIM SAMPLE", "STREAM start and length"},
   {"TIME CORRECT", "STREAM tempo mode: stretch"},
