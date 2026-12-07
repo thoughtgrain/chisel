@@ -244,12 +244,12 @@ void test_app() {
   }
   {  // lane editing from the pads: + ADD, move, erase
     Rig r;
-    r.send(pad(6));                                    // lane position 6 is + ADD on track 1
+    r.send(pad(6));                                    // lane position 6 is + ADD on track 1 (STRIKE is selected)
     r.send(tap(Button::B3));                           // select the first effect (FILTER)
-    { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 6 && r.e.track(0).lane[5]->id() == "filter"); }
-    r.send(join({tap(Button::B2), tap(Button::Minus)}));  // MOVE it earlier
-    { auto g = r.e.lock(); CHECK(r.e.track(0).lane[4]->id() == "filter"); }
-    r.send(join({tap(Button::B2), down(Button::Erase), pad(5 + 0), up(Button::Erase)}));  // pad 5 = position 5
+    { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 6 && r.e.track(0).lane[1]->id() == "filter"); }  // straight after STRIKE
+    r.send(join({tap(Button::B2), tap(Button::Plus)}));  // MOVE it later
+    { auto g = r.e.lock(); CHECK(r.e.track(0).lane[2]->id() == "filter"); }
+    r.send(join({tap(Button::B2), down(Button::Erase), pad(11), up(Button::Erase)}));  // pad 11 = position 3
     { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 5); }
   }
   {  // knobs: scaled takeover never jumps
@@ -521,6 +521,30 @@ void test_temp_and_lists() {
     CHECK(m.index > 0 || m.items.size() <= 1);
   }
 }
+
+void test_add_after() {
+  // + ADD places the effect straight after the selected device; mappings and locks after it move up
+  engine::Engine e;
+  auto g = e.lock();
+  auto& tr = e.track(1);  // LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ
+  CHECK(e.remove(1, 5));
+  tr.mods[0].targets[0] = {1, 0, 0.5f};
+  tr.pattern.set_lock(3, 2, 1, -1, 0.4f);
+  CHECK(e.add(1, "comb", 1));
+  CHECK(tr.lane[1]->id() == "comb" && tr.lane[2]->id() == "grains");
+  CHECK(tr.mods[0].targets[0].pos == 2 && tr.pattern.find_lock(3, 3, 1, -1));
+  CHECK(e.add(1, "eq") && tr.lane.back()->id() == "eq");  // no position: the end, as before
+  g.unlock();
+  Rig r;
+  r.app.start();
+  r.send(join({tap(Button::Sample), pad(14)}));
+  { auto gg = r.e.lock(); r.e.remove(1, 5); }
+  r.send(pad(9), 10);   // LATTICE selected
+  r.send(pad(6), 10);   // + ADD (slot 6)
+  r.send(tap(Button::B3), 10);
+  { auto gg = r.e.lock(); CHECK(r.e.track(1).lane.size() == 6 && engine::Engine::sequenced(r.e.track(1).lane[0].get()) && r.e.track(1).lane[2]->id() == "grains"); }
+  CHECK(r.app.pos() == 1);
+}
 }  // namespace
 
 int main() {
@@ -534,6 +558,7 @@ int main() {
   test_app();
   test_sequencer();
   test_temp_and_lists();
+  test_add_after();
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

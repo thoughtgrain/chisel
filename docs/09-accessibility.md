@@ -13,7 +13,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
 
 - The screen has no color.
 - Tracks and modulators are identified by **shape** (△ □ ⬡ ○), the same way the S-4 does it. The shape shows on screen, and the track's pad color is a second cue, not the only one.
-- Pad colors are Okabe-Ito blue, yellow, green and vermillion, which stay distinct across the common forms of color blindness.
+- Pad colors are Okabe-Ito blue, yellow, green and reddish purple, which stay distinct across the common forms of color blindness.
 - Pad state uses **brightness tiers** (full / mid / ~15%), never hue.
 
 ## Motor

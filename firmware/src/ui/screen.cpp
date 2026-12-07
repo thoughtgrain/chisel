@@ -52,7 +52,11 @@ void status(Canvas& c, const Model& m) {
   // meter: 4 small bars at the right edge
   int mx = display::kWidth - 6 - 4 * 5;
   for (int i = 0; i < 4; ++i) c.fill({mx + i * 5, 6, 3, 9}, i < m.meter ? P::kInk : P::kFaint);
-  if (!m.right.empty()) {
+  if (m.rec) {  // red is only ever recording
+    const int w = text::width(Font::Label, "REC");
+    c.fill({mx - 6 - w - 10, 7, 6, 6}, P::kRec);
+    text::draw(c, mx - 6 - w, 2, "REC", P::kRec, Font::Label);
+  } else if (!m.right.empty()) {
     std::string r = fit(m.right, 10);
     text::draw(c, mx - 6 - text::width(Font::Label, r), 2, r, P::kInk, Font::Label);
   }

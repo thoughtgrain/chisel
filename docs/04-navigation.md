@@ -95,7 +95,7 @@ The home view: device pages for the focused track. Select a track on the top pad
 | To | Do |
 | --- | --- |
 | Open a device | Tap its pad; tap again for page 2 |
-| Add an effect | Tap a **+ ADD** pad (shown while there's room), pick from the list, B3 to load |
+| Add an effect | Select the device it should follow, tap a **+ ADD** pad (shown while there's room), pick from the list, B3 to load. It lands straight after the device you had selected, so select the source to put an EQ ahead of GRAINS |
 | Move an effect | Hold its pad and press − or +. Or, one-handed: B2 MOVE on, then −/+ |
 | Remove an insert | ERASE + its pad |
 | Bypass a core effect | ERASE + its pad (core effects bypass instead of leaving; ERASE again turns it back on) |

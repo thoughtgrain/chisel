@@ -87,6 +87,7 @@ struct Pattern {
   void clear_lock(int s, int pos, int param, int voice);
   void clear_step(int s);           // every row and every lock at s
   void removed_pos(int pos);   // a device left the lane: drop its locks, shift the ones after it
+  void inserted_pos(int pos);  // a device arrived at pos: locks from pos on move up one
   void swapped_pos(int a, int b);
   void replaced_pos(int pos);  // a different device at pos: its old locks no longer mean anything
   float step_beats() const { return 0.25f / kSpeeds[std::clamp(speed, 0, kSpeedCount - 1)]; }
@@ -163,7 +164,7 @@ class Engine {
   int lane_cost(int t) const;
   int project_cost() const;
   bool can_afford(int extra) const { return project_cost() + extra <= params::kBudget; }
-  bool add(int t, std::string_view id);              // append an insert (or nothing if not allowed)
+  bool add(int t, std::string_view id, int at = -1);  // an insert at lane position at (1..size), or at the end; false if not allowed
   bool replace(int t, int pos, std::string_view id); // swap the source, or an insert
   bool remove(int t, int pos);                       // inserts only
   bool move(int t, int pos, int dir);                // never into or out of position 0
