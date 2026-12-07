@@ -270,6 +270,36 @@ void cells(Canvas& c, const Model& m, int count, int per_row) {
   if (!m.tag.empty()) text::draw(c, kVx + kVw - text::width(Font::Value, m.tag), kVy + kVh - 26, m.tag, P::kDim, Font::Value);
 }
 
+// STEP view's grid: every row of 16 at once. A mark above the selected column and
+// beside the selected row cross at the selected step; the playing step is outlined.
+// Off = faint outline, on = dim, accent = full ink, a notch = locks, a dot = locks only.
+void step_grid(Canvas& c, const Model& m) {
+  const int rows = std::max(1, m.grid_rows);
+  const int left = m.grid_labels.empty() ? 8 : 24, top = 6;
+  const int cw = (kVw - left) / 16, pitch = (kVh - top) / rows, ch = std::max(3, pitch - (rows > 4 ? 2 : 4));
+  for (int r = 0; r < rows; ++r) {
+    const int y = kVy + top + r * pitch;
+    const bool sel = r == m.grid_row_sel;
+    if (!m.grid_labels.empty() && r < static_cast<int>(m.grid_labels.size()))
+      text::draw(c, kVx, y + (ch - 16) / 2, m.grid_labels[static_cast<size_t>(r)], sel ? P::kInk : P::kDim, Font::Label);
+    else if (sel) c.fill({kVx, y, 4, ch}, P::kInk);
+    for (int i = 0; i < 16; ++i) {
+      const size_t k = static_cast<size_t>(r * 16 + i);
+      if (k >= m.grid.size()) break;
+      const int st = m.grid[k], b = st & 15;
+      Rect cell{kVx + left + i * cw, y, cw - 2, ch};
+      if (b == 6) { c.fill({cell.x + cell.w / 2 - 1, cell.y + cell.h / 2, 2, 1}, P::kFaint); continue; }
+      if (b == 2 || b == 4) c.fill(cell, P::kDim);
+      else if (b == 3) c.fill(cell, P::kInk);
+      else rect_outline(c, cell, P::kFaint);
+      if (b == 4 && cell.h >= 5) c.fill({cell.x + cell.w - 4, cell.y + 1, 3, 2}, P::kBg);
+      if (b == 5) c.fill({cell.x + cell.w / 2 - 1, cell.y + cell.h / 2 - 1, 3, std::min(3, cell.h - 2)}, P::kInk);
+      if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk);
+    }
+  }
+  if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, kVy, cw - 2, 3}, P::kInk);
+}
+
 void bars(Canvas& c, const Model& m, int count, bool labels) {
   int bw = kVw / count;
   for (int i = 0; i < count; ++i) {
@@ -333,6 +363,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::List: list(c, m); return;
     case Model::Vis::Scenes: cells(c, m, 16, 4); return;
     case Model::Vis::Steps: cells(c, m, 16, 16); return;
+    case Model::Vis::Grid: step_grid(c, m); return;
     case Model::Vis::Meters: bars(c, m, 4, true); return;
     case Model::Vis::Macros: bars(c, m, 8, true); return;
     case Model::Vis::Mod: {

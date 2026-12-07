@@ -108,6 +108,6 @@ Degrees that land on a period (0, 19, 38…) light full. STRIKE uses pads 1–8 
 
 ## STEP · SHIFT + SEQ
 
-Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; PAD BANK shows the next 16 (up to 64). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. B1 picks the voice (STRIKE), B2 accents the next step tapped, B3 is FILL. On STREAM and LOOPER the pads stay dark: they take no steps.
+The screen shows the whole pattern (or every STRIKE voice) while the pads hold one page. Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; PAD BANK shows the next 16 (up to 64). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. B1 picks the voice (STRIKE), B2 accents the next step tapped, B3 is FILL. On STREAM and LOOPER the pads stay dark: they take no steps.
 
 When a SEQ modulator's STEPS are open in Mod view, all 16 pads are its values instead: velocity sets each one.
