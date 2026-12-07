@@ -19,7 +19,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test sim device package fonts params clean
+.PHONY: test sim tour device package fonts params clean
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -34,6 +34,9 @@ test: build/host/chisel-tests
 
 sim: build/host/chisel-sim
 	./build/host/chisel-sim build/sim
+
+tour: build/host/chisel-sim
+	./build/host/chisel-sim --tour build/tour
 
 build/device/chisel: $(SRC) src/main.cpp $(HDRS)
 	@mkdir -p $(@D)
