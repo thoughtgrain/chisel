@@ -28,7 +28,7 @@ struct Model {
   std::array<std::string, 3> b;  // what B1-B3 do now; "" or "—" for nothing
   int b_on = -1;             // which B label is inverted (the only on-state B buttons have)
   // The visual zone (90 px). One of these, chosen by vis:
-  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, Grid, List, Help } vis = Vis::Text;
+  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, Grid, Arp, List, Help } vis = Vis::Text;
   std::string visual_big;    // Text: one big line and a few small ones
   std::vector<std::string> visual_lines;
   dsp::Visual dv;            // Device: the device's picture
@@ -40,7 +40,11 @@ struct Model {
   // same state codes as Steps. Labels are optional, one per row.
   std::vector<int> grid;
   int grid_rows = 0, grid_row_sel = -1, grid_col_sel = -1;
-  std::vector<std::string> grid_labels;   // Scenes/Steps: 0 empty, 1 stored/on, 2 playing/playhead, 3 cued/accent
+  std::vector<std::string> grid_labels;
+  // Arp: the rhythm (grid, one row of up to 32) over a trail of the notes it played:
+  // (column 0-31, oldest to now; pitch 0-1). Labels: the lowest and highest note.
+  std::vector<std::pair<int, float>> trail;
+  std::string trail_lo, trail_hi;   // Scenes/Steps: 0 empty, 1 stored/on, 2 playing/playhead, 3 cued/accent
   int index = 0;             // List highlight, Steps playhead, Mod type
   std::string tag;           // Scenes bank letter, Mod shape name
   std::vector<std::string> help_on;  // Help: ids of controls with a job here

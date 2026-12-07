@@ -302,6 +302,32 @@ void step_grid(Canvas& c, const Model& m) {
   if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, kVy, cw - 2, 3}, P::kInk);
 }
 
+// ARP: the rhythm along the top (hits bright, rests outlined, the playing step boxed),
+// and under it the notes it played over the last 32 steps, newest at the right.
+void arp_view(Canvas& c, const Model& m) {
+  const int len = static_cast<int>(m.grid.size());
+  const int left = 24, rh = 10;
+  const int cw = len > 0 ? (kVw - left) / len : 1;
+  text::draw(c, kVx, kVy - 3, "RHY", P::kDim, Font::Label);
+  for (int i = 0; i < len; ++i) {
+    const int st = m.grid[static_cast<size_t>(i)], b = st & 15;
+    Rect r{kVx + left + i * cw, kVy + 1, std::max(2, cw - 2), rh};
+    if (b == 6) continue;
+    if (b == 3) c.fill(r, P::kInk); else rect_outline(c, r, P::kFaint);
+    if (st & 16) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
+  }
+  Rect roll{kVx + left, kVy + rh + 8, kVw - left, kVh - rh - 10};
+  c.fill({roll.x, roll.y + roll.h, roll.w, 1}, P::kFaint);
+  text::draw(c, kVx, roll.y - 4, m.trail_hi, P::kDim, Font::Label);
+  text::draw(c, kVx, roll.y + roll.h - 14, m.trail_lo, P::kDim, Font::Label);
+  if (m.trail.empty()) { text::draw(c, roll.x + 8, roll.y + roll.h / 2 - 8, "HOLD PADS TO PLAY THE ARP", P::kDim, Font::Label); return; }
+  const int col = roll.w / 32;
+  for (const auto& [x, pitch] : m.trail) {
+    const int px = roll.x + x * col, py = roll.y + static_cast<int>((1.0f - pitch) * static_cast<float>(roll.h - 4));
+    c.fill({px, py, std::max(4, col - 1), 6}, x >= 31 ? P::kInk : x >= 20 ? P::kDim : P::kFaint);
+  }
+}
+
 void bars(Canvas& c, const Model& m, int count, bool labels) {
   int bw = kVw / count;
   for (int i = 0; i < count; ++i) {
@@ -366,6 +392,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Scenes: cells(c, m, 16, 4); return;
     case Model::Vis::Steps: cells(c, m, 16, 16); return;
     case Model::Vis::Grid: step_grid(c, m); return;
+    case Model::Vis::Arp: arp_view(c, m); return;
     case Model::Vis::Meters: bars(c, m, 4, true); return;
     case Model::Vis::Macros: bars(c, m, 8, true); return;
     case Model::Vis::Mod: {

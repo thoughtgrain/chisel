@@ -603,6 +603,8 @@ void test_arp() {
     engine::Arp g; g.latch = true; g.hold(0, 1); g.release(0); CHECK(g.held() == 1);
     g.hold(5, 1); CHECK(g.held() == 1);  // a new chord after letting go replaces the latched one
     engine::Arp h; h.hold(0, 1); h.release(0); CHECK(h.held() == 0);
+    h.hold(3, 1); h.hold(3, 1); h.release(3); CHECK(h.held() == 1);  // a key and a step on the same note: still held
+    h.release(3); CHECK(h.held() == 0);
   }
   {  // through the engine: held keys play on the free clock while stopped; the sequencer feeds it while playing
     engine::Engine e;

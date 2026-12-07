@@ -11,6 +11,7 @@
 #include <cmath>
 #include <string>
 
+#include "core/params.hpp"
 #include "ui/app.hpp"
 
 namespace chisel {
@@ -61,20 +62,29 @@ void App::arp_model(screen::Model& m) {
   m.right = std::to_string(a.held()) + " HELD";
   m.b = {"OCT -", "OCT +", "KEYS"};
   // the rhythm: one cell per step of the pattern (up to two rows), the playing step outlined
-  m.vis = screen::Model::Vis::Grid;
-  m.grid.clear(); m.grid_labels.clear();
-  const int len = a.pattern_len(), rows = len > 16 ? 2 : 1;
+  m.vis = screen::Model::Vis::Arp;
+  m.grid.clear(); m.trail.clear();
+  const int len = a.pattern_len();
   const int64_t k = a.last_step();
   const int cur = k >= 0 ? static_cast<int>(k % len) : -1;
-  for (int i = 0; i < rows * 16; ++i) {
-    int st = i >= len ? 6 : a.step_on(i) ? 3 : 0;
+  for (int i = 0; i < len; ++i) {
+    int st = a.step_on(i) ? 3 : 0;
     if (i == cur && a.on && a.held() > 0) st += 16;
     m.grid.push_back(st);
   }
-  m.grid_rows = rows;
-  m.grid_labels = rows > 1 ? std::vector<std::string>{"1", "17"} : std::vector<std::string>{"RHY"};
-  m.grid_row_sel = -1;
-  m.grid_col_sel = -1;
+  // the note trail: what it played over the last 32 steps, scaled to the range it used
+  int lo = 1 << 30, hi = -(1 << 30);
+  for (const auto& p : a.played()) if (p.k >= 0 && k - p.k < 32) { lo = std::min(lo, p.note); hi = std::max(hi, p.note); }
+  if (lo <= hi) {
+    for (const auto& p : a.played())
+      if (p.k >= 0 && k - p.k < 32)
+        m.trail.push_back({31 - static_cast<int>(k - p.k), hi > lo ? static_cast<float>(p.note - lo) / static_cast<float>(hi - lo) : 0.5f});
+    auto name = [&](int n) {
+      if (drums) return std::string(params::kStrikeVoices[n % 8].name).substr(0, 3);
+      return std::string(n > 0 ? "+" : "") + std::to_string(n);
+    };
+    m.trail_lo = name(lo); m.trail_hi = name(hi);
+  }
   const std::array<std::array<screen::Cell, 4>, 4> all = {{
       {cell("MODE", engine::kArpModes[a.mode], -1), cell("RATE", engine::kArpRates[a.rate], static_cast<float>(a.rate) / (engine::kArpRateCount - 1)),
        cell("OCTAVES", drums ? "—" : std::to_string(a.octaves), static_cast<float>(a.octaves - 1) / 3), cell("LATCH", a.latch ? "ON" : "OFF", -1)},
