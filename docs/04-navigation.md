@@ -203,6 +203,40 @@ COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass 
 
 The fader sets the selected step's velocity.
 
+**GEN.** B2 opens GEN, the track's algorithmic sequencer, and B2 again closes it. (Accenting the next step moved to SHIFT + B2.) It's my take on how the Torso T-1 works: instead of placing steps, I set rules, and every step of the track asks the rules whether it plays and what. Six knob rows, −/+ between them, K1–K3 and the ENCODER on each:
+
+| Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- |
+| 1 | MODE | STEPS | PULSES | ROTATE |
+| 2 | ROOT | CHORD | HARMONY | VOICING |
+| 3 | STYLE | MELODY | PHRASE | RANGE |
+| 4 | REPEATS | TIME | OFFSET | PACE |
+| 5 | VELO | ACCENT | SUSTAIN | TIMING |
+| 6 | CHANCE | RANDOM | MUTATE | LOOP |
+
+Row 1 is the rhythm: PULSES spread as evenly as they'll go over STEPS (a Euclidean rhythm, up to 32 steps), turned by ROTATE. Row 2 is the harmony: a chord on ROOT, in the track's own tuning, that moves through a progression one cycle at a time (STAY, I-IV, I-V, POP, MINOR, MIXO, 2-5-1, 4THS), with VOICING for inversions. Row 3 turns chord tones into a line: STYLE plays the whole CHORD, a single LINE, UP or DOWN through the chord, or BASS (the root below, a line above); MELODY is how often the line moves at all, PHRASE its shape (UP, DOWN, ARCH, VALLEY, ZIGZAG, PEDAL, WALK, RANDOM) and RANGE how many octaves it covers, negative to go downward. Row 4 is note repeats: how many, how far apart (TIME), how far each one steps in pitch (OFFSET), and PACE to speed them up or slow them down. Row 5 is the groove, with ACCENT on the downbeats and TIMING as a loose, late feel. Row 6 is chance: CHANCE drops pulses, RANDOM swaps in random chord tones, MUTATE nudges and flips the rhythm a little each cycle, and LOOP repeats everything every 1–16 cycles so a happy accident keeps coming back.
+
+It's deterministic. Every choice is a hash of the step and the seed, so the screen can draw the cycle that's coming and the same settings always give the same sequence. B3 **NEW** picks a new seed: same rules, a different sequence.
+
+**MODE** combines GEN with the steps I placed by hand, as a boolean, one step at a time. B1 steps through it, and the step grid draws GEN's pulses faintly behind my steps when they'd add notes:
+
+| MODE | What plays |
+| --- | --- |
+| OFF | My steps only |
+| JOIN | Either; where both would play, my step wins |
+| REPLACE | GEN only |
+| AND | My steps, but only on GEN's pulses |
+| XOR | Either, never both: a pulse silences a step and a step silences a pulse |
+| MASK | My steps, except on GEN's pulses |
+
+AND and MASK don't add notes. They use GEN's rhythm as a gate on mine, which is a quick way to thin out a busy pattern or carve holes in it.
+
+**GEN locks.** Hold a step on the GEN page and turn a knob: that GEN setting is locked on that step, like any other lock, so one step can use a different chord, more repeats or another PHRASE. Locked settings show `*`. They count toward the step's 8 locks, and they stay on their step when effects move around in the lane.
+
+GEN plays on SAMPLER around middle C, on the synths in degrees of their tuning, and on STRIKE across the eight voices (ACCENT over 50% plays the accented voices on strong beats). It feeds the arp like the sequencer does, and its settings are saved with the project.
+
+There's no PRINT yet, to write what GEN plays into the steps. I'm leaving that until it's ready.
+
 ### RESAMPLE · SHIFT + PAD 11
 
 A LOOPER or STREAM normally records the audio input. SHIFT + pad 11 on a LOOPER or STREAM track steps its record source through **INPUT, the other three tracks, and MAIN**, and the picture shows it at the top right (`FROM T2`, red while recording). Then SAMPLE RECORD records as usual.

@@ -12,8 +12,8 @@
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
-             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/arp_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
-             src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/files.cpp src/engine/disk.cpp
+             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
+             src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/files.cpp src/engine/disk.cpp
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)

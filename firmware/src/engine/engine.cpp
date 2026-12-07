@@ -119,11 +119,11 @@ void Pattern::clear_step(int s) {
   for (auto& r : rows) r[static_cast<size_t>(s)] = Step{};
   locks[static_cast<size_t>(s)].fill(Lock{});
 }
-void Pattern::removed_pos(int pos) {
-  for (auto& ls : locks) for (auto& l : ls) { if (l.pos == pos) l = Lock{}; else if (l.pos > pos) --l.pos; }
+void Pattern::removed_pos(int pos) {  // GEN's locks (kGenPos) aren't in the lane and never move
+  for (auto& ls : locks) for (auto& l : ls) { if (l.pos == kGenPos) continue; if (l.pos == pos) l = Lock{}; else if (l.pos > pos) --l.pos; }
 }
 void Pattern::inserted_pos(int pos) {
-  for (auto& ls : locks) for (auto& l : ls) if (l.pos >= pos) ++l.pos;
+  for (auto& ls : locks) for (auto& l : ls) if (l.pos >= pos && l.pos != kGenPos) ++l.pos;
 }
 void Pattern::swapped_pos(int a, int b) {
   for (auto& ls : locks) for (auto& l : ls) { if (l.pos == a) l.pos = b; else if (l.pos == b) l.pos = a; }
@@ -356,6 +356,11 @@ void Engine::tap_tempo(int64_t now_ms) {
 
 int Engine::step_index() const { return playing_ ? static_cast<int>(std::floor(beat_ * 4.0)) : -1; }
 
+int64_t Engine::track_k(int t) const {
+  if (!playing_) return -1;
+  return static_cast<int64_t>(std::floor(beat_ / static_cast<double>(track(t).pattern.step_beats())));
+}
+
 int Engine::track_step(int t) const {
   if (!playing_) return -1;
   const auto& p = track(t).pattern;
@@ -392,6 +397,7 @@ void Engine::run_sequencer(double from, double to) {
     const int hats_ratchet = strike ? strike->ratchet() : 1;
     const bool fill_now = fill || (strike && strike->fill());
     const int rows = strike ? 8 : 1;
+    const int gen_period = strike ? 8 : src->tuning() >= 0 ? dsp::degrees_per_period(src->tuning()) : 12;
     // one step either side, so micro-timing can pull a step into this period
     for (auto k = static_cast<int64_t>(std::floor(from / sd)) - 1; static_cast<double>(k) * sd < to + sd; ++k) {
       if (k < 0) continue;
@@ -399,14 +405,50 @@ void Engine::run_sequencer(double from, double to) {
       const int64_t pass = k / len;
       double grid = static_cast<double>(k) * sd;
       if (k % 2 == 1) grid += (swing - 0.5) * 2.0 * sd;  // swing delays odd steps
-      bool any_on = false;
-      for (int row = 0; row < rows; ++row) any_on |= pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)].on;
+      bool any_on = false, step_plays = false;  // step_plays: a step here passes its condition (for GEN's MODE)
+      for (int row = 0; row < rows; ++row) {
+        const auto& s = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)];
+        any_on |= s.on;
+        step_plays |= s.on && cond_passes(s.cond, pass, fill_now);
+      }
+      // GEN: its locks for this step only, then what it would play here
+      const int mode = tr.gen.v[0];
+      GenStep g;
+      if (mode != kGenOff) {
+        tr.gen.clear_locks();
+        for (const auto& l : pat.locks[static_cast<size_t>(idx)]) if (l.pos == kGenPos) tr.gen.set_lock(l.param, l.value);
+        g = tr.gen.at(k, gen_period, strike != nullptr);
+      }
+      // MODE: whether the hand-placed steps may play here, and whether GEN's notes do
+      const GenMix mix = gen_mix(mode, step_plays, g.hit);
+      const bool steps_ok = mix.steps, gen_plays = mix.gen;
+      if (gen_plays) {
+        const double at = grid + static_cast<double>(g.delay) * sd;
+        if (at >= from && at < to) {
+          if (tr.lock_k != k) { apply_locks(tr, idx); tr.lock_k = k; }
+          tr.gen.remember(k, g);
+          const int base = strike || src->tuning() >= 0 ? 0 : 60;  // SAMPLER: around middle C
+          double gap = sd * static_cast<double>(g.spacing), t_on = at;
+          for (int r = 0; r <= g.repeats; ++r) {
+            const float v = g.vel * std::pow(0.85f, static_cast<float>(r));
+            for (int j = 0; j < g.nnotes; ++j) {
+              const int note = base + g.notes[static_cast<size_t>(j)] + (strike ? 0 : r * g.offset);
+              if (r == 0 && t_on < to) play_on(tr, note, v); else tr.pending_on.push_back({note, t_on, v});
+              tr.pending_off.push_back({note, t_on + std::max(0.02, static_cast<double>(g.gate) * sd * (g.repeats ? std::min(1.0, static_cast<double>(g.spacing)) : 1.0)), 0});
+            }
+            t_on += gap;
+            gap *= static_cast<double>(g.pace);
+          }
+          for (auto& m : tr.mods) if (m.type == Modulator::Adsr) m.gate = true;
+        }
+      }
       // a trigless lock changes the sound on the grid without playing a note
       if (!any_on && pat.has_locks(idx) && grid >= from && grid < to && tr.lock_k != k) { apply_locks(tr, idx); tr.lock_k = k; }
       for (int row = 0; row < rows; ++row) {
         const auto& s = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)];
         bool fill_hat = strike && strike->fill() && row >= 4 && idx % 2 == 1;  // STRIKE FILL: extra hats
         if (!s.on && !fill_hat) continue;
+        if (!steps_ok) continue;  // GEN's MODE keeps this step quiet
         const double at = grid + static_cast<double>(s.micro) / 24.0 * sd;
         if (at < from || at >= to) continue;
         if (s.on && (!cond_passes(s.cond, pass, fill_now) || (s.prob < 100 && rng_.uni() * 100.0f >= static_cast<float>(s.prob)))) continue;
