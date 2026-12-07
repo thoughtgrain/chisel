@@ -1,0 +1,101 @@
+// The device interface every source and effect implements, plus what the
+// engine hands them each period.
+#pragma once
+#include <array>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/params.hpp"
+#include "dsp/common.hpp"
+
+namespace chisel::dsp {
+
+// Audio loaded from the SD card or recorded. Stereo, 44.1 kHz, float.
+struct Sample {
+  std::vector<float> l, r;
+  std::string path;  // where it came from, for saving projects
+  size_t frames() const { return l.size(); }
+};
+using SamplePtr = std::shared_ptr<const Sample>;
+
+// What the engine passes to every device each period.
+struct Ctx {
+  int frames = kBlock;
+  float bpm = 120.0f;
+  bool playing = false;
+  double beat = 0;                 // song position at the start of the period, in beats
+  const float* in_l = nullptr;     // the audio input, for recording and monitoring
+  const float* in_r = nullptr;
+  const float* side[4] = {};       // each track's mono output last period (compressor sidechain)
+  float samples_per_beat() const { return kSr * 60.0f / bpm; }
+};
+
+// A small description of the device's picture, filled on the UI thread and
+// drawn by the screen renderer (docs/06-screen.md, device pictures).
+struct Visual {
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect } kind = Kind::None;
+  std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
+  std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
+  int na = 0, nb = 0;
+  std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
+  int nmark = 0;
+  int sel = -1;                // selected voice or degree
+  std::string effect;          // insert picture name: filter, eq, mod...
+};
+
+class Device {
+ public:
+  explicit Device(const params::DeviceSpec& s);
+  virtual ~Device() = default;
+
+  const params::DeviceSpec& spec() const { return spec_; }
+  std::string_view id() const { return spec_.id; }
+  int count() const { return spec_.count; }
+
+  // UI side: knob positions 0-1. Devices with per-voice pages override these.
+  virtual float get(int i) const { return norm_[i]; }
+  virtual void set(int i, float n);
+  virtual std::string text(int i) const { return params::format(spec_.params[i], get(i)); }
+  virtual std::string label(int i) const { return spec_.params[i].label; }
+
+  // Audio side. Sources add into l/r; effects process in place.
+  virtual void process(float* l, float* r, int n, const Ctx& c) = 0;
+  virtual void note_on(int /*note*/, float /*vel*/) {}
+  virtual void note_off(int /*note*/) {}
+  virtual void pressure(int /*note*/, float /*p*/) {}
+  virtual void all_off() {}
+  virtual void action(int /*i*/, bool /*down*/, float /*pressure*/) {}
+  virtual std::string action_label(int i) const { return spec_.actions[i]; }
+  virtual bool action_on(int /*i*/) const { return false; }
+  virtual void visual(Visual& /*v*/) const {}
+
+  // Sample-based sources.
+  virtual bool uses_sample() const { return false; }
+  virtual void set_sample(SamplePtr) {}
+  virtual SamplePtr sample() const { return nullptr; }
+  virtual bool recording() const { return false; }
+
+  // Tuned sources: tuning table index and root, for KEYS.
+  virtual int tuning() const { return -1; }
+
+  // Modulation offsets in knob units, written once per period by the engine.
+  std::array<float, 16> mod{};
+  float meter = 0;  // output level for the screen
+
+ protected:
+  int P(std::string_view label) const;  // param index by label; aborts in debug if missing
+  float v(int i) const { return params::to_real(spec_.params[i], std::clamp(norm_[i] + mod[i], 0.0f, 1.0f)); }
+  int vi(int i) const { return params::to_index(spec_.params[i], std::clamp(norm_[i] + mod[i], 0.0f, 1.0f)); }
+  float n01(int i) const { return std::clamp(norm_[i] + mod[i], 0.0f, 1.0f); }  // raw position
+  const char* name_at(int i) const { return spec_.params[i].names[vi(i)]; }
+  float pct(int i) const { return v(i) * 0.01f; }  // Pct/Bip as -1..1 or 0..1
+  std::array<float, 16> norm_{};
+  const params::DeviceSpec& spec_;
+};
+
+// Builds a device by its map id ("grains", "strike", "plate"...). nullptr if unknown.
+std::unique_ptr<Device> make_device(std::string_view id);
+
+}  // namespace chisel::dsp

@@ -18,13 +18,13 @@
 - [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?
 - [ ] **Official path.** What do the "open to custom coding" units and the NAMM Creator Lab (Jan 28–30, 2027) offer?
 - [x] **Licence.** MIT.
-- [ ] **M0 probes.** On a real unit: is encoder `0x01` clockwise, do CC 57–64 light PAD BANK A–H, and does pad-colour index 0 mean pad 1? See [`firmware/README.md`](../firmware/README.md).
+- [ ] **First contact.** Does the firmware start and make sound on a real unit? And the M0 probes, on a real unit: is encoder `0x01` clockwise, do CC 57–64 light PAD BANK A–H, and does pad-colour index 0 mean pad 1? See [`firmware/README.md`](../firmware/README.md).
 
 ## Next steps
 
-1. **Run M0 on a unit** and answer the three probes, then start M1 (one track with sound) from [Building it](11-building.md#build-order).
-2. **Profile the costs.** Replace every estimated DSP cost with a measured one as each device lands (M2 onward).
-3. **Web Audio sketches.** Prototype STRIKE, LATTICE and APX by ear, or better, compile the real DSP to WebAssembly and run it in the explorer.
+1. **Run it on a unit.** Install the SampleBoot package, check the three M0 probes, and note anything that misbehaves. The firmware writes `autorun/last-run.log` next to itself.
+2. **Profile the costs.** The DSP meter on Mix page 2 shows real load per period. Replace the estimated costs in the map with measured ones.
+3. **Use the other cores.** Spread the four lanes across cores 1–3 once the single-core numbers are known.
 4. **Usability pass.** Five players, three tasks each: map a modulator, chain three scenes, glitch the hats but not the kick.
 
 ## How to contribute an answer
