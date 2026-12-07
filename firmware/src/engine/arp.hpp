@@ -66,7 +66,7 @@ class Arp {
   uint32_t pat_ = 0xFFFFFFFFu;
   int built_hits_ = -1, built_steps_ = -1, built_rot_ = -1;
   int64_t k_last_ = -1;
-  int pos_ = 0, dir_ = 1, rep_ = 0;
+  int pos_ = 0, rep_ = 0;
   std::vector<int> last_, pool_, notes_, sound_;
   dsp::Rng rng_{1234};
 };
