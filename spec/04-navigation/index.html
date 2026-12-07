@@ -132,7 +132,7 @@
 </tr>
 <tr>
 <td>MOD</td>
-<td>Depth of the selected modulator</td>
+<td>Depth of the selected modulator; with a SEQ modulator’s STEPS open, the selected step’s value</td>
 </tr>
 <tr>
 <td>MIX</td>
@@ -145,6 +145,10 @@
 <tr>
 <td>STEP</td>
 <td>Velocity of the selected step</td>
+</tr>
+<tr>
+<td>PROJECT, SAMPLES</td>
+<td>Scrolls the list, top to bottom</td>
 </tr>
 </tbody>
 </table>
@@ -229,7 +233,8 @@
 <li>Open any device page with its pad (the grid switches to the Track layout while you’re mapping) and turn a knob. The direction sets the sign.</li>
 <li>Release KNOB FX, or press B1 again.</li>
 </ol>
-<p>B2 toggles a mapping between bipolar and unipolar. B3 (or SHIFT + KNOB FX, FX SELECT) picks the modulator type: WAVE, RANDOM, FOLLOW or ADSR.</p>
+<p>B2 toggles a mapping between bipolar and unipolar. B3 (or SHIFT + KNOB FX, FX SELECT) picks the modulator type: WAVE, RANDOM, FOLLOW, ADSR or SEQ.</p>
+<p><strong>SEQ</strong> is a step sequencer as a modulator: 16 values played in order at RATE, locked to the transport from PLAY, with its own LENGTH (1–16) and GLIDE, mapped to anything like the other types. Pick it with pad 13, then B2 STEPS opens its values on the pads: hit a pad and how hard you hit it is that step’s value. K1 fine-tunes the selected value, K2 sets the length, K3 the glide, and the fader sets the selected value too. SHIFT + B2 unmaps a SEQ modulator, since B2 is STEPS there. It runs on its own clock, so a 5-step SEQ over a 16-step pattern drifts against it on purpose.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="mix--mute">MIX · MUTE</h3><a class="sl-anchor-link" href="#mix--mute"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “MIX · MUTE”</span></a></div>
 <p>Columns are tracks, the one grid that reads that way, because a mixer reads in channel strips.</p>
 <ul>
@@ -269,7 +274,50 @@
 </table>
 <p>NOTE REPEAT works here, as on the stock firmware. Poly aftertouch is per voice and defaults to <strong>APX</strong> on STRIKE and LATTICE.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="step--shift--seq">STEP · SHIFT + SEQ</h3><a class="sl-anchor-link" href="#step--shift--seq"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “STEP · SHIFT + SEQ”</span></a></div>
-<p>STEP EDIT is printed on the SEQ button, so Step lives there. It’s 16 steps on the pads for STRIKE (one voice at a time) and LATTICE (note triggers; K1 sets each step’s degree). SHIFT + PAD 2 / 3 halve or double the length. This is a CHISEL addition, because the S-4 has no sequencer.</p>
+<p>STEP EDIT is printed on the SEQ button, so Step lives there. This is a CHISEL addition, because the S-4 has no step sequencer of its own. I built it the way I’d want one on a sampler this small: every track gets a pattern, every step can carry its own settings, and any knob in the lane can be locked per step.</p>
+<p><strong>What’s sequenced.</strong> STRIKE (a row per voice; B1 picks the voice), SAMPLER, STRETCH (steps retrigger it), LATTICE, WAVETABLE and SWARM. STREAM and LOOPER run on their own clock, so their Step view says so and takes no steps. They’re the free-running layer under everything else.</p>
+<p><strong>Patterns.</strong> Up to 64 steps per track, shown 16 at a time; PAD BANK pages through them. Each track has its own LENGTH, SPEED (1/4X to 2X) and SWING, so tracks can run in different lengths and polymeter falls out naturally. SHIFT + PAD 2 / 3 still halve or double the length.</p>
+<p><strong>Steps.</strong> Tap a pad to toggle a step. The ENCODER moves the selection, and K1–K3 set the selected step on four knob rows (−/+ moves between them):</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>NOTE (a tuning degree, or a note for SAMPLER)</td>
+<td>VEL</td>
+<td>GATE (1/8 of a step to 16 steps)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>PROB (0–100%)</td>
+<td>COND</td>
+<td>MICRO (±12/24 of a step)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>RATCHET (1–8 hits)</td>
+<td>CHORD</td>
+<td>ACCENT</td>
+</tr>
+<tr>
+<td>4</td>
+<td>LENGTH</td>
+<td>SPEED</td>
+<td>SWING</td>
+</tr>
+</tbody>
+</table>
+<p>COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass A of every B, from 1:2 to 4:4). B3 FILL turns fill on for every track, and STRIKE’s FILL pad does too. CHORD stacks up to three more notes on a step (5TH, OCT, MAJ, MIN, SUS2, SUS4, MAJ7, MIN7, DOM7), scaled to the track’s tuning so a fifth stays close to a fifth in 19- or 31-EDO.</p>
+<p><strong>Parameter locks.</strong> Hold a step and turn any knob: that value is locked on that step, for whichever lane device is focused. The ENCODER picks the device while you hold (the source or any effect), −/+ its row and B1 its page; a locked parameter shows <code dir="auto">*</code> after its label. Up to 8 locks per step. A step with locks and no note is a trigless lock: it changes the sound without playing anything. Locks hold until the track’s next step that plays. ERASE + a knob while holding removes that lock. On STRIKE, locks on a voice’s own parameters lock that voice only. ENCODER PUSH is the latch: it opens the same LOCK page on the selected step without holding anything, a pad moves it to another step, and ENCODER PUSH again closes it.</p>
+<p><strong>Live recording.</strong> SEQ RECORD arms recording. While playing, pads in Keys view write notes to the nearest step, notes played inside the same step become a chord, and how long you hold sets the gate. Turning knobs in Track view writes locks on the step that’s playing (motion recording). SHIFT + SEQ RECORD records the main output instead.</p>
+<p>The fader sets the selected step’s velocity.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="project--shift--pad-16">PROJECT · SHIFT + PAD 16</h3><a class="sl-anchor-link" href="#project--shift--pad-16"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “PROJECT · SHIFT + PAD 16”</span></a></div>
 <p>New, save, load, and CONFIG (audio, MIDI, meter, scene, perform, misc), as on the S-4.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="global-functions">Global functions</h2><a class="sl-anchor-link" href="#global-functions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Global functions”</span></a></div>
@@ -290,8 +338,12 @@
 <td>PLAY, STOP</td>
 </tr>
 <tr>
-<td>Main recording</td>
+<td>Record the sequencer (notes and knob moves)</td>
 <td>SEQ RECORD</td>
+</tr>
+<tr>
+<td>Main recording</td>
+<td>SHIFT + SEQ RECORD</td>
 </tr>
 <tr>
 <td>Record into LOOPER or STREAM</td>
@@ -307,7 +359,7 @@
 </tr>
 <tr>
 <td>Temporary changes</td>
-<td>TEMP pad: tap to start, tap again to revert</td>
+<td>TEMP pad: tap to start, tap again to go back. Hold it + turn ENCODER for TEMP FADE (now, 1 beat up to 8 bars)</td>
 </tr>
 <tr>
 <td>Copy / paste</td>
