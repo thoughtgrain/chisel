@@ -226,7 +226,11 @@ void App::button(Button b, bool down, int64_t now) {
       auto g = e_.lock();
       auto* s = e_.track(t_).source();
       if (s && s->disk()) say("PLAYING FROM THE CARD: LOAD A SHORTER FILE TO RECORD");
-      else if (s && (s->id() == "stream" || s->id() == "looper")) { s->action(3, true, 1); say(s->recording() ? "RECORDING" : "RECORD STOPPED"); }
+      else if (s && (s->id() == "stream" || s->id() == "looper")) {
+        s->action(3, true, 1);
+        auto* lp = dynamic_cast<dsp::Looper*>(s);
+        say(s->recording() ? (lp ? "RECORDING · LOOPS UP TO 30 S" : "RECORDING") : "RECORD STOPPED");
+      }
       else say("SAMPLE RECORD: LOOPER OR STREAM");
       break;
     }
@@ -644,7 +648,8 @@ void App::list_select() {
       const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;
       const bool stream = s->id() == "stream";
       g.unlock();  // reading the card can take a while; don't hold the audio thread up
-      auto got = files::prepare_sample(id, stream, free_bytes);
+      const double max_s = s->id() == "looper" ? dsp::Looper::kMaxSeconds : 0;
+      auto got = files::prepare_sample(id, stream, free_bytes, max_s);
       g.lock();
       s = tr.source();  // the lane may have changed while the file was read
       if (!s || !s->uses_sample()) break;
@@ -653,7 +658,7 @@ void App::list_select() {
       if (!got.sample) { say("LOAD FAILED: " + got.error, 2500); break; }
       s->set_sample(got.sample);
       const size_t left = files::kMemoryBudget - std::min(files::kMemoryBudget, files::memory_in_use(e_));
-      say("LOADED " + name + " · " + std::to_string(left >> 20) + " MB FREE", 1500);
+      say(got.trimmed ? "LOADED THE FIRST 30 S OF " + name + " · LOOPER'S LIMIT" : "LOADED " + name + " · " + std::to_string(left >> 20) + " MB FREE", got.trimmed ? 2200 : 1500);
       break;
     }
     case ListState::Mode::Project: {

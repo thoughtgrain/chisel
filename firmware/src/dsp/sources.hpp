@@ -68,7 +68,10 @@ class Stream final : public SampleSource {
 
 class Looper final : public SampleSource {
  public:
+  static constexpr double kMaxSeconds = 30.0;  // the tape: a loop (recorded or loaded) is at most this long
   Looper();
+  bool capped() const { return capped_; }
+  void set_sample(SamplePtr s) override;
   void visual(Visual& v) const override;
   void process(float* l, float* r, int n, const Ctx& c) override;
   void action(int i, bool down, float p) override;
@@ -79,7 +82,7 @@ class Looper final : public SampleSource {
  private:
   enum class Rec { Off, Record, Overdub } state_ = Rec::Off;
   int speed_, rotate_, length_, level_, sos_, xfade_;
-  bool reverse_ = false, monitor_ = false, arm_ = false;
+  bool reverse_ = false, monitor_ = false, arm_ = false, capped_ = false;  // capped_: the loop hit the time limit
   size_t loop_len_ = 0;
 };
 

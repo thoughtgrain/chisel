@@ -1,6 +1,7 @@
 #include "engine/files.hpp"
 
 #include "engine/disk.hpp"
+#include "dsp/sources.hpp"
 
 #include <dirent.h>
 #include <sys/stat.h>
@@ -33,7 +34,7 @@ bool mkdirs(const std::string& path) {
 }
 }  // namespace
 
-dsp::SamplePtr load_wav(const std::string& path, std::string* error) {
+dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_seconds) {
   std::ifstream f(path, std::ios::binary);
   if (!f) { if (error) *error = "can't open " + path; return nullptr; }
   std::vector<uint8_t> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -53,7 +54,9 @@ dsp::SamplePtr load_wav(const std::string& path, std::string* error) {
   }
   if (!data || !ch || !rate) { if (error) *error = "WAV has no audio"; return nullptr; }
   if (!((fmt == 1 && (bits == 16 || bits == 24 || bits == 32)) || (fmt == 3 && bits == 32))) { if (error) *error = "unsupported WAV format"; return nullptr; }
-  const size_t bps = bits / 8, frames = data_len / (bps * ch);  // the memory budget, not a length cap, decides what fits
+  const size_t bps = bits / 8;
+  size_t frames = data_len / (bps * ch);  // the memory budget decides what fits; LOOPER asks for its 30 s
+  if (max_seconds > 0) frames = std::min(frames, static_cast<size_t>(max_seconds * rate));
   auto sample_at = [&](size_t i, size_t c) -> float {
     const uint8_t* q = data + (i * ch + c) * bps;
     if (fmt == 3) { float x; std::memcpy(&x, q, 4); return std::isfinite(x) ? x : 0.0f; }
@@ -84,7 +87,7 @@ size_t memory_in_use(const engine::Engine& e) {
   return bytes;
 }
 
-Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_bytes) {
+Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_bytes, double max_seconds) {
   Loaded out;
   WavInfo info;
   if (!probe_wav(path, &info, &out.error)) return out;
@@ -93,12 +96,14 @@ Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_b
     return out;
   }
   // in memory: the converted audio, plus the file itself while it's being read
-  const size_t need = static_cast<size_t>(info.frames_44k()) * 8;
+  out.trimmed = max_seconds > 0 && info.seconds() > max_seconds;
+  const double secs = out.trimmed ? max_seconds : info.seconds();
+  const size_t need = static_cast<size_t>(secs * dsp::kSr) * 8;
   if (need > free_bytes) {
     out.error = "NEEDS " + std::to_string(need >> 20) + " MB, " + std::to_string(free_bytes >> 20) + " MB FREE" + (stream_engine ? "" : " · LONG FILES PLAY ON STREAM");
     return out;
   }
-  out.sample = load_wav(path, &out.error);
+  out.sample = load_wav(path, &out.error, out.trimmed ? max_seconds : 0);
   return out;
 }
 
@@ -271,7 +276,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       auto* d = tr.lane.back().get();
       if (path == "(init)") { d->set_sample(engine::make_init_sample()); continue; }
       const size_t used = memory_in_use(e) - d->memory_bytes();
-      auto got = prepare_sample(path, d->id() == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0);
+      auto got = prepare_sample(path, d->id() == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0, d->id() == "looper" ? dsp::Looper::kMaxSeconds : 0);
       if (got.disk) d->set_disk(got.disk);
       else if (got.sample) d->set_sample(got.sample);
     } else if (key == "pattern") {

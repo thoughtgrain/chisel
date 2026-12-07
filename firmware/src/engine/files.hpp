@@ -18,12 +18,12 @@ namespace chisel::files {
 inline constexpr double kCardSeconds = 60.0;                       // STREAM: longer than this plays from the card
 inline constexpr size_t kMemoryBudget = static_cast<size_t>(1024) << 20;  // bytes, all samples together
 size_t memory_in_use(const engine::Engine& e);                     // what the tracks hold now (call with the engine locked)
-struct Loaded { dsp::SamplePtr sample; dsp::DiskPtr disk; std::string error; };
+struct Loaded { dsp::SamplePtr sample; dsp::DiskPtr disk; std::string error; bool trimmed = false; };
 // Reads the card, so call it without the engine lock. free_bytes: what the budget leaves.
-Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_bytes);
+Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_bytes, double max_seconds = 0);  // LOOPER: its 30 s
 
 // 16/24/32-bit PCM or 32-bit float, mono or stereo, any rate (converted to 44.1 kHz).
-dsp::SamplePtr load_wav(const std::string& path, std::string* error);
+dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_seconds = 0);  // 0: the whole file
 bool save_wav(const std::string& path, const std::vector<float>& l, const std::vector<float>& r, std::string* error);
 
 // Lists .wav files (and folders) in a directory, sorted, folders first with a trailing '/'.
