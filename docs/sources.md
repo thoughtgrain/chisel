@@ -1,6 +1,6 @@
 # Sources
 
-Hardware facts in these docs come from these pages, as of Dec 3, 2026.
+Hardware facts in these docs come from these pages, as of Dec 6, 2026.
 
 ## MPC Sample
 
@@ -9,6 +9,14 @@ Hardware facts in these docs come from these pages, as of Dec 3, 2026.
 - [Synth Anatomy: Akai opens its MPC Sample sampler to the community for custom firmwares](https://synthanatomy.com/2026/10/akai-mpc-sample-hardware-sampler-inspired-by-the-mpc60-and-mpc3000.html). Open-firmware announcement, specs.
 - [Sound On Sound: Akai MPC Sample review](https://www.soundonsound.com/reviews/akai-mpc-sample).
 - [Gearnews: AKAI MPC Sample review](https://www.gearnews.com/akai-mpc-sample-review/). Knob takeover modes and firmware updates.
+
+## Building on the MPC Sample
+
+- [MPC Sample Secrets](https://c1t1zen1.github.io/MPC-Sample-Secrets/) ([repo](https://github.com/c1t1zen1/MPC-Sample-Secrets)). Community guide with the internals, the risk ladder, the panel protocol and the mod scene, synced 2026-11-29.
+- [mpc-sample-lab](https://github.com/gospodindilly-ops/mpc-sample-lab). Control-surface protocol, audio and display notes, a RAM-only Sample Mode.
+- [open-mpc: MPC Sample porting brief](https://github.com/open-mpc/mpc-vst-plugins/blob/main/docs/MPC_SAMPLE.md). Platform table and CPU measurements.
+- [mpc-ui-toolkit](https://github.com/garrettjwilke/mpc-ui-toolkit), [virtual-mpc-sample](https://github.com/orrpunk-art/virtual-mpc-sample), [SampleBoot](https://github.com/pxcm/SampleBoot), [mpc-sample-root-ssh](https://github.com/orrpunk-art/mpc-sample-root-ssh), [mpc-sample-sdk](https://github.com/ioma8/mpc-sample-sdk).
+- inMusic: [Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk), [az0x open-source components](https://github.com/inmusic-software/az0x-open-source).
 
 ## Torso S-4
 

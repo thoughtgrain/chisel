@@ -13,6 +13,7 @@ This is a design spec, not shipping software. On Oct 28, 2026 Akai announced it'
 ## What's new
 
 - **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
+- **Building it (Dec 2026):** a new chapter, [11 · Building it](docs/11-building.md), turns the community's research (via [MPC Sample Secrets](https://github.com/c1t1zen1/MPC-Sample-Secrets)) into a plan: the real hardware, how CHISEL runs from RAM without flashing, SampleBoot for players, and a build order.
 - **v0.3: plain names.** Every stage and device is named for what it does: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with STREAM, LOOPER, SAMPLER, STRIKE and LATTICE in the source slot.
 - **v0.2: S-4 navigation, instruments and APX.**
   - **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.

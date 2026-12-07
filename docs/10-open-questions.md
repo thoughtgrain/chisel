@@ -2,24 +2,28 @@
 
 ## Open questions
 
-- [ ] **SDK surface.** What does Akai's firmware SDK expose: pad LED control, raw poly aftertouch, button remapping, DSP access, USB MIDI out, file access for .scl tuning files?
-- [ ] **Screen.** What's the native resolution, and can it render monochrome without dithering or a color cast? Every size here assumes 320 × 240.
+- [x] **SDK surface.** Mostly answered, and not by an SDK: a custom app that replaces the stock one gets everything (pad LEDs, raw poly aftertouch, every button, the audio device, USB MIDI, the SD card). Akai's official SDK covers Knob FX plugins only. See [Building it](11-building.md).
+- [x] **Screen.** 320 × 240, a colour SPI panel at about 20 full frames per second. Monochrome is just the palette CHISEL draws. See [Building it](11-building.md#the-hardware-for-real).
 - [x] **Physical order.** Answered from a product photo: K1–K3 read left to right below the top band, but the ENCODER sits to the right of the pads, not in their row. See [Hardware](02-hardware.md#physical-layout).
 - [ ] **Three or four columns?** Given that, should each parameter row show 3 values (one per knob, as Akai's own screens do) with the ENCODER on a fourth, or keep the S-4's 4 per row?
 - [x] **COPY on SHIFT + ERASE.** Done in v0.4; the freed pad became part of the lane.
-- [ ] **CPU headroom.** Can it run four tracks with GRAINS at 64 grains, plus STRIKE's eight voices or LATTICE's KEYS model, on battery?
+- [ ] **CPU headroom.** Can it run four tracks with GRAINS at 64 grains, plus STRIKE's eight voices or LATTICE's KEYS model? Now there's a real target: four Cortex-A55 cores and a 2.9 ms period. A 32-voice sampler measured 3.3% of one core, but GRAINS is the risk, so the default may drop to 32 grains.
 - [ ] **DSP budget.** What do the devices really cost? Every number in [Devices](07-devices.md) is an estimate; the ratios are the design, and they need profiling on hardware.
 - [ ] **Lane length.** Is 7 positions (source + 4 core + 2 inserts) the right ceiling, or would some projects want a third insert at the cost of a core effect?
 - [ ] **APX buffers.** Is ~0.5 s per voice of glitch buffer affordable across 32 voices?
 - [ ] **MIX grid.** MIX uses columns for tracks while every other view uses rows. Is that mismatch comfortable in the hand?
-- [ ] **Pad brightness.** Do the RGB pads hold three clearly distinct brightness tiers in daylight?
-- [ ] **Companion app.** Is streaming UI state over USB MIDI feasible for a screen-reader companion?
+- [ ] **Pad brightness.** The pads take 7-bit RGB per pad, so three tiers are easy to send. Whether they stay distinct in daylight still needs a unit.
+- [ ] **Companion app.** Is streaming UI state over USB MIDI feasible for a screen-reader companion? Likely: USB-C already carries a MIDI gadget port. Needs a test.
+- [ ] **Firmware target.** Support both 1.3.0.12 and 1.4.0.8? CHISEL doesn't patch the stock app, so probably yes, but the autorun details differ.
+- [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?
+- [ ] **Official path.** What do the "open to custom coding" units and the NAMM Creator Lab (Jan 28–30, 2027) offer?
+- [ ] **Licence.** Which licence should CHISEL use before code lands?
 
 ## Next steps
 
-1. **Clickable prototype.** The walkthrough site already reads [`data/chisel-map.json`](data/chisel-map.json). The next step is making the knobs move values, so the two-press rule and the −/+ row switching can be tested with real players.
-2. **STRIKE and LATTICE sketches.** Prototype both engines and APX in a browser (Web Audio) to tune the four APX stages by ear before anything goes near hardware.
-3. **SDK read-through.** When Akai publishes the SDK, mark each item above yes, no or workaround.
+1. **Pick a licence and a language** for `firmware/`, then start M0 (hello panel) from [Building it](11-building.md#build-order).
+2. **Profile the costs.** Replace every estimated DSP cost with a measured one as each device lands (M2 onward).
+3. **Web Audio sketches.** Prototype STRIKE, LATTICE and APX by ear, or better, compile the real DSP to WebAssembly and run it in the explorer.
 4. **Usability pass.** Five players, three tasks each: map a modulator, chain three scenes, glitch the hats but not the kick.
 
 ## How to contribute an answer

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.4.2">
+<link rel="stylesheet" href="assets/styles.css?v=0.4.3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23D55E00'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -308,14 +308,19 @@
   <section id="next" class="sec" aria-labelledby="next-title">
     <div class="wrap">
       <p class="num">09</p>
-      <h2 id="next-title">Open questions</h2>
+      <h2 id="next-title">Building it</h2>
+      <p class="intro">The MPC Sample turns out to be a small Linux computer, and the community has mapped it well enough to run a whole replacement app from RAM, without touching the flash. CHISEL can follow that path. The full plan is in <a href="spec/11-building/">Building it</a>, drawn from the community guide <a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets</a>.</p>
+      <ul class="news">
+        <li><h3>What's confirmed</h3><p>A 320 × 240 screen, four Cortex-A55 cores, audio fixed at 44.1 kHz in 2.9 ms periods, and every pad, button, knob and LED as plain MIDI, including per-pad aftertouch.</p></li>
+        <li><h3>How it runs</h3><p>CHISEL replaces the stock app while it runs, then hands back. Developers start it over SSH, and players pick it from a SampleBoot menu on the SD card. Stock is always one press away.</p></li>
+        <li><h3>Build order</h3><p>Hello panel, one track, the lane, the views, the instruments, then the rest. Each step is testable in a simulator, the emulator, then a real unit.</p></li>
+      </ul>
+      <h3 class="lib-h">Still open</h3>
       <ul class="qs">
-        <li>What does Akai's firmware SDK expose: pad LEDs, raw poly aftertouch, button remapping, DSP access, Scala file access?</li>
-        <li>What's the screen's native resolution, and does it render monochrome cleanly?</li>
+        <li>What do the devices really cost on four A55 cores? GRAINS at 64 grains on every track is the main risk.</li>
         <li>The ENCODER sits beside the pads, not in a row with K1–K3. Should each row show three values, one per knob, with the ENCODER on a fourth?</li>
-        <li>What do the devices really cost? Every DSP number is an estimate; the ratios are the design, and they need profiling on hardware.</li>
-        <li>Is 7 lane positions (source, 4 core, 2 inserts) the right ceiling?</li>
-        <li>Next step: Web Audio sketches of the instruments and APX, to tune the four stages by ear.</li>
+        <li>Do three pad brightness tiers stay distinct in daylight?</li>
+        <li>What will the "open to custom coding" units shown at NAMM in January 2027 offer?</li>
       </ul>
     </div>
   </section>
@@ -332,10 +337,11 @@
       <li><a href="https://communiteq-eu5.nbg1.your-objectstorage.com/uploads/db8181/original/4X/b/e/3/be3e6885cd4df9d6f45f91717c8b4b30f4453e69.pdf">Torso S4 (firmware 2.2), an unofficial manual</a></li>
       <li><a href="https://synthanatomy.com/2026/10/akai-mpc-sample-hardware-sampler-inspired-by-the-mpc60-and-mpc3000.html">Synth Anatomy: MPC Sample opens to custom firmware</a></li>
       <li><a href="https://www.huygens-fokker.org/scala/scl_format.html">Scala .scl file format</a></li>
+      <li><a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets: The Underground (community guide to the internals)</a></li>
     </ul>
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.4.2" defer></script>
+<script src="assets/app.js?v=0.4.3" defer></script>
 </body>
 </html>

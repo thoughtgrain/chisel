@@ -4,7 +4,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
 
 ## Vision
 
-- Values at least **18 px** bold monospace, labels at least **11 px**, assuming a 320 × 240 panel.
+- Values at least **18 px** bold monospace, labels at least **11 px**, on the 320 × 240 panel.
 - **Ink 15.9:1, Dim 7.1:1** on the background. Every piece of text clears 7:1 (AAA). Faint (1.75:1) is decoration only, never text.
 - The active parameter row is shown by **inverting** it, not by a color or a thin underline.
 - **Large mode** shows one parameter per screen in huge type. The ENCODER moves between the 8 parameters, and K1 adjusts.
