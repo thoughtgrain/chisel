@@ -192,6 +192,20 @@ void App::step_b(int i) {
   if (gen_page_) {
     auto& g = e_.track(t_).gen;
     if (i == 0) { g.v[0] = (g.v[0] + 1) % 6; say(std::string("GEN ") + engine::kGenModes[g.v[0]], 800); }
+    if (i == 2 && shift) {  // SHIFT + B3: PRINT, undoable with SHIFT + −
+      if (g.v[0] == engine::kGenOff) { say("GEN IS OFF: NOTHING TO PRINT"); return; }
+      Edit u;
+      u.t = t_;
+      u.pattern = std::make_shared<engine::Pattern>(e_.track(t_).pattern);
+      u.gen_mode = g.v[0];
+      const int n = e_.print_gen(t_);
+      undo_.push_back(std::move(u));
+      if (undo_.size() > 64) undo_.erase(undo_.begin());
+      redo_.clear();
+      gen_page_ = false;
+      say("PRINTED " + std::to_string(n) + " HITS · SHIFT + − UNDOES", 1400);
+      return;
+    }
     if (i == 2) { ++g.seed; say("GEN · NEW SEED " + std::to_string(g.seed), 800); }
     return;
   }

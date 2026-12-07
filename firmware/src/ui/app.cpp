@@ -546,6 +546,16 @@ void App::undo(bool redo) {
   Edit e = from.back();
   from.pop_back();
   auto& tr = e_.track(e.t);
+  if (e.pattern) {  // a PRINT: swap the pattern and GEN's MODE back
+    Edit now_state = e;
+    now_state.pattern = std::make_shared<engine::Pattern>(tr.pattern);
+    now_state.gen_mode = tr.gen.v[0];
+    tr.pattern = *e.pattern;
+    tr.gen.v[0] = e.gen_mode;
+    to.push_back(now_state);
+    say(redo ? "REDO PRINT" : "UNDO PRINT");
+    return;
+  }
   if (e.pos >= static_cast<int>(tr.lane.size()) || tr.lane[static_cast<size_t>(e.pos)]->id() != e.id) { say("CAN'T UNDO: LANE CHANGED"); return; }
   auto* d = tr.lane[static_cast<size_t>(e.pos)].get();
   Edit now_state = e;
