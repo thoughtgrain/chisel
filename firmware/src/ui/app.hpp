@@ -103,6 +103,11 @@ class App {
   void arp_knob(int col, float pos01);
   void arp_encoder(int delta);
   void arp_model(screen::Model& m);
+  // STEP view's GEN page (gen_view.cpp)
+  std::string gen_text(int i, int value) const;
+  void gen_knob(int col, float pos01, float delta);
+  void gen_encoder(int delta);
+  void gen_model(screen::Model& m);
   void looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g);
   void shift_pad(int pad);
   int keys_note(int pad) const;
@@ -151,6 +156,8 @@ class App {
   int64_t held_step_t_ = 0;
   bool held_edited_ = false, lock_latched_ = false;
   int step_rows_ = 0;
+  bool gen_page_ = false;  // STEP: B2 shows the track's GEN
+  int gen_row_ = 0;
   bool arp_page_ = false;  // KEYS: B3 shows the focused track's arp
   int arp_row_ = 0;  // Step grid zoom: 0 = every row, else 4, 2 or 1 larger rows  // ENCODER PUSH latches LOCK on the selected step
   // MOD view: editing a SEQ modulator's steps on the pads

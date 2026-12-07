@@ -12,6 +12,7 @@
 
 #include "dsp/device.hpp"
 #include "engine/arp.hpp"
+#include "engine/gen.hpp"
 
 namespace chisel::engine {
 
@@ -142,6 +143,7 @@ struct Track {
   std::array<float, dsp::kBlock> route_l{}, route_r{};  // what other tracks sent here last period
   struct Pending { int note; double at; float vel; bool raw = false; };  // raw: straight to the source, past the arp
   Arp arp;
+  Gen gen;  // the track's algorithmic sequence, combined with its steps by MODE
   std::vector<Pending> pending_off, pending_on;  // beat times
   // RESAMPLE: what this track's LOOPER or STREAM records from.
   int rec_from = kFromInput;
@@ -192,7 +194,8 @@ class Engine {
   void set_bpm(float b) { bpm_ = dsp::clampf(b, 40.0f, 240.0f); }
   double beat() const { return beat_; }
   int step_index() const;  // current 1/16 step since play, -1 when stopped
-  int track_step(int t) const;  // the step track t is on in its own pattern (length, speed), -1 when stopped
+  int track_step(int t) const;
+  int64_t track_k(int t) const;  // the absolute step track t is on since PLAY, -1 when stopped  // the step track t is on in its own pattern (length, speed), -1 when stopped
 
   // Sequencing. STREAM and LOOPER run free and take no steps.
   static bool sequenced(const dsp::Device* src);

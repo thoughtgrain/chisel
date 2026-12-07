@@ -172,6 +172,11 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     auto& tr = e.track(t);
     o << "track " << t << "\n";
     if (tr.rec_from != engine::kFromInput) o << "recfrom " << tr.rec_from << "\n";
+    if (tr.gen.on() || tr.gen.seed != 1) {
+      o << "gen " << tr.gen.seed;
+      for (int g : tr.gen.v) o << " " << g;
+      o << "\n";
+    }
     {
       const auto& a = tr.arp;
       o << "arp " << a.on << " " << a.latch << " " << a.mode << " " << a.rate << " " << a.octaves << " " << a.gate << " " << a.chord << " " << a.repeat << " "
@@ -232,7 +237,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
   int t = -1;
   bool lane_reset = false;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).arp = engine::Arp{}; }
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -251,6 +256,15 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
         d.repeat = std::clamp(a.repeat, 1, 8); d.humanize = std::clamp(a.humanize, 0, 100); d.steps = std::clamp(a.steps, 1, 32);
         d.hits = std::clamp(a.hits, 0, d.steps); d.rotate = std::clamp(a.rotate, 0, 31); d.mutate = std::clamp(a.mutate, 0, 100);
         d.prob = std::clamp(a.prob, 0, 100); d.random = std::clamp(a.random, 0, 100); d.jump = std::clamp(a.jump, 0, 100); d.loop = std::clamp(a.loop, 0, engine::kArpLoopCount - 1);
+      }
+    }
+    else if (key == "gen") {
+      auto& g = e.track(t).gen;
+      in >> g.seed;
+      for (int i = 0; i < engine::kGenParams; ++i) {
+        int x = engine::kGenSpec[i].def;
+        in >> x;
+        g.v[static_cast<size_t>(i)] = std::clamp(x, engine::kGenSpec[i].lo, engine::kGenSpec[i].hi);
       }
     }
     else if (key == "recfrom") { int from = 0; in >> from; e.track(t).rec_from = std::clamp(from, 0, engine::kFromMain); }
