@@ -105,6 +105,22 @@ int run_tour(const std::filesystem::path& out) {
     canvas.save_png((out / name).string());
     std::printf("%-24s pos=%d  %s\n", name, app.pos(), app.overlay().c_str());
   };
+  // A few knobs turned so the pictures show the device working rather than at rest
+  // (a flat EQ is correct, but it doesn't show what the EQ draws).
+  struct Tweak { const char* id; const char* label; float value; };
+  static const Tweak kTweaks[] = {
+      {"sampler", "START", 0.15f}, {"sampler", "LENGTH", 55}, {"sampler", "LOOP", 1},
+      {"filter", "RESO", 60}, {"eq", "LOW", 6}, {"eq", "MID", -5}, {"eq", "HIGH", 3}, {"eq", "LOW CUT", 60},
+      {"paraeq", "GAIN 1", 6}, {"paraeq", "GAIN 2", -8}, {"paraeq", "Q 2", 2.0f},
+      {"shifter", "RATE", 6}, {"shifter", "DEPTH", 60}, {"crush", "BITS", 4}, {"crush", "RATE", 4000},
+  };
+  auto tweak = [&](chisel::dsp::Device* dev) {
+    for (const auto& t : kTweaks) {
+      if (dev->id() != t.id) continue;
+      int i = P::param_index(dev->spec(), t.label);
+      if (i >= 0) dev->set(i, P::to_norm(dev->spec().params[i], t.value));
+    }
+  };
   int n = 0;
   parser.feed(press(Button::Play));
   // Sources, with every core effect bypassed so the source is heard and seen alone.
@@ -116,9 +132,9 @@ int run_tour(const std::filesystem::path& out) {
       auto& tr = engine.track(0);
       if (!engine.replace(0, 0, d.id)) { std::printf("could not load %s\n", d.id); continue; }
       for (size_t k = 1; k < tr.bypass.size(); ++k) tr.bypass[k] = true;
+      tweak(tr.lane[0].get());
     }
     focus(0);
-    if (std::string(d.id) == "looper" || std::string(d.id) == "stream") parser.feed(pad(3));  // start playback where the source needs it
     play(2.4, std::string(d.id) == "strike");
     shot(++n, d.id);
   }
@@ -158,6 +174,7 @@ int run_tour(const std::filesystem::path& out) {
       for (size_t k = 1; k < tr.bypass.size(); ++k) tr.bypass[k] = true;
       if (!engine.add(0, d.id)) { std::printf("could not add %s (budget %d)\n", d.id, engine.project_cost()); continue; }
       pos = static_cast<int>(tr.lane.size()) - 1;
+      tweak(tr.lane.back().get());
     }
     focus(pos);
     play(2.4, false);

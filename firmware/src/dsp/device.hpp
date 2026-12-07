@@ -34,15 +34,20 @@ struct Ctx {
 
 // A small description of the device's picture, filled on the UI thread and
 // drawn by the screen renderer (docs/06-screen.md, device pictures).
+class Device;
+
 struct Visual {
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
   int na = 0, nb = 0;
   std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
   int nmark = 0;
   int sel = -1;                // selected voice or degree
-  std::string effect;          // insert picture name: filter, eq, mod...
+  std::string effect;          // the device id, for pictures drawn per device (inserts)
+  std::array<float, 24> k{};   // every parameter's value in spec order: real units, or the index for Enum/Div
+  int flags = 0;               // device states: freeze, reverse, record...
+  void params_from(const Device& d);
 };
 
 class Device {
@@ -70,6 +75,8 @@ class Device {
   virtual std::string action_label(int i) const { return spec_.actions[i]; }
   virtual bool action_on(int /*i*/) const { return false; }
   virtual void visual(Visual& /*v*/) const {}
+  float value(int i) const { return v(i); }      // real value, modulation included
+  int index(int i) const { return vi(i); }
 
   // Sample-based sources.
   virtual bool uses_sample() const { return false; }

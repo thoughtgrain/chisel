@@ -26,6 +26,7 @@ class SampleSource : public Device {
 class Stream final : public SampleSource {
  public:
   Stream();
+  void visual(Visual& v) const override;
   void process(float* l, float* r, int n, const Ctx& c) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return (i == 1 && freeze_) || (i == 2 && reverse_) || (i == 3 && record_); }
@@ -41,6 +42,7 @@ class Stream final : public SampleSource {
 class Looper final : public SampleSource {
  public:
   Looper();
+  void visual(Visual& v) const override;
   void process(float* l, float* r, int n, const Ctx& c) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return (i == 1 && reverse_) || (i == 2 && monitor_) || (i == 3 && state_ != Rec::Off); }
@@ -57,6 +59,7 @@ class Looper final : public SampleSource {
 class Sampler final : public SampleSource {
  public:
   Sampler();
+  void visual(Visual& v) const override;
   void process(float* l, float* r, int n, const Ctx& c) override;
   void note_on(int note, float vel) override;
   void note_off(int note) override;
@@ -74,6 +77,7 @@ class Sampler final : public SampleSource {
 class Stretch final : public SampleSource {
  public:
   Stretch();
+  void visual(Visual& v) const override;
   void process(float* l, float* r, int n, const Ctx& c) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return (i == 1 && freeze_) || (i == 2 && reverse_) || (i == 3 && running_); }

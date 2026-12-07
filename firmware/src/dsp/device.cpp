@@ -43,4 +43,12 @@ std::unique_ptr<Device> make_device(std::string_view id) {
   return nullptr;
 }
 
+void Visual::params_from(const Device& d) {
+  const auto& sp = d.spec();
+  for (int i = 0; i < sp.count && i < static_cast<int>(k.size()); ++i) {
+    auto u = sp.params[i].unit;
+    k[static_cast<size_t>(i)] = u == params::Unit::Enum || u == params::Unit::Div ? static_cast<float>(d.index(i)) : d.value(i);
+  }
+}
+
 }  // namespace chisel::dsp
