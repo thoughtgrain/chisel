@@ -258,6 +258,26 @@ int run_seq(const std::filesystem::path& out) {
          d->set(pi("LENGTH"), 1.0f);  // FREE
        }},
       {"30-looper-free-set", press(Button::SampleRecord), 1.0},
+      // GEN: T-1-style rules per track, on STEP view's B2 page
+      {"31-gen-rhythm", cat({press(Button::Sample), pad(14), shift_seq, press(Button::B2)}), 2.0, [](E::Engine& e) {
+         for (int t = 0; t < 4; ++t) e.track(t).arp.on = false;
+         auto& g = e.track(1).gen; g = E::Gen{};
+         g.v[0] = E::kGenReplace; g.v[1] = 16; g.v[2] = 7; g.v[3] = 2; g.v[5] = 6; g.v[6] = 3; g.v[8] = 1; g.v[10] = 2; g.v[11] = 2;
+         e.track(1).pattern = E::Pattern{};
+       }},
+      {"32-gen-melody", cat({press(Button::Plus), press(Button::Plus)}), 2.0, [](E::Engine& e) { auto& g = e.track(1).gen; g.v[9] = 80; g.v[21] = 20; }},
+      {"33-gen-repeats", cat({press(Button::Plus)}), 2.0, [](E::Engine& e) { auto& g = e.track(1).gen; g.v[12] = 3; g.v[13] = 3; g.v[14] = 2; g.v[15] = -40; }},
+      {"34-gen-chance", cat({press(Button::Plus), press(Button::Plus)}), 2.0, [](E::Engine& e) { auto& g = e.track(1).gen; g.v[20] = 80; g.v[22] = 40; g.v[23] = 3; }},
+      {"35-gen-lock", cat({press(Button::Minus), press(Button::Minus), press(Button::Minus), press(Button::Minus), hold(4), cc(18, 20), cc(18, 100)}), 0.6},
+      {"36-gen-join-grid", cat({lift(4), press(Button::B2)}), 1.2, [](E::Engine& e) {
+         e.track(1).gen.v[0] = E::kGenJoin;
+         auto& p = e.track(1).pattern;
+         p.rows[0][0].on = true; p.rows[0][8].on = true;
+       }},
+      {"37-gen-drums", cat({press(Button::Sample), pad(13), shift_seq, press(Button::B2)}), 2.0, [](E::Engine& e) {
+         auto& g = e.track(0).gen; g = E::Gen{};
+         g.v[0] = E::kGenJoin; g.v[1] = 12; g.v[2] = 5; g.v[8] = 1; g.v[10] = 7; g.v[17] = 80; g.v[22] = 30;
+       }},
   };
   std::vector<float> wav_l, wav_r;
   float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];

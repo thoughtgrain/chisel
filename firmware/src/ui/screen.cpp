@@ -291,6 +291,7 @@ void step_grid(Canvas& c, const Model& m) {
       const int st = m.grid[k], b = st & 15;
       Rect cell{kVx + left + i * cw, y, cw - 2, ch};
       if (b == 6) { c.fill({cell.x + cell.w / 2 - 1, cell.y + cell.h / 2, 2, 1}, P::kFaint); continue; }
+      if (b == 7) { rect_outline(c, cell, P::kFaint); c.fill({cell.x + 2, cell.y + 2, std::max(1, cell.w - 4), std::max(1, cell.h - 4)}, P::kFaint); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // GEN's pulse
       if (b == 2 || b == 4) c.fill(cell, P::kDim);
       else if (b == 3) c.fill(cell, P::kInk);
       else rect_outline(c, cell, P::kFaint);

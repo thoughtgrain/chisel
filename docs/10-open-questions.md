@@ -25,7 +25,8 @@
 1. **Run it on a unit.** Install the SampleBoot package, check the three M0 probes, and note anything that misbehaves. The firmware writes `autorun/last-run.log` next to itself.
 2. **Profile the costs.** The DSP meter on Mix page 2 shows real load per period. Replace the estimated costs in the map with measured ones.
 3. **Use the other cores.** Spread the four lanes across cores 1–3 once the single-core numbers are known.
-4. **Usability pass.** Five players, three tasks each: map a modulator, chain three scenes, glitch the hats but not the kick.
+4. **GEN PRINT.** Write what GEN plays into the steps, so a sequence it found can be edited by hand. Held back until it's ready.
+5. **Usability pass.** Five players, three tasks each: map a modulator, chain three scenes, glitch the hats but not the kick.
 
 ## How to contribute an answer
 
