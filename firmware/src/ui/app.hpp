@@ -103,6 +103,7 @@ class App {
   void arp_knob(int col, float pos01);
   void arp_encoder(int delta);
   void arp_model(screen::Model& m);
+  void looper_or_stream_rec(dsp::Device* s);
   void shift_pad(int pad);
   int keys_note(int pad) const;
   screen::Model view_model();

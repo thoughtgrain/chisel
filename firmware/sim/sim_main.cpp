@@ -247,6 +247,17 @@ int run_seq(const std::filesystem::path& out) {
                            pad(1, 120, false), pad(3, 100, false), pad(6, 90, false), pad(7, 80, false)}), 2.0,
        [](E::Engine& e) { auto& a = e.track(0).arp; a = E::Arp{}; a.mode = 4; a.random = 30; a.jump = 25; a.hits = 7; a.steps = 16; a.loop = 4; e.track(0).pattern = E::Pattern{}; }},
       {"28-keys-arp-on", cat({press(Button::B3)}), 0.8},
+      {"29-looper-free-rec", cat({press(Button::B3), press(Button::Sample), pad(15), pad(10), pad(9), press(Button::SampleRecord)}), 3.2,
+       [](E::Engine& e) {
+         e.replace(2, 0, "looper");
+         auto* d = e.track(2).source();
+         d->set_sample(nullptr);
+         e.track(2).rec_from = 2;  // record track 2's arp
+         auto pi = [&](const char* l) { return chisel::params::param_index(d->spec(), l); };
+         d->set(pi("TAPE"), chisel::params::to_norm(d->spec().params[pi("TAPE")], 360));
+         d->set(pi("LENGTH"), 1.0f);  // FREE
+       }},
+      {"30-looper-free-set", press(Button::SampleRecord), 1.0},
   };
   std::vector<float> wav_l, wav_r;
   float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];

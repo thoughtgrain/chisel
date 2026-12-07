@@ -735,40 +735,60 @@ void test_loading() {
 }
 
 void test_looper_limit() {
-  {  // recording: 4 bars at 20 BPM would be 48 s; the tape stops it at 30 s
-    engine::Engine e;
-    auto g = e.lock();
-    CHECK(e.replace(2, 0, "looper"));
+  auto looper = [](engine::Engine& e) {
+    e.replace(2, 0, "looper");
     auto* lp = dynamic_cast<dsp::Looper*>(e.track(2).source());
-    CHECK(lp != nullptr);
     lp->set_sample(nullptr);  // empty, so REC records a new loop
+    return lp;
+  };
+  auto set = [](dsp::Device* d, const char* label, float real) { int i = params::param_index(d->spec(), label); d->set(i, params::to_norm(d->spec().params[i], real)); };
+  auto set_name = [](dsp::Device* d, const char* label, const char* name) {
+    int i = params::param_index(d->spec(), label);
+    const auto& ps = d->spec().params[i];
+    for (int k = 0; k < ps.count; ++k) if (std::string(ps.names[k]) == name) d->set(i, params::to_norm(ps, static_cast<float>(k)));
+  };
+  dsp::Ctx c{};
+  float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
+  c.frames = dsp::kBlock;
+  {  // TAPE (default 30 s) caps a LENGTH that would run longer: 4 bars at 20 BPM is 48 s
+    engine::Engine e; auto g = e.lock();
+    auto* lp = looper(e);
+    CHECK(std::fabs(lp->tape_seconds() - 30.0) < 0.5);
     lp->action(3, true, 1);
-    dsp::Ctx c{};
-    float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
-    c.frames = dsp::kBlock; c.bpm = 20;
-    lp->process(l, r, dsp::kBlock, c);
-    CHECK(lp->capped() && lp->memory_bytes() == static_cast<size_t>(dsp::Looper::kMaxSeconds * dsp::kSr) * 8);
+    c.bpm = 20; lp->process(l, r, dsp::kBlock, c);
+    CHECK(lp->capped() && lp->memory_bytes() == static_cast<size_t>(30.0 * dsp::kSr) * 8);
     dsp::Visual v; lp->visual(v);
     CHECK(v.flags & 128);
   }
-  {  // at a normal tempo it's LENGTH, as before
-    engine::Engine e;
-    auto g = e.lock();
-    CHECK(e.replace(2, 0, "looper"));
-    auto* lp = dynamic_cast<dsp::Looper*>(e.track(2).source());
-    lp->set_sample(nullptr);
+  {  // TAPE up to 6 minutes: 64 bars at 60 BPM is 256 s, and it fits
+    engine::Engine e; auto g = e.lock();
+    auto* lp = looper(e);
+    set(lp, "TAPE", 360); set_name(lp, "LENGTH", "64/1");
+    CHECK(std::fabs(lp->tape_seconds() - 360.0) < 1.0);
+    CHECK(params::format(lp->spec().params[params::param_index(lp->spec(), "TAPE")], params::to_norm(lp->spec().params[params::param_index(lp->spec(), "TAPE")], 360)) == "6:00");
+    CHECK(std::fabs(lp->planned_seconds(60) - 256.0) < 0.5);
     lp->action(3, true, 1);
-    dsp::Ctx c{};
-    float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
-    c.frames = dsp::kBlock; c.bpm = 120;
-    lp->process(l, r, dsp::kBlock, c);
-    CHECK(!lp->capped() && lp->memory_bytes() == static_cast<size_t>(8.0 * dsp::kSr) * 8);  // 4 bars at 120 = 8 s
+    c.bpm = 60; lp->process(l, r, dsp::kBlock, c);
+    CHECK(!lp->capped() && lp->memory_bytes() == static_cast<size_t>(256.0 * dsp::kSr) * 8);
   }
-  {  // loading: a 40 s file into LOOPER keeps its first 30 s
+  {  // FREE: the second REC sets the loop's length, and the unused tape is given back
+    engine::Engine e; auto g = e.lock();
+    auto* lp = looper(e);
+    set(lp, "TAPE", 120); set_name(lp, "LENGTH", "FREE");
+    CHECK(lp->free_length());
+    lp->action(3, true, 1);
+    c.bpm = 120;
+    const int periods = static_cast<int>(2.0 * dsp::kSr / dsp::kBlock);  // 2 seconds
+    for (int k = 0; k < periods; ++k) lp->process(l, r, dsp::kBlock, c);
+    CHECK(lp->recording() && std::fabs(lp->recorded_seconds() - 2.0) < 0.05);
+    lp->action(3, true, 1);
+    CHECK(!lp->recording() && lp->memory_bytes() == static_cast<size_t>(periods) * dsp::kBlock * 8);
+  }
+  {  // loading: a 40 s file into a LOOPER with TAPE 30 keeps its first 30 s; raise TAPE and it all fits
     const std::string path = write_tone("forty.wav", 40.0, 44100);
-    auto got = files::prepare_sample(path, false, files::kMemoryBudget, dsp::Looper::kMaxSeconds);
+    auto got = files::prepare_sample(path, false, files::kMemoryBudget, 30.0);
     CHECK(got.sample && got.trimmed && got.sample->frames() == static_cast<size_t>(30 * 44100));
-    auto whole = files::prepare_sample(path, false, files::kMemoryBudget);
+    auto whole = files::prepare_sample(path, false, files::kMemoryBudget, 360.0);
     CHECK(whole.sample && !whole.trimmed && whole.sample->frames() == static_cast<size_t>(40 * 44100));
   }
 }

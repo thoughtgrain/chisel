@@ -98,7 +98,8 @@ std::string format(const ParamSpec& p, float n) {
       break;
     case Unit::Sec:
       if (v < 9.95f) std::snprintf(b, sizeof b, "%.1f", static_cast<double>(v));
-      else std::snprintf(b, sizeof b, "%ds", static_cast<int>(std::lround(v)));
+      else if (v < 59.5f) std::snprintf(b, sizeof b, "%ds", static_cast<int>(std::lround(v)));
+      else { const int t = static_cast<int>(std::lround(v)); std::snprintf(b, sizeof b, "%d:%02d", t / 60, t % 60); }  // minutes, like a tape counter
       break;
     case Unit::Ratio: case Unit::Dec2: std::snprintf(b, sizeof b, "%.2f", static_cast<double>(v)); break;
     case Unit::Dec1: std::snprintf(b, sizeof b, "%.1f", static_cast<double>(v)); break;
