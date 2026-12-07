@@ -1,0 +1,239 @@
+#include "engine/files.hpp"
+
+#include <dirent.h>
+#include <sys/stat.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <sstream>
+
+namespace chisel::files {
+
+namespace {
+uint32_t u32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24); }
+uint16_t u16(const uint8_t* p) { return static_cast<uint16_t>(p[0] | (p[1] << 8)); }
+void put32(std::vector<uint8_t>& v, uint32_t x) { for (int i = 0; i < 4; ++i) v.push_back(static_cast<uint8_t>(x >> (8 * i))); }
+void put16(std::vector<uint8_t>& v, uint16_t x) { v.push_back(static_cast<uint8_t>(x)); v.push_back(static_cast<uint8_t>(x >> 8)); }
+bool mkdirs(const std::string& path) {
+  std::string cur;
+  for (size_t i = 0; i < path.size(); ++i) {
+    cur += path[i];
+    if (path[i] == '/' && cur.size() > 1) ::mkdir(cur.c_str(), 0755);
+  }
+  ::mkdir(path.c_str(), 0755);
+  struct stat st {};
+  return ::stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+constexpr size_t kMaxFrames = static_cast<size_t>(dsp::kSr * 60 * 5);  // 5 minutes per sample is plenty on 2 GB
+}  // namespace
+
+dsp::SamplePtr load_wav(const std::string& path, std::string* error) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f) { if (error) *error = "can't open " + path; return nullptr; }
+  std::vector<uint8_t> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  if (d.size() < 44 || std::memcmp(d.data(), "RIFF", 4) || std::memcmp(d.data() + 8, "WAVE", 4)) { if (error) *error = "not a WAV file"; return nullptr; }
+  uint16_t fmt = 0, ch = 0, bits = 0;
+  uint32_t rate = 0;
+  const uint8_t* data = nullptr;
+  size_t data_len = 0;
+  for (size_t p = 12; p + 8 <= d.size();) {
+    uint32_t len = u32(&d[p + 4]);
+    if (p + 8 + len > d.size()) len = static_cast<uint32_t>(d.size() - p - 8);
+    if (!std::memcmp(&d[p], "fmt ", 4) && len >= 16) {
+      fmt = u16(&d[p + 8]); ch = u16(&d[p + 10]); rate = u32(&d[p + 12]); bits = u16(&d[p + 22]);
+      if (fmt == 0xFFFE && len >= 26) fmt = u16(&d[p + 32]);  // WAVE_FORMAT_EXTENSIBLE: the sub-format
+    } else if (!std::memcmp(&d[p], "data", 4)) { data = &d[p + 8]; data_len = len; }
+    p += 8 + len + (len & 1);
+  }
+  if (!data || !ch || !rate) { if (error) *error = "WAV has no audio"; return nullptr; }
+  if (!((fmt == 1 && (bits == 16 || bits == 24 || bits == 32)) || (fmt == 3 && bits == 32))) { if (error) *error = "unsupported WAV format"; return nullptr; }
+  const size_t bps = bits / 8, frames = std::min(data_len / (bps * ch), kMaxFrames);
+  auto sample_at = [&](size_t i, size_t c) -> float {
+    const uint8_t* q = data + (i * ch + c) * bps;
+    if (fmt == 3) { float x; std::memcpy(&x, q, 4); return std::isfinite(x) ? x : 0.0f; }
+    if (bits == 16) return static_cast<int16_t>(u16(q)) / 32768.0f;
+    if (bits == 24) return static_cast<float>(static_cast<int32_t>((q[0] << 8) | (q[1] << 16) | (static_cast<uint32_t>(q[2]) << 24)) >> 8) / 8388608.0f;
+    return static_cast<float>(static_cast<int32_t>(u32(q))) / 2147483648.0f;
+  };
+  auto s = std::make_shared<dsp::Sample>();
+  s->path = path;
+  const double step = static_cast<double>(rate) / static_cast<double>(dsp::kSr);  // linear-interpolated rate conversion
+  const auto out_frames = static_cast<size_t>(static_cast<double>(frames) / step);
+  s->l.resize(out_frames); s->r.resize(out_frames);
+  for (size_t i = 0; i < out_frames; ++i) {
+    double src = static_cast<double>(i) * step;
+    auto a = static_cast<size_t>(src);
+    size_t b = std::min(a + 1, frames - 1);
+    float t = static_cast<float>(src - static_cast<double>(a));
+    s->l[i] = dsp::lerp(sample_at(a, 0), sample_at(b, 0), t);
+    s->r[i] = ch > 1 ? dsp::lerp(sample_at(a, 1), sample_at(b, 1), t) : s->l[i];
+  }
+  return s;
+}
+
+bool save_wav(const std::string& path, const std::vector<float>& l, const std::vector<float>& r, std::string* error) {
+  std::vector<uint8_t> v;
+  const auto frames = static_cast<uint32_t>(l.size());
+  v.insert(v.end(), {'R', 'I', 'F', 'F'}); put32(v, 36 + frames * 4);
+  v.insert(v.end(), {'W', 'A', 'V', 'E', 'f', 'm', 't', ' '}); put32(v, 16);
+  put16(v, 1); put16(v, 2); put32(v, 44100); put32(v, 44100 * 4); put16(v, 4); put16(v, 16);
+  v.insert(v.end(), {'d', 'a', 't', 'a'}); put32(v, frames * 4);
+  for (size_t i = 0; i < l.size(); ++i) {
+    for (float x : {l[i], i < r.size() ? r[i] : l[i]}) put16(v, static_cast<uint16_t>(static_cast<int16_t>(std::lround(dsp::clampf(x, -1, 1) * 32767.0f))));
+  }
+  std::ofstream f(path, std::ios::binary);
+  f.write(reinterpret_cast<const char*>(v.data()), static_cast<std::streamsize>(v.size()));
+  if (!f) { if (error) *error = "can't write " + path; return false; }
+  return true;
+}
+
+std::vector<std::string> list_dir(const std::string& dir, const std::string& ext) {
+  std::vector<std::string> folders, files_out;
+  DIR* d = ::opendir(dir.c_str());
+  if (!d) return {};
+  while (dirent* e = ::readdir(d)) {
+    std::string n = e->d_name;
+    if (n.empty() || n[0] == '.') continue;
+    struct stat st {};
+    if (::stat((dir + "/" + n).c_str(), &st) != 0) continue;
+    if (S_ISDIR(st.st_mode)) folders.push_back(n + "/");
+    else if (n.size() > ext.size()) {
+      std::string tail = n.substr(n.size() - ext.size());
+      std::transform(tail.begin(), tail.end(), tail.begin(), ::tolower);
+      if (tail == ext) files_out.push_back(n);
+    }
+  }
+  ::closedir(d);
+  std::sort(folders.begin(), folders.end());
+  std::sort(files_out.begin(), files_out.end());
+  folders.insert(folders.end(), files_out.begin(), files_out.end());
+  return folders;
+}
+
+std::string sd_root() {
+  if (const char* r = std::getenv("CHISEL_ROOT")) return r;
+  for (const char* p : {"/media/MPC SAMPLE", "/media/MPCSD"}) {  // the mount point differs between firmware versions
+    struct stat st {};
+    if (::stat(p, &st) == 0 && S_ISDIR(st.st_mode)) return p;
+  }
+  return "/tmp";
+}
+std::string projects_dir() { return sd_root() + "/CHISEL/projects"; }
+std::string samples_dir() {
+  std::string s = sd_root() + "/CHISEL/samples";
+  struct stat st {};
+  return ::stat(s.c_str(), &st) == 0 ? s : sd_root();
+}
+
+/* ---------------------------------------------------------------- projects */
+
+bool save_project(engine::Engine& e, const std::string& name, std::string* error) {
+  const std::string dir = projects_dir() + "/" + name;
+  if (!mkdirs(dir)) { if (error) *error = "can't create " + dir; return false; }
+  std::ostringstream o;
+  o << "chisel 1\nbpm " << e.bpm() << "\nmain " << e.main_db << " " << e.main_comp << "\n";
+  for (int t = 0; t < engine::kTracks; ++t) {
+    auto& tr = e.track(t);
+    o << "track " << t << "\n";
+    o << "mix " << tr.mix.level_db << " " << tr.mix.filter << " " << tr.mix.pan << " " << tr.mix.mute << " " << tr.mix.monitor;
+    for (float s : tr.mix.send) o << " " << s;
+    o << "\n";
+    for (size_t i = 0; i < tr.lane.size(); ++i) {
+      auto& d = *tr.lane[i];
+      o << "device " << d.id() << " " << (tr.bypass[i] ? 1 : 0);
+      for (int k = 0; k < d.count(); ++k) o << " " << d.get(k);
+      o << "\n";
+      if (auto smp = d.sample()) {
+        std::string path = smp->path;
+        if (path.empty() || path == "(init)" || d.recording()) {  // recorded or generated audio is saved with the project
+          path = dir + "/track" + std::to_string(t + 1) + ".wav";
+          if (smp->path != "(init)" && !save_wav(path, smp->l, smp->r, error)) return false;
+          if (smp->path == "(init)") path = "(init)";
+        }
+        o << "sample " << path << "\n";
+      }
+    }
+    o << "pattern " << tr.pattern.length << "\n";
+    for (int row = 0; row < 8; ++row)
+      for (int s = 0; s < engine::kSteps; ++s) {
+        const auto& st = tr.pattern.rows[static_cast<size_t>(row)][static_cast<size_t>(s)];
+        if (st.on) o << "step " << row << " " << s << " " << st.note << " " << st.vel << " " << st.accent << "\n";
+      }
+    for (int m = 0; m < engine::kMods; ++m) {
+      const auto& md = tr.mods[static_cast<size_t>(m)];
+      o << "mod " << m << " " << md.type << " " << md.shape << " " << md.rate << " " << md.depth << " " << md.bipolar;
+      for (const auto& tg : md.targets) o << " " << tg.pos << " " << tg.param << " " << tg.amount;
+      o << "\n";
+    }
+  }
+  std::ofstream f(dir + "/project.txt");
+  f << o.str();
+  if (!f) { if (error) *error = "can't write the project"; return false; }
+  return true;
+}
+
+bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
+  std::ifstream f(projects_dir() + "/" + name + "/project.txt");
+  if (!f) { if (error) *error = "no project called " + name; return false; }
+  std::string line;
+  std::getline(f, line);
+  if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
+  int t = -1;
+  bool lane_reset = false;
+  for (int k = 0; k < engine::kTracks; ++k) e.track(k).pattern = engine::Pattern{};
+  while (std::getline(f, line)) {
+    std::istringstream in(line);
+    std::string key;
+    in >> key;
+    if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
+    else if (key == "main") in >> e.main_db >> e.main_comp;
+    else if (key == "track") { in >> t; lane_reset = false; }
+    else if (t < 0 || t >= engine::kTracks) continue;
+    else if (key == "mix") {
+      auto& m = e.track(t).mix;
+      in >> m.level_db >> m.filter >> m.pan >> m.mute >> m.monitor;
+      for (float& s : m.send) in >> s;
+    } else if (key == "device") {
+      std::string id; int bypass;
+      in >> id >> bypass;
+      auto dev = dsp::make_device(id);
+      if (!dev) continue;  // a device this firmware doesn't know: skip it rather than fail the project
+      for (int k = 0; k < dev->count(); ++k) { float v; if (in >> v) dev->set(k, v); }
+      auto& tr = e.track(t);
+      if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
+      tr.lane.push_back(std::move(dev));
+      tr.bypass.push_back(bypass != 0);
+    } else if (key == "sample") {
+      std::string path;
+      std::getline(in >> std::ws, path);
+      auto& tr = e.track(t);
+      if (tr.lane.empty() || !tr.lane.back()->uses_sample()) continue;
+      dsp::SamplePtr s = path == "(init)" ? engine::make_init_sample() : load_wav(path, nullptr);
+      if (s) tr.lane.back()->set_sample(s);
+    } else if (key == "pattern") in >> e.track(t).pattern.length;
+    else if (key == "step") {
+      int row, s; engine::Step st; st.on = true;
+      in >> row >> s >> st.note >> st.vel >> st.accent;
+      if (row >= 0 && row < 8 && s >= 0 && s < engine::kSteps) e.track(t).pattern.rows[static_cast<size_t>(row)][static_cast<size_t>(s)] = st;
+    } else if (key == "mod") {
+      int m, type;
+      in >> m;
+      if (m < 0 || m >= engine::kMods) continue;
+      auto& md = e.track(t).mods[static_cast<size_t>(m)];
+      in >> type >> md.shape >> md.rate >> md.depth >> md.bipolar;
+      md.type = static_cast<engine::Modulator::Type>(std::clamp(type, 0, 3));
+      for (auto& tg : md.targets) in >> tg.pos >> tg.param >> tg.amount;
+    }
+  }
+  for (int k = 0; k < engine::kTracks; ++k)
+    if (e.track(k).lane.empty()) { if (error) *error = "track " + std::to_string(k + 1) + " has no devices"; return false; }
+  e.store_scene(0);
+  return true;
+}
+
+}  // namespace chisel::files

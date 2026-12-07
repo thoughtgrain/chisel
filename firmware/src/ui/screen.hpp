@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "dsp/device.hpp"
 #include "hal/display.hpp"
 
 namespace chisel::screen {
@@ -25,8 +26,21 @@ struct Model {
   int meter = 0;             // 0-4 bars
   std::array<std::string, 3> b;  // what B1-B3 do now; "" or "—" for nothing
   int b_on = -1;             // which B label is inverted (the only on-state B buttons have)
-  std::string visual_big;    // M0 uses the visual zone for one big line and a few small ones
+  // The visual zone (90 px). One of these, chosen by vis:
+  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, List, Help } vis = Vis::Text;
+  std::string visual_big;    // Text: one big line and a few small ones
   std::vector<std::string> visual_lines;
+  dsp::Visual dv;            // Device: the device's picture
+  std::vector<std::string> items, notes;  // Lane (8 boxes), List rows, Help (title, text)
+  std::vector<int> flags;    // per item: 1 = focused/current, 2 = off/disabled, 4 = empty
+  std::array<float, 16> vals{};   // Meters, Macros, Steps (0-1)
+  std::array<int, 16> states{};   // Scenes/Steps: 0 empty, 1 stored/on, 2 playing/playhead, 3 cued/accent
+  int index = 0;             // List highlight, Steps playhead, Mod type
+  std::string tag;           // Scenes bank letter, Mod shape name
+  std::vector<std::string> help_on;  // Help: ids of controls with a job here
+  std::string help_hit;              // Help: the control last pressed
+  std::string overlay;       // a one-line message over the visual
+  bool overlay_low = false;
   std::array<std::array<Cell, 4>, 2> rows;
   int active_row = 0;        // inverted; K1-K3 + ENCODER edit it
   std::array<std::string, 4> acts;  // △ □ ⬡ ○ action pads

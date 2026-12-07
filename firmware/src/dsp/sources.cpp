@@ -1,0 +1,817 @@
+// The eight sources: STREAM, LOOPER, SAMPLER, STRETCH (sample-based) and
+// STRIKE, LATTICE, WAVETABLE, SWARM (instruments). Sources add into the buffer.
+#include <array>
+#include <cmath>
+
+#include "dsp/sources.hpp"
+#include "dsp/tuning.hpp"
+
+namespace chisel::dsp {
+
+namespace {
+float sread(const std::vector<float>& d, double pos) {
+  if (d.empty()) return 0;
+  auto n = static_cast<double>(d.size());
+  pos = std::fmod(pos, n);
+  if (pos < 0) pos += n;
+  auto i = static_cast<size_t>(pos);
+  float f = static_cast<float>(pos - static_cast<double>(i));
+  return lerp(d[i], d[(i + 1) % d.size()], f);
+}
+}  // namespace
+
+/* ---------------------------------------------------------------- sample base */
+
+void SampleSource::set_sample(SamplePtr s) {
+  sample_ = s;
+  if (s) { buf_l_ = s->l; buf_r_ = s->r; }
+  else { buf_l_.clear(); buf_r_.clear(); }
+  pos_ = 0;
+}
+
+SamplePtr SampleSource::sample() const {
+  if (buf_l_.empty()) return nullptr;
+  if (!dirty_ && sample_) return sample_;
+  auto s = std::make_shared<Sample>();  // recorded audio becomes a fresh sample (UI thread only)
+  s->l = buf_l_; s->r = buf_r_;
+  s->path = sample_ ? sample_->path : "";
+  return s;
+}
+
+void SampleSource::ensure_record_buffer(float seconds) {
+  if (!buf_l_.empty()) return;
+  auto n = static_cast<size_t>(seconds * kSr);
+  buf_l_.assign(n, 0.0f); buf_r_.assign(n, 0.0f);
+}
+
+void SampleSource::visual(Visual& v) const {
+  v.kind = Visual::Kind::Wave;
+  v.na = 64;
+  size_t n = buf_l_.size();
+  for (int i = 0; i < 64; ++i) {
+    float peak = 0;
+    if (n) {
+      size_t a = n * static_cast<size_t>(i) / 64, b = n * static_cast<size_t>(i + 1) / 64;
+      for (size_t k = a; k < b; k += 8) peak = std::max(peak, std::fabs(buf_l_[k]) + std::fabs(buf_r_[k]) * 0.5f);
+    }
+    v.a[static_cast<size_t>(i)] = std::min(1.0f, peak);
+  }
+  v.nmark = 1;
+  v.mark[0] = n ? static_cast<float>(std::fmod(pos_, static_cast<double>(n)) / static_cast<double>(n)) : 0;
+}
+
+/* ---------------------------------------------------------------- STREAM */
+
+Stream::Stream() : SampleSource(*params::find("stream")) {
+  speed_ = P("SPEED"); pitch_ = P("PITCH"); tempo_ = P("TEMPO"); start_ = P("START"); length_ = P("LENGTH");
+  offset_ = P("OFFSET"); xfade_ = P("XFADE"); glide_ = P("GLIDE"); level_ = P("LEVEL"); sos_ = P("SOS"); density_ = P("DENSITY");
+}
+
+void Stream::action(int i, bool down, float) {
+  if (!down) return;
+  if (i == 1) freeze_ = !freeze_;
+  if (i == 2) reverse_ = !reverse_;
+  if (i == 3) { record_ = !record_; if (record_) { ensure_record_buffer(30); dirty_ = true; } }
+}
+
+void Stream::process(float* l, float* r, int n, const Ctx& c) {
+  if (buf_l_.empty()) return;
+  const double frames = static_cast<double>(buf_l_.size());
+  double rate = static_cast<double>(v(speed_) * semis(v(pitch_))) * (reverse_ ? -1.0 : 1.0);
+  double region_start = static_cast<double>(v(start_)) * frames;
+  double region = frames - region_start;
+  if (vi(tempo_) == 0) {  // SYNC: the region lasts LENGTH beats at this speed
+    region = std::min(region, static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat()) * std::fabs(rate));
+  }
+  region = std::max(region, 64.0);
+  region_start += region / 16.0 * static_cast<double>(v(offset_));
+  if (freeze_) region = std::min(region, static_cast<double>(c.samples_per_beat()) * 0.25);
+  const float gain = params::db_to_gain(v(level_));
+  const float sos = clampf(1.0f + v(sos_) * 0.01f, 0.0f, 1.0f);  // existing audio kept while recording
+  const double xf = std::max(1.0, ms_samples(v(xfade_)) * 1.0);
+  float glide_c = coef_ms(v(glide_) * 10.0f);
+  const float density = pct(density_);
+  for (int s = 0; s < n; ++s) {
+    rate_now_ = glide_c > 0 ? rate + (rate_now_ - rate) * static_cast<double>(glide_c) : rate;
+    double rel = std::fmod(pos_ - region_start, region);
+    if (rel < 0) rel += region;
+    double p = region_start + rel;
+    float a = sread(buf_l_, p), b = sread(buf_r_, p);
+    if (rel > region - xf) {  // crossfade the loop seam with the region's start
+      float t = static_cast<float>((rel - (region - xf)) / xf);
+      a = lerp(a, sread(buf_l_, p - region), t);
+      b = lerp(b, sread(buf_r_, p - region), t);
+    }
+    if (record_ && c.in_l) {
+      auto w = static_cast<size_t>(std::fmod(p, frames));
+      buf_l_[w] = buf_l_[w] * sos + c.in_l[s];
+      buf_r_[w] = buf_r_[w] * sos + c.in_r[s];
+    }
+    // DENSITY drops 1/16 steps at random, decided at each step boundary
+    double step = std::floor((c.beat + s / static_cast<double>(c.samples_per_beat())) * 4.0);
+    if (step != last_step_) { last_step_ = step; open_ = rng_.uni() < density; }
+    float g = open_ ? gain : 0.0f;
+    l[s] += a * g; r[s] += b * g;
+    pos_ += rate_now_;
+  }
+}
+
+/* ---------------------------------------------------------------- LOOPER */
+
+Looper::Looper() : SampleSource(*params::find("looper")) {
+  speed_ = P("SPEED"); rotate_ = P("ROTATE"); length_ = P("LENGTH"); level_ = P("LEVEL"); sos_ = P("SOS"); xfade_ = P("XFADE");
+}
+
+void Looper::action(int i, bool down, float) {
+  if (!down) return;
+  if (i == 1) reverse_ = !reverse_;
+  if (i == 2) monitor_ = !monitor_;
+  if (i == 3) {
+    if (state_ == Rec::Off && buf_l_.empty()) { arm_ = true; dirty_ = true; }  // first press: record a new loop
+    else if (state_ == Rec::Record) state_ = Rec::Off;
+    else state_ = state_ == Rec::Overdub ? Rec::Off : Rec::Overdub;
+    dirty_ = true;
+  }
+}
+
+void Looper::process(float* l, float* r, int n, const Ctx& c) {
+  if (arm_) {  // allocate on the audio thread only at the very first record: one resize, then never again
+    loop_len_ = static_cast<size_t>(params::div_beats(name_at(length_)) * c.samples_per_beat());
+    buf_l_.assign(loop_len_, 0.0f); buf_r_.assign(loop_len_, 0.0f);
+    pos_ = 0; state_ = Rec::Record; arm_ = false;
+  }
+  const float gain = params::db_to_gain(v(level_));
+  if (monitor_ && c.in_l) for (int s = 0; s < n; ++s) { l[s] += c.in_l[s]; r[s] += c.in_r[s]; }
+  if (buf_l_.empty()) return;
+  const double frames = static_cast<double>(buf_l_.size());
+  const double rate = static_cast<double>(v(speed_)) * (reverse_ ? -1.0 : 1.0);
+  const double rot = frames / 16.0 * static_cast<double>(v(rotate_));
+  const float sosv = v(sos_) * 0.01f;
+  const float keep = 1.0f - std::max(0.0f, -sosv), add = 1.0f - std::max(0.0f, sosv);
+  for (int s = 0; s < n; ++s) {
+    double p = std::fmod(pos_ + rot, frames);
+    if (p < 0) p += frames;
+    auto w = static_cast<size_t>(p);
+    if (state_ != Rec::Off && c.in_l) {
+      float k = state_ == Rec::Record ? 0.0f : keep;
+      buf_l_[w] = buf_l_[w] * k + c.in_l[s] * add;
+      buf_r_[w] = buf_r_[w] * k + c.in_r[s] * add;
+    }
+    l[s] += sread(buf_l_, p) * gain;
+    r[s] += sread(buf_r_, p) * gain;
+    pos_ += rate;
+    if (state_ == Rec::Record && pos_ >= frames) state_ = Rec::Off;  // one pass, then play
+  }
+}
+
+/* ---------------------------------------------------------------- SAMPLER */
+
+Sampler::Sampler() : SampleSource(*params::find("sampler")) {
+  pitch_ = P("PITCH"); start_ = P("START"); length_ = P("LENGTH"); level_ = P("LEVEL"); loop_ = P("LOOP"); xfade_ = P("XFADE");
+  attack_ = P("ATTACK"); decay_ = P("DECAY"); sustain_ = P("SUSTAIN"); curve_ = P("CURVE"); velocity_ = P("VELOCITY");
+  flt_amt_ = P("FLT AMT"); flt_shp_ = P("FLT SHP");
+}
+
+void Sampler::note_on(int note, float vel) {
+  auto& vc = voices_[next_++ % voices_.size()];
+  vc.on = true; vc.note = note; vc.vel = vel;
+  vc.pos = static_cast<double>(v(start_)) * static_cast<double>(buf_l_.size());
+  vc.env.set(v(attack_), v(decay_), pct(sustain_), v(decay_));
+  vc.env.gate(true);
+  vc.fenv.set(1, v(decay_) * 0.5f, 0, 50);
+  vc.fenv.gate(true);
+}
+
+void Sampler::note_off(int note) {
+  for (auto& vc : voices_) if (vc.on && vc.note == note) { vc.env.gate(false); vc.fenv.gate(false); vc.on = false; }
+}
+
+void Sampler::all_off() { for (auto& vc : voices_) { vc.env = Env{}; vc.on = false; } }
+
+void Sampler::action(int i, bool down, float p) {
+  if (i == 1 && down) set(loop_, vi(loop_) ? 0.0f : 1.0f);
+  if (i == 3) { if (down) note_on(60, 0.5f + p * 0.5f); else note_off(60); }
+}
+
+void Sampler::process(float* l, float* r, int n, const Ctx&) {
+  if (buf_l_.empty()) return;
+  const double frames = static_cast<double>(buf_l_.size());
+  const double st = static_cast<double>(v(start_)) * frames;
+  const double end = std::min(frames, st + std::max(64.0, frames * static_cast<double>(pct(length_))));
+  const bool loop = vi(loop_) == 1;
+  const float gain = params::db_to_gain(v(level_)), velsens = pct(velocity_), famt = pct(flt_amt_);
+  const int shape = vi(flt_shp_);
+  for (auto& vc : voices_) {
+    if (!vc.env.active()) continue;
+    double rate = static_cast<double>(semis(static_cast<float>(vc.note - 60) + v(pitch_)));
+    float vg = lerp(1.0f, vc.vel, velsens) * gain;
+    for (int s = 0; s < n; ++s) {
+      if (vc.pos >= end) { if (loop) vc.pos = st + std::fmod(vc.pos - st, std::max(1.0, end - st)); else { vc.env = Env{}; break; } }
+      float e = vc.env.tick();
+      float a = sread(buf_l_, vc.pos), b = sread(buf_r_, vc.pos);
+      if (famt > 0.001f) {
+        float cutoff = 200.0f * std::exp2(7.0f * vc.fenv.tick() * famt);
+        vc.fl.set(cutoff, 0.9f); vc.fr.set(cutoff, 0.9f);
+        vc.fl.tick(a); vc.fr.tick(b);
+        a = shape == 0 ? vc.fl.lp : shape == 1 ? vc.fl.bp : vc.fl.hp;
+        b = shape == 0 ? vc.fr.lp : shape == 1 ? vc.fr.bp : vc.fr.hp;
+      }
+      l[s] += a * e * vg; r[s] += b * e * vg;
+      vc.pos += rate;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- STRETCH */
+
+Stretch::Stretch() : SampleSource(*params::find("stretch")) {
+  tempo_ = P("TEMPO"); stretch_ = P("STRETCH"); pitch_ = P("PITCH"); formant_ = P("FORMANT"); grain_ = P("GRAIN");
+  smear_ = P("SMEAR"); start_ = P("START"); level_ = P("LEVEL"); length_ = P("LENGTH"); loop_ = P("LOOP");
+  xfade_ = P("XFADE"); random_ = P("RANDOM"); transnt_ = P("TRANSNT"); stereo_ = P("STEREO");
+}
+
+void Stretch::action(int i, bool down, float) {
+  if (!down) return;
+  if (i == 1) freeze_ = !freeze_;
+  if (i == 2) reverse_ = !reverse_;
+  if (i == 3) { read_ = static_cast<double>(v(start_)) * static_cast<double>(buf_l_.size()); running_ = true; }
+}
+
+void Stretch::process(float* l, float* r, int n, const Ctx& c) {
+  if (buf_l_.empty() || !(running_ || c.playing)) return;
+  const double frames = static_cast<double>(buf_l_.size());
+  const double st = static_cast<double>(v(start_)) * frames;
+  const double region = std::max(1024.0, frames - st);
+  double advance;  // input samples per output sample
+  if (vi(tempo_) == 0) advance = region / std::max(1.0f, params::div_beats(name_at(length_)) * c.samples_per_beat());
+  else advance = 1.0 / static_cast<double>(v(stretch_));
+  if (freeze_) advance = 0;
+  if (reverse_) advance = -advance;
+  const float pr = semis(v(pitch_) + v(formant_) * 0.0f);  // FORMANT is reserved: kept in the map, not modelled yet
+  const int glen = static_cast<int>(ms_samples(lerp(20.0f, 250.0f, pct(grain_))));
+  const float gain = params::db_to_gain(v(level_)), width = pct(stereo_), smear = pct(smear_), rnd = pct(random_);
+  const bool loop = vi(loop_) == 1;
+  for (int s = 0; s < n; ++s) {
+    float out_l = 0, out_r = 0;
+    for (auto& g : grains_) {  // two grains, half a grain apart: overlap-add
+      if (g.age >= g.len) {
+        g.len = glen; g.age = 0;
+        g.pos = read_ + (rng_.bi() * smear + rng_.bi() * rnd * 0.5f) * static_cast<double>(glen);
+        g.rate = pr * semis(rng_.bi() * rnd * 0.5f);
+      }
+      float w = window(static_cast<float>(g.age) / static_cast<float>(g.len), 0.0f);
+      double p = st + std::fmod(std::fmod(g.pos - st, region) + region, region);
+      out_l += sread(buf_l_, p) * w;
+      out_r += sread(buf_r_, p) * w;
+      g.pos += static_cast<double>(g.rate);
+      ++g.age;
+    }
+    float mid = (out_l + out_r) * 0.5f, side = (out_l - out_r) * 0.5f * width;
+    l[s] += (mid + side) * gain;
+    r[s] += (mid - side) * gain;
+    read_ += advance;
+    if (!loop && (read_ > st + region || read_ < st)) { running_ = false; read_ = st; }
+  }
+  if (grains_[1].len == 0) grains_[1].age = grains_[1].len = glen / 2;  // stagger at start
+}
+
+/* ---------------------------------------------------------------- STRIKE */
+
+namespace {
+// Base pitch per voice: BD, SD, TOM, RIM, HH C, HH O, CLAP, PERC.
+constexpr float kStrikeHz[8] = {52, 185, 110, 1700, 7000, 7000, 1100, 620};
+}
+
+Strike::Strike() : Device(*params::find("strike")) {
+  voice_ = P("VOICE"); model_ = P("MODEL"); tune_ = P("TUNE"); decay_ = P("DECAY"); tone_ = P("TONE"); snap_ = P("SNAP");
+  level_ = P("LEVEL"); apx_ = P("APX"); accent_ = P("ACCENT"); apx_all_ = P("APX ALL"); swing_ = P("SWING");
+  ratchet_ = P("RATCHET"); choke_ = P("CHOKE"); drive_ = P("DRIVE"); comp_ = P("COMP"); kit_ = P("KIT LVL");
+  // per-voice defaults: the map's page shows voice 1; other voices start from voice-appropriate values
+  for (int vx = 0; vx < 8; ++vx) {
+    for (int k = 0; k < 8; ++k) per_[vx][k] = norm_[static_cast<size_t>(k)];
+    per_[vx][decay_] = params::to_norm(spec_.params[decay_], vx == 4 ? 60.0f : vx == 5 ? 600.0f : vx == 3 ? 80.0f : 300.0f);
+    voices_[vx].apx.init();
+    voices_[vx].apx.rng.s = 77u + static_cast<uint32_t>(vx) * 131u;
+  }
+}
+
+bool Strike::per_voice(int i) const { return i >= 1 && i <= 7; }
+float Strike::get(int i) const { return per_voice(i) ? per_[sel_][i] : norm_[static_cast<size_t>(i)]; }
+void Strike::set(int i, float n) {
+  n = std::clamp(n, 0.0f, 1.0f);
+  if (i == voice_) { Device::set(i, n); sel_ = vi(voice_); return; }
+  if (per_voice(i)) {
+    if (i == model_) {  // each voice has its own model list
+      int cnt = params::kStrikeVoices[sel_].count;
+      int idx = std::clamp(static_cast<int>(std::lround(n * static_cast<float>(cnt - 1))), 0, cnt - 1);
+      n = cnt > 1 ? static_cast<float>(idx) / static_cast<float>(cnt - 1) : 0.0f;
+    }
+    per_[sel_][i] = n;
+    return;
+  }
+  Device::set(i, n);
+}
+std::string Strike::text(int i) const {
+  if (i == model_) {
+    const auto& vm = params::kStrikeVoices[sel_];
+    int idx = std::clamp(static_cast<int>(std::lround(per_[sel_][i] * static_cast<float>(vm.count - 1))), 0, vm.count - 1);
+    return vm.models[idx];
+  }
+  if (per_voice(i)) return params::format(spec_.params[i], per_[sel_][i]);
+  return Device::text(i);
+}
+
+float Strike::pv(int vx, int i) const { return params::to_real(spec_.params[i], std::clamp(per_[vx][i] + mod[static_cast<size_t>(i)], 0.0f, 1.0f)); }
+
+int Strike::model_of(int vx) const {
+  int cnt = params::kStrikeVoices[vx].count;
+  return std::clamp(static_cast<int>(std::lround(per_[vx][model_] * static_cast<float>(cnt - 1))), 0, cnt - 1);
+}
+
+void Strike::note_on(int note, float vel) {
+  int vx = ((note % 8) + 8) % 8;
+  bool accent = note >= 8;
+  auto& vc = voices_[vx];
+  vc.t = 0; vc.on = true;
+  vc.vel = std::min(1.0f, vel * (accent ? 1.0f + pct(accent_) : 1.0f));
+  vc.ph1 = vc.ph2 = 0; vc.held = 0;
+  vc.apx.amount = clampf(pv(vx, apx_) + v(apx_all_) + vc.press * 100.0f, 0, 100);
+  vc.apx.on_note(false, 0);
+  if (vi(choke_) == 1 && vx == 4) voices_[5].on = false;  // closed hat chokes open hat
+  if (vi(choke_) == 2) for (int k = 0; k < 8; ++k) if (k != vx && (k == 4 || k == 5)) voices_[k].on = false;
+  sel_ = vx;
+  norm_[static_cast<size_t>(voice_)] = static_cast<float>(vx) / 7.0f;
+}
+
+void Strike::pressure(int note, float p) { voices_[((note % 8) + 8) % 8].press = p; }
+
+void Strike::action(int i, bool down, float p) {
+  if (i == 0 && down) { sel_ = (sel_ + 1) % 8; norm_[static_cast<size_t>(voice_)] = static_cast<float>(sel_) / 7.0f; }
+  if (i == 2 && down) fill_ = !fill_;
+  if (i == 3 && down) note_on(sel_, 0.6f + 0.4f * p);
+}
+
+float Strike::voice_sample(int vx, Voice& vc) {
+  const float t = vc.t / kSr;
+  const float dec = pv(vx, decay_) * 0.001f;
+  const float f = kStrikeHz[vx] * semis(pv(vx, tune_)) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
+  const float tone = pv(vx, tone_) * 0.01f, snap = pv(vx, snap_) * 0.01f;
+  const int m = model_of(vx);
+  const float amp = std::exp(-t / std::max(0.005f, dec));
+  float y = 0;
+  auto osc = [&](float& ph, float hz) { ph += hz / kSr; ph -= std::floor(ph); return std::sin(kTwoPi * ph); };
+  switch (vx) {
+    case 0: {  // BD: ANALOG FM 808 SUB
+      float sweep = std::exp(-t * (40.0f + 80.0f * snap));
+      float hz = f * (1.0f + (m == 3 ? 0.5f : 3.0f) * snap * sweep);
+      if (m == 1) { float fm = osc(vc.ph2, hz * 1.5f) * 3.0f * sweep; vc.ph1 += (hz + fm * hz) / kSr; vc.ph1 -= std::floor(vc.ph1); y = std::sin(kTwoPi * vc.ph1); }
+      else y = osc(vc.ph1, hz);
+      if (m == 2) y = softclip(y * (1.5f + tone * 3.0f));
+      else y = softclip(y * (1.0f + tone * 2.0f));
+      y += (m != 3 ? snap * 0.6f * vc.rng.bi() * std::exp(-t * 400.0f) : 0.0f);
+      y *= m == 2 ? std::exp(-t / std::max(0.005f, dec * 2.0f)) : amp;
+      break;
+    }
+    case 1: case 2: {  // SD, TOM
+      float body = osc(vc.ph1, f * (1.0f + 0.5f * snap * std::exp(-t * 60.0f))) + 0.5f * osc(vc.ph2, f * (m == 1 ? 1.59f : 1.47f));
+      vc.svf.set(lerp(1500.0f, 7000.0f, tone), 0.8f);
+      vc.svf.tick(vc.rng.bi());
+      float noise = (vx == 1 && m != 1) ? (m == 2 ? vc.svf.hp : vc.svf.bp) : 0.0f;
+      if (vx == 2 && m == 2) body = osc(vc.ph1, f * 2.0f * (1.0f + std::exp(-t * 30.0f)));  // CONGA
+      float brush = (vx == 1 && m == 3) ? std::min(1.0f, t * 40.0f) : 1.0f;
+      y = (body * (1.0f - tone * 0.6f) * std::exp(-t / std::max(0.005f, dec * 0.6f)) + noise * snap * 1.2f * amp) * brush;
+      break;
+    }
+    case 3: {  // RIM: CLICK WOOD CLAVE
+      float hz = m == 2 ? 2500.0f * semis(pv(vx, tune_)) : f;
+      y = osc(vc.ph1, hz) * std::exp(-t / std::max(0.003f, dec * 0.3f));
+      if (m == 1) y += 0.6f * osc(vc.ph2, hz * 2.3f) * std::exp(-t * 80.0f);
+      y += (m == 0 ? snap : 0.2f) * vc.rng.bi() * std::exp(-t * 900.0f);
+      break;
+    }
+    case 4: case 5: {  // HH C, HH O: METAL NOISE FM
+      float metal = 0;
+      if (m == 0) {
+        static constexpr float r[6] = {1.0f, 1.342f, 1.2312f, 1.6532f, 1.9523f, 2.1523f};
+        for (int k = 0; k < 6; ++k) { vc.mph[k] += 410.0f * r[k] * semis(pv(vx, tune_)) / kSr; vc.mph[k] -= std::floor(vc.mph[k]); metal += vc.mph[k] < 0.5f ? 1.0f : -1.0f; }
+        metal /= 6.0f;
+      } else if (m == 1) metal = vc.rng.bi();
+      else { float mm = osc(vc.ph2, f * 1.41f); vc.ph1 += f * (1.0f + mm * 2.0f) / kSr; vc.ph1 -= std::floor(vc.ph1); metal = std::sin(kTwoPi * vc.ph1); }
+      vc.svf.set(lerp(6000.0f, 11000.0f, tone), 1.2f);
+      vc.svf.tick(metal);
+      y = vc.svf.hp * amp * (1.0f + snap * std::exp(-t * 300.0f));
+      break;
+    }
+    case 6: {  // CLAP: BURST ROOM SNAP
+      float env = 0;
+      if (m == 2) env = std::exp(-t * 60.0f);
+      else {
+        for (int k = 0; k < 3; ++k) { float tk = t - 0.011f * static_cast<float>(k); if (tk >= 0) env = std::max(env, std::exp(-tk * 180.0f)); }
+        env = std::max(env, (t > 0.022f ? std::exp(-(t - 0.022f) / std::max(0.01f, dec * (m == 1 ? 1.6f : 0.5f))) * 0.7f : 0.0f));
+      }
+      vc.svf.set(f * (0.8f + tone), 1.6f);
+      vc.svf.tick(vc.rng.bi());
+      y = vc.svf.bp * env * 2.0f;
+      break;
+    }
+    default: {  // PERC: ZAP COWBEL BELL GLITCH
+      if (m == 0) y = osc(vc.ph1, f * (1.0f + 6.0f * std::exp(-t * (30.0f + 100.0f * snap)))) * amp;
+      else if (m == 1) { vc.svf.set(800.0f + tone * 1200.0f, 2.0f); float sq = (osc(vc.ph1, 540.0f * semis(pv(vx, tune_))) > 0 ? 1.0f : -1.0f) + (osc(vc.ph2, 800.0f * semis(pv(vx, tune_))) > 0 ? 1.0f : -1.0f); vc.svf.tick(sq * 0.5f); y = vc.svf.bp * amp * 2.0f; }
+      else if (m == 2) { float mm = osc(vc.ph2, f * 3.5f) * (2.0f + tone * 4.0f) * amp; vc.ph1 += f * (1.0f + mm) / kSr; vc.ph1 -= std::floor(vc.ph1); y = std::sin(kTwoPi * vc.ph1) * amp; }
+      else { if (vc.t % (16 + static_cast<int>(tone * 400.0f)) == 0) vc.held = vc.rng.bi(); y = vc.held * amp; }
+      break;
+    }
+  }
+  ++vc.t;
+  if (t > 0.05f && amp < 0.0005f && vx != 0 && vx != 6) vc.on = false;
+  if (t > 6.0f) vc.on = false;
+  return vc.apx.process(y * vc.vel * params::db_to_gain(pv(vx, level_)));
+}
+
+void Strike::process(float* l, float* r, int n, const Ctx&) {
+  const float drive = 1.0f + pct(drive_) * 4.0f, kit = params::db_to_gain(v(kit_)), comp = pct(comp_);
+  for (int s = 0; s < n; ++s) {
+    float y = 0;
+    for (int vx = 0; vx < 8; ++vx)
+      if (voices_[vx].on) y += voice_sample(vx, voices_[vx]);
+    y = softclip(y * drive) / std::sqrt(drive);
+    float e = comp_env_.tick(y);
+    float g = e > 0.25f ? 1.0f / (1.0f + comp * 3.0f * (e - 0.25f)) : 1.0f;
+    y *= g * kit;
+    l[s] += y; r[s] += y;
+  }
+}
+
+void Strike::visual(Visual& v) const {
+  v.kind = Visual::Kind::Voices;
+  v.sel = sel_;
+  v.na = 8;
+  for (int k = 0; k < 8; ++k) v.a[static_cast<size_t>(k)] = voices_[k].on ? 1.0f : 0.2f;
+  v.b[0] = pv(sel_, apx_) / 100.0f;
+  v.nb = 1;
+}
+
+/* ---------------------------------------------------------------- shared synth voice helpers */
+
+namespace {
+struct TableBank {
+  static constexpr int kTables = 10, kFrames = 32, kLen = 512;
+  std::vector<float> data;  // [table][frame][sample]
+  TableBank() : data(static_cast<size_t>(kTables * kFrames * kLen)) {
+    Rng rng(42);
+    for (int t = 0; t < kTables; ++t)
+      for (int f = 0; f < kFrames; ++f) {
+        float m = static_cast<float>(f) / (kFrames - 1);
+        std::array<float, 40> amp{};
+        std::array<float, 40> ph{};
+        for (int h = 1; h <= 40; ++h) {
+          auto hf = static_cast<float>(h);
+          float a = 0;
+          switch (t) {
+            case 0: a = std::pow(hf, -lerp(1.6f, 0.9f, m)) * (h % 2 ? 1.0f : 0.4f); break;                 // GLASS
+            case 1: { float f1 = lerp(700, 300, m) / 110, f2 = lerp(1200, 2300, m) / 110;                   // VOCAL a -> i
+                      a = std::exp(-(hf - f1) * (hf - f1) / 8.0f) + 0.6f * std::exp(-(hf - f2) * (hf - f2) / 12.0f) + 0.1f / hf; break; }
+            case 2: { float w = lerp(0.5f, 0.05f, m); a = std::sin(kPi * hf * w) / hf; break; }            // PULSE
+            case 3: { float fc = lerp(2, 24, m); a = std::exp(-(hf - fc) * (hf - fc) / 6.0f) + 0.2f / hf; break; }  // FORMNT
+            case 4: a = (h == 1 || h == 3 || h == 5 || h == 9 || h == 14) ? std::pow(hf, -0.4f) * lerp(1, 0.6f, m) : 0.02f * m; break;  // BELL
+            case 5: a = rng.uni() * m / std::sqrt(hf) + (h == 1 ? 0.5f : 0.0f); break;                     // METAL
+            case 6: { static constexpr int bars[6] = {1, 2, 3, 4, 6, 8}; for (int b2 : bars) if (h == b2) a = 0.6f + 0.4f * std::sin(m * 6 + hf); break; }  // ORGAN
+            case 7: a = rng.uni() / hf * 2.0f; ph[static_cast<size_t>(h - 1)] = rng.uni(); break;           // NOISE
+            case 8: a = (h % 2 ? 1.0f : lerp(1.0f, 0.0f, m)) / hf; break;                                   // USER: saw -> square
+            default: a = 1.0f / hf; break;                                                                   // SAW
+          }
+          amp[static_cast<size_t>(h - 1)] = a;
+        }
+        float peak = 1e-6f;
+        float* out = &data[static_cast<size_t>((t * kFrames + f) * kLen)];
+        for (int s = 0; s < kLen; ++s) {
+          float x = 0;
+          for (int h = 1; h <= 40; ++h) x += amp[static_cast<size_t>(h - 1)] * std::sin(kTwoPi * (static_cast<float>(h * s) / kLen + ph[static_cast<size_t>(h - 1)]));
+          out[s] = x;
+          peak = std::max(peak, std::fabs(x));
+        }
+        for (int s = 0; s < kLen; ++s) out[s] /= peak;
+      }
+  }
+  float read(int table, float pos, float phase) const {
+    float fp = clampf(pos, 0.0f, 1.0f) * (kFrames - 1);
+    int f0 = static_cast<int>(fp);
+    int f1 = std::min(f0 + 1, kFrames - 1);
+    float ff = fp - static_cast<float>(f0);
+    float sp = (phase - std::floor(phase)) * kLen;
+    int s0 = static_cast<int>(sp) & (kLen - 1), s1 = (s0 + 1) & (kLen - 1);
+    float sf = sp - std::floor(sp);
+    const float* a = &data[static_cast<size_t>((table * kFrames + f0) * kLen)];
+    const float* b = &data[static_cast<size_t>((table * kFrames + f1) * kLen)];
+    return lerp(lerp(a[s0], a[s1], sf), lerp(b[s0], b[s1], sf), ff);
+  }
+};
+const TableBank& bank() { static const TableBank b; return b; }
+
+// Wavetable and swarm table names map onto the bank's tables.
+int table_index(std::string_view name) {
+  static constexpr const char* names[] = {"GLASS", "VOCAL", "PULSE", "FORMNT", "BELL", "METAL", "ORGAN", "NOISE", "USER", "SAW"};
+  for (int i = 0; i < 10; ++i) if (name == names[i]) return i;
+  return 0;
+}
+
+// Animations move table positions over time: returns an offset in -0.5..0.5.
+float animate(int mode, float phase, float note_age_beats, float held, Rng& rng, float& state) {
+  float p = phase - std::floor(phase);
+  switch (mode) {
+    case 0: return p - 0.5f;                                            // SCAN
+    case 1: return (p < 0.5f ? p * 2 : 2 - p * 2) - 0.5f;               // BOUNCE
+    case 2: return std::floor(p * 4) / 4 - 0.375f;                       // STEP
+    case 3: state += (rng.bi() * 0.02f - state * 0.001f); return clampf(state, -0.5f, 0.5f);  // DRIFT
+    case 4: return 0.5f * std::sin(kTwoPi * p) * std::min(1.0f, note_age_beats / 4);  // SPIRAL
+    case 5: return held - 0.5f;                                         // RANDOM (held per cycle)
+    case 6: return 0.15f * std::sin(kTwoPi * p * 4);                     // WOBBLE
+    case 7: return std::min(1.0f, note_age_beats / 2) - 0.5f;            // SWEEP
+    case 8: return std::min(0.5f, note_age_beats / 8);                   // RISE
+    case 9: return -std::min(0.5f, note_age_beats / 8);                  // FALL
+    case 10: return p < 0.5f ? 0.4f : -0.4f;                             // PULSE
+    default: state = 3.9f * (state + 0.5f) * (0.5f - state); return clampf(state, -0.5f, 0.5f);  // CHAOS: logistic map
+  }
+}
+}  // namespace
+
+/* ---------------------------------------------------------------- LATTICE */
+
+Lattice::Lattice() : Device(*params::find("lattice")) {
+  model_ = P("MODEL"); timbre_ = P("TIMBRE"); color_ = P("COLOR"); morph_ = P("MORPH"); attack_ = P("ATTACK"); decay_ = P("DECAY");
+  release_ = P("RELEASE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); drift_ = P("DRIFT"); detune_ = P("DETUNE");
+  glide_ = P("GLIDE"); voices_n_ = P("VOICES"); velocity_ = P("VELOCITY"); level_ = P("LEVEL");
+  for (auto& vc : voices_) { vc.apx.init(); vc.ks.init(4096); }
+}
+
+void Lattice::note_on(int degree, float vel) {
+  int maxv = std::clamp(static_cast<int>(v(voices_n_)), 1, 8);
+  auto& vc = voices_[next_++ % static_cast<size_t>(maxv)];
+  float hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)));
+  vc.from_hz = vc.on ? vc.hz : hz;
+  vc.target_hz = hz; vc.hz = v(glide_) > 0.5f ? vc.from_hz : hz;
+  vc.degree = degree; vc.on = true; vc.vel = lerp(1.0f, vel, pct(velocity_));
+  int m = vi(model_);
+  float sus = (m == 2 || m == 3) ? 0.0f : 0.6f;
+  vc.env.set(v(attack_), v(decay_), sus, v(release_));
+  vc.env.gate(true);
+  vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
+  vc.apx.on_note(hold_, 99u + static_cast<uint32_t>(degree));
+  if (m == 3) {  // PLUCK: fill the string with filtered noise
+    float len = kSr / std::max(20.0f, hz);
+    vc.ks.clear();
+    OnePole lp; lp.set_hz(lerp(800.0f, 12000.0f, pct(color_)));
+    for (int k = 0; k < static_cast<int>(len) + 2; ++k) vc.ks.push(lp.lp(vc.rng.bi()));
+  }
+}
+
+void Lattice::note_off(int degree) {
+  if (hold_) return;
+  for (auto& vc : voices_) if (vc.on && vc.degree == degree) { vc.env.gate(false); vc.on = false; }
+}
+void Lattice::all_off() { for (auto& vc : voices_) { vc.env.gate(false); vc.on = false; } }
+void Lattice::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
+
+void Lattice::action(int i, bool down, float p) {
+  if (!down) { if (i == 3) note_off(0); return; }
+  if (i == 0) set(model_, static_cast<float>((vi(model_) + 1) % 4) / 3.0f);
+  if (i == 1) { int c = spec_.params[tuning_].count; set(tuning_, static_cast<float>((vi(tuning_) + 1) % c) / static_cast<float>(c - 1)); }
+  if (i == 2) { hold_ = !hold_; if (!hold_) all_off(); }
+  if (i == 3) note_on(0, 0.6f + 0.4f * p);
+}
+
+void Lattice::process(float* l, float* r, int n, const Ctx&) {
+  const int m = vi(model_);
+  const float timbre = v(timbre_), color = pct(color_), morph = pct(morph_), drift = pct(drift_), det = pct(detune_) * 30.0f;
+  const float gain = params::db_to_gain(v(level_)) * 0.35f;
+  const float gc = coef_ms(v(glide_) * 10.0f);
+  for (auto& vc : voices_) {
+    if (!vc.env.active()) continue;
+    vc.filt.set(lerp(400.0f, 14000.0f, color * color), 0.7f);
+    for (int s = 0; s < n; ++s) {
+      vc.hz = vc.target_hz + (vc.hz - vc.target_hz) * gc;
+      vc.drift_v += (vc.rng.bi() * 0.002f - vc.drift_v * 0.0005f);
+      float cents = vc.apx.pitch_cents() + vc.drift_v * 400.0f * drift;
+      float hz = vc.hz * std::exp2(cents / 1200.0f);
+      float e = vc.env.tick();
+      float y = 0;
+      switch (m) {
+        case 0: {  // FM: ratio TIMBRE, index from COLOR, MORPH feeds back
+          vc.p2 += hz * timbre / kSr; vc.p2 -= std::floor(vc.p2);
+          float modv = std::sin(kTwoPi * vc.p2 + vc.fb * morph * 2.0f) * color * 6.0f * (0.3f + 0.7f * e);
+          vc.fb = modv;
+          vc.p1 += hz / kSr; vc.p1 -= std::floor(vc.p1);
+          y = std::sin(kTwoPi * vc.p1 + modv);
+          break;
+        }
+        case 1: {  // SOFT: detuned triangles through a gentle lowpass
+          vc.p1 += hz / kSr; vc.p1 -= std::floor(vc.p1);
+          vc.p2 += hz * std::exp2((det + morph * 15.0f) / 1200.0f) / kSr; vc.p2 -= std::floor(vc.p2);
+          float t1 = 4.0f * std::fabs(vc.p1 - 0.5f) - 1.0f, t2 = 4.0f * std::fabs(vc.p2 - 0.5f) - 1.0f;
+          vc.filt.tick((t1 + t2) * 0.5f);
+          y = vc.filt.lp;
+          break;
+        }
+        case 2: {  // KEYS: tine FM, a quick bright attack that settles into a bell
+          vc.p2 += hz * 14.0f * timbre / 2.0f / kSr; vc.p2 -= std::floor(vc.p2);
+          vc.p3 += hz / kSr; vc.p3 -= std::floor(vc.p3);
+          float tine = std::sin(kTwoPi * vc.p2) * (0.2f + color * 3.0f) * e * e;
+          vc.p1 += hz / kSr; vc.p1 -= std::floor(vc.p1);
+          y = std::sin(kTwoPi * vc.p1 + tine) * 0.8f + std::sin(kTwoPi * vc.p3 * 2.0f) * 0.15f * morph;
+          break;
+        }
+        default: {  // PLUCK: Karplus-Strong
+          float len = kSr / std::max(20.0f, hz);
+          float a = vc.ks.read(len), b = vc.ks.read(len + 1.0f);
+          float damp = lerp(0.35f, 0.5f, color);
+          float fb = (a * (1 - damp) + b * damp) * (0.990f + 0.0099f * std::min(1.0f, v(decay_) / 4000.0f));
+          vc.ks.push(fb);
+          y = a;
+          if (vc.env.st == Env::Release) y *= vc.env.v * 4.0f;
+          e = 1.0f;
+          if (std::fabs(a) < 1e-5f && vc.env.st != Env::Attack) vc.env = Env{};
+          break;
+        }
+      }
+      y = vc.apx.process(y * e * vc.vel * gain);
+      l[s] += y; r[s] += y;
+    }
+  }
+}
+
+void Lattice::visual(Visual& v) const {
+  v.kind = Visual::Kind::Tuning;
+  const auto& t = dsp::tuning(vi(tuning_));
+  v.na = std::min(t.size(), 64);
+  for (int k = 0; k < v.na; ++k) v.a[static_cast<size_t>(k)] = (k == 0 ? 0.0f : t.cents[static_cast<size_t>(k - 1)]) / t.period();
+  v.nb = 0;
+  for (const auto& vc : voices_)
+    if (vc.on && v.nb < 64) {
+      int n = t.size(), d = ((vc.degree % n) + n) % n;
+      v.b[static_cast<size_t>(v.nb++)] = static_cast<float>(d);
+    }
+}
+
+/* ---------------------------------------------------------------- WAVETABLE */
+
+Wavetable::Wavetable() : Device(*params::find("wavetable")) {
+  table_a_ = P("TABLE A"); pos_a_ = P("POS A"); table_b_ = P("TABLE B"); pos_b_ = P("POS B"); blend_ = P("BLEND");
+  animate_ = P("ANIMATE"); arate_ = P("A.RATE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); detune_ = P("DETUNE");
+  octave_ = P("OCTAVE"); attack_ = P("ATTACK"); decay_ = P("DECAY"); release_ = P("RELEASE"); level_ = P("LEVEL");
+  bank();
+  for (auto& vc : voices_) vc.apx.init();
+}
+
+void Wavetable::note_on(int degree, float vel) {
+  auto& vc = voices_[next_++ % voices_.size()];
+  vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
+  vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
+  vc.env.set(v(attack_), v(decay_), 0.65f, v(release_));
+  vc.env.gate(true);
+  vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
+  vc.apx.on_note(hold_, 7u + static_cast<uint32_t>(degree));
+}
+void Wavetable::note_off(int degree) {
+  if (hold_) return;
+  for (auto& vc : voices_) if (vc.on && vc.degree == degree) { vc.env.gate(false); vc.on = false; }
+}
+void Wavetable::all_off() { for (auto& vc : voices_) { vc.env.gate(false); vc.on = false; } }
+void Wavetable::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
+void Wavetable::action(int i, bool down, float p) {
+  if (!down) { if (i == 3) note_off(0); return; }
+  int tc = spec_.params[table_a_].count;
+  if (i == 0) set(table_a_, static_cast<float>((vi(table_a_) + 1) % tc) / static_cast<float>(tc - 1));
+  if (i == 1) { int c = spec_.params[tuning_].count; set(tuning_, static_cast<float>((vi(tuning_) + 1) % c) / static_cast<float>(c - 1)); }
+  if (i == 2) { hold_ = !hold_; if (!hold_) all_off(); }
+  if (i == 3) note_on(0, 0.6f + 0.4f * p);
+}
+
+void Wavetable::process(float* l, float* r, int n, const Ctx& c) {
+  const auto& b = bank();
+  const int ta = table_index(name_at(table_a_)), tb = table_index(name_at(table_b_));
+  const float pa = pct(pos_a_), pb = pct(pos_b_), blend = pct(blend_), det = pct(detune_) * 25.0f;
+  const int mode = vi(animate_);
+  const float beats = params::div_beats(name_at(arate_));
+  const float rate = 1.0f / std::max(0.01f, beats * c.samples_per_beat());
+  const float gain = params::db_to_gain(v(level_)) * 0.3f;
+  for (int s = 0; s < n; ++s) {
+    anim_phase_ += rate;
+    if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = rng_.uni(); }
+    for (auto& vc : voices_) {
+      if (!vc.env.active()) continue;
+      float age_beats = static_cast<float>(vc.age++) / c.samples_per_beat();
+      float off = animate(mode, anim_phase_, age_beats, anim_held_, rng_, anim_state_);
+      vc.pa = clampf(pa + off, 0, 1); vc.pb = clampf(pb - off * 0.5f, 0, 1);
+      float hz = vc.hz * std::exp2(vc.apx.pitch_cents() / 1200.0f);
+      vc.p1 += hz / kSr; vc.p2 += hz * std::exp2(det / 1200.0f) / kSr;
+      vc.p1 -= std::floor(vc.p1); vc.p2 -= std::floor(vc.p2);
+      float y = lerp(b.read(ta, vc.pa, vc.p1), b.read(tb, vc.pb, vc.p2), blend);
+      y = vc.apx.process(y * vc.env.tick() * vc.vel * gain);
+      l[s] += y; r[s] += y;
+    }
+  }
+}
+
+void Wavetable::visual(Visual& v) const {
+  v.kind = Visual::Kind::Table;
+  const auto& b = bank();
+  const int ta = table_index(name_at(table_a_)), tb = table_index(name_at(table_b_));
+  float pa = pct(pos_a_), pb = pct(pos_b_);
+  for (const auto& vc : voices_) if (vc.on) { pa = vc.pa; pb = vc.pb; break; }
+  v.na = v.nb = 64;
+  for (int k = 0; k < 64; ++k) {
+    v.a[static_cast<size_t>(k)] = b.read(ta, pa, static_cast<float>(k) / 64);
+    v.b[static_cast<size_t>(k)] = b.read(tb, pb, static_cast<float>(k) / 64);
+  }
+  v.nmark = 3; v.mark[0] = pa; v.mark[1] = pb; v.mark[2] = pct(blend_);
+}
+
+/* ---------------------------------------------------------------- SWARM */
+
+Swarm::Swarm() : Device(*params::find("swarm")) {
+  table_ = P("TABLE"); pos_ = P("POS"); animate_ = P("ANIMATE"); arate_ = P("A.RATE"); swarm_ = P("SWARM"); detune_ = P("DETUNE");
+  noise_ = P("NOISE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); octave_ = P("OCTAVE"); blend_ = P("BLEND");
+  phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); release_ = P("RELEASE"); level_ = P("LEVEL");
+  bank();
+  for (auto& vc : voices_) { vc.apx.init(); for (auto& p : vc.ph) p = rng_.uni(); }
+}
+
+void Swarm::note_on(int degree, float vel) {
+  auto& vc = voices_[next_++ % voices_.size()];
+  vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
+  vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
+  if (vi(retrig_) == 1) for (auto& p : vc.ph) p = 0;
+  vc.env.set(10, 400, 0.8f, v(release_));
+  vc.env.gate(true);
+  vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
+  vc.apx.on_note(hold_, 3u + static_cast<uint32_t>(degree));
+}
+void Swarm::note_off(int degree) {
+  if (hold_) return;
+  for (auto& vc : voices_) if (vc.on && vc.degree == degree) { vc.env.gate(false); vc.on = false; }
+}
+void Swarm::all_off() { for (auto& vc : voices_) { vc.env.gate(false); vc.on = false; } }
+void Swarm::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
+void Swarm::action(int i, bool down, float p) {
+  if (!down) { if (i == 3) note_off(0); return; }
+  int tc = spec_.params[table_].count;
+  if (i == 0) set(table_, static_cast<float>((vi(table_) + 1) % tc) / static_cast<float>(tc - 1));
+  if (i == 1) { int c = spec_.params[tuning_].count; set(tuning_, static_cast<float>((vi(tuning_) + 1) % c) / static_cast<float>(c - 1)); }
+  if (i == 2) { hold_ = !hold_; if (!hold_) all_off(); }
+  if (i == 3) note_on(0, 0.6f + 0.4f * p);
+}
+
+void Swarm::process(float* l, float* r, int n, const Ctx& c) {
+  const auto& b = bank();
+  const int t = table_index(name_at(table_));
+  const int count = std::clamp(static_cast<int>(v(swarm_)), 1, kCopies);
+  const float spread = pct(detune_) * 50.0f, nz = pct(noise_), pm = pct(phase_m_), blend = pct(blend_), base_pos = pct(pos_);
+  const int mode = vi(animate_);
+  const float rate = 1.0f / std::max(0.01f, params::div_beats(name_at(arate_)) * c.samples_per_beat());
+  const float gain = params::db_to_gain(v(level_)) * 0.3f;
+  noise_lp_.set_hz(2500.0f);
+  std::array<float, kCopies> ratio{};  // each copy's detune, worked out once per period
+  for (int k = 0; k < count; ++k) {
+    float off = count > 1 ? (static_cast<float>(k) / static_cast<float>(count - 1) - 0.5f) * 2.0f : 0.0f;
+    ratio[static_cast<size_t>(k)] = std::exp2(off * spread / 1200.0f);
+  }
+  for (int s = 0; s < n; ++s) {
+    anim_phase_ += rate;
+    if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = rng_.uni(); }
+    for (auto& vc : voices_) {
+      if (!vc.env.active()) continue;
+      float pos = clampf(base_pos + animate(mode, anim_phase_, static_cast<float>(vc.age++) / c.samples_per_beat(), anim_held_, rng_, anim_state_), 0, 1);
+      vc.pos = pos;
+      float hz = vc.hz * std::exp2(vc.apx.pitch_cents() / 1200.0f);
+      float main = 0, swarm = 0;
+      const float inc = hz / kSr;
+      for (int k = 0; k < count; ++k) {
+        float jit = pm > 0 ? rng_.bi() * pm * 0.002f : 0.0f;
+        vc.ph[k] += inc * ratio[static_cast<size_t>(k)] + jit;
+        vc.ph[k] -= std::floor(vc.ph[k]);
+        float x = b.read(t, pos, vc.ph[k]);
+        if (k == count / 2) main = x;
+        swarm += x;
+      }
+      swarm /= std::sqrt(static_cast<float>(count));
+      float grit = nz > 0 ? noise_lp_.lp(rng_.bi()) * nz * (0.5f + std::fabs(swarm)) : 0.0f;
+      float y = lerp(main, swarm, blend) + grit;
+      y = vc.apx.process(y * vc.env.tick() * vc.vel * gain);
+      l[s] += y; r[s] += y;
+    }
+  }
+}
+
+void Swarm::visual(Visual& v) const {
+  v.kind = Visual::Kind::Swarm;
+  const auto& b = bank();
+  const int t = table_index(name_at(table_));
+  float pos = pct(pos_);
+  for (const auto& vc : voices_) if (vc.on) { pos = vc.pos; break; }
+  v.na = 64;
+  for (int k = 0; k < 64; ++k) v.a[static_cast<size_t>(k)] = b.read(t, pos, static_cast<float>(k) / 64);
+  v.sel = std::clamp(static_cast<int>(this->v(swarm_)), 1, kCopies);  // copies to draw
+  v.mark[0] = pct(detune_); v.mark[1] = pct(noise_); v.nmark = 2;
+}
+
+}  // namespace chisel::dsp
