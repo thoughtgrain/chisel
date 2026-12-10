@@ -15,6 +15,6 @@ Firmware 1.4 needs Developer Mode on (MIDI Config > Dev Enhancements).
 
 Your samples: put .wav files in CHISEL/samples/ at the top of the card.
 Projects save to CHISEL/projects/ (SHIFT + pad 16).
-A log of the last run is written to autorun/last-run.log next to this file.
+A log of the last run is written to last-run.log next to this file.
 
 More: https://thoughtgrain.github.io/chisel/spec/11-building/
