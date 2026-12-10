@@ -36,6 +36,13 @@ static int* arp_field(engine::Arp& a, int row, int col, int& lo, int& hi) {
   return f.v;
 }
 
+std::optional<App::KnobTarget> App::arp_knob_target(int col) {
+  auto& a = e_.track(t_).arp;
+  int lo = 0, hi = 0;
+  if (int* v = arp_field(a, arp_row_, col, lo, hi)) return KnobTarget{v, 0, hi > lo ? static_cast<float>(*v - lo) / static_cast<float>(hi - lo) : 0.0f};
+  return KnobTarget{&a.latch, 0, a.latch ? 1.0f : 0.0f};
+}
+
 void App::arp_knob(int col, float pos01) {
   auto& a = e_.track(t_).arp;
   int lo = 0, hi = 0;

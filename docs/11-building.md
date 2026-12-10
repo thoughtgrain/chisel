@@ -13,7 +13,7 @@ Most of what follows comes from [MPC Sample Secrets](https://c1t1zen1.github.io/
 | SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean, and the four tracks can spread across cores | verified |
 | OS | Yocto "az0x" (scarthgap), Linux 6.12 PREEMPT_RT, systemd. Firmware 1.4 moved to 6.18 with LoadPin | A real-time kernel is already there. CHISEL is an ordinary Linux process and needs no kernel modules, so LoadPin doesn't matter | verified |
 | Audio | AK4558 codec on I2S, **fixed 44.1 kHz**, 128-frame period (2.9 ms), opened as ALSA `hw:` directly | Every DSP cost is now a slice of a 2.9 ms deadline. No resampling, no other rates | verified |
-| Screen | ST7796S, **320 × 240**, SPI, driven through DRM (also exposed as `/dev/fb0`). No GPU | The size this spec always assumed. CPU drawing only, and about 20 full frames per second over SPI | verified |
+| Screen | ST7796S, **320 × 240**, SPI, driven through DRM. Firmware 1.3 also had `/dev/fb0`; 1.4 doesn't, so CHISEL uses DRM dumb buffers with DIRTYFB. No GPU | The size this spec always assumed. CPU drawing only, and about 20 full frames per second over SPI | verified |
 | Controls | A separate panel microcontroller speaking 3-byte MIDI over a 4 Mbit/s UART, visible to Linux as the ALSA rawmidi port "Control Surface" | CHISEL reads pads, buttons, knobs and fader and drives every LED with plain MIDI | verified |
 | Storage | eMMC with a signed, dm-verity root filesystem. microSD is mounted **noexec** | CHISEL can't be installed into the system. It lives on the SD card and is copied to RAM to run | verified |
 | USB-C | Gadget: UAC2 audio, MIDI and USB networking (the SSH link) | Development over SSH, and a USB MIDI link for the screen-reader companion idea | verified |
@@ -26,7 +26,7 @@ The panel protocol is documented in [mpc-sample-lab](https://github.com/gospodin
 | --- | --- | --- |
 | Pads | Note on, channel 10, velocity; **poly aftertouch** per pad, sent on change | APX on aftertouch works per pad, exactly as specced |
 | Buttons | Note on/off, channel 1, 24 buttons | Everything CHISEL needs, including SHIFT tap vs hold, is decidable in software |
-| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps, so scaled takeover stays and **SHIFT + turn becomes fine adjustment**, as the printed "(fine)" suggests |
+| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps, so CHISEL uses Catch takeover and **SHIFT + turn becomes fine adjustment**, as the printed "(fine)" suggests |
 | FADER | CC 20, absolute, 0–127 | Same takeover rule as the knobs when the view changes its job |
 | ENCODER | CC 100, relative ±1 | Endless, as the spec assumed |
 | MAIN VOLUME | CC 19 | It's just a knob. The app does the volume, so CHISEL has to implement main level itself |
@@ -99,7 +99,7 @@ All six milestones are built. None has run on a unit yet.
 | Milestone | What works | Status |
 | --- | --- | --- |
 | **M0 · Hello panel** | Every control read, every light driven, the screen, a clean exit back to stock | built |
-| **M1 · One track** | Sources with sound, Track view pages, −/+ rows, scaled takeover, WAVs from the card | built |
+| **M1 · One track** | Sources with sound, Track view pages, −/+ rows, Catch takeover, WAVs from the card | built |
 | **M2 · The lane** | GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the budget and a measured DSP meter | built |
 | **M3 · Views** | 128 scenes with the fader morph, Mix with routing, Perform, Mod | built |
 | **M4 · Instruments** | STRIKE, LATTICE, APX, Keys, Step | built |

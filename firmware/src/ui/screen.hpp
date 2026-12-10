@@ -15,6 +15,7 @@ struct Cell {
   std::string label;   // at most 8 characters
   std::string value;   // at most 6 characters
   float bar = -1.0f;   // 0..1, or < 0 for no bar
+  float knob = -1.0f;  // where the physical knob sits while it hasn't caught the value yet
 };
 
 struct Model {

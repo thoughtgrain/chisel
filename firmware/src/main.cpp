@@ -65,7 +65,7 @@ int main() {
   std::string err;
   auto port = chisel::surface::open_rawmidi(&err);
   if (!port) { std::fprintf(stderr, "chisel: %s\n", err.c_str()); return 1; }
-  auto screen_out = chisel::display::open_fbdev(&err);
+  auto screen_out = chisel::display::open_panel(&err);
   if (!screen_out) { std::fprintf(stderr, "chisel: %s\n", err.c_str()); return 1; }
 
   chisel::engine::Engine engine;
