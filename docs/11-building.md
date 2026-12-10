@@ -78,10 +78,12 @@ From the community's risk ladder, CHISEL stays at **tier 4: a custom app running
 | Stage | How | Why |
 | --- | --- | --- |
 | Developing | SSH over USB: on firmware 1.4, Akai's own **Developer Mode** (MIDI Config → Dev Enhancements); on 1.3, the community [root SSH](https://github.com/orrpunk-art/mpc-sample-root-ssh) package. Copy the binary to `/run`, then start it with `systemd-run`, which stops the stock app first and **always restarts it** on exit, crash or a time limit | A bad build costs a few seconds, never a brick |
-| Players | A [SampleBoot](https://github.com/pxcm/SampleBoot) entry: copy CHISEL's release folder into `autorun/mods/` on the SD card and pick it from the boot menu | One card holds stock and CHISEL side by side. Stock is always a choice, and if CHISEL doesn't start within 60 seconds, stock starts instead |
+| Players, firmware 1.4 | Developer Mode and the card: the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and on Yes runs it through systemd. CHISEL's launcher waits for the stock app to finish starting, stops it, runs CHISEL from RAM and starts it again on exit. [EPICYCLE](https://github.com/tubedigga/EPICYCLE) runs this way on 1.4 | Only Akai's own Developer Mode, no third-party code on the unit. Saying No at the prompt, or a card without the file, boots stock |
+| Players, firmware 1.3 | The unit runs `autorun/autorun.sh` when `autorun/autorun.check` matches it, and asks first (`autorun.json`) | The same card works on both |
+| Players, either | A [SampleBoot](https://github.com/pxcm/SampleBoot) entry: the `autorun` folder goes into `autorun/mods/` as `CHISEL` | One card holds stock and CHISEL side by side, in a boot menu |
 | Never | Writing to the root filesystem or the factory partition | Signed and dm-verity protected. Any write breaks boot |
 
-CHISEL doesn't patch Akai's app, so it shouldn't care much which firmware is installed. I'd still target both 1.3.0.12 and 1.4.0.8 and test both, because the SD autorun details and settings paths differ between them.
+CHISEL doesn't patch Akai's app, so it shouldn't care much which firmware is installed. One SD zip targets both 1.3.0.12 and 1.4.0.8; the autorun entry points differ, and the package carries both.
 
 ## How to develop without a unit in hand
 
