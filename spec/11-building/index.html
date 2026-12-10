@@ -201,9 +201,19 @@
 <td>A bad build costs a few seconds, never a brick</td>
 </tr>
 <tr>
-<td>Players</td>
-<td>A <a href="https://github.com/pxcm/SampleBoot">SampleBoot</a> entry: copy CHISEL’s release folder into <code dir="auto">autorun/mods/</code> on the SD card and pick it from the boot menu</td>
-<td>One card holds stock and CHISEL side by side. Stock is always a choice, and if CHISEL doesn’t start within 60 seconds, stock starts instead</td>
+<td>Players, firmware 1.4</td>
+<td>Developer Mode and the card: the stock app looks for <code dir="auto">autorun.sh</code> at the root of the card, asks once per boot, and on Yes runs it through systemd. CHISEL’s launcher waits for the stock app to finish starting, stops it, runs CHISEL from RAM and starts it again on exit. <a href="https://github.com/tubedigga/EPICYCLE">EPICYCLE</a> runs this way on 1.4</td>
+<td>Only Akai’s own Developer Mode, no third-party code on the unit. Saying No at the prompt, or a card without the file, boots stock</td>
+</tr>
+<tr>
+<td>Players, firmware 1.3</td>
+<td>The unit runs <code dir="auto">autorun/autorun.sh</code> when <code dir="auto">autorun/autorun.check</code> matches it, and asks first (<code dir="auto">autorun.json</code>)</td>
+<td>The same card works on both</td>
+</tr>
+<tr>
+<td>Players, either</td>
+<td>A <a href="https://github.com/pxcm/SampleBoot">SampleBoot</a> entry: the <code dir="auto">autorun</code> folder goes into <code dir="auto">autorun/mods/</code> as <code dir="auto">CHISEL</code></td>
+<td>One card holds stock and CHISEL side by side, in a boot menu</td>
 </tr>
 <tr>
 <td>Never</td>
@@ -212,7 +222,7 @@
 </tr>
 </tbody>
 </table>
-<p>CHISEL doesn’t patch Akai’s app, so it shouldn’t care much which firmware is installed. I’d still target both 1.3.0.12 and 1.4.0.8 and test both, because the SD autorun details and settings paths differ between them.</p>
+<p>CHISEL doesn’t patch Akai’s app, so it shouldn’t care much which firmware is installed. One SD zip targets both 1.3.0.12 and 1.4.0.8; the autorun entry points differ, and the package carries both.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-to-develop-without-a-unit-in-hand">How to develop without a unit in hand</h2><a class="sl-anchor-link" href="#how-to-develop-without-a-unit-in-hand"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How to develop without a unit in hand”</span></a></div>
 <ol>
 <li><strong>Host tests.</strong> The core and DSP compile for a laptop. Every device gets a render test (silence in, known signal in, no NaNs, cost per period).</li>
