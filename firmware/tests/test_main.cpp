@@ -228,36 +228,116 @@ std::vector<uint8_t> pad(int p) { return {0x99, surface::kPadNotes[static_cast<s
 std::vector<uint8_t> join(std::vector<std::vector<uint8_t>> parts) { std::vector<uint8_t> v; for (auto& p : parts) v.insert(v.end(), p.begin(), p.end()); return v; }
 
 void test_app() {
-  {  // views on their printed buttons; pressing a view again goes home
+  {  // a button does what's printed on it; pressing the lit one again comes home to SOUND
     Rig r;
     r.app.start();
+    CHECK(r.app.view() == View::Sound);
     r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Scene);
-    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Track);
+    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Sound);
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)})); CHECK(r.app.view() == View::Step);
     r.send(tap(Button::Mute)); CHECK(r.app.view() == View::Mix);
-    r.send(tap(Button::Levels16)); CHECK(r.app.view() == View::Keys);
+    r.send(tap(Button::KnobFx)); CHECK(r.app.view() == View::Effects);
     r.send(tap(Button::PadFx)); CHECK(r.app.view() == View::Perform);
+    r.send(tap(Button::SampleRecord)); CHECK(r.app.view() == View::Record);
+    r.send(tap(Button::Sample)); CHECK(r.app.view() == View::Sound);
   }
-  {  // SHIFT tapped alone toggles HELP; in HELP controls explain instead of acting
+  {  // SOUND: the pads play the focused track; PAD BANK picks the track, on every screen
     Rig r;
-    r.send(tap(Button::Shift)); CHECK(r.app.help());
-    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Track);  // explained, not opened
-    r.send(join({down(Button::Shift), pad(1), up(Button::Shift)})); CHECK(r.app.help());  // a combo isn't a tap
-    r.send(tap(Button::Shift)); CHECK(!r.app.help());
+    r.send(pad(1));
+    { auto g = r.e.lock(); CHECK(r.e.track(0).source()->id() == "strike"); }
+    r.send(tap(Button::PadBank)); CHECK(r.app.track() == 1);
+    r.send(tap(Button::Mute));
+    r.send(tap(Button::PadBank)); CHECK(r.app.track() == 2);
+    r.send(join({down(Button::PadBank), pad(4), up(Button::PadBank)})); CHECK(r.app.track() == 3);
+    r.send(tap(Button::Seq));                                  // in SCENES, PAD BANK is the scene bank
+    r.send(tap(Button::PadBank)); CHECK(r.app.track() == 3);
   }
-  {  // lane editing from the pads: + ADD, move, erase
+  {  // CHOP, 16 LEVELS and NOTE REPEAT light up and show their settings; SAMPLE shows the sound again
     Rig r;
-    r.send(pad(6));                                    // lane position 6 is + ADD on track 1 (STRIKE is selected)
-    r.send(tap(Button::B3));                           // select the first effect (FILTER)
-    { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 6 && r.e.track(0).lane[1]->id() == "filter"); }  // straight after STRIKE
-    r.send(join({tap(Button::B2), tap(Button::Plus)}));  // MOVE it later
-    { auto g = r.e.lock(); CHECK(r.e.track(0).lane[2]->id() == "filter"); }
-    r.send(join({tap(Button::B2), down(Button::Erase), pad(11), up(Button::Erase)}));  // pad 11 = position 3
+    r.send(tap(Button::Levels16)); CHECK(r.app.view() == View::Sound && r.app.panel() == Panel::Levels);
+    r.send(tap(Button::Sample)); CHECK(r.app.panel() == Panel::None);
+    r.send(tap(Button::Levels16)); CHECK(r.app.panel() == Panel::Levels);  // on already: shows it
+    r.send(tap(Button::Levels16)); CHECK(r.app.panel() == Panel::None);    // again: off
+    r.send(tap(Button::Chop)); CHECK(r.app.panel() == Panel::None);        // STRIKE has no slices
+    r.send(tap(Button::NoteRepeat)); CHECK(r.app.panel() == Panel::Arp);
+    { auto g = r.e.lock(); CHECK(r.e.track(0).arp.on); }
+    r.send(tap(Button::NoteRepeat));
+    { auto g = r.e.lock(); CHECK(!r.e.track(0).arp.on); }
+    r.send(down(Button::NoteRepeat)); r.send(up(Button::NoteRepeat), 800);  // held: only while held
+    { auto g = r.e.lock(); CHECK(!r.e.track(0).arp.on); }
+  }
+  {  // SHIFT + K1-K3 reach the next three settings; B1/B2 turn the page
+    Rig r;
+    auto* d = [&] { auto g = r.e.lock(); return r.e.track(0).lane[0].get(); }();
+    r.send({0xB0, 16, 0}); r.send({0xB0, 16, 127});          // K1 catches and follows
+    float k1 = 0;
+    { auto g = r.e.lock(); k1 = d->get(0); }
+    r.send(down(Button::Shift)); r.send({0xB0, 17, 0}); r.send({0xB0, 17, 127}); r.send(up(Button::Shift));
+    { auto g = r.e.lock(); CHECK(d->get(0) == k1); }
+    CHECK(r.app.model().rows[1][1].label.size() > 0);
+    const std::string before = r.app.model().rows[0][0].label;
+    r.send(tap(Button::B2));
+    CHECK(r.app.model().rows[0][0].label != before);
+  }
+  {  // SHIFT + ENCODER PUSH toggles HELP; in HELP controls explain instead of acting
+    Rig r;
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)})); CHECK(r.app.help());
+    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Sound);  // explained, not opened
+    r.send(tap(Button::Shift)); CHECK(r.app.help());                // a SHIFT tap does nothing
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)})); CHECK(!r.app.help());
+  }
+  {  // EFFECTS: pad 1 is the engine, then the chain; the next pad adds; hold one and tap another to move; ERASE + pad removes
+    Rig r;
+    r.send(tap(Button::KnobFx));
+    CHECK(r.app.pos() == 1);
+    r.send(pad(6));                                    // the pad after the chain: add an effect
+    r.send(tap(Button::B3));                           // load the first one (FILTER), straight after the selected GRAINS
+    { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 6 && r.e.track(0).lane[2]->id() == "filter"); }
+    r.send({0x99, surface::kPadNotes[2], 100}, 10);    // hold FILTER's pad (3)
+    r.send(pad(5));                                    // tap slot 5: FILTER moves there
+    r.send({0x89, surface::kPadNotes[2], 0}, 10);
+    { auto g = r.e.lock(); CHECK(r.e.track(0).lane[4]->id() == "filter"); }
+    r.send(join({down(Button::Erase), pad(5), up(Button::Erase)}));
     { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 5); }
+    bool was;
+    { auto g = r.e.lock(); was = r.e.track(0).bypass[1]; }
+    r.send(pad(2)); r.send(tap(Button::B3));           // B3 bypasses GRAINS
+    { auto g = r.e.lock(); CHECK(r.e.track(0).bypass[1] != was); }
+  }
+  {  // EFFECTS: hold a modulator pad and turn a knob to map it to the selected effect's setting
+    Rig r;
+    r.send(tap(Button::KnobFx));
+    r.send({0xB0, 16, 60});
+    r.send({0x99, surface::kPadNotes[12], 100}, 10);   // hold MOD △
+    r.send({0xB0, 16, 90}, 10);
+    r.send({0x89, surface::kPadNotes[12], 0}, 10);
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mods[0].targets[0].pos == 1 && r.e.track(0).mods[0].targets[0].amount > 0.3f); }
+  }
+  {  // MIX: pads 1-4 mute, 5-8 solo; a solo silences the others
+    Rig r;
+    r.send(tap(Button::Mute));
+    r.send(pad(2)); r.send(pad(7));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).mix.mute && r.e.track(2).mix.solo); }
+  }
+  {  // RECORD: K1 picks the source, a track pad records into it (becoming a LOOPER if it isn't one)
+    Rig r;
+    r.send(tap(Button::SampleRecord));
+    r.send(join({tap(Button::Plus), tap(Button::Plus)}));   // source: track 2
+    r.send(pad(1));
+    { auto g = r.e.lock(); CHECK(r.e.track(0).source()->id() == "looper" && r.e.track(0).rec_from == 2 && r.e.track(0).source()->recording()); }
+    r.send(pad(1));
+    { auto g = r.e.lock(); CHECK(!r.e.track(0).source()->recording()); }
+  }
+  {  // the fader keeps one job everywhere, picked with SHIFT + pad 9
+    Rig r;
+    r.send(join({down(Button::Shift), pad(9), up(Button::Shift)}));  // SCENE MORPH
+    r.send(tap(Button::Mute));
+    r.send({0xB0, 20, 64});
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db == 0.0f && r.e.main_db == 0.0f); }
   }
   {  // knobs: Catch. Nothing moves until the knob reaches the value, then it follows exactly
     Rig r;
-    r.send(pad(10));                                   // GRAINS
+    r.send(join({tap(Button::KnobFx), pad(2)}));       // GRAINS
     auto g0 = r.e.lock();
     auto* d = r.e.track(0).lane[1].get();
     d->set(0, 0.5f);
@@ -271,13 +351,6 @@ void test_app() {
     CHECK(r.app.model().rows[static_cast<size_t>(r.app.model().active_row)][0].knob < 0);
     r.send({0xB0, 16, 30});
     { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - 30.0f / 127.0f) < 0.001f); }
-    // SHIFT nudges; afterwards the knob has to catch the value again
-    r.send(down(Button::Shift)); r.send({0xB0, 16, 40}); r.send(up(Button::Shift));
-    float nudged;
-    { auto g = r.e.lock(); nudged = d->get(0); }
-    CHECK(nudged > 30.0f / 127.0f && nudged < 40.0f / 127.0f);
-    r.send({0xB0, 16, 100});
-    { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - nudged) < 0.001f); }
   }
   {  // Catch is the same in every view: Mix levels, and the fader
     Rig r;
@@ -286,10 +359,10 @@ void test_app() {
     { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db == 0.0f); }
     r.send({0xB0, 16, 127});                           // crossed: follows
     { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
-    r.send({0xB0, 20, 0});                             // the fader at the bottom; main sits at 0 dB
-    { auto g = r.e.lock(); CHECK(r.e.main_db == 0.0f); }
+    r.send({0xB0, 20, 0});                             // the fader at the bottom; track 1 sits at 0 dB
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
     r.send({0xB0, 20, 127});
-    { auto g = r.e.lock(); CHECK(r.e.main_db > 5.9f); }
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
   }
   {  // SHIFT + STOP held one second quits; a short hold doesn't
     Rig r;
@@ -297,11 +370,11 @@ void test_app() {
     r.send({}, 600); CHECK(!r.app.quit_requested());
     r.send({}, 500); CHECK(r.app.quit_requested());
   }
-  {  // lights: SHIFT shows HELP, B buttons have none, pads use three tiers
+  {  // lights: holding SHIFT lights it, B buttons have none, pads use three tiers
     Rig r;
     r.app.start();
     r.port.clear_written();
-    r.send(tap(Button::Shift));
+    r.send(down(Button::Shift));
     bool shift_full = false;
     const auto& w = r.port.written();
     for (size_t i = 0; i + 2 < w.size(); ++i) if (w[i] == 0xB0 && w[i + 1] == 49 && w[i + 2] == 2) shift_full = true;
@@ -310,7 +383,7 @@ void test_app() {
   {  // every view renders without throwing and stays monochrome
     Rig r;
     display::Canvas c;
-    for (auto b : {Button::Sample, Button::Seq, Button::PadFx, Button::KnobFx, Button::Mute, Button::Levels16}) {
+    for (auto b : {Button::Sample, Button::Seq, Button::PadFx, Button::KnobFx, Button::Mute, Button::Levels16, Button::SampleRecord, Button::NoteRepeat}) {
       r.send(tap(b));
       screen::render(c, r.app.model());
       int coloured = 0;
@@ -477,10 +550,10 @@ void test_sequencer() {
     const auto& md = b.track(3).mods[1];
     CHECK(md.type == engine::Modulator::Seq && md.seq_len == 7 && std::fabs(md.glide - 0.5f) < 1e-4f && std::fabs(md.steps[6] - 0.125f) < 1e-4f);
   }
-  {  // STEP view: a short tap toggles; hold + knob locks the focused device and doesn't toggle; PAD BANK pages
+  {  // STEPS: a short tap toggles; hold + knob locks the focused device and doesn't toggle; B1 pages
     Rig r;
     r.app.start();
-    r.send(join({tap(Button::Sample), pad(14)}));  // track 2
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));  // track 2
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     CHECK(r.app.view() == View::Step);
     { auto g = r.e.lock(); r.e.track(1).pattern = engine::Pattern{}; r.e.track(1).pattern.length = 32; }
@@ -494,10 +567,10 @@ void test_sequencer() {
     r.send({0xB0, 17, 10}, 10); r.send({0xB0, 17, 80}, 10);
     r.send(tap(Button::EncoderPush));
     { auto g = r.e.lock(); int locks = 0; for (const auto& l : r.e.track(1).pattern.locks[4]) locks += l.pos >= 0; CHECK(locks == 2); }
-    r.send(tap(Button::PadBank));
+    r.send(tap(Button::B1));                                   // B1: the next 16 steps
     r.send(pad(1), 10);
     { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][16].on); }
-    r.send(join({tap(Button::Sample), pad(15)}));  // track 3 → STREAM, then STEP says it runs free
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(3), up(Button::PadBank)}));  // track 3 → STREAM, then STEP says it runs free
     { auto g = r.e.lock(); r.e.replace(2, 0, "stream"); }
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     r.send(pad(1), 10);
@@ -527,15 +600,16 @@ void test_temp_and_lists() {
     g.lock();
     CHECK(!e.temp_fading() && std::fabs(d->get(0) - 0.2f) < 1e-3f);
   }
-  {  // TEMP pad: hold + ENCODER sets the fade and doesn't toggle; a tap toggles
+  {  // TEMP is PERFORM's B2: hold + ENCODER sets the fade and doesn't toggle; a tap toggles
     Rig r;
     r.app.start();
-    r.send({0x99, surface::kPadNotes[7], 100}, 10);
+    r.send(tap(Button::PadFx));
+    r.send(down(Button::B2), 10);
     r.send({0xB0, 100, 0x01}, 10); r.send({0xB0, 100, 0x01}, 10);
-    r.send({0x89, surface::kPadNotes[7], 0}, 10);
+    r.send(up(Button::B2), 10);
     { auto g = r.e.lock(); CHECK(r.e.temp_fade == 2); }
     CHECK(r.app.overlay().find("TEMP FADE") != std::string::npos);
-    r.send(pad(8), 10);
+    r.send(tap(Button::B2), 10);
     CHECK(r.app.overlay().find("TEMP ON") != std::string::npos);
   }
   {  // the fader scrolls the PROJECT list
@@ -564,10 +638,11 @@ void test_add_after() {
   g.unlock();
   Rig r;
   r.app.start();
-  r.send(join({tap(Button::Sample), pad(14)}));
+  r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
   { auto gg = r.e.lock(); r.e.remove(1, 5); }
-  r.send(pad(9), 10);   // LATTICE selected
-  r.send(pad(6), 10);   // + ADD (slot 6)
+  r.send(tap(Button::KnobFx), 10);
+  r.send(pad(1), 10);   // LATTICE selected
+  r.send(pad(6), 10);   // the pad after the chain: add
   r.send(tap(Button::B3), 10);
   { auto gg = r.e.lock(); CHECK(r.e.track(1).lane.size() == 6 && engine::Engine::sequenced(r.e.track(1).lane[0].get()) && r.e.track(1).lane[2]->id() == "grains"); }
   CHECK(r.app.pos() == 1);
@@ -827,8 +902,8 @@ void test_stream_takes() {
     e.replace(2, 0, "stream");
     e.track(2).source()->set_sample(nullptr);
   }
-  rg.send(join({tap(Button::Sample), pad(15)}));  // track 3, Track view
-  rg.send(tap(Button::SampleRecord));
+  rg.send(join({tap(Button::Sample), down(Button::PadBank), pad(3), up(Button::PadBank)}));  // track 3, Track view
+  rg.send(join({tap(Button::SampleRecord), pad(3)}));  // RECORD, then track 3's pad
   CHECK(rg.app.overlay().find("RECORDING TO THE CARD") != std::string::npos);
   auto* st = dynamic_cast<dsp::Stream*>(e.track(2).source());
   { auto g = e.lock(); CHECK(st && st->card_recording() && st->memory_bytes() == 0); }
@@ -836,7 +911,7 @@ void test_stream_takes() {
   for (int i = 0; i < dsp::kBlock; ++i) in[i] = 0.25f * std::sin(static_cast<float>(i) * 0.1f);
   const int periods = static_cast<int>(3.0 * dsp::kSr / dsp::kBlock);  // 3 seconds
   for (int k = 0; k < periods; ++k) e.render(l, r, in, in, dsp::kBlock);
-  rg.send(tap(Button::SampleRecord));
+  rg.send(pad(3));                                     // tap it again to stop
   const std::string said = rg.app.overlay();
   CHECK(said.find("TAKE 0:0") != std::string::npos && said.find("SAVED AS TAKE-T3-") != std::string::npos);
   { auto g = e.lock(); CHECK(!st->card_recording()); }
@@ -848,9 +923,9 @@ void test_stream_takes() {
   { auto g = e.lock(); CHECK(st->sample() && st->memory_bytes() == back->frames() * 8); }  // under a minute: it plays from memory
   // a take over a minute comes back playing from the card, as long as you like
   { auto g = e.lock(); st->set_sample(nullptr); }
-  rg.send(tap(Button::SampleRecord));
+  rg.send(pad(3));                                     // still on RECORD: tap track 3 again
   for (int k = 0; k < static_cast<int>(61.0 * dsp::kSr / dsp::kBlock); ++k) e.render(l, r, in, in, dsp::kBlock);
-  rg.send(tap(Button::SampleRecord));
+  rg.send(tap(Button::SampleRecord));                  // SAMPLE RECORD stops a take on the focused track too
   CHECK(rg.app.overlay().find("TAKE 1:0") != std::string::npos);
   { auto g = e.lock(); CHECK(st->disk() && st->memory_bytes() == 0 && st->disk()->frames() > 61 * 44100 - 200); }
 }
@@ -944,7 +1019,7 @@ void test_gen() {
   {  // STEP view: B2 opens GEN; K2 sets STEPS; holding a step and turning a knob locks it
     Rig r;
     r.app.start();
-    r.send(join({tap(Button::Sample), pad(14)}));
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     r.send(tap(Button::B2));
     CHECK(r.app.model().view == "GEN");
@@ -1035,7 +1110,7 @@ void test_gen_print() {
   {  // on the device: SHIFT + B3 on the GEN page prints, SHIFT + − undoes, SHIFT + + redoes
     Rig r;
     r.app.start();
-    r.send(join({tap(Button::Sample), pad(14)}));
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
     { auto g = r.e.lock(); auto& tr = r.e.track(1); tr.pattern = engine::Pattern{}; tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4; }
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     r.send(tap(Button::B2));

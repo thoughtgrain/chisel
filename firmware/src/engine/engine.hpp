@@ -127,7 +127,7 @@ struct Macro {
 
 struct Mix {
   float level_db = 0, filter = 0, pan = 0;  // filter: -1 lowpass .. 0 off .. +1 highpass
-  bool mute = false, playing = true, monitor = false;
+  bool mute = false, solo = false, playing = true, monitor = false;  // solo: while any track is soloed, the others are silent
   std::array<float, kTracks> send{};         // ROUTE: to other tracks' lanes, one period later
 };
 

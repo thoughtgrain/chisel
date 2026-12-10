@@ -1,16 +1,15 @@
-// The GEN page in STEP view (B2): six knob rows, K1-K3 + ENCODER, −/+ between them.
-// Hold a step and turn a knob here to lock a GEN setting on that step.
+// GEN on STEPS (B2): 24 settings on four pages of six. K1-K3 and SHIFT + K1-K3 reach
+// the page's six; B1, the ENCODER or −/+ turn the page. Hold a step and turn a knob
+// to lock a GEN setting on that step.
 //
-//   1 MODE    STEPS    PULSES   ROTATE
-//   2 ROOT    CHORD    HARMONY  VOICING
-//   3 STYLE   MELODY   PHRASE   RANGE
-//   4 REPEATS TIME     OFFSET   PACE
-//   5 VELO    ACCENT   SUSTAIN  TIMING
-//   6 CHANCE  RANDOM   MUTATE   LOOP
+//   1 MODE    STEPS    PULSES   ROTATE   ROOT     CHORD
+//   2 HARMONY VOICING  STYLE    MELODY   PHRASE   RANGE
+//   3 REPEATS TIME     OFFSET   PACE     VELO     ACCENT
+//   4 SUSTAIN TIMING   CHANCE   RANDOM   MUTATE   LOOP
 //
-// B1 steps MODE through OFF, JOIN, REPLACE, AND, XOR, MASK. B3 is NEW: a new seed,
-// so the same rules make a different sequence. SHIFT + B3 is PRINT: the pass that's
-// playing becomes plain steps and GEN turns off (SHIFT + − undoes it).
+// B3 is NEW: a new seed, so the same rules make a different sequence. SHIFT + B3 is
+// PRINT: the pass that's playing becomes plain steps and GEN turns off (SHIFT + −
+// undoes it).
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -45,7 +44,7 @@ std::string App::gen_text(int i, int value) const {
 
 void App::gen_knob(int col, float pos01, float delta) {
   auto& tr = e_.track(t_);
-  const int i = gen_row_ * 4 + col;
+  const int i = gen_page_n_ * kPerPage + slot(col);
   if (i < 0 || i >= engine::kGenParams) return;
   if (held_step_ >= 0) {  // a GEN lock on the held step
     auto& pat = tr.pattern;
@@ -62,23 +61,17 @@ void App::gen_knob(int col, float pos01, float delta) {
   if (i == 1 || i == 2) tr.gen.v[2] = std::min(tr.gen.v[2], tr.gen.v[1]);  // PULSES never more than STEPS
 }
 
-void App::gen_encoder(int delta) {
-  auto& g = e_.track(t_).gen;
-  const int i = gen_row_ * 4 + 3;
-  if (held_step_ >= 0) { gen_knob(3, 0, static_cast<float>(delta) / static_cast<float>(std::max(1, engine::kGenSpec[i].hi - engine::kGenSpec[i].lo))); return; }
-  g.v[static_cast<size_t>(i)] = std::clamp(g.v[static_cast<size_t>(i)] + delta, engine::kGenSpec[i].lo, engine::kGenSpec[i].hi);
-}
-
 void App::gen_model(screen::Model& m) {
   auto& tr = e_.track(t_);
   auto& g = tr.gen;
   const auto* src = tr.source();
   m.view = held_step_ >= 0 ? "LOCK" : "GEN";
   m.device = held_step_ >= 0 ? "STEP " + std::to_string(held_step_ + 1) + " · GEN" : std::string(src ? src->spec().name : "");
-  m.page = std::to_string(gen_row_ / 2 + 1) + "/3";
-  const bool shift = held_[static_cast<size_t>(surface::Button::Shift)];
-  m.b = {engine::kGenModes[std::clamp(g.v[0], 0, 5)], "STEPS", shift ? "PRINT" : "NEW"};
-  m.acts = {"—", "—", "—", "—"};
+  m.page = std::to_string(gen_page_n_ + 1) + "/4";
+  const bool sh = shift();
+  m.b = {"PAGE " + std::to_string(gen_page_n_ + 1) + "/4", "GEN ON", sh ? "PRINT" : "NEW"};
+  m.b_on = 1;
+  m.acts_wide = std::string("GEN ") + engine::kGenModes[std::clamp(g.v[0], 0, 5)] + " · HOLD A STEP + KNOB: LOCK";
   // the rhythm of the cycle that's playing, and the notes GEN played
   m.vis = screen::Model::Vis::Arp;
   m.grid.clear(); m.trail.clear();
@@ -93,16 +86,14 @@ void App::gen_model(screen::Model& m) {
       if (p.k >= 0 && k - p.k < 32) m.trail.push_back({31 - static_cast<int>(k - p.k), hi > lo ? static_cast<float>(p.note - lo) / static_cast<float>(hi - lo) : 0.5f});
     m.trail_lo = std::to_string(lo); m.trail_hi = std::to_string(hi);
   }
-  const int pair = gen_row_ / 2;
-  for (int r = 0; r < 2; ++r)
-    for (int c = 0; c < 4; ++c) {
-      const int i = (pair * 2 + r) * 4 + c;
-      const auto& sp = engine::kGenSpec[i];
-      const engine::Lock* l = held_step_ >= 0 ? tr.pattern.find_lock(held_step_, engine::kGenPos, i, -1) : nullptr;
-      const int value = l ? engine::Gen::from01(i, l->value) : g.v[static_cast<size_t>(i)];
-      m.rows[static_cast<size_t>(r)][static_cast<size_t>(c)] = cell(std::string(sp.name) + (l ? "*" : ""), gen_text(i, value), engine::Gen::to01(i, value));
-    }
-  m.active_row = gen_row_ % 2;
+  std::vector<screen::Cell> cells;
+  for (int i = 0; i < engine::kGenParams; ++i) {
+    const auto& sp = engine::kGenSpec[i];
+    const engine::Lock* l = held_step_ >= 0 ? tr.pattern.find_lock(held_step_, engine::kGenPos, i, -1) : nullptr;
+    const int value = l ? engine::Gen::from01(i, l->value) : g.v[static_cast<size_t>(i)];
+    cells.push_back(cell(std::string(sp.name) + (l ? "*" : ""), gen_text(i, value), engine::Gen::to01(i, value)));
+  }
+  fill_six(m, cells, gen_page_n_);
 }
 
 }  // namespace chisel
