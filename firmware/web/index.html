@@ -1,0 +1,295 @@
+<meta charset="utf-8">
+<title>CHISEL Prototype</title>
+<meta name="claude:search" content="A playable browser prototype of the CHISEL firmware for the Akai MPC Sample. The real firmware runs as WebAssembly inside a drawn hardware panel: press pads, buttons and knobs with the mouse or keyboard, watch the 320 by 240 screen and lights respond, and hear the sound. A side list walks through the four core jobs. Like a hardware simulator or virtual instrument.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: an instrument to pick up and play
+   IDEA the MPC Sample itself, pale plastic on a studio desk, every printed label in place
+   PICTURE the panel: live screen, lit buttons and pads, knobs that turn
+   COLOUR graphite desk, warm grey shell, black screen, pad light from the firmware's own colours
+   TYPE Archivo 800 for the page, JetBrains Mono for the panel print (the screen uses it too)
+   LAYOUT panel full width up top; the walkthrough beside it from 1180px, under it below */
+:root{color-scheme:dark;--desk:#16171a;--ink:#ecebe6;--mute:#a3a29c;--shell:#d8d5cd;--shell2:#c9c5bb;--print:#2b2a27;--print2:#6d6a63;--key:#ebe8e1;--pad:#45464a;--lit:#f3f1ea;--rec:#e8452c;--focus:#7fd3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--desk);color:var(--ink)}
+body{font:16px/1.5 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top p{margin:6px 0 0;color:var(--mute);max-width:64ch}
+#go{font:700 15px/1 "JetBrains Mono",monospace;background:var(--lit);color:#111;border:0;border-radius:6px;padding:12px 16px;min-height:44px;cursor:pointer}
+#go[aria-pressed=true]{background:#2d2e33;color:var(--ink);outline:1px solid #555}
+.wrap{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1180px){.wrap{grid-template-columns:minmax(0,1fr) 330px}}
+/* the unit */
+.unit{background:var(--shell);border-radius:22px;padding:clamp(12px,2vw,26px);box-shadow:inset 0 -6px 0 var(--shell2),0 18px 40px rgba(0,0,0,.45);color:var(--print);font-family:"JetBrains Mono",monospace}
+.upper{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(12px,2vw,26px);align-items:start}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(12px,2vw,26px);margin-top:clamp(14px,2vw,24px);align-items:start}
+.bs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.screen{background:#050505;border-radius:8px;padding:8px;box-shadow:inset 0 0 0 2px #2a2a2a}
+canvas{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:3px}
+.ctl{display:grid;gap:14px}
+.knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.knob{width:100%;max-width:64px;aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 45%,#3a3b40 0 58%,#26272b 60% 100%);position:relative;cursor:ns-resize;touch-action:none;border:0;padding:0;display:block}
+.knob i{position:absolute;left:50%;top:9%;width:3px;height:32%;margin-left:-1.5px;background:#f3f1ea;border-radius:2px;transform-origin:50% 128%}
+.knob.vol{background:radial-gradient(circle at 50% 45%,#bdb9b0 0 58%,#a8a49a 60% 100%)}.knob.vol i{background:#2b2a27}
+.lab{display:block;font-size:12px;font-weight:700;letter-spacing:.02em;margin-top:5px;line-height:1.2}
+.sub{display:block;font-size:11px;color:var(--print2);line-height:1.2;min-height:1.2em}
+.enc{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 46px;gap:10px;align-items:center}
+.enc .knob{max-width:76px;background:radial-gradient(circle at 50% 45%,#55565b 0 30%,#2e2f33 32% 100%);cursor:grab}
+.fader{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fader input{writing-mode:vertical-lr;direction:rtl;height:120px;width:30px;accent-color:#2b2a27;cursor:ns-resize}
+.btn{appearance:none;border:0;background:var(--key);color:var(--print);font:700 12px/1.15 "JetBrains Mono",monospace;border-radius:7px;min-height:44px;padding:6px 4px 5px;cursor:pointer;box-shadow:inset 0 -3px 0 #c6c2b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;touch-action:none;user-select:none}
+.btn .sub{font-weight:400}
+.btn::after{content:"";position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#bdb8ad}
+.btn.nl::after{display:none}
+.btn[data-l="1"]::after{background:#e9dfa3}
+.btn[data-l="2"]::after{background:#ffe24d;box-shadow:0 0 6px #ffe24d}
+.btn.red[data-l="1"]::after{background:#e9a59a}.btn.red[data-l="2"]::after{background:var(--rec);box-shadow:0 0 6px var(--rec)}
+.btn:active,.btn.down{transform:translateY(1px);box-shadow:inset 0 -1px 0 #c6c2b8;background:#e0ddd5}
+.btn.held{outline:2px dashed var(--print);outline-offset:2px}
+.btn:focus-visible,.pad:focus-visible,.knob:focus-visible,#go:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bank{display:flex;gap:5px;justify-content:center;margin:2px 0 6px}
+.bank b{width:16px;height:6px;border-radius:2px;background:#bdb8ad;font-size:0}
+.bank b.on{background:#ffe24d;box-shadow:0 0 5px #ffe24d}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1vw,12px)}
+.pad{aspect-ratio:1;border:0;border-radius:9px;background:var(--pad);box-shadow:inset 0 -4px 0 rgba(0,0,0,.35);cursor:pointer;position:relative;color:#d8d6cf;font:700 11px/1.1 "JetBrains Mono",monospace;padding:6px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;touch-action:none;user-select:none}
+.pad .n{opacity:.75}
+.pad .s{font-weight:400;font-size:10px;opacity:.8;text-align:left}
+.pad.down{transform:scale(.97)}
+.pad.held{outline:2px dashed #f3f1ea;outline-offset:2px}
+.padsub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:11px;color:var(--print2);margin-top:6px}
+/* the walkthrough */
+aside{font-size:15px}
+aside h2{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:0 0 4px}
+aside h3{font-size:16px;margin:18px 0 6px}
+aside ol{margin:0;padding-left:20px}
+aside li{margin:3px 0}
+aside kbd{font:700 12px "JetBrains Mono",monospace;background:#2d2e33;border-radius:4px;padding:1px 5px}
+aside p{color:var(--mute);margin:6px 0}
+.note{border-top:1px solid #333;margin-top:18px;padding-top:12px;font-size:14px}
+#msg{font:14px "JetBrains Mono",monospace;color:var(--mute);min-height:1.5em;margin-top:10px}
+@media(max-width:760px){.upper,.lower{grid-template-columns:minmax(0,1fr)}.lower .pads{order:-1}.knob{max-width:52px}}
+@media(prefers-reduced-motion:reduce){.btn,.pad{transition:none}}
+</style>
+
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>CHISEL, playable</h1>
+      <p>The real firmware running in your browser: the same engine, screens and controls that go on the SD card. Hold a control with a right-click or a long press. Your keyboard plays the pads.</p>
+    </div>
+    <button id="go" type="button" aria-pressed="false">Start sound</button>
+  </div>
+  <div class="wrap">
+    <div>
+      <div class="unit" id="unit" aria-label="MPC Sample panel running CHISEL">
+        <div class="upper">
+          <div>
+            <div class="bs" id="bs"></div>
+            <div class="screen"><canvas id="scr" width="320" height="240" role="img" aria-label="The CHISEL screen"></canvas></div>
+          </div>
+          <div class="ctl">
+            <div class="knobs" id="knobs"></div>
+            <div class="enc">
+              <button class="btn nl" data-b="18"><span>−</span><span class="sub">UNDO</span></button>
+              <button class="knob" id="enc" aria-label="Encoder: drag or scroll to turn, click to push" style="width:100%"><i></i></button>
+              <button class="btn nl" data-b="19"><span>+</span><span class="sub">REDO</span></button>
+              <div class="fader"><input id="fdr" type="range" min="0" max="127" value="64" aria-label="Fader"><span class="lab">FADER</span></div>
+            </div>
+            <div class="keys" id="top"></div>
+          </div>
+        </div>
+        <div class="lower">
+          <div class="keys" id="left"></div>
+          <div>
+            <div class="bank" id="bank" aria-hidden="true"></div>
+            <div class="pads" id="pads"></div>
+          </div>
+        </div>
+      </div>
+      <div id="msg" role="status">Loading CHISEL…</div>
+    </div>
+    <aside>
+      <h2>Walk the four jobs</h2>
+      <p>Press <b>Start sound</b> first. Pads are on <kbd>Z X C V</kbd> (1–4), <kbd>A S D F</kbd>, <kbd>Q W E R</kbd>, <kbd>1 2 3 4</kbd> (13–16). <kbd>Shift</kbd> is SHIFT, <kbd>Space</kbd> plays and stops.</p>
+      <h3>Shape a sound</h3>
+      <ol><li>PAD BANK until track B (LATTICE).</li><li>Play the pads; turn K1–K3, hold <kbd>Shift</kbd> for the next three.</li><li>KNOB FX: pad 2 picks GRAINS, B3 bypasses it.</li><li>Tap the pad after the chain to add an effect.</li></ol>
+      <h3>Make a pattern</h3>
+      <ol><li>PLAY, then SHIFT + SEQ for STEPS.</li><li>Tap pads to set steps; −/+ change the drum voice.</li><li>Right-click a step to hold it, turn a knob to lock it.</li><li>B2 opens GEN; K1 sets its MODE.</li></ol>
+      <h3>Perform live</h3>
+      <ol><li>SEQ: tap empty pads to store scenes, stored ones to cue.</li><li>SHIFT + pad 9 until the fader says SCENE MORPH.</li><li>PAD FX: pads 1–12 are macros. MUTE: pads 1–4 mute.</li></ol>
+      <h3>Record and resample</h3>
+      <ol><li>SAMPLE RECORD, turn K1 to TRACK 2.</li><li>Tap pad 4 to record into track 4, again to stop.</li><li>SAMPLE, then PAD BANK to D: play the slices.</li></ol>
+      <p class="note">There's no SD card in the browser, so BROWSE, PROJECT and card takes say so. Recording from the input records silence. Everything else is the firmware as it runs on the unit.</p>
+    </aside>
+  </div>
+</div>
+
+<script src="wasi.js"></script>
+<script>
+{
+// Button ids follow the firmware's Button enum.
+const B = {SAMPLE:0,SEQ:1,PADFX:2,KNOBFX:3,SHIFT:4,PADBANK:5,ERASE:6,NOTEREPEAT:7,B1:8,B2:9,B3:10,CHOP:11,MUTE:12,LOOP:13,LEVELS:14,SELECT:15,TAP:16,PUSH:17,MINUS:18,PLUS:19,SREC:20,QREC:21,STOP:22,PLAY:23};
+const TOP = [['SHIFT','',B.SHIFT],['ERASE','COPY',B.ERASE],['PAD BANK','BANK −',B.PADBANK],['NOTE REPEAT','TRIPLET',B.NOTEREPEAT]];
+const LEFT = [['SAMPLE','ENGINE',B.SAMPLE],['SEQ','STEPS',B.SEQ],['PAD FX','',B.PADFX],['KNOB FX','FX SELECT',B.KNOBFX],
+  ['CHOP','NOTE ON',B.CHOP],['MUTE','UNMUTE ALL',B.MUTE],['LOOP','REVERSE',B.LOOP],['16 LEVELS','TYPE',B.LEVELS],
+  ['SAMPLE SELECT','SAVE SAMPLE',B.SELECT],['TAP TEMPO','',B.TAP],['SAMPLE REC','',B.SREC,'red'],['SEQ REC','REC MAIN',B.QREC,'red'],
+  ['STOP','HOLD: QUIT',B.STOP],['PLAY','',B.PLAY]];
+const PADSUB = ['FULL LEVEL','HALF SEQ','DOUBLE SEQ','COUNT-IN','COMPRESSOR','HALF SPEED','DOUBLE SPEED','MIDI CONFIG','FADER','REC QUANTIZE','RESAMPLE','SONG','TRIM','TIME CORRECT','WARP','PROJECT'];
+const PADKEYS = ['z','x','c','v','a','s','d','f','q','w','e','r','1','2','3','4'];
+const $ = id => document.getElementById(id);
+const btnHtml = ([l, s, id, cls]) => `<button class="btn ${cls || ''}" data-b="${id}"><span>${l}</span><span class="sub">${s}</span></button>`;
+$('bs').innerHTML = [['B1',B.B1],['B2',B.B2],['B3',B.B3]].map(([l, id]) => `<button class="btn nl" data-b="${id}"><span>${l}</span></button>`).join('');
+$('top').innerHTML = TOP.map(btnHtml).join('');
+$('left').innerHTML = LEFT.map(btnHtml).join('');
+$('knobs').innerHTML = ['K1','K2','K3','VOLUME'].map((k, i) => `<div><button class="knob${i === 3 ? ' vol' : ''}" data-k="${i}" role="slider" aria-label="${k}" aria-valuemin="0" aria-valuemax="127" aria-valuenow="64"><i></i></button><span class="lab">${k}</span></div>`).join('');
+$('bank').innerHTML = 'ABCDEFGH'.split('').map(c => `<b>${c}</b>`).join('');
+// pads: 13-16 on top, 1-4 at the bottom, as on the unit
+const order = [13,14,15,16,9,10,11,12,5,6,7,8,1,2,3,4];
+$('pads').innerHTML = order.map(p => `<button class="pad" data-p="${p}" aria-label="Pad ${p}, SHIFT ${PADSUB[p - 1]}"><span class="n">${p}</span><span class="s">${PADSUB[p - 1]}</span></button>`).join('');
+
+let x = null, mem = null, audio = null, proc = null, t0 = performance.now();
+const now = () => performance.now() - t0;
+const send = (type, a, v) => { if (x) x.chisel_event(type, a, v, now()); };
+const msg = s => { $('msg').textContent = s; };
+
+// holding with one mouse: right-click or a long press latches a control down until clicked again
+function holdable(el, down, up) {
+  let timer = 0, latched = false, longp = false;
+  el.addEventListener('pointerdown', e => {
+    if (e.button === 2) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    if (latched) { latched = false; el.classList.remove('held'); up(); return; }
+    longp = false;
+    down(e); el.classList.add('down');
+    if (e.pointerType === 'touch') timer = setTimeout(() => { longp = true; latched = true; el.classList.add('held'); }, 550);
+  });
+  const release = () => { clearTimeout(timer); el.classList.remove('down'); if (!latched && !longp) up(); };
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (latched) { latched = false; el.classList.remove('held'); up(); }
+    else { latched = true; el.classList.add('held'); down(e); }
+  });
+  el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); down(e); el.classList.add('down'); } });
+  el.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.classList.remove('down'); up(); } });
+}
+document.querySelectorAll('.btn[data-b]').forEach(el => { const id = +el.dataset.b; holdable(el, () => send(3, id), () => send(4, id)); });
+document.querySelectorAll('.pad').forEach(el => {
+  const p = +el.dataset.p;
+  holdable(el, e => send(0, p, e && e.pressure && e.pointerType === 'pen' ? Math.max(20, Math.round(e.pressure * 127)) : 100), () => send(1, p));
+});
+
+// knobs: drag up and down (their position is absolute, like the real pots), scroll, or arrow keys
+const kpos = [64, 64, 64, 100];
+function setKnob(i, v) {
+  v = Math.max(0, Math.min(127, Math.round(v)));
+  if (v === kpos[i]) return;
+  kpos[i] = v;
+  const el = document.querySelector(`.knob[data-k="${i}"]`);
+  el.querySelector('i').style.transform = `rotate(${-135 + v / 127 * 270}deg)`;
+  el.setAttribute('aria-valuenow', v);
+  send(5, i, v);
+}
+document.querySelectorAll('.knob[data-k]').forEach(el => {
+  const i = +el.dataset.k;
+  el.querySelector('i').style.transform = `rotate(${-135 + kpos[i] / 127 * 270}deg)`;
+  let y0 = 0, v0 = 0;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = kpos[i]; });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) setKnob(i, v0 + (y0 - e.clientY) * 0.9); });
+  el.addEventListener('wheel', e => { e.preventDefault(); setKnob(i, kpos[i] - Math.sign(e.deltaY) * 4); }, {passive: false});
+  el.addEventListener('keydown', e => { const d = {ArrowUp: 4, ArrowRight: 4, ArrowDown: -4, ArrowLeft: -4}[e.key]; if (d) { e.preventDefault(); setKnob(i, kpos[i] + d); } });
+});
+// the encoder: endless; a click pushes it
+{
+  const el = $('enc'); let y0 = 0, acc = 0, moved = false, rot = 0;
+  const turn = n => { rot += n * 18; el.querySelector('i').style.transform = `rotate(${rot}deg)`; send(6, 0, n); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; acc = 0; moved = false; });
+  el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; acc += y0 - e.clientY; y0 = e.clientY; while (Math.abs(acc) >= 14) { moved = true; turn(Math.sign(acc)); acc -= Math.sign(acc) * 14; } });
+  el.addEventListener('pointerup', () => { if (!moved) { send(3, B.PUSH); send(4, B.PUSH); } });
+  el.addEventListener('wheel', e => { e.preventDefault(); turn(e.deltaY > 0 ? 1 : -1); }, {passive: false});
+  el.addEventListener('keydown', e => { const d = {ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1}[e.key]; if (d) { e.preventDefault(); turn(d); } if (e.key === 'Enter') { send(3, B.PUSH); send(4, B.PUSH); } });
+}
+$('fdr').addEventListener('input', e => send(5, 4, +e.target.value));
+
+// the keyboard plays the pads; Shift is SHIFT; Space plays and stops
+const held = new Set();
+let playing = false;
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,.knob')) return;
+  if (e.key === 'Shift' && !e.repeat) { send(3, B.SHIFT); return; }
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase(), p = PADKEYS.indexOf(k) + 1;
+  if (p) { e.preventDefault(); held.add(k); send(0, p, 100); document.querySelector(`.pad[data-p="${p}"]`).classList.add('down'); }
+  if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); const id = playing ? B.STOP : B.PLAY; send(3, id); send(4, id); playing = !playing; }
+});
+addEventListener('keyup', e => {
+  if (e.key === 'Shift') { send(4, B.SHIFT); return; }
+  const k = e.key.toLowerCase(), p = PADKEYS.indexOf(k) + 1;
+  if (p && held.has(k)) { held.delete(k); send(1, p); document.querySelector(`.pad[data-p="${p}"]`).classList.remove('down'); }
+});
+
+// sound: the engine renders when the browser asks for audio (it runs at 44.1 kHz, as on the unit)
+$('go').addEventListener('click', async () => {
+  if (!x) return;
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 44100});
+      proc = audio.createScriptProcessor(1024, 0, 2);
+      proc.onaudioprocess = ev => {
+        const n = ev.outputBuffer.length, L = ev.outputBuffer.getChannelData(0), R = ev.outputBuffer.getChannelData(1);
+        const p = x.chisel_audio(n), a = new Float32Array(mem.buffer, p, n * 2);
+        for (let i = 0; i < n; i++) { L[i] = a[2 * i]; R[i] = a[2 * i + 1]; }
+      };
+      proc.connect(audio.destination);
+    }
+    if (audio.state === 'running') { await audio.suspend(); $('go').textContent = 'Start sound'; $('go').setAttribute('aria-pressed', 'false'); }
+    else { await audio.resume(); $('go').textContent = 'Sound on'; $('go').setAttribute('aria-pressed', 'true'); }
+  } catch (err) { msg('This browser blocked audio: ' + err.message); }
+});
+
+// screen, lights and pads, every frame
+const ctx = $('scr').getContext('2d'), img = ctx.createImageData(320, 240);
+const btnEls = [...document.querySelectorAll('.btn[data-b]')], padEls = [...document.querySelectorAll('.pad')], bankEls = [...$('bank').children];
+let lastLights = '';
+function frame() {
+  x.chisel_tick(now());
+  const px = new Uint32Array(mem.buffer, x.chisel_frame(), 320 * 240), d = img.data;
+  for (let i = 0, j = 0; i < px.length; i++, j += 4) { const v = px[i]; d[j] = v >> 16 & 255; d[j + 1] = v >> 8 & 255; d[j + 2] = v & 255; d[j + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  const L = new Uint8Array(mem.buffer, x.chisel_lights(), 24 + 8 + 48), key = L.join(',');
+  if (key !== lastLights) {
+    lastLights = key;
+    btnEls.forEach(el => { el.dataset.l = L[+el.dataset.b]; });
+    bankEls.forEach((el, k) => el.classList.toggle('on', L[24 + k] > 0));
+    padEls.forEach(el => {
+      const o = 32 + (+el.dataset.p - 1) * 3, r = L[o], g = L[o + 1], b = L[o + 2];
+      const on = r + g + b > 8;
+      el.style.background = on ? `rgb(${r},${g},${b})` : '';
+      el.style.color = r * .3 + g * .59 + b * .11 > 120 ? '#111' : '';
+    });
+  }
+  if (x.chisel_quit()) { msg('CHISEL quit (SHIFT + STOP held). Reload the page to start again.'); return; }
+  requestAnimationFrame(frame);
+}
+
+(async () => {
+  try {
+    const res = await fetch('chisel.wasm');
+    if (!res.ok) throw new Error('chisel.wasm: ' + res.status);
+    const bytes = await res.arrayBuffer();
+    const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: chiselWasi(() => mem) });
+    x = instance.exports; mem = x.memory;
+    x._initialize(); x.chisel_init();
+    msg('Running. Press Start sound, then PLAY.');
+    requestAnimationFrame(frame);
+  } catch (err) { msg('CHISEL could not start here: ' + err.message); }
+})();
+}
+</script>

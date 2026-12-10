@@ -1,11 +1,15 @@
 // CHISEL's user interface: turns panel events into engine changes and the
 // engine's state into a screen model, button lights and pad colours.
 //
-// The views follow docs/04-navigation.md and docs/05-pads.md:
-//   SAMPLE = TRACK, SEQ = SCENE (SHIFT = STEP), PAD FX = PERFORM,
-//   KNOB FX = MOD, MUTE = MIX, 16 LEVELS = KEYS.
-// SHIFT held + a control does what's printed under it. SHIFT tapped alone
-// toggles HELP. Every hold has a latch (B2 MOVE, B1 MAP, B1 LATCH...).
+// The screens follow the interaction design (docs/04-navigation.md), built on the
+// stock MPC Sample's own grammar:
+//   SAMPLE = SOUND (home: the pads play the focused track), KNOB FX = EFFECTS,
+//   PAD FX = PERFORM, SEQ = SCENES (SHIFT = STEPS), MUTE = MIX,
+//   SAMPLE RECORD = RECORD, SAMPLE SELECT = BROWSE.
+// A button does what's printed on it; SHIFT + a control does what's printed under
+// it. PAD BANK picks the track. K1-K3 edit three settings, SHIFT + K1-K3 the next
+// three; B1/B2, the ENCODER and −/+ turn pages or step through things.
+// CHOP, 16 LEVELS and NOTE REPEAT light up and change how the pads play.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -21,7 +25,9 @@
 
 namespace chisel {
 
-enum class View { Track, Scene, Perform, Mod, Mix, Keys, Step, Project, Browser };
+enum class View { Sound, Effects, Perform, Scene, Step, Mix, Record, Project, Browser };
+// What the knobs show on the SOUND screen while a pad-play mode is lit.
+enum class Panel { None, Chop, Levels, Arp };
 
 class App {
  public:
@@ -39,6 +45,7 @@ class App {
   bool help() const { return help_; }
   int track() const { return t_; }
   int pos() const { return pos_; }
+  Panel panel() const { return panel_; }
   std::string overlay() const { return overlay_; }
 
   static constexpr int64_t kQuitHoldMs = 1000;
@@ -69,40 +76,55 @@ class App {
   void pad_pressure(int pad, int value);
   void absolute(surface::Control c, int value);
   void encoder(int delta);
+  void encoder_push();
   void b_button(int i);
   void minus_plus(int dir);
+  void step_through(int dir);  // the ENCODER and −/+: pages, the chain, steps, scenes, tracks
   void set_view(View v);
+  void set_track(int t);
   void say(std::string s, int64_t ms = 1500);
   void explain(const std::string& id, const std::string& title);  // HELP: takes the lock
+  bool shift() const { return held_[static_cast<size_t>(surface::Button::Shift)]; }
 
-  // TRACK view
+  // Pages of six: K1-K3 reach three settings, SHIFT + K1-K3 the next three.
+  static constexpr int kPerPage = 6;
+  int slot(int col) const { return (shift() ? 3 : 0) + col; }       // 0-5 on the page
+  std::vector<int> plist(const dsp::Device* d) const;                // a device's settings in order
+  int dev_pages(const dsp::Device* d) const;
+  int dev_param(const dsp::Device* d, int col) const;                // -1: nothing on that knob
+  void fill_six(screen::Model& m, const std::vector<screen::Cell>& cells, int page);
+
+  // the focused device: the engine on SOUND, the selected slot on EFFECTS
   dsp::Device* dev();
   int page(const dsp::Device* d) const;
-  int row(const dsp::Device* d) const;
-  int param_at(const dsp::Device* d, int col) const;  // on the active row
   void open_list(ListState::Mode mode);
   void list_select();
-  void lane_pad(int pos);
+  void effects_slot(int pos);
   void erase_lane(int pos);
   void copy_paste();
   void begin_edit(dsp::Device* d);
   void undo(bool redo);
-  std::optional<KnobTarget> knob_target(int col);  // nullptr key: nothing to catch (relative, or no target)
+  std::optional<KnobTarget> knob_target(int col);  // nullopt: nothing to catch (relative, or no target)
   std::optional<KnobTarget> fader_target();
   std::optional<KnobTarget> arp_knob_target(int col);
   std::optional<KnobTarget> step_knob_target(int col);
   bool catches(Pickup& p, const KnobTarget& k, float pos01);
-  void turn_param(dsp::Device* d, int idx, float pos01, Pickup& p, bool fine, float delta);
+  void turn_param(dsp::Device* d, int idx, float pos01);
+  void map_turn(int col, float delta);  // a modulator pad held on EFFECTS: the knob sets how much it moves this
 
-  // views: pads, screen, lights (views.cpp)
-  void track_pad(int pad, bool down, float vel);
+  // screens: pads, models, lights (views.cpp)
+  void sound_pad(int pad, bool down, float vel);
+  void effects_pad(int pad, bool down);
   void scene_pad(int pad, bool down);
   void perform_pad(int pad, bool down, float vel);
-  void mod_pad(int pad, bool down);
   void mix_pad(int pad, bool down);
-  void keys_pad(int pad, bool down, float vel);
+  void record_pad(int pad, bool down);
   void step_pad(int pad, bool down);
-  // STEP view and the SEQ modulator (step_view.cpp)
+  void sound_model(screen::Model& m);
+  void effects_model(screen::Model& m);
+  void panel_model(screen::Model& m);
+  void toggle_panel(Panel p);
+  // STEPS and the SEQ modulator (step_view.cpp)
   bool step_sequenced();
   int step_row() const;                         // the pattern row being edited (STRIKE voice, else 0)
   engine::Step& sel_step();
@@ -114,14 +136,12 @@ class App {
   void step_model(screen::Model& m);
   void set_chord(engine::Step& st, int shape);
   void mod_seq_pad(int pad, bool down, float vel);
-  // KEYS view's ARP page (arp_view.cpp)
+  // the arp's settings (arp_view.cpp)
   void arp_knob(int col, float pos01);
-  void arp_encoder(int delta);
   void arp_model(screen::Model& m);
-  // STEP view's GEN page (gen_view.cpp)
+  // GEN on STEPS (gen_view.cpp)
   std::string gen_text(int i, int value) const;
   void gen_knob(int col, float pos01, float delta);
-  void gen_encoder(int delta);
   void gen_model(screen::Model& m);
   void looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g);
   void shift_pad(int pad);
@@ -135,28 +155,32 @@ class App {
 
   engine::Engine& e_;
   surface::Port& out_;
-  View view_ = View::Track, prev_view_ = View::Track;
+  View view_ = View::Sound, prev_view_ = View::Sound;
+  Panel panel_ = Panel::None;
   int t_ = 0, pos_ = 0;
-  std::map<const dsp::Device*, int> page_, row_;
+  std::map<const dsp::Device*, int> page_;
   std::map<std::string, int> zoom_;  // sample engines' picture zoom (1-16), per track and engine
-  std::array<Pickup, 4> knob_{};   // K1-K3 and the fader
+  std::array<Pickup, 4> knob_{};   // K1-K3
   Pickup fader_pick_{};
   std::array<float, 3> knob_pos_{{-1, -1, -1}};
   std::array<bool, surface::kButtonCount> held_{};
-  bool shift_combo_ = false, help_ = false, move_ = false, erase_ = false, temp_ = false, map_ = false;
-  bool full_level_ = false, fader_pin_ = false, count_in_ = false;
+  bool help_ = false, erase_ = false, temp_ = false;
+  bool full_level_ = false, count_in_ = false, chop_ = false, levels_ = false;
+  int chop_n_ = 16;               // CHOP: slices on the pads (4, 8 or 16)
+  // The fader keeps one job everywhere, picked with SHIFT + pad 9 (FADER), as on stock.
+  enum class FaderJob { Level, Morph, Macro, Apx, Main } fader_job_ = FaderJob::Level;
   std::string help_hit_, help_title_, help_body_;
   ListState list_;
   std::string overlay_;
-  int64_t overlay_until_ = 0, now_ = 0, quit_since_ = -1, tap_hold_since_ = -1;
-  bool quit_ = false;
-  // per-view state
+  int64_t overlay_until_ = 0, now_ = 0, quit_since_ = -1, repeat_down_ = -1;
+  bool quit_ = false, repeat_was_off_ = false;
+  // per-screen state
   int scene_bank_ = 0, macro_sel_ = 0, mod_sel_ = 0, mix_page_ = 0, keys_oct_ = 0, step_sel_ = 0, strike_row_ = 0;
-  bool chain_ = false, lock_ = false, latch_ = false, route_ = false, accent_next_ = false;
+  bool chain_ = false, latch_ = false;
   std::vector<int> chain_list_;
   size_t chain_pos_ = 0;
   std::array<bool, engine::kScenes> locked_{};
-  std::array<int, 16> held_notes_{};          // KEYS: note per pad while held (-9999 = none)
+  std::array<int, 16> held_notes_{};          // SOUND: note per pad while held (-9999 = none)
   std::array<float, 16> held_vel_{};
   std::vector<Edit> undo_, redo_;
   const void* edit_target_ = nullptr;
@@ -165,20 +189,22 @@ class App {
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
   int last_key_note_ = -9999;
-  int add_at_ = -1;  // + ADD puts the new effect straight after the device that was selected
-  // STEP view: page of 16, knob row (0-3), the step pad held for locks
-  int step_page_ = 0, step_knob_row_ = 0, held_step_ = -1;
+  int add_at_ = -1;      // EFFECTS: a new effect goes into this position
+  int slot_held_ = -1;   // EFFECTS: a slot pad held, so tapping another moves it there
+  bool slot_moved_ = false;
+  int mod_held_ = -1;    // EFFECTS: a modulator pad held, so knobs map it
+  bool mod_edit_ = false;  // EFFECTS: the knobs edit the selected modulator, not the slot
+  int arp_page_ = 0, gen_page_n_ = 0, panel_page_ = 0;
+  int rec_src_ = 0;      // RECORD: what the next take records (engine::kFrom...)
+  // STEPS: page of 16, the step pad held for locks
+  int step_page_ = 0, held_step_ = -1;
+  bool step_more_ = false;  // B3 MORE: RATCHET CHORD ACCENT / LENGTH SPEED SWING
   int64_t held_step_t_ = 0;
   bool held_edited_ = false, lock_latched_ = false;
   int step_rows_ = 0;
-  bool gen_page_ = false;  // STEP: B2 shows the track's GEN
-  int gen_row_ = 0;
-  bool arp_page_ = false;  // KEYS: B3 shows the focused track's arp
-  int arp_row_ = 0;  // Step grid zoom: 0 = every row, else 4, 2 or 1 larger rows  // ENCODER PUSH latches LOCK on the selected step
-  // MOD view: editing a SEQ modulator's steps on the pads
-  bool mod_steps_ = false;
-  // TRACK view: pad 8 (TEMP) held, so the ENCODER sets TEMP FADE
-  bool temp_held_ = false, temp_fade_edited_ = false;
+  bool gen_page_ = false;  // STEPS: B2 shows the track's GEN
+  bool mod_steps_ = false;  // EFFECTS: a SEQ modulator's 16 values on the pads
+  bool temp_held_ = false, temp_fade_edited_ = false;  // PERFORM: B2 TEMP held, the ENCODER sets TEMP FADE
   int mod_step_sel_ = 0;
   std::string last_key_text_;
 };

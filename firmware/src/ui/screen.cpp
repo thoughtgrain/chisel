@@ -395,7 +395,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Grid: step_grid(c, m); return;
     case Model::Vis::Arp: arp_view(c, m); return;
     case Model::Vis::Meters: bars(c, m, 4, true); return;
-    case Model::Vis::Macros: bars(c, m, 8, true); return;
+    case Model::Vis::Macros: bars(c, m, 12, true); return;
     case Model::Vis::Mod: {
       if (m.index == 4) {  // SEQ: 16 values as bars; the playing one bright, the edited one boxed
         const int bw = (kVw / 2) / 16, bh = kVh - 8;

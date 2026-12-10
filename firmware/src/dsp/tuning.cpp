@@ -1,7 +1,8 @@
 #include "dsp/tuning.hpp"
 
 #include <cmath>
-#include <fstream>
+#include <cstdio>
+#include <sstream>
 #include <sstream>
 
 namespace chisel::dsp {
@@ -60,8 +61,13 @@ int degrees_per_period(int index) { return tuning(index).size(); }
 bool load_scl(const std::string& path, std::string* error) {
   // Scala format: '!' comments, a description line, a count, then one pitch per
   // line, either cents (contains '.') or a ratio (a/b or an integer).
-  std::ifstream in(path);
-  if (!in) { if (error) *error = "can't open " + path; return false; }
+  FILE* f = std::fopen(path.c_str(), "rb");
+  if (!f) { if (error) *error = "can't open " + path; return false; }
+  std::string text;
+  char chunk[4096];
+  for (size_t n; (n = std::fread(chunk, 1, sizeof chunk, f)) > 0;) text.append(chunk, n);
+  std::fclose(f);
+  std::istringstream in(text);
   std::vector<std::string> lines;
   for (std::string s; std::getline(in, s);) {
     if (!s.empty() && s[0] == '!') continue;

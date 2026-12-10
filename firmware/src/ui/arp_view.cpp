@@ -1,12 +1,12 @@
-// The ARP page in KEYS view (B3). Four knob rows, K1-K3 + ENCODER, −/+ between them:
+// The arp's settings, shown on SOUND while NOTE REPEAT is lit: 16 settings on three
+// pages of six (K1-K3, SHIFT + K1-K3), the ENCODER or −/+ turning the page:
 //
-//   1  MODE    RATE     OCTAVES  LATCH
-//   2  GATE    CHORD    REPEAT   HUMAN
-//   3  HITS    STEPS    ROTATE   MUTATE     (a Euclidean rhythm that can drift)
-//   4  PROB    RANDOM   JUMP     LOOP       (chance, and LOOP to repeat it)
+//   1  MODE    RATE     OCTAVES  LATCH    GATE     CHORD
+//   2  REPEAT  HUMAN    HITS     STEPS    ROTATE   MUTATE   (a Euclidean rhythm that can drift)
+//   3  PROB    RANDOM   JUMP     LOOP                       (chance, and LOOP to repeat it)
 //
-// NOTE REPEAT turns the focused track's arp on and off; SHIFT + NOTE REPEAT
-// (TRIPLET) swaps the rate between straight and triplet.
+// B1 and B2 make the rate slower and faster, B3 swaps straight and triplet. NOTE
+// REPEAT pressed turns the arp on (held, only while held); SAMPLE shows the sound again.
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -39,23 +39,20 @@ static int* arp_field(engine::Arp& a, int row, int col, int& lo, int& hi) {
 std::optional<App::KnobTarget> App::arp_knob_target(int col) {
   auto& a = e_.track(t_).arp;
   int lo = 0, hi = 0;
-  if (int* v = arp_field(a, arp_row_, col, lo, hi)) return KnobTarget{v, 0, hi > lo ? static_cast<float>(*v - lo) / static_cast<float>(hi - lo) : 0.0f};
+  const int f = arp_page_ * kPerPage + slot(col);
+  if (f >= 16) return std::nullopt;
+  if (int* v = arp_field(a, f / 4, f % 4, lo, hi)) return KnobTarget{v, 0, hi > lo ? static_cast<float>(*v - lo) / static_cast<float>(hi - lo) : 0.0f};
   return KnobTarget{&a.latch, 0, a.latch ? 1.0f : 0.0f};
 }
 
 void App::arp_knob(int col, float pos01) {
   auto& a = e_.track(t_).arp;
+  const int f = arp_page_ * kPerPage + slot(col);
+  if (f >= 16) return;
   int lo = 0, hi = 0;
-  if (int* v = arp_field(a, arp_row_, col, lo, hi)) *v = at(pos01, lo, hi);
+  if (int* v = arp_field(a, f / 4, f % 4, lo, hi)) *v = at(pos01, lo, hi);
   else a.latch = pos01 > 0.5f;
-  if (arp_row_ == 2) a.hits = std::min(a.hits, a.steps);
-}
-
-void App::arp_encoder(int delta) {
-  auto& a = e_.track(t_).arp;
-  int lo = 0, hi = 0;
-  if (int* v = arp_field(a, arp_row_, 3, lo, hi)) *v = std::clamp(*v + delta, lo, hi);
-  else { a.latch = delta > 0; if (!a.latch) a.clear(); }
+  a.hits = std::min(a.hits, a.steps);
 }
 
 void App::arp_model(screen::Model& m) {
@@ -65,9 +62,10 @@ void App::arp_model(screen::Model& m) {
   const bool drums = src && src->id() == "strike";
   m.view = "ARP";
   m.device = std::string(src ? src->spec().name : "") + (a.on ? " · ON" : " · OFF");
-  m.page = std::to_string(arp_row_ / 2 + 1) + "/2";
+  m.page = std::to_string(arp_page_ + 1) + "/3";
   m.right = std::to_string(a.held()) + " HELD";
-  m.b = {"OCT -", "OCT +", "KEYS"};
+  m.b = {"SLOWER", "FASTER", "TRIPLET"};
+  m.acts_wide = "PADS PLAY THE ARP · NOTE REPEAT: OFF";
   // the rhythm: one cell per step of the pattern (up to two rows), the playing step outlined
   m.vis = screen::Model::Vis::Arp;
   m.grid.clear(); m.trail.clear();
@@ -103,10 +101,9 @@ void App::arp_model(screen::Model& m) {
       {cell("PROB", pct(a.prob), static_cast<float>(a.prob) / 100), cell("RANDOM", pct(a.random), static_cast<float>(a.random) / 100),
        cell("JUMP", pct(a.jump), static_cast<float>(a.jump) / 100), cell("LOOP", a.loop ? std::to_string(engine::kArpLoops[a.loop]) : "OFF", -1)},
   }};
-  m.rows[0] = all[static_cast<size_t>(arp_row_ / 2 * 2)];
-  m.rows[1] = all[static_cast<size_t>(arp_row_ / 2 * 2 + 1)];
-  m.active_row = arp_row_ % 2;
-  m.acts = {"—", "—", "—", "—"};
+  std::vector<screen::Cell> cells;
+  for (const auto& r : all) for (const auto& c : r) cells.push_back(c);
+  fill_six(m, cells, arp_page_);
 }
 
 }  // namespace chisel

@@ -646,6 +646,8 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   for (int t = 0; t < kTracks; ++t) c.side[t] = tracks_[static_cast<size_t>(t)].mono.data();
 
   std::array<float, kBlock> ml{}, mr{};
+  bool any_solo = false;
+  for (const auto& tk : tracks_) any_solo |= tk.mix.solo;
   for (int t = 0; t < kTracks; ++t) {
     auto& tr = tracks_[static_cast<size_t>(t)];
     float* l = tr.out_l.data();
@@ -678,7 +680,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         l[s] = f < 0 ? tr.dj_l.lp : tr.dj_l.hp; r[s] = f < 0 ? tr.dj_r.lp : tr.dj_r.hp;
       }
     }
-    const float gain = tr.mix.mute ? 0.0f : params::db_to_gain(tr.mix.level_db);
+    const float gain = tr.mix.mute || (any_solo && !tr.mix.solo) ? 0.0f : params::db_to_gain(tr.mix.level_db);
     const float pl = std::sqrt(0.5f * (1 - tr.mix.pan)) * 1.414f, pr = std::sqrt(0.5f * (1 + tr.mix.pan)) * 1.414f;
     float peak = 0;
     for (int s = 0; s < n; ++s) {
