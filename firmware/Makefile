@@ -48,14 +48,10 @@ device: build/device/chisel
 
 # The SD-card folder for SampleBoot: copy build/package/CHISEL into autorun/mods/
 package: build/device/chisel build/host/chisel-sim
-	rm -rf build/package && mkdir -p build/package/CHISEL
-	cp build/device/chisel packaging/autorun.sh build/package/CHISEL/
-	chmod 755 build/package/CHISEL/chisel build/package/CHISEL/autorun.sh
-	cp packaging/README.txt build/package/CHISEL/
-	echo "CHISEL 0.5" > build/package/CHISEL/sampleboot.txt
-	./build/host/chisel-sim --title build/package/CHISEL/sampleboot.png
-	cd build/package && rm -f chisel-sampleboot.zip && python3 -c "import shutil; shutil.make_archive('chisel-sampleboot', 'zip', '.', 'CHISEL')"
-	@echo "build/package/chisel-sampleboot.zip"
+	rm -rf build/package && mkdir -p build/package
+	./build/host/chisel-sim --title build/package/title.png
+	sh -n packaging/autorun.sh && sh -n packaging/card-autorun.sh
+	python3 ../tools/make_package.py build/device/chisel packaging build/package/title.png build/package 0.5
 
 fonts:
 	python3 ../tools/gen_font.py

@@ -1,0 +1,14 @@
+{
+  "value0": {
+    "scripts": [
+      {
+        "path": "autorun.sh",
+        "askQuestion": true,
+        "message": "Start CHISEL?",
+        "yesButtonText": "Start",
+        "noButtonText": "Cancel"
+      }
+    ],
+    "files": []
+  }
+}
