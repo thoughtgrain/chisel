@@ -8,12 +8,17 @@ This is CHISEL itself: the whole design from [the spec](../docs/README.md), as o
 
 ## Install it on a unit
 
-The easy way is [SampleBoot](https://github.com/pxcm/SampleBoot), a boot menu that keeps the stock app one choice away:
+`make package` builds `chisel-0.5-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `CHISEL-README.txt` inside it has the steps for each.
 
-1. Build the package (below), or download `chisel-sampleboot.zip` from a release.
-2. Install SampleBoot on the SD card, then copy the `CHISEL` folder into `autorun/mods/`.
-3. On firmware 1.4, turn on **Developer Mode** first (MIDI Config → Dev Enhancements).
-4. Switch on and pick CHISEL. If it doesn't start within a minute, SampleBoot starts the stock app instead.
+On **firmware 1.4** it uses Akai's own Developer Mode and nothing else:
+
+1. Turn on Developer Mode: SHIFT + pad 8 (MIDI CONFIG) → scroll to the bottom → Dev Enhancements (Beta) → B3 OK, then confirm Developer Mode.
+2. Copy `autorun.sh`, `autorun/` and `CHISEL/` to the top of the card.
+3. Switch on. The stock app starts and asks to run the autorun script; choose Yes, and CHISEL starts a few seconds later.
+
+How that works: on 1.4 the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and runs it through systemd while it carries on starting. CHISEL's `autorun.sh` hands over to `autorun/autorun.sh`, which copies CHISEL to RAM and queues it as its own systemd unit. That unit waits for the stock app to finish starting, stops it, runs CHISEL, and starts the stock app again when CHISEL exits or crashes. I learned the 1.4 entry point from [EPICYCLE](https://github.com/tubedigga/EPICYCLE), which runs this way on 1.4; the launcher is CHISEL's own.
+
+On **1.3.0.12** the unit runs `autorun/autorun.sh` itself when `autorun/autorun.check` matches; the packager writes it. With [SampleBoot](https://github.com/pxcm/SampleBoot), the `autorun` folder goes into `autorun/mods/` renamed `CHISEL`.
 
 Put your samples in `CHISEL/samples/` at the top of the card. Projects save to `CHISEL/projects/`.
 
@@ -27,7 +32,7 @@ make test      # host build with ASan/UBSan; runs the tests
 make sim       # scripted session: build/sim/*.png screens, session.wav audio, midi-out.txt
 make tour      # every device with sound through it (build/tour), and the sequencer (build/seq)
 make device    # build/device/chisel: one static AArch64 binary, nothing to install on the unit
-make package   # build/package/CHISEL (the SampleBoot folder) and chisel-sampleboot.zip
+make package   # build/package/chisel-0.5-sd.zip: the top of the SD card, for 1.4, 1.3 and SampleBoot
 make params    # regenerate gen/devices.inc from docs/data/chisel-map.json
 make fonts     # regenerate the screen fonts (needs Pillow and npm install in site/)
 ```
