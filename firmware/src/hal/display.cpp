@@ -1,6 +1,8 @@
 #include "hal/display.hpp"
 
 #include <fcntl.h>
+#include <drm/drm.h>
+#include <drm/drm_mode.h>
 #include <linux/fb.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -10,8 +12,11 @@
 #include <array>
 #include <cerrno>
 #include <cstdlib>
+#include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <thread>
 
 namespace chisel::display {
 
@@ -143,6 +148,138 @@ class FbOutput final : public Output {
   int stride_;
 };
 }  // namespace
+
+namespace {
+int xioctl(int fd, unsigned long req, void* arg) {
+  int r;
+  do r = ::ioctl(fd, req, arg); while (r < 0 && (errno == EINTR || errno == EAGAIN));
+  return r;
+}
+
+class DrmOutput final : public Output {
+ public:
+  DrmOutput(int fd, uint32_t fb, uint32_t handle, uint8_t* mem, size_t len, uint32_t pitch)
+      : fd_(fd), fb_(fb), handle_(handle), mem_(mem), len_(len), pitch_(pitch) {}
+  ~DrmOutput() override {
+    ::munmap(mem_, len_);
+    xioctl(fd_, DRM_IOCTL_MODE_RMFB, &fb_);
+    drm_mode_destroy_dumb d{}; d.handle = handle_;
+    xioctl(fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &d);
+    ::ioctl(fd_, DRM_IOCTL_DROP_MASTER, 0);  // so the stock app can take the panel back
+    ::close(fd_);
+  }
+  void present(const Canvas& c, Rect d) override {
+    d = d.clipped();
+    if (d.empty()) return;
+    for (int y = d.y; y < d.y + d.h; ++y)
+      std::memcpy(mem_ + static_cast<size_t>(y) * pitch_ + static_cast<size_t>(d.x) * 4,
+                  c.data() + static_cast<size_t>(y) * kWidth + d.x, static_cast<size_t>(d.w) * 4);
+    drm_clip_rect clip{static_cast<unsigned short>(d.x), static_cast<unsigned short>(d.y),
+                       static_cast<unsigned short>(d.x + d.w), static_cast<unsigned short>(d.y + d.h)};
+    drm_mode_fb_dirty_cmd dirty{};
+    dirty.fb_id = fb_;
+    dirty.num_clips = 1;
+    dirty.clips_ptr = reinterpret_cast<uintptr_t>(&clip);
+    xioctl(fd_, DRM_IOCTL_MODE_DIRTYFB, &dirty);  // an SPI panel only sends what it's told changed
+  }
+
+ private:
+  int fd_;
+  uint32_t fb_, handle_;
+  uint8_t* mem_;
+  size_t len_;
+  uint32_t pitch_;
+};
+}  // namespace
+
+std::unique_ptr<Output> open_drm(std::string* error) {
+  const char* env = std::getenv("CHISEL_DRM");
+  const std::string path = env ? env : "/dev/dri/card0";
+  auto fail = [&](const std::string& why, int fd) -> std::unique_ptr<Output> {
+    if (error) *error = path + ": " + why;
+    if (fd >= 0) ::close(fd);
+    return nullptr;
+  };
+  const int fd = ::open(path.c_str(), O_RDWR | O_CLOEXEC);
+  if (fd < 0) return fail(std::string("can't open: ") + std::strerror(errno), -1);
+  // the stock app may hold the panel for a moment after it's stopped
+  bool master = false;
+  for (int i = 0; i < 100 && !master; ++i) {
+    if (::ioctl(fd, DRM_IOCTL_SET_MASTER, 0) == 0) { master = true; break; }
+    if (errno != EBUSY && errno != EINVAL) break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+  }
+  if (!master) return fail(std::string("can't take the panel (is the stock app still running?): ") + std::strerror(errno), fd);
+
+  std::array<uint32_t, 8> crtcs{}, conns{}, encs{};
+  drm_mode_card_res res{};
+  res.crtc_id_ptr = reinterpret_cast<uintptr_t>(crtcs.data());
+  res.connector_id_ptr = reinterpret_cast<uintptr_t>(conns.data());
+  res.encoder_id_ptr = reinterpret_cast<uintptr_t>(encs.data());
+  res.count_crtcs = res.count_connectors = res.count_encoders = 8;
+  if (xioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, &res) < 0 || res.count_crtcs == 0 || res.count_connectors == 0)
+    return fail(std::string("no display resources: ") + std::strerror(errno), fd);
+
+  // the first connector with a 320 x 240 mode
+  drm_mode_modeinfo mode{};
+  uint32_t conn_id = 0, enc_id = 0;
+  for (uint32_t c = 0; c < std::min<uint32_t>(res.count_connectors, 8) && !conn_id; ++c) {
+    std::array<drm_mode_modeinfo, 16> modes{};
+    drm_mode_get_connector con{};
+    con.connector_id = conns[c];
+    con.count_modes = 16;
+    con.modes_ptr = reinterpret_cast<uintptr_t>(modes.data());
+    if (xioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &con) < 0) continue;
+    for (uint32_t m = 0; m < std::min<uint32_t>(con.count_modes, 16); ++m)
+      if (modes[m].hdisplay == kWidth && modes[m].vdisplay == kHeight) { mode = modes[m]; conn_id = conns[c]; enc_id = con.encoder_id; break; }
+  }
+  if (!conn_id) return fail("no 320x240 mode on any connector", fd);
+  uint32_t crtc_id = crtcs[0];
+  if (enc_id) {
+    drm_mode_get_encoder enc{};
+    enc.encoder_id = enc_id;
+    if (xioctl(fd, DRM_IOCTL_MODE_GETENCODER, &enc) == 0 && enc.crtc_id) crtc_id = enc.crtc_id;
+  }
+
+  drm_mode_create_dumb dumb{};
+  dumb.width = kWidth; dumb.height = kHeight; dumb.bpp = 32;
+  if (xioctl(fd, DRM_IOCTL_MODE_CREATE_DUMB, &dumb) < 0) return fail(std::string("can't make a buffer: ") + std::strerror(errno), fd);
+  auto drop_dumb = [&] { drm_mode_destroy_dumb d{}; d.handle = dumb.handle; xioctl(fd, DRM_IOCTL_MODE_DESTROY_DUMB, &d); };
+  drm_mode_fb_cmd2 add{};
+  add.width = kWidth; add.height = kHeight;
+  add.pixel_format = 0x34325258;  // DRM_FORMAT_XRGB8888 ('XR24'), the canvas's own layout
+  add.handles[0] = dumb.handle; add.pitches[0] = dumb.pitch;
+  if (xioctl(fd, DRM_IOCTL_MODE_ADDFB2, &add) < 0) { drop_dumb(); return fail(std::string("can't add the buffer: ") + std::strerror(errno), fd); }
+  drm_mode_map_dumb map{};
+  map.handle = dumb.handle;
+  void* mem = MAP_FAILED;
+  if (xioctl(fd, DRM_IOCTL_MODE_MAP_DUMB, &map) == 0)
+    mem = ::mmap(nullptr, dumb.size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, static_cast<off_t>(map.offset));
+  if (mem == MAP_FAILED) { xioctl(fd, DRM_IOCTL_MODE_RMFB, &add.fb_id); drop_dumb(); return fail("can't map the buffer", fd); }
+  std::memset(mem, 0, dumb.size);
+
+  drm_mode_crtc set{};
+  set.crtc_id = crtc_id;
+  set.fb_id = add.fb_id;
+  set.set_connectors_ptr = reinterpret_cast<uintptr_t>(&conn_id);
+  set.count_connectors = 1;
+  set.mode = mode;
+  set.mode_valid = 1;
+  if (xioctl(fd, DRM_IOCTL_MODE_SETCRTC, &set) < 0) {
+    ::munmap(mem, dumb.size); xioctl(fd, DRM_IOCTL_MODE_RMFB, &add.fb_id); drop_dumb();
+    return fail(std::string("can't show the buffer: ") + std::strerror(errno), fd);
+  }
+  std::fprintf(stderr, "chisel: screen: DRM %s, connector %u, crtc %u, pitch %u\n", path.c_str(), conn_id, crtc_id, dumb.pitch);
+  return std::make_unique<DrmOutput>(fd, add.fb_id, dumb.handle, static_cast<uint8_t*>(mem), static_cast<size_t>(dumb.size), dumb.pitch);
+}
+
+std::unique_ptr<Output> open_panel(std::string* error) {
+  std::string drm_err, fb_err;
+  if (auto o = open_drm(&drm_err)) return o;
+  if (auto o = open_fbdev(&fb_err)) { std::fprintf(stderr, "chisel: screen: fbdev (DRM: %s)\n", drm_err.c_str()); return o; }
+  if (error) *error = "no screen. " + drm_err + "; " + fb_err;
+  return nullptr;
+}
 
 std::unique_ptr<Output> open_fbdev(std::string* error) {
   const char* env = std::getenv("CHISEL_FB");

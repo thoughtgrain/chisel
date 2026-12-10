@@ -47,8 +47,13 @@ class Output {
   virtual void present(const Canvas& c, Rect dirty) = 0;
 };
 
-// Linux fbdev (/dev/fb0 on the MPC Sample is the DRM panel's fbdev emulation,
-// "st7796sdrmfb", 320 x 240 at 32 bits). CHISEL_FB overrides the path.
+// The panel. On firmware 1.4 that's DRM (/dev/dri/card0, the st7796s SPI panel):
+// a dumb buffer in XRGB8888 on the panel's CRTC, and DIRTYFB after each change,
+// which is what makes an SPI panel send the pixels. Firmware 1.3 also had the
+// fbdev emulation at /dev/fb0, used if DRM can't be opened.
+// CHISEL_DRM and CHISEL_FB override the paths.
+std::unique_ptr<Output> open_panel(std::string* error);
+std::unique_ptr<Output> open_drm(std::string* error);
 std::unique_ptr<Output> open_fbdev(std::string* error);
 
 }  // namespace chisel::display
