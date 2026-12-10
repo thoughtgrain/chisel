@@ -109,6 +109,38 @@ void App::step_pad(int p, bool down) {
   }
 }
 
+std::optional<App::KnobTarget> App::step_knob_target(int col) {
+  auto& tr = e_.track(t_);
+  auto* src = tr.source();
+  if (!step_sequenced() || held_step_ >= 0) return std::nullopt;  // locks turn relative to the value
+  if (gen_page_) {
+    const int i = gen_row_ * 4 + col;
+    if (i < 0 || i >= engine::kGenParams) return std::nullopt;
+    return KnobTarget{&tr.gen.v[static_cast<size_t>(i)], 0, engine::Gen::to01(i, tr.gen.v[static_cast<size_t>(i)])};
+  }
+  auto& st = sel_step();
+  auto& pat = tr.pattern;
+  auto norm = [](float v, float lo, float hi) { return (v - lo) / (hi - lo); };
+  const bool strike = src->id() == "strike";
+  switch (step_knob_row_ * 3 + col) {
+    case 0: if (strike || src->id() == "stretch") return std::nullopt;
+            return KnobTarget{&st.note, 0, norm(static_cast<float>(st.note), src->tuning() >= 0 ? -12.0f : 36.0f, src->tuning() >= 0 ? 36.0f : 84.0f)};
+    case 1: return KnobTarget{&st.vel, 0, st.vel};
+    case 2: return KnobTarget{&st.gate, 0, norm(static_cast<float>(st.gate), 0, engine::kGateCount - 1)};
+    case 3: return KnobTarget{&st.prob, 0, static_cast<float>(st.prob) / 100.0f};
+    case 4: return KnobTarget{&st.cond, 0, norm(static_cast<float>(st.cond), 0, engine::kCondCount - 1)};
+    case 5: return KnobTarget{&st.micro, 0, norm(static_cast<float>(st.micro), -12, 12)};
+    case 6: return KnobTarget{&st.ratchet, 0, norm(static_cast<float>(st.ratchet), 1, 8)};
+    case 7: if (strike || src->id() == "stretch" || st.shape == engine::kChordRec) return std::nullopt;
+            return KnobTarget{&st.shape, 0, norm(static_cast<float>(st.shape), 0, engine::kChordShapeCount - 1)};
+    case 8: return KnobTarget{&st.accent, 0, st.accent ? 1.0f : 0.0f};
+    case 9: return KnobTarget{&pat.length, 0, norm(static_cast<float>(pat.length), 1, engine::kSteps)};
+    case 10: return KnobTarget{&pat.speed, 0, norm(static_cast<float>(pat.speed), 0, engine::kSpeedCount - 1)};
+    case 11: return KnobTarget{&pat.swing, 0, norm(pat.swing, 50, 75)};
+    default: return std::nullopt;
+  }
+}
+
 void App::step_knob(int col, float pos01, float delta) {
   auto& tr = e_.track(t_);
   auto* src = tr.source();

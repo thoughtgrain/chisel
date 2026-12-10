@@ -27,6 +27,7 @@ To stop CHISEL starting, remove the card, or rename the autorun folder to
 autorun-off. If it ever hangs, hold POWER until the unit switches off.
 
 Your samples: .wav files in CHISEL/samples/. Projects save to CHISEL/projects/
-(SHIFT + pad 16). A log of the last run is written to autorun/last-run.log.
+(SHIFT + pad 16). autorun/launch.log says how the last start went, step by step,
+and autorun/last-run.log is what CHISEL itself said.
 
 More: https://thoughtgrain.github.io/chisel/spec/11-building/

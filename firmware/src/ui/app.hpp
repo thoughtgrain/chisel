@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -43,7 +44,10 @@ class App {
   static constexpr int64_t kQuitHoldMs = 1000;
 
  private:
-  struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; };
+  // Catch (docs/04-navigation.md): a knob or the fader changes a value only once it has
+  // reached it, so nothing ever jumps. One rule for every view.
+  struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; };
+  struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
     enum class Mode { None, Source, Core, Insert, Add, Browser, Project } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
@@ -83,6 +87,11 @@ class App {
   void copy_paste();
   void begin_edit(dsp::Device* d);
   void undo(bool redo);
+  std::optional<KnobTarget> knob_target(int col);  // nullptr key: nothing to catch (relative, or no target)
+  std::optional<KnobTarget> fader_target();
+  std::optional<KnobTarget> arp_knob_target(int col);
+  std::optional<KnobTarget> step_knob_target(int col);
+  bool catches(Pickup& p, const KnobTarget& k, float pos01);
   void turn_param(dsp::Device* d, int idx, float pos01, Pickup& p, bool fine, float delta);
 
   // views: pads, screen, lights (views.cpp)
