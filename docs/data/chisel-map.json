@@ -73,7 +73,7 @@
     "fader": {
       "perView": "each view's fader job is in views[].fader",
       "pin": "SHIFT + PAD 9 (FADER) pins the fader to one target in every view; the status bar shows FDR PIN",
-      "takeover": "the fader stays where it is when the view changes, so its new target uses the same scaled takeover as the knobs"
+      "takeover": "the fader stays where it is when the view changes, so its new target uses the same Catch as the knobs: nothing changes until it reaches the value"
     }
   },
   "labels": [

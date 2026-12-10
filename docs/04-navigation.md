@@ -36,9 +36,13 @@ The active row is drawn inverted on screen, so it's always clear which four para
 
 **Why −/+ and not the B buttons for rows?** Akai's guide says −/+ "move down/up a list," and a page is a two-item list of rows. The B buttons keep Akai's meaning, "cycle pages or enable functions," so the printed labels stay honest.
 
-### Knob takeover
+### Knob takeover: Catch
 
-K1–K3 are absolute pots, so after a row or page change they're almost never sitting where the value is. My default is **scaled** takeover, building on the modes Akai added in firmware 1.3. The value moves the way you turn, at a rate that converges on the knob's physical position, so nothing jumps. A small hollow marker on the value's bar shows where the physical knob actually is, and disappears when they meet. The ENCODER is endless, so column 4 never needs takeover.
+K1–K3 are absolute pots, so after a row, page or view change they're almost never sitting where the value is. CHISEL uses **Catch**, the same way in every view: turning a knob does nothing until it reaches the value (or passes it), and from then on the value follows the knob exactly. Nothing ever jumps.
+
+While a knob hasn't caught its value yet, a small hollow marker on that value's bar shows where the knob physically is, and the screen says which way to turn: `K1 · TURN DOWN TO CATCH`. SHIFT + turn nudges a value finely from wherever it is; afterwards the knob catches it again. The ENCODER is endless, so column 4 never needs catching.
+
+I started with a "scaled" takeover that moved the value partway toward the knob on every turn. On a real unit that felt like the knobs had a mind of their own, and only Track view used it, so the other views jumped. Catch is one predictable rule everywhere.
 
 ```
 on knob move (pos, lastPos):
@@ -68,7 +72,7 @@ The FADER has a job in every view, picked so it does the thing your hands want n
 
 Why per view and not one fixed job? A level fader is redundant in MIX and idle in SCENE, and KEYS and STEP leave one hand free for exactly one continuous control. If you'd rather have one job everywhere, **SHIFT + pad 9 (FADER)** pins it to a target (track level, a device's WET, main level or a macro) in every view, and the status bar shows `FDR PIN` until you press it again.
 
-The fader doesn't move when the view changes, so its new target uses the same scaled takeover as the knobs. The screen shows a small `FDR` marker on the target's bar until they meet.
+The fader doesn't move when the view changes, so its new target uses the same Catch as the knobs: move it to the value first, and the screen says which way (`FADER · PUSH UP TO CATCH`). SCENE's morph and the list scrolling in Project and Samples follow the fader straight away.
 
 ## Help
 

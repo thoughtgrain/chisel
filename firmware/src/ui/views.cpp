@@ -204,6 +204,19 @@ screen::Model App::model() {
   m.rec = e_.seq_rec || e_.main_recording();
   for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source(); s && s->recording()) m.rec = true;
   if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = view_ == View::Track && move_; }
+  if (map_ && view_ == View::Track) {  // MAP changes what the knobs do: say so where they're being turned
+    static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};
+    m.view = std::string("MAP ") + kSym[std::clamp(mod_sel_, 0, 3)];
+    m.acts_wide = "KNOBS SET HOW MUCH MOD " + std::string(kSym[std::clamp(mod_sel_, 0, 3)]) + " MOVES EACH ONE · KNOB FX: DONE";
+  }
+  // Catch: a hollow marker where each knob physically sits, until it reaches its value
+  for (int col = 0; col < 3; ++col) {
+    const auto& p = knob_[static_cast<size_t>(col)];
+    if (p.target && !p.locked && knob_pos_[static_cast<size_t>(col)] >= 0 && m.active_row >= 0 && m.active_row < 2) {
+      auto& cell = m.rows[static_cast<size_t>(m.active_row)][static_cast<size_t>(col)];
+      if (!cell.label.empty()) { cell.knob = knob_pos_[static_cast<size_t>(col)]; if (cell.bar < 0) cell.bar = p.cur; }
+    }
+  }
   if (help_) fill_help(m);  // HELP owns the screen: no messages over the drawing
   // chained scenes: cue the next one each time the playing one is reached
   if (!chain_list_.empty() && e_.playing() && e_.cued_scene() < 0 && !chain_) {

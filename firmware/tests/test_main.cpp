@@ -255,17 +255,41 @@ void test_app() {
     r.send(join({tap(Button::B2), down(Button::Erase), pad(11), up(Button::Erase)}));  // pad 11 = position 3
     { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 5); }
   }
-  {  // knobs: scaled takeover never jumps
+  {  // knobs: Catch. Nothing moves until the knob reaches the value, then it follows exactly
     Rig r;
     r.send(pad(10));                                   // GRAINS
     auto g0 = r.e.lock();
     auto* d = r.e.track(0).lane[1].get();
-    float before = d->get(0);
+    d->set(0, 0.5f);
     g0.unlock();
-    r.send({0xB0, 16, 127});                           // first touch: picks up, no change
-    r.send({0xB0, 16, 120});
-    auto g1 = r.e.lock();
-    CHECK(std::fabs(d->get(0) - before) < 0.1f);       // moved a little, not to the knob's position
+    r.send({0xB0, 16, 127});                           // far above it: no change
+    r.send({0xB0, 16, 110});
+    { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - 0.5f) < 0.001f); }
+    CHECK(r.app.model().rows[static_cast<size_t>(r.app.model().active_row)][0].knob > 0.8f);  // the marker shows where the knob is
+    r.send({0xB0, 16, 60});                            // crossed 0.5: caught
+    { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - 60.0f / 127.0f) < 0.001f); }
+    CHECK(r.app.model().rows[static_cast<size_t>(r.app.model().active_row)][0].knob < 0);
+    r.send({0xB0, 16, 30});
+    { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - 30.0f / 127.0f) < 0.001f); }
+    // SHIFT nudges; afterwards the knob has to catch the value again
+    r.send(down(Button::Shift)); r.send({0xB0, 16, 40}); r.send(up(Button::Shift));
+    float nudged;
+    { auto g = r.e.lock(); nudged = d->get(0); }
+    CHECK(nudged > 30.0f / 127.0f && nudged < 40.0f / 127.0f);
+    r.send({0xB0, 16, 100});
+    { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - nudged) < 0.001f); }
+  }
+  {  // Catch is the same in every view: Mix levels, and the fader
+    Rig r;
+    r.send(tap(Button::Mute));
+    r.send({0xB0, 16, 0}); r.send({0xB0, 16, 30});     // track 1 sits at 0 dB, high on the knob: no change
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db == 0.0f); }
+    r.send({0xB0, 16, 127});                           // crossed: follows
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
+    r.send({0xB0, 20, 0});                             // the fader at the bottom; main sits at 0 dB
+    { auto g = r.e.lock(); CHECK(r.e.main_db == 0.0f); }
+    r.send({0xB0, 20, 127});
+    { auto g = r.e.lock(); CHECK(r.e.main_db > 5.9f); }
   }
   {  // SHIFT + STOP held one second quits; a short hold doesn't
     Rig r;

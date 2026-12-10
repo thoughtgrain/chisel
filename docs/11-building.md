@@ -26,7 +26,7 @@ The panel protocol is documented in [mpc-sample-lab](https://github.com/gospodin
 | --- | --- | --- |
 | Pads | Note on, channel 10, velocity; **poly aftertouch** per pad, sent on change | APX on aftertouch works per pad, exactly as specced |
 | Buttons | Note on/off, channel 1, 24 buttons | Everything CHISEL needs, including SHIFT tap vs hold, is decidable in software |
-| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps, so scaled takeover stays and **SHIFT + turn becomes fine adjustment**, as the printed "(fine)" suggests |
+| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps, so CHISEL uses Catch takeover and **SHIFT + turn becomes fine adjustment**, as the printed "(fine)" suggests |
 | FADER | CC 20, absolute, 0–127 | Same takeover rule as the knobs when the view changes its job |
 | ENCODER | CC 100, relative ±1 | Endless, as the spec assumed |
 | MAIN VOLUME | CC 19 | It's just a knob. The app does the volume, so CHISEL has to implement main level itself |
@@ -99,7 +99,7 @@ All six milestones are built. None has run on a unit yet.
 | Milestone | What works | Status |
 | --- | --- | --- |
 | **M0 · Hello panel** | Every control read, every light driven, the screen, a clean exit back to stock | built |
-| **M1 · One track** | Sources with sound, Track view pages, −/+ rows, scaled takeover, WAVs from the card | built |
+| **M1 · One track** | Sources with sound, Track view pages, −/+ rows, Catch takeover, WAVs from the card | built |
 | **M2 · The lane** | GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the budget and a measured DSP meter | built |
 | **M3 · Views** | 128 scenes with the fader morph, Mix with routing, Perform, Mod | built |
 | **M4 · Instruments** | STRIKE, LATTICE, APX, Keys, Step | built |

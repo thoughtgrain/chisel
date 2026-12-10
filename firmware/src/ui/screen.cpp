@@ -451,6 +451,12 @@ void params(Canvas& c, const Model& m) {
         int bw = cw - 10;
         c.fill({x, y + 41, bw, 3}, P::kFaint);
         c.fill({x, y + 41, static_cast<int>(std::lround(std::clamp(cell.bar, 0.0f, 1.0f) * static_cast<float>(bw))), 3}, P::kInk);
+        if (cell.knob >= 0) {  // Catch: a hollow marker where the knob is; turn it to the bar's end to catch
+          const int kx = x + static_cast<int>(std::lround(std::clamp(cell.knob, 0.0f, 1.0f) * static_cast<float>(bw - 1)));
+          c.fill({kx - 2, y + 38, 5, 1}, P::kInk); c.fill({kx - 2, y + 44, 5, 1}, P::kInk);
+          c.fill({kx - 2, y + 38, 1, 7}, P::kInk); c.fill({kx + 2, y + 38, 1, 7}, P::kInk);
+          c.fill({kx - 1, y + 39, 3, 5}, P::kBg);
+        }
       }
     }
   }
