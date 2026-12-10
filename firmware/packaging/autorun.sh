@@ -16,6 +16,10 @@
 # written to the unit's flash. Leave CHISEL with SHIFT + STOP held for a second.
 set -u
 HERE=$(cd "$(dirname -- "$0")" && pwd)
+# launch.log on the card: every step, so a start that goes nowhere says where
+TRACE="$HERE/launch.log"
+say() { echo "$(date '+%T') $*" >> "$TRACE" 2>/dev/null; sync 2>/dev/null; }
+echo "CHISEL launcher, $(date) · args: $* · as $(id -u) · from $HERE" > "$TRACE" 2>/dev/null
 
 # the card's mount point: the longest mount that contains this folder
 CARD=
@@ -27,26 +31,34 @@ while read -r _dev point _rest; do
     "$point"/*) if [ ${#point} -gt "$best" ]; then CARD=$point; best=${#point}; fi ;;
   esac
 done < /proc/mounts
+say "card: ${CARD:-not found} · stock app: $(systemctl is-active ac50.service 2>&1)"
 
-if systemctl is-active --quiet chisel.service 2>/dev/null; then exit 0; fi  # already running
-[ -f "$HERE/chisel" ] || { echo "chisel: no program at $HERE/chisel" >&2; exit 1; }
-cp "$HERE/chisel" /run/chisel && chmod 755 /run/chisel || exit 1
+if systemctl is-active --quiet chisel.service 2>/dev/null; then say "already running"; exit 0; fi
+[ -f "$HERE/chisel" ] || { say "no program at $HERE/chisel"; exit 1; }
+cp "$HERE/chisel" /run/chisel && chmod 755 /run/chisel || { say "couldn't copy CHISEL to /run"; exit 1; }
+say "copied to /run"
 
 cat > /run/chisel-start.sh <<'RUN'
 #!/bin/sh
 # $1: the folder CHISEL came from (for its log), $2: the card, $3: "wait" when
 # the stock app is still starting
 HERE=$1
+tries=0
+say() { echo "$(date '+%T') $*" >> "$HERE/launch.log" 2>/dev/null; sync 2>/dev/null; }
+say "unit started (${3:-now})"
 if [ "${3:-}" = wait ]; then
   tries=0
   while [ "$tries" -lt 45 ] && ! systemctl is-active --quiet ac50.service; do
     tries=$((tries + 1)); sleep 1
   done
 fi
+say "stock app: $(systemctl is-active ac50.service 2>&1) after $tries s; stopping it"
 systemctl stop ac50.service 2>/dev/null
+say "stock app: $(systemctl is-active ac50.service 2>&1); running CHISEL"
 [ -n "${2:-}" ] && export CHISEL_ROOT="$2"  # otherwise CHISEL looks for the card itself
 /run/chisel > /run/chisel.log 2>&1
 code=$?
+say "CHISEL exited with $code; its output is in last-run.log"
 cp /run/chisel.log "$HERE/last-run.log" 2>/dev/null
 sync
 systemctl start ac50.service
@@ -57,6 +69,10 @@ chmod 755 /run/chisel-start.sh
 state=$(systemctl is-active ac50.service 2>/dev/null)
 if [ "${1:-}" = --from-stock ] || [ "$state" = active ] || [ "$state" = activating ]; then
   # the stock app started us: queue CHISEL and let the boot finish
-  exec systemd-run --unit=chisel --collect --no-block /bin/sh /run/chisel-start.sh "$HERE" "$CARD" wait
+  say "queueing the chisel unit"
+  systemd-run --unit=chisel --collect --no-block /bin/sh /run/chisel-start.sh "$HERE" "$CARD" wait >> "$TRACE" 2>&1
+  say "systemd-run returned $?"
+  exit 0
 fi
+say "running now (SampleBoot)"
 exec /bin/sh /run/chisel-start.sh "$HERE" "$CARD"  # SampleBoot: the stock app is already stopped
