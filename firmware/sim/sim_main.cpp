@@ -280,6 +280,7 @@ int run_seq(const std::filesystem::path& out) {
        }},
       {"38-gen-print-hold", btn(Button::Shift, true), 0.3},
       {"39-gen-printed", cat({press(Button::B3), press(Button::B1), btn(Button::Shift, false)}), 1.8},
+      {"40-catch", cat({press(Button::Sample), pad(10), cc(16, 127), cc(16, 115)}), 0.4, [](E::Engine& e) { e.track(0).lane[1]->set(0, 0.3f); }},
   };
   std::vector<float> wav_l, wav_r;
   float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];

@@ -91,7 +91,8 @@ void App::set_view(View v) {
   list_ = ListState{};
   move_ = false;
   route_ = false;
-  for (auto& k : knob_) k = Pickup{};  // new targets: the knobs pick up again
+  if (v != View::Track && v != View::Mod) map_ = false;  // MAP only means something between MOD and TRACK
+  for (auto& k : knob_) k = Pickup{};  // new targets: the knobs catch again
   fader_pick_ = Pickup{};
 }
 
@@ -349,18 +350,105 @@ void App::minus_plus(int dir) {
 
 void App::turn_param(dsp::Device* d, int idx, float pos01, Pickup& p, bool fine, float delta) {
   if (!d || idx < 0) return;
-  if (p.target != d || p.idx != idx) { p = Pickup{d, idx, pos01, false}; begin_edit(d); return; }
-  float v = d->get(idx);
-  float last = p.last;
+  if (edit_target_ != d) begin_edit(d);
+  if (fine) { d->set(idx, d->get(idx) + delta * 0.125f); p = Pickup{}; return; }  // SHIFT: nudge; the knob catches again after
+  d->set(idx, pos01);
+}
+
+// Catch: the knob does nothing until it reaches the value (or passes it), then follows it.
+bool App::catches(Pickup& p, const KnobTarget& k, float pos01) {
+  constexpr float kNear = 0.02f;
+  if (p.target != k.key || p.idx != k.idx) {
+    p = Pickup{k.key, k.idx, pos01, std::fabs(pos01 - k.cur) < kNear, k.cur};
+    return p.locked;
+  }
+  p.cur = k.cur;
+  if (!p.locked) {
+    const float a = p.last - k.cur, b = pos01 - k.cur;
+    if (std::fabs(b) < kNear || (a < 0) != (b < 0)) p.locked = true;  // reached or crossed it
+  }
   p.last = pos01;
-  if (fine) { d->set(idx, v + delta * 0.125f); return; }
-  if (p.locked) { d->set(idx, pos01); return; }
-  // scaled takeover (docs/04-navigation.md): move the way the knob moves, converging on it
-  float dd = pos01 - last;
-  float room = dd > 0 ? 1 - last : last, span = dd > 0 ? 1 - v : v;
-  v += dd * (span / std::max(room, 0.001f));
-  if (std::fabs(v - pos01) < 0.01f) { p.locked = true; v = pos01; }
-  d->set(idx, v);
+  return p.locked;
+}
+
+namespace { const int kBpmKey = 0; }
+
+std::optional<App::KnobTarget> App::knob_target(int col) {
+  auto norm = [](int v, int lo, int hi) { return hi > lo ? static_cast<float>(v - lo) / static_cast<float>(hi - lo) : 0.0f; };
+  auto bin = [](int v, int n) { return (static_cast<float>(v) + 0.5f) / static_cast<float>(n); };  // for floor(pos * n) setters
+  switch (view_) {
+    case View::Track: {
+      if (map_) return std::nullopt;  // MAP turns are relative
+      auto* d = dev();
+      const int idx = param_at(d, col);
+      if (idx < 0) return std::nullopt;
+      return KnobTarget{d, idx, d->get(idx)};
+    }
+    case View::Mix: {
+      auto& tr = e_.track(col);
+      if (route_) { auto& s = tr.mix.send[static_cast<size_t>((t_ + 1 + col) % 4)]; return KnobTarget{&s, 0, s}; }
+      if (mix_page_ == 0) return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f};
+      return KnobTarget{&tr.mix.pan, 0, (tr.mix.pan + 1.0f) / 2.0f};
+    }
+    case View::Perform: {
+      auto& m = e_.macros()[static_cast<size_t>(macro_sel_)];
+      if (col == 0) return KnobTarget{&m.value, 0, m.value};
+      if (col == 2) return KnobTarget{&m.targets[0].amount, 0, (m.targets[0].amount + 1.0f) / 2.0f};
+      return std::nullopt;
+    }
+    case View::Mod: {
+      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
+      if (m.type == engine::Modulator::Seq && mod_steps_) {
+        if (col == 0) return KnobTarget{&m.steps[static_cast<size_t>(mod_step_sel_)], 0, m.steps[static_cast<size_t>(mod_step_sel_)]};
+        if (col == 1) return KnobTarget{&m.seq_len, 0, norm(m.seq_len, 1, engine::kSeqSteps)};
+        return KnobTarget{&m.glide, 0, m.glide};
+      }
+      if (col == 0) return KnobTarget{&m.type, 0, bin(static_cast<int>(m.type), engine::Modulator::kTypes)};
+      if (col == 1) return KnobTarget{&m.rate, 0, bin(m.rate, 13)};
+      return KnobTarget{&m.depth, 0, m.depth};
+    }
+    case View::Keys: {
+      auto& tr = e_.track(t_);
+      if (arp_page_) return arp_knob_target(col);
+      auto* s = tr.source();
+      const int ri = s ? params::param_index(s->spec(), "ROOT") : -1;
+      if (col == 1 && ri >= 0) return KnobTarget{s, ri, s->get(ri)};
+      if (col == 2) return KnobTarget{&keys_oct_, 0, bin(keys_oct_ + 2, 7)};
+      return std::nullopt;
+    }
+    case View::Step: return step_knob_target(col);
+    case View::Scene:
+      if (col == 0) return KnobTarget{&e_.launch_quantize, 0, bin(e_.launch_quantize, 3)};
+      if (col == 1) return KnobTarget{&kBpmKey, 0, (e_.bpm() - 40.0f) / 200.0f};  // the tempo lives in the engine; any fixed address will do
+      return std::nullopt;
+    default: return std::nullopt;
+  }
+}
+
+std::optional<App::KnobTarget> App::fader_target() {
+  switch (fader_pin_ ? View::Track : view_) {
+    case View::Track: { auto& tr = e_.track(t_); return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f}; }
+    case View::Perform: { auto& m = e_.macros()[static_cast<size_t>(macro_sel_)]; return KnobTarget{&m.value, 0, m.value}; }
+    case View::Mod: {
+      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
+      if (m.type == engine::Modulator::Seq && mod_steps_) return KnobTarget{&m.steps[static_cast<size_t>(mod_step_sel_)], 0, m.steps[static_cast<size_t>(mod_step_sel_)]};
+      return KnobTarget{&m.depth, 0, m.depth};
+    }
+    case View::Mix: return KnobTarget{&e_.main_db, 0, (e_.main_db + 24.0f) / 30.0f};
+    case View::Keys: {
+      auto* s = e_.track(t_).source();
+      const int ai = s ? params::param_index(s->spec(), "APX") : -1;
+      if (ai >= 0) return KnobTarget{s, ai, s->get(ai)};
+      return std::nullopt;
+    }
+    case View::Step: {
+      auto& tr = e_.track(t_);
+      if (!engine::Engine::sequenced(tr.source())) return std::nullopt;
+      auto& st = sel_step();
+      return KnobTarget{&st.vel, 0, st.vel};
+    }
+    default: return std::nullopt;  // SCENE's morph starts from where the fader is; lists scroll
+  }
 }
 
 void App::absolute(surface::Control c, int value) {
@@ -371,6 +459,16 @@ void App::absolute(surface::Control c, int value) {
   const bool fine = held_[static_cast<size_t>(Button::Shift)];
   if (help_) { std::string k = col == 0 ? "K1" : col == 1 ? "K2" : "K3"; explain(k, k); return; }
   auto g = e_.lock();
+  if (!fine && !erase_) {  // Catch: wait until the knob reaches the value
+    if (auto k = knob_target(col); k && k->key) {
+      auto& p = knob_[static_cast<size_t>(col)];
+      if (!catches(p, *k, pos01)) {
+        const std::string kn = col == 0 ? "K1" : col == 1 ? "K2" : "K3";
+        say(kn + (k->cur > pos01 ? " · TURN UP TO CATCH" : " · TURN DOWN TO CATCH"), 700);
+        return;
+      }
+    }
+  }
   if (erase_ && view_ == View::Track) {  // ERASE + knob: back to the default
     auto* d = dev();
     int idx = param_at(d, col);
@@ -386,7 +484,8 @@ void App::absolute(surface::Control c, int value) {
         engine::ModTarget* slot = nullptr;
         for (auto& tg : m.targets) if (tg.pos == pos_ && tg.param == idx) slot = &tg;
         if (!slot) for (auto& tg : m.targets) if (tg.pos < 0) { slot = &tg; tg.pos = pos_; tg.param = idx; tg.amount = 0; break; }
-        if (slot && idx >= 0) { slot->amount = dsp::clampf(slot->amount + delta * 2.0f, -1, 1); say(std::string("MOD ") + "△□⬡○"[0] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100))); }
+        if (slot && idx >= 0) { slot->amount = dsp::clampf(slot->amount + delta * 2.0f, -1, 1); static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};  // one per modulator, as on the MOD view
+          say(std::string("MOD ") + kSym[std::clamp(mod_sel_, 0, 3)] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100))); }
         return;
       }
       turn_param(d, idx, pos01, knob_[static_cast<size_t>(col)], fine, delta);
@@ -486,6 +585,10 @@ void App::fader(int value) {
   const float pos01 = static_cast<float>(value) / 127.0f;
   if (help_) { explain("FADER", "FADER"); return; }
   auto g = e_.lock();
+  if (auto k = fader_target(); k && k->key && !catches(fader_pick_, *k, pos01)) {
+    say(k->cur > pos01 ? "FADER · PUSH UP TO CATCH" : "FADER · PULL DOWN TO CATCH", 700);
+    return;
+  }
   View job = fader_pin_ ? View::Track : view_;
   switch (job) {
     case View::Track: { auto& tr = e_.track(t_); tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01); say("FADER · LEVEL " + std::to_string(t_ + 1) + (fader_pin_ ? " · PIN" : ""), 600); break; }
