@@ -48,9 +48,9 @@ device: build/device/chisel
 
 # The SD-card folder for SampleBoot: copy build/package/CHISEL into autorun/mods/
 package: build/device/chisel build/host/chisel-sim
-	rm -rf build/package && mkdir -p build/package/CHISEL/autorun
-	cp build/device/chisel packaging/autorun.sh build/package/CHISEL/autorun/
-	chmod 755 build/package/CHISEL/autorun/chisel build/package/CHISEL/autorun/autorun.sh
+	rm -rf build/package && mkdir -p build/package/CHISEL
+	cp build/device/chisel packaging/autorun.sh build/package/CHISEL/
+	chmod 755 build/package/CHISEL/chisel build/package/CHISEL/autorun.sh
 	cp packaging/README.txt build/package/CHISEL/
 	echo "CHISEL 0.5" > build/package/CHISEL/sampleboot.txt
 	./build/host/chisel-sim --title build/package/CHISEL/sampleboot.png

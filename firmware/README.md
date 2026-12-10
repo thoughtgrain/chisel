@@ -8,12 +8,13 @@ This is CHISEL itself: the whole design from [the spec](../docs/README.md), as o
 
 ## Install it on a unit
 
-The easy way is [SampleBoot](https://github.com/pxcm/SampleBoot), a boot menu that keeps the stock app one choice away:
+CHISEL hasn't run on a real unit yet, so on firmware 1.4 I'd start with a timed run over SSH (below, under "Run it on a unit"): it always hands back to the stock app. Turn on **Developer Mode** first: MIDI Config → scroll to the bottom → Dev Enhancements (Beta) → B3 OK, then confirm Developer Mode itself. It starts an SSH server over USB-C; you log in as `root` with the password the screen shows.
+
+For everyday use, [SampleBoot](https://github.com/pxcm/SampleBoot) is a boot menu that keeps the stock app one choice away. It's tested on 1.3.0.12; on 1.4 it has an open black-screen issue on real hardware.
 
 1. Build the package (below), or download `chisel-sampleboot.zip` from a release.
-2. Install SampleBoot on the SD card, then copy the `CHISEL` folder into `autorun/mods/`.
-3. On firmware 1.4, turn on **Developer Mode** first (MIDI Config → Dev Enhancements).
-4. Switch on and pick CHISEL. If it doesn't start within a minute, SampleBoot starts the stock app instead.
+2. Install SampleBoot on the SD card, then copy the `CHISEL` folder into `autorun/mods/`, so the card has `autorun/mods/CHISEL/autorun.sh`.
+3. Switch on and pick CHISEL. If it doesn't start within a minute, SampleBoot starts the stock app instead.
 
 Put your samples in `CHISEL/samples/` at the top of the card. Projects save to `CHISEL/projects/`.
 
