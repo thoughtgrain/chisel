@@ -106,7 +106,10 @@ void App::set_view(View v) {
 }
 
 void App::set_track(int t) {
+  const int was = t_;
   t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
+  if (t_ != was) { last_key_note_ = engine::kNoNote; last_key_text_.clear(); }  // a note played on another track means nothing here
+  fx_add_ = false;
   auto g = e_.lock();
   pos_ = view_ == View::Effects && e_.track(t_).lane.size() > 1 ? 1 : 0;
   list_ = ListState{};
@@ -1000,6 +1003,7 @@ void App::list_select() {
       say(std::string(dev()->spec().name) + (tr.bypass[static_cast<size_t>(pos_)] ? " OFF" : " ON"));
       break;
     case ListState::Mode::Add:
+      fx_add_ = false;
       if (e_.add(t_, id, add_at_)) {
         const int n = static_cast<int>(tr.lane.size());
         pos_ = add_at_ >= 1 && add_at_ < n ? add_at_ : n - 1;

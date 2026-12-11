@@ -2,6 +2,7 @@
 
 Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's printed labels, adds two instruments (**STRIKE**, a drum synth, and **LATTICE**, a microtonal synth, both with **APX**), and moves the screen to monochrome soft white. Version 0.3 gives every stage and device a plain functional name: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. Version 0.4 turns each track's chain into a reorderable lane with up to 2 insert effects from a 23-effect library, adds the **WAVETABLE** and **SWARM** synths and the **STRETCH** source, and gives every device a DSP cost.
 
+0. [Getting started](00-getting-started.md): a first session, screen by screen
 1. [Concept](01-concept.md): what changed and the six rules
 2. [Hardware and labels](02-hardware.md): every printed MPC label and the S-4 function it carries
 3. [Architecture](03-architecture.md): tracks, stages, track types, modulation, scenes, CPU
