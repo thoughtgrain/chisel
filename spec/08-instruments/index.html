@@ -1,0 +1,509 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Instruments | CHISEL</title><link rel="canonical" href="https://thoughtgrain.github.io/chisel/spec/08-instruments/"/><link rel="sitemap" href="/chisel/spec/sitemap-index.xml"/><link rel="shortcut icon" href="/chisel/spec/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Instruments"/><meta property="og:type" content="article"/><meta property="og:url" content="https://thoughtgrain.github.io/chisel/spec/08-instruments/"/><meta property="og:locale" content="en"/><meta property="og:description" content="The CHISEL design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4."/><meta property="og:site_name" content="CHISEL"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="The CHISEL design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4."/><script>
+	(() => {
+		let stored = '';
+		try { stored = localStorage.getItem('starlight-theme') || ''; } catch (e) {}
+		document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/chisel/spec/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/chisel/spec/_astro/common.BVIdgh6P.css"><script type="module" src="/chisel/spec/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/chisel/spec/" class="site-title sl-flex" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>CHISEL</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/chisel/spec/_astro/Search.astro_astro_type_script_index_0_lang.CUdNSoBq.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj><a href="https://github.com/thoughtgrain/chisel" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><chisel-theme-toggle data-astro-cid-phv4pw7f="true"><button type="button" class="chisel-theme" aria-pressed="false" aria-label="Light theme" data-astro-cid-phv4pw7f><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" data-astro-cid-phv4pw7f><circle cx="12" cy="12" r="8" data-astro-cid-phv4pw7f></circle><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" data-astro-cid-phv4pw7f></path></svg></button></chisel-theme-toggle><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`button`);if(!e)return;let t=()=>e.setAttribute(`aria-pressed`,String(document.documentElement.dataset.theme===`light`));e.addEventListener(`click`,()=>{let e=document.documentElement.dataset.theme!==`light`;document.documentElement.dataset.theme=e?`light`:`dark`;try{localStorage.setItem(`starlight-theme`,e?`light`:`dark`)}catch{}t()}),t()}};customElements.define(`chisel-theme-toggle`,e);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="1oobnj2" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="https://thoughtgrain.github.io/chisel/" class="large" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Walkthrough site</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Spec</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Overview</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/00-getting-started/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>00 Getting started</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/01-concept/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>01 Concept</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/02-hardware/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>02 Hardware and labels</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/03-architecture/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>03 Architecture</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/04-navigation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>04 Navigation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/05-pads/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>05 Pads</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/06-screen/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>06 Screen</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/07-devices/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>07 Devices</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/08-instruments/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>08 Instruments</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/09-accessibility/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>09 Accessibility</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/10-open-questions/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>10 Open questions and next steps</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/11-building/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>11 Building it</span></a></li><li data-astro-cid-rmhv4bp6><a href="/chisel/spec/sources/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Sources</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh><a href="https://github.com/thoughtgrain/chisel" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><chisel-theme-toggle data-astro-cid-phv4pw7f="true"><button type="button" class="chisel-theme" aria-pressed="false" aria-label="Light theme" data-astro-cid-phv4pw7f><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" data-astro-cid-phv4pw7f><circle cx="12" cy="12" r="8" data-astro-cid-phv4pw7f></circle><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" data-astro-cid-phv4pw7f></path></svg></button></chisel-theme-toggle></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#apx" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>APX</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#strike-drum-synth" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>STRIKE: drum synth</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#voices-and-models" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Voices and models</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#lattice-microtonal-synth" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>LATTICE: microtonal synth</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#models" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Models</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages-1" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#tuning-tables" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Tuning tables</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it-1" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#wavetable-animated-wavetable-synth" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>WAVETABLE: animated wavetable synth</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages-2" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#tables-and-animations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Tables and animations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it-2" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#swarm-detuned-wavetable-stack" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>SWARM: detuned wavetable stack</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages-3" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it-3" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#cost" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Cost</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/chisel/spec/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#apx" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>APX</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#strike-drum-synth" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>STRIKE: drum synth</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#voices-and-models" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Voices and models</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#lattice-microtonal-synth" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>LATTICE: microtonal synth</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#models" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Models</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages-1" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#tuning-tables" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Tuning tables</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it-1" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#wavetable-animated-wavetable-synth" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>WAVETABLE: animated wavetable synth</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages-2" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#tables-and-animations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Tables and animations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it-2" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#swarm-detuned-wavetable-stack" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>SWARM: detuned wavetable stack</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#pages-3" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Pages</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#playing-it-3" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Playing it</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#cost" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Cost</span></a></li></ul></nav></starlight-toc><script type="module" src="/chisel/spec/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Instruments</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><p>CHISEL has four instruments in the source slot, alongside STREAM, LOOPER and SAMPLER:</p>
+<table>
+<thead>
+<tr>
+<th>Instrument</th>
+<th>What it is</th>
+<th>Built for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>STRIKE</strong></td>
+<td>8-voice drum synth</td>
+<td>Kits, per-voice glitch</td>
+</tr>
+<tr>
+<td><strong>LATTICE</strong></td>
+<td>Multi-model synth on microtonal tuning tables</td>
+<td>FM, soft pads, piano, plucks</td>
+</tr>
+<tr>
+<td><strong>WAVETABLE</strong></td>
+<td>Two animated wavetable oscillators</td>
+<td>Moving, morphing tones</td>
+</tr>
+<tr>
+<td><strong>SWARM</strong></td>
+<td>A cluster of detuned wavetable oscillators</td>
+<td>Thick, noisy, alive stacks</td>
+</tr>
+</tbody>
+</table>
+<p>Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.</p>
+<p>All four share one idea: <strong>APX</strong>, a single parameter that walks a sound from clean to broken. LATTICE, WAVETABLE and SWARM also share one tuning engine, so every melodic instrument can play in 19-EDO or a gamelan scale.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="apx">APX</h2><a class="sl-anchor-link" href="#apx"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “APX”</span></a></div>
+<p>APX runs 0–100 through four stages. Each stage fades in over its quarter of the range and stays in above it, so the stages stack: at 100 you have drifted tuning, noise, jitter <em>and</em> glitch together.</p>
+<table>
+<thead>
+<tr>
+<th>APX</th>
+<th>Stage</th>
+<th>On LATTICE, WAVETABLE, SWARM</th>
+<th>On STRIKE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–25</td>
+<td><strong>TUNING</strong></td>
+<td>Notes drift off the tuning table and the period stretches</td>
+<td>Each hit lands slightly off pitch, more on toms and metals</td>
+</tr>
+<tr>
+<td>25–50</td>
+<td><strong>NOISE</strong></td>
+<td>Breath and bit noise mixed into the voice</td>
+<td>A noise layer and bit noise under every hit</td>
+</tr>
+<tr>
+<td>50–75</td>
+<td><strong>JITTER</strong></td>
+<td>Timing, pitch and envelope jitter per note; on the wavetable synths the table position jitters too</td>
+<td>Micro-timing and decay jitter per hit</td>
+</tr>
+<tr>
+<td>75–100</td>
+<td><strong>GLITCH</strong></td>
+<td>Stutters, sample-rate drops and reversed fragments</td>
+<td>Ratchet bursts, reversed tails and sample-rate drops</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why one parameter and not four:</strong> a single control gives you a performable gesture. Turn the ENCODER (where APX lives) or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE’s DRIFT and STRIKE’s TUNE and DECAY, when you want one ingredient without the others.</p>
+<p><strong>Where it lives:</strong></p>
+<ul>
+<li><strong>LATTICE, WAVETABLE, SWARM:</strong> page 1, row 2, ENCODER column. Per patch.</li>
+<li><strong>STRIKE:</strong> page 1, row 2, ENCODER column, <strong>per voice</strong>, so the hats can glitch while the kick stays solid. Page 2 adds <strong>APX ALL</strong>, a bipolar offset that pushes every voice up or down together.</li>
+<li><strong>Pressure:</strong> aftertouch defaults to APX on all four, so pressing harder into a pad in Keys pushes that one note further out.</li>
+<li><strong>Randomness:</strong> APX has two modes, like any S-4 parameter with modes. Push the ENCODER and turn it to switch: <strong>FREE</strong> gives new randomness every note, and <strong>HOLD</strong> keeps one seed so a glitch you like repeats exactly. Switching back to HOLD rolls a new seed.</li>
+<li><strong>Mapping:</strong> APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="strike-drum-synth">STRIKE: drum synth</h2><a class="sl-anchor-link" href="#strike-drum-synth"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “STRIKE: drum synth”</span></a></div>
+<p>An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="voices-and-models">Voices and models</h3><a class="sl-anchor-link" href="#voices-and-models"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Voices and models”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Voice</th>
+<th>Default</th>
+<th>Models</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>BD</td>
+<td>ANALOG, FM, 808, SUB</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SD</td>
+<td>NOISE, MODAL, 909, BRUSH</td>
+</tr>
+<tr>
+<td>3</td>
+<td>TOM</td>
+<td>MODAL, FM, CONGA</td>
+</tr>
+<tr>
+<td>4</td>
+<td>RIM</td>
+<td>CLICK, WOOD, CLAVE</td>
+</tr>
+<tr>
+<td>5</td>
+<td>HH C</td>
+<td>METAL, NOISE, FM</td>
+</tr>
+<tr>
+<td>6</td>
+<td>HH O</td>
+<td>METAL, NOISE, FM</td>
+</tr>
+<tr>
+<td>7</td>
+<td>CLAP</td>
+<td>BURST, ROOM, SNAP</td>
+</tr>
+<tr>
+<td>8</td>
+<td>PERC</td>
+<td>ZAP, COWBEL (cowbell), BELL, GLITCH</td>
+</tr>
+</tbody>
+</table>
+<p>Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice played becomes the selected one, so you can hit a pad and immediately tweak it.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="pages">Pages</h3><a class="sl-anchor-link" href="#pages"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pages”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>ENCODER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 voice</td>
+<td>1</td>
+<td>VOICE</td>
+<td>MODEL</td>
+<td>TUNE</td>
+<td>DECAY</td>
+</tr>
+<tr>
+<td>1 voice</td>
+<td>2</td>
+<td>TONE</td>
+<td>SNAP</td>
+<td>LEVEL</td>
+<td><strong>APX</strong></td>
+</tr>
+<tr>
+<td>2 kit</td>
+<td>1</td>
+<td>ACCENT</td>
+<td><strong>APX ALL</strong></td>
+<td>SWING</td>
+<td>RATCHET</td>
+</tr>
+<tr>
+<td>2 kit</td>
+<td>2</td>
+<td>CHOKE</td>
+<td>DRIVE</td>
+<td>COMP</td>
+<td>KIT LVL</td>
+</tr>
+</tbody>
+</table>
+<p>TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal’s brightness and SNAP is the attack transient.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="playing-it">Playing it</h3><a class="sl-anchor-link" href="#playing-it"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
+<ul>
+<li><strong>Keys (16 LEVELS):</strong> pads 1–8 play voices 1–8, and pads 9–16 play the same voices accented. NOTE REPEAT works.</li>
+<li><strong>Step (SHIFT + SEQ):</strong> 16 steps for the selected voice. B1 changes voice, B2 opens GEN (SHIFT + B2 accents the next step tapped), and SHIFT + PAD 2 / 3 halve or double the length.</li>
+<li><strong>Actions:</strong> △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.</li>
+<li><strong>MIDI:</strong> notes 36–43 on the track’s channel play voices 1–8, and 44–51 play them accented.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="lattice-microtonal-synth">LATTICE: microtonal synth</h2><a class="sl-anchor-link" href="#lattice-microtonal-synth"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “LATTICE: microtonal synth”</span></a></div>
+<p>An 8-voice synth with four models and a tuning engine underneath all of them. Page 1 is the sound; page 2 is the tuning.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="models">Models</h3><a class="sl-anchor-link" href="#models"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Models”</span></a></div>
+<p>The same three macro parameters (TIMBRE, COLOR, MORPH) mean different things per model, so every model is playable from the same row:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>TIMBRE</th>
+<th>COLOR</th>
+<th>MORPH</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FM</strong></td>
+<td>Operator ratio</td>
+<td>FM index</td>
+<td>Feedback</td>
+<td>Bells, glass, bass, electric pianos</td>
+</tr>
+<tr>
+<td><strong>SOFT</strong></td>
+<td>Wavetable position</td>
+<td>Low-pass cutoff</td>
+<td>Ensemble</td>
+<td>Pads, strings, washes</td>
+</tr>
+<tr>
+<td><strong>KEYS</strong></td>
+<td>Hammer hardness</td>
+<td>Tine / string body</td>
+<td>Damper and release noise</td>
+<td>Piano, EP, toy piano</td>
+</tr>
+<tr>
+<td><strong>PLUCK</strong></td>
+<td>Exciter (noise to pick)</td>
+<td>Damping</td>
+<td>Body size / stretch</td>
+<td>Guitar, harp, kalimba, koto</td>
+</tr>
+</tbody>
+</table>
+<p>Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers its own settings, the same way the S-4 keeps settings when you switch devices.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="pages-1">Pages</h3><a class="sl-anchor-link" href="#pages-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pages”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>ENCODER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 sound</td>
+<td>1</td>
+<td>MODEL</td>
+<td>TIMBRE</td>
+<td>COLOR</td>
+<td>MORPH</td>
+</tr>
+<tr>
+<td>1 sound</td>
+<td>2</td>
+<td>ATTACK</td>
+<td>DECAY</td>
+<td>RELEASE</td>
+<td><strong>APX</strong></td>
+</tr>
+<tr>
+<td>2 tuning</td>
+<td>1</td>
+<td>TUNING</td>
+<td>ROOT</td>
+<td>DRIFT</td>
+<td>DETUNE</td>
+</tr>
+<tr>
+<td>2 tuning</td>
+<td>2</td>
+<td>GLIDE</td>
+<td>VOICES</td>
+<td>VELOCITY</td>
+<td>LEVEL</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="tuning-tables">Tuning tables</h3><a class="sl-anchor-link" href="#tuning-tables"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Tuning tables”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12-TET</td>
+<td>Standard equal temperament</td>
+</tr>
+<tr>
+<td>JUST 5-LIMIT</td>
+<td>Pure-ratio intervals</td>
+</tr>
+<tr>
+<td>PYTHAGOREAN</td>
+<td>Stacked pure fifths</td>
+</tr>
+<tr>
+<td>19-EDO, 22-EDO, 24-EDO, 31-EDO</td>
+<td>Equal divisions of the octave, from smoky to quarter-tone</td>
+</tr>
+<tr>
+<td>BOHLEN-PIERCE</td>
+<td>13 steps over a 3:1 “tritave”, with no octaves at all</td>
+</tr>
+<tr>
+<td>PELOG, SLENDRO</td>
+<td>Gamelan scales</td>
+</tr>
+<tr>
+<td>HARMONIC 16</td>
+<td>Partials 1–16 of the harmonic series</td>
+</tr>
+<tr>
+<td>USER .SCL</td>
+<td>Any Scala file loaded from the microSD card</td>
+</tr>
+</tbody>
+</table>
+<p>The screen shows each table’s short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with K1 on page 2, SHIFT + 16 LEVELS (TYPE), or the □ TUNING action pad, which also opens the .scl browser.</p>
+<p><strong>DRIFT</strong> is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. It’s the controlled version of APX’s first stage. <strong>DETUNE</strong> spreads unison voices.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="playing-it-1">Playing it</h3><a class="sl-anchor-link" href="#playing-it-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
+<ul>
+<li><strong>Keys (16 LEVELS):</strong> the pads are 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that’s most of an octave; in 12-TET it’s 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. PAD BANK moves one period up or down.</li>
+<li><strong>Step (SHIFT + SEQ):</strong> 16 note triggers; K1 sets the degree of the step you’re holding.</li>
+<li><strong>Actions:</strong> △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.</li>
+<li><strong>MIDI:</strong> incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="wavetable-animated-wavetable-synth">WAVETABLE: animated wavetable synth</h2><a class="sl-anchor-link" href="#wavetable-animated-wavetable-synth"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “WAVETABLE: animated wavetable synth”</span></a></div>
+<p>An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE’s tuning tables and has APX on the ENCODER, like every CHISEL synth.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="pages-2">Pages</h3><a class="sl-anchor-link" href="#pages-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pages”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>ENCODER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 motion</td>
+<td>1</td>
+<td>TABLE A</td>
+<td>POS A</td>
+<td>TABLE B</td>
+<td>POS B</td>
+</tr>
+<tr>
+<td>1 motion</td>
+<td>2</td>
+<td>BLEND</td>
+<td>ANIMATE</td>
+<td>A.RATE</td>
+<td><strong>APX</strong></td>
+</tr>
+<tr>
+<td>2 tuning</td>
+<td>1</td>
+<td>TUNING</td>
+<td>ROOT</td>
+<td>DETUNE</td>
+<td>OCTAVE</td>
+</tr>
+<tr>
+<td>2 tuning</td>
+<td>2</td>
+<td>ATTACK</td>
+<td>DECAY</td>
+<td>RELEASE</td>
+<td>LEVEL</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="tables-and-animations">Tables and animations</h3><a class="sl-anchor-link" href="#tables-and-animations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Tables and animations”</span></a></div>
+<ul>
+<li><strong>Tables:</strong> GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER for your own tables from the microSD card.</li>
+<li><strong>Animations</strong> (ANIMATE), each moving the table position over time at A.RATE: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.</li>
+</ul>
+<p>The animation is the motion; APX is the damage. Together they cover “alive” and “falling apart” with two controls in the same row.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="playing-it-2">Playing it</h3><a class="sl-anchor-link" href="#playing-it-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
+<ul>
+<li><strong>Keys and Step:</strong> as LATTICE, on the same tuning tables.</li>
+<li><strong>Actions:</strong> △ TABLE (next table on oscillator A), □ TUNING, ⬡ HOLD (drone latch), ○ TRIG.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="swarm-detuned-wavetable-stack">SWARM: detuned wavetable stack</h2><a class="sl-anchor-link" href="#swarm-detuned-wavetable-stack"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “SWARM: detuned wavetable stack”</span></a></div>
+<p>A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. The motion and noise are the point, so they’re all on page 1:</p>
+<ul>
+<li><strong>SWARM</strong> sets how many oscillators are in the cluster (1–16).</li>
+<li><strong>DETUNE</strong> sets how far apart they drift.</li>
+<li><strong>NOISE</strong> adds breath under the stack.</li>
+<li><strong>ANIMATE</strong> and <strong>A.RATE</strong> move the table position, so the stack never sits still.</li>
+<li><strong>APX</strong> on the ENCODER takes it from lush to broken.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="pages-3">Pages</h3><a class="sl-anchor-link" href="#pages-3"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pages”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Row</th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>ENCODER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 swarm</td>
+<td>1</td>
+<td>TABLE</td>
+<td>POS</td>
+<td>ANIMATE</td>
+<td>A.RATE</td>
+</tr>
+<tr>
+<td>1 swarm</td>
+<td>2</td>
+<td>SWARM</td>
+<td>DETUNE</td>
+<td>NOISE</td>
+<td><strong>APX</strong></td>
+</tr>
+<tr>
+<td>2 tone</td>
+<td>1</td>
+<td>TUNING</td>
+<td>ROOT</td>
+<td>OCTAVE</td>
+<td>BLEND</td>
+</tr>
+<tr>
+<td>2 tone</td>
+<td>2</td>
+<td>PHASE M</td>
+<td>RETRIG</td>
+<td>RELEASE</td>
+<td>LEVEL</td>
+</tr>
+</tbody>
+</table>
+<p>BLEND balances the main oscillator against the swarm. PHASE M is phase modulation between them, for an edge without a filter. RETRIG restarts the oscillators’ phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="playing-it-3">Playing it</h3><a class="sl-anchor-link" href="#playing-it-3"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
+<ul>
+<li><strong>Keys and Step:</strong> as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.</li>
+<li><strong>Actions:</strong> △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="cost">Cost</h2><a class="sl-anchor-link" href="#cost"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Cost”</span></a></div>
+<p>Estimated costs are in <a href="/chisel/spec/07-devices/">Devices</a>. STRIKE costs about what SAMPLER does. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. SWARM is the heaviest instrument, because 16 oscillators per voice adds up: it may need its voice count capped at high SWARM settings. APX’s glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.</p>
+</div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/thoughtgrain/chisel/blob/main/docs/08-instruments.md" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/chisel/spec/07-devices/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>07 Devices</span></span></a><a href="/chisel/spec/09-accessibility/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>09 Accessibility</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
