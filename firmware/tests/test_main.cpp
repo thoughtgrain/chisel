@@ -126,6 +126,16 @@ void test_devices_stable() {
   }
 }
 
+// Tests were written against four sounding tracks. A new project now has a sound on
+// track 1 only; this gives tracks 2-4 the sounds they used to start with.
+void four_sounds(engine::Engine& e) {
+  auto g = e.lock();
+  e.replace(1, 0, "lattice");
+  e.replace(2, 0, "sampler");
+  e.replace(3, 0, "swarm");
+  e.track(2).source()->set_sample(engine::make_init_sample());
+}
+
 void test_engine_lanes() {
   engine::Engine e;
   auto g = e.lock();
@@ -153,6 +163,7 @@ void test_engine_lanes() {
 
 void test_engine_audio() {
   engine::Engine e;
+  four_sounds(e);
   { auto g = e.lock(); e.play(); }
   float l[128], r[128];
   double rms = 0;
@@ -191,6 +202,7 @@ void test_files() {
   CHECK(s && s->frames() == 1000 && std::fabs(s->l[100] - l[100]) < 0.001f && std::fabs(s->r[100] + l[100]) < 0.001f);
   CHECK(!files::load_wav((dir / "nope.wav").string(), &err));
   engine::Engine a;
+  four_sounds(a);
   {
     auto g = a.lock();
     a.add(0, "plate");
@@ -201,6 +213,7 @@ void test_files() {
     CHECK(files::save_project(a, "T1", &err));
   }
   engine::Engine b;
+  four_sounds(b);
   auto g = b.lock();
   CHECK(files::load_project(b, "T1", &err));
   CHECK(std::fabs(b.bpm() - 101) < 0.01f);
@@ -215,6 +228,7 @@ struct Rig {
   surface::LoopbackPort port;
   App app{e, port};
   int64_t t = 0;
+  Rig() { four_sounds(e); }
   void send(std::vector<uint8_t> bytes, int64_t advance = 0) {
     t += advance;
     for (auto& ev : events(std::move(bytes))) app.handle(ev, t);
@@ -427,6 +441,7 @@ void test_sequencer() {
   }
   {  // a lock holds while its step plays and lifts at the next step that plays; trigless locks play no note
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);  // LATTICE
     tr.pattern = engine::Pattern{};
@@ -451,6 +466,7 @@ void test_sequencer() {
   }
   {  // STRIKE locks one voice's parameter, not every voice's
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto* st = dynamic_cast<dsp::Strike*>(e.track(0).source());
     CHECK(st != nullptr);
@@ -463,6 +479,7 @@ void test_sequencer() {
   }
   {  // speed and length: a 1/2X pattern steps every 1/8
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& p = e.track(1).pattern;
     p.length = 32; p.speed = 1;
@@ -476,6 +493,7 @@ void test_sequencer() {
   }
   {  // live recording: nearest step, chords from notes in the same step, gate from how long it's held
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     e.track(1).pattern = engine::Pattern{};
     e.seq_rec = true;
@@ -500,6 +518,7 @@ void test_sequencer() {
   }
   {  // STREAM and LOOPER take no steps
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     CHECK(e.replace(2, 0, "stream"));
     e.track(2).pattern = engine::Pattern{};
@@ -512,6 +531,7 @@ void test_sequencer() {
   }
   {  // the SEQ modulator steps through its values in time
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     auto& m = tr.mods[0];
@@ -531,6 +551,7 @@ void test_sequencer() {
   {  // everything round-trips through a project
     std::string err;
     engine::Engine a;
+    four_sounds(a);
     {
       auto g = a.lock();
       auto& st = a.track(1).pattern.rows[0][5];
@@ -541,6 +562,7 @@ void test_sequencer() {
       CHECK(files::save_project(a, "SEQ", &err));
     }
     engine::Engine b;
+    four_sounds(b);
     auto g = b.lock();
     CHECK(files::load_project(b, "SEQ", &err));
     const auto& st = b.track(1).pattern.rows[0][5];
@@ -581,6 +603,7 @@ void test_sequencer() {
 void test_temp_and_lists() {
   {  // TEMP FADE: turning TEMP off glides back over the set time instead of jumping
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto* d = e.track(1).lane[1].get();
     d->set(0, 0.2f);
@@ -626,6 +649,7 @@ void test_temp_and_lists() {
 void test_add_after() {
   // + ADD places the effect straight after the selected device; mappings and locks after it move up
   engine::Engine e;
+  four_sounds(e);
   auto g = e.lock();
   auto& tr = e.track(1);  // LATTICE, GRAINS, RESONATOR, DRIVE, ECHO
   tr.mods[0].targets[0] = {1, 0, 0.5f};
@@ -650,6 +674,7 @@ void test_add_after() {
 void test_resample() {
   // RESAMPLE: a LOOPER records another track (before its fader) or the main mix instead of the input
   engine::Engine e;
+  four_sounds(e);
   auto g = e.lock();
   CHECK(engine::rec_from_name(0) == "INPUT" && engine::rec_from_name(2) == "TRACK 2" && engine::rec_from_name(5) == "MAIN");
   CHECK(e.replace(2, 0, "looper"));
@@ -673,6 +698,7 @@ void test_resample() {
   e.track(0).rec_from = engine::kFromMain;
   CHECK(files::save_project(e, "RS", &err));
   engine::Engine b;
+  four_sounds(b);
   auto gb = b.lock();
   CHECK(files::load_project(b, "RS", &err) && b.track(0).rec_from == engine::kFromMain && b.track(2).rec_from == 2 && b.track(1).rec_from == 0);
 }
@@ -709,6 +735,7 @@ void test_arp() {
   }
   {  // through the engine: held keys play on the free clock while stopped; the sequencer feeds it while playing
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& a = e.track(1).arp;
     a.on = true; a.mode = 0;
@@ -726,6 +753,7 @@ void test_arp() {
     a.mode = 5; a.hits = 5; a.steps = 13; a.loop = 3; a.latch = true;
     CHECK(files::save_project(e, "ARP", &err));
     engine::Engine b;
+    four_sounds(b);
     auto gb = b.lock();
     CHECK(files::load_project(b, "ARP", &err));
     const auto& ba = b.track(1).arp;
@@ -735,6 +763,7 @@ void test_arp() {
 
 void test_zoom() {
   engine::Engine e;
+  four_sounds(e);
   auto g = e.lock();
   CHECK(e.replace(2, 0, "sampler"));
   auto* d = e.track(2).source();
@@ -773,6 +802,7 @@ std::string write_tone(const std::string& name, double seconds, int rate) {
 void test_loading() {
   {  // copy on write: a loaded sample is played in place; the first write copies it, once
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     CHECK(e.replace(2, 0, "stream"));
     auto* d = e.track(2).source();
@@ -806,6 +836,7 @@ void test_loading() {
     auto on_other = files::prepare_sample(path, false, files::kMemoryBudget);
     CHECK(on_other.sample && !on_other.disk);  // other engines load it into memory, when it fits
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     CHECK(e.replace(2, 0, "stream"));
     auto* d = e.track(2).source();
@@ -827,6 +858,7 @@ void test_loading() {
     std::string err;
     CHECK(files::save_project(e, "CARD", &err));
     engine::Engine b;
+    four_sounds(b);
     auto gb = b.lock();
     CHECK(files::load_project(b, "CARD", &err) && b.track(2).source()->disk() && b.track(2).source()->disk()->path() == path);
   }
@@ -849,7 +881,8 @@ void test_looper_limit() {
   float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
   c.frames = dsp::kBlock;
   {  // TAPE (default 30 s) caps a LENGTH that would run longer: 4 bars at 20 BPM is 48 s
-    engine::Engine e; auto g = e.lock();
+    engine::Engine e;
+    four_sounds(e); auto g = e.lock();
     auto* lp = looper(e);
     CHECK(std::fabs(lp->tape_seconds() - 30.0) < 0.5);
     lp->action(3, true, 1);
@@ -859,7 +892,8 @@ void test_looper_limit() {
     CHECK(v.flags & 128);
   }
   {  // TAPE up to 6 minutes: 64 bars at 60 BPM is 256 s, and it fits
-    engine::Engine e; auto g = e.lock();
+    engine::Engine e;
+    four_sounds(e); auto g = e.lock();
     auto* lp = looper(e);
     set(lp, "TAPE", 360); set_name(lp, "LENGTH", "64/1");
     CHECK(std::fabs(lp->tape_seconds() - 360.0) < 1.0);
@@ -870,7 +904,8 @@ void test_looper_limit() {
     CHECK(!lp->capped() && lp->memory_bytes() == static_cast<size_t>(256.0 * dsp::kSr) * 8);
   }
   {  // FREE: the second REC sets the loop's length, and the unused tape is given back
-    engine::Engine e; auto g = e.lock();
+    engine::Engine e;
+    four_sounds(e); auto g = e.lock();
     auto* lp = looper(e);
     set(lp, "TAPE", 120); set_name(lp, "LENGTH", "FREE");
     CHECK(lp->free_length());
@@ -987,6 +1022,7 @@ void test_gen() {
   }
   {  // through the engine: REPLACE plays GEN's notes; MASK never does
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4;
@@ -999,6 +1035,7 @@ void test_gen() {
     CHECK(played >= 6);
     e.stop();
     engine::Engine m;
+    four_sounds(m);
     auto gm = m.lock();
     m.track(1).gen.v[0] = engine::kGenMask; m.track(1).gen.v[1] = 4; m.track(1).gen.v[2] = 4;
     m.play();
@@ -1012,6 +1049,7 @@ void test_gen() {
     tr.gen.seed = 7; tr.gen.v[10] = 4;
     CHECK(files::save_project(e, "GEN", &err));
     engine::Engine b;
+    four_sounds(b);
     auto gb = b.lock();
     CHECK(files::load_project(b, "GEN", &err) && b.track(1).gen.v[0] == engine::kGenReplace && b.track(1).gen.seed == 7 && b.track(1).gen.v[10] == 4 && !b.track(0).gen.on());
   }
@@ -1036,6 +1074,7 @@ void test_gen() {
 void test_gen_print() {
   {  // REPLACE: the printed pass plays the same notes GEN would have, then GEN is off
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.pattern = engine::Pattern{};
@@ -1058,6 +1097,7 @@ void test_gen_print() {
   }
   {  // JOIN keeps hand steps where both play; MASK prints holes; GEN locks fold in
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.pattern = engine::Pattern{};
@@ -1077,6 +1117,7 @@ void test_gen_print() {
   }
   {  // repeats: inside the step a ratchet; longer ones land on later steps with OFFSET
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.pattern = engine::Pattern{};
@@ -1092,6 +1133,7 @@ void test_gen_print() {
   }
   {  // STRIKE: voices become rows, accented voices accented
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(0);
     tr.pattern = engine::Pattern{};
@@ -1122,6 +1164,24 @@ void test_gen_print() {
     { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][0].on && r.e.track(1).gen.v[0] == engine::kGenOff); }
   }
 }
+void test_default_project() {
+  engine::Engine e;
+  auto g = e.lock();
+  CHECK(e.track(0).source()->id() == "strike" && e.track(0).pattern.rows[0][0].on);  // a sound and a beat on track 1
+  for (int t = 1; t < 4; ++t) CHECK(e.track(t).source()->id() == "empty" && !engine::Engine::sequenced(e.track(t).source()));
+  CHECK(e.replace(1, 0, "lattice") && engine::Engine::sequenced(e.track(1).source()));  // adding a sound
+  CHECK(e.replace(1, 0, "empty"));                                                     // and taking it away
+  g.unlock();
+  Rig r;  // SOUND on an empty track: any pad opens the engine list, and B3 loads one
+  { auto gg = r.e.lock(); r.e.replace(1, 0, "empty"); }
+  r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)}));
+  CHECK(r.app.model().visual_big == "+ ADD A SOUND");
+  r.send(pad(7));
+  CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+  r.send(tap(Button::B3));
+  { auto gg = r.e.lock(); CHECK(r.e.track(1).source()->id() != "empty"); }
+}
+
 }  // namespace
 
 int main() {
@@ -1129,6 +1189,7 @@ int main() {
   test_params();
   test_tuning();
   test_devices_stable();
+  test_default_project();
   test_engine_lanes();
   test_engine_audio();
   test_files();

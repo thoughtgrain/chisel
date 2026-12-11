@@ -257,6 +257,14 @@ class Wavetable final : public Device {
   Rng rng_{21};
 };
 
+// EMPTY: a track with no sound yet. It plays nothing and takes no steps; picking an
+// engine replaces it.
+class Empty final : public Device {
+ public:
+  Empty() : Device(*params::find("empty")) {}
+  void process(float* l, float* r, int n, const Ctx&) override { std::fill(l, l + n, 0.0f); std::fill(r, r + n, 0.0f); }
+};
+
 class Swarm final : public Device {
  public:
   static constexpr int kCopies = 16;

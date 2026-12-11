@@ -141,7 +141,7 @@ void Engine::cycle_rec_from(int t) {
   while (tr.rec_from == t + 1);  // never itself
 }
 
-bool Engine::sequenced(const dsp::Device* src) { return src && src->id() != "stream" && src->id() != "looper"; }
+bool Engine::sequenced(const dsp::Device* src) { return src && src->id() != "stream" && src->id() != "looper" && src->id() != "empty"; }
 
 /* ---------------------------------------------------------------- lanes and budget */
 

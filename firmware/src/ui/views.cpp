@@ -48,6 +48,7 @@ void App::sound_pad(int p, bool down, float vel) {
   auto g = e_.lock();
   auto* s = e_.track(t_).source();
   if (!s) return;
+  if (s->id() == "empty") { if (down) { pos_ = 0; open_list(ListState::Mode::Source); } return; }  // an empty track: a pad picks its sound
   const auto i = static_cast<size_t>(p - 1);
   const bool chopped = chop_ && (s->id() == "sampler" || s->id() == "stretch");
   const bool jumps = runs_free(s) || (chopped && s->id() == "stretch");  // nothing to release
@@ -245,6 +246,17 @@ screen::Model App::model() {
 void App::sound_model(screen::Model& m) {
   auto& tr = e_.track(t_);
   auto* d = dev();
+  if (d->id() == "empty") {
+    m.view = "SOUND";
+    m.device = "EMPTY";
+    m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
+    m.b = {"—", "—", "ENGINE"};
+    m.vis = screen::Model::Vis::Text;
+    m.visual_big = "+ ADD A SOUND";
+    m.visual_lines = {"Tap any pad, or B3, to pick one.", "PAD BANK goes to the next track."};
+    m.acts_wide = "PADS · TAP ONE TO PICK A SOUND";
+    return;
+  }
   const int n = dev_pages(d), pg = std::min(page(d), n - 1);
   m.view = "SOUND";
   m.device = d->spec().name;
@@ -569,6 +581,7 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
     case View::Sound: {
       auto* s = tr.source();
       const bool chopped = chop_ && s && (s->id() == "sampler" || s->id() == "stretch");
+      if (s && s->id() == "empty") { for (int p = 1; p <= 16; ++p) set(p, kWhite, 1); break; }  // any pad adds a sound
       const int n = runs_free(s) ? 16 : chopped ? chop_n_ : 16;
       const int per = is_tuned(s) ? dsp::degrees_per_period(s->tuning()) : 7;
       for (int p = 1; p <= 16; ++p) {
