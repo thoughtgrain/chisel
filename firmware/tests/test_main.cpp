@@ -1419,6 +1419,19 @@ void test_parity() {
     { auto g = r.e.lock(); CHECK(r.e.metronome); }
     r.send(tap(Button::B1));
   }
+  {  // after + ADD loads an effect, the screen shows that effect; a new step's note is this track's
+    Rig r;
+    r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank), tap(Button::KnobFx)}));
+    for (int i = 0; i < 12; ++i) r.send({0xB0, 100, 0x01});
+    r.send(tap(Button::EncoderPush)); r.send(tap(Button::EncoderPush));
+    CHECK(r.app.model().device != "+ ADD");
+    r.send(join({down(Button::PadBank), pad(3), up(Button::PadBank), tap(Button::Sample)}));
+    r.send(pad(1));                                                     // a SAMPLER note on track 3
+    r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)}));  // then a step on track 2 (LATTICE)
+    { auto g = r.e.lock(); r.e.track(1).pattern = engine::Pattern{}; }
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift), tap(Button::EncoderPush)}));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][0].on && r.e.track(1).pattern.rows[0][0].note == 0); }
+  }
   {  // 16 LEVELS TYPE: VELOCITY plays the last note at sixteen strengths
     Rig r;
     { auto g = r.e.lock(); r.e.midi.notes_out = 2; }
