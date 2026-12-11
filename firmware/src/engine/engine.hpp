@@ -51,6 +51,7 @@ inline constexpr int kChordRec = 255;
 // TEMP FADE: how long turning TEMP off takes to glide back, in beats.
 inline constexpr float kTempFades[] = {0, 1, 2, 4, 8, 16, 32};
 inline constexpr const char* kTempFadeNames[] = {"NOW", "1 BEAT", "2 BEATS", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
+inline constexpr const char* kFlexNames[] = {"OFF", "REPEAT 1/4", "REPEAT 1/8", "REPEAT 1/16", "REPEAT 1/32", "REVERSE", "HALF SPEED", "TAPE STOP", "GATE"};
 inline constexpr int kTempFadeCount = 7;
 
 struct Step {
@@ -182,12 +183,15 @@ class Engine {
   int insert_count(int t) const;
   bool has_room(int t) const;
 
-  void note_on(int t, int note, float vel);
-  void note_off(int t, int note);
+  // from_midi: a note that arrived over MIDI, so it isn't sent back out
+  void note_on(int t, int note, float vel, bool from_midi = false);
+  void note_off(int t, int note, bool from_midi = false);
   void pressure(int t, int note, float p);
 
-  void play();
+  void play(int count_in_beats = 0);  // count-in: the metronome counts that many beats first
+  void resume();                      // CONTINUE: play from where it stopped
   void stop();
+  double count_in_left() const { return preroll_; }
   bool playing() const { return playing_; }
   void tap_tempo(int64_t now_ms);
   float bpm() const { return bpm_; }
@@ -237,6 +241,34 @@ class Engine {
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
   float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
+
+  // METRONOME (SHIFT + TAP TEMPO): a click on every beat while playing and during a count-in
+  bool metronome = false;
+  float metro_level = 0.5f;
+  // INPUT CONFIG (SHIFT + SAMPLE): what the input is and how loud
+  int input_mode = 0;          // 0 stereo, 1 left only, 2 right only, 3 left + right summed to mono
+  float input_gain_db = 0;
+  // REC QUANTIZE (SHIFT + pad 10): live-recorded notes snap to the nearest step, or keep their timing as NUDGE
+  bool rec_quantize = true;
+  // RECALL (SHIFT + SAMPLE RECORD): the last 25 s of input, always kept
+  static constexpr int kRecallSeconds = 25;
+  bool take_recall(std::vector<float>& l, std::vector<float>& r) const;  // false: nothing above silence
+  // FLEX BEAT (SHIFT + PAD FX): time effects on the main output while held
+  enum Flex { kFlexOff = 0, kFlexRepeat4, kFlexRepeat8, kFlexRepeat16, kFlexRepeat32, kFlexReverse, kFlexHalf, kFlexStop, kFlexGate, kFlexCount };
+  void flex(int mode);  // kFlexOff to let go
+  int flex_mode() const { return flex_; }
+
+  // MIDI out: what the engine plays, queued for the MIDI thread. Written with the engine
+  // lock held (UI and audio threads take turns), read by the MIDI thread without it.
+  struct MidiCfg {
+    std::array<int, kTracks> channel{{0, 1, 2, 3}};  // each track's channel, 0-15
+    int notes_out = 0;     // 0 off, 1 notes you play, 2 those and the sequencer's
+    bool clock_out = false;
+    bool clock_in = false;  // follow an incoming clock: the tempo and transport come from outside
+  } midi;
+  struct MidiOut { uint8_t b[3]{}; uint8_t n = 0; };
+  bool pop_midi(MidiOut& m);
+  int midi_note(int t, int note) const;  // a track's note as a MIDI note number
   float main_meter() const { return main_meter_; }
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
@@ -278,6 +310,22 @@ class Engine {
   float main_meter_ = 0;
   std::atomic<float> load_{0};
   std::array<float, dsp::kBlock> zeros_{};
+  void emit(int t, int note, float vel, bool on, bool by_hand);
+  void emit_raw(uint8_t a, uint8_t b = 0, uint8_t c = 0, uint8_t n = 1);
+  std::array<MidiOut, 2048> midi_q_{};
+  std::atomic<uint32_t> midi_w_{0}, midi_r_{0};
+  bool by_hand_ = false;
+  double preroll_ = 0;
+  int click_left_ = 0;
+  float click_hz_ = 1000, click_ph_ = 0;
+  std::vector<float> recall_l_, recall_r_;
+  size_t recall_w_ = 0;
+  bool recall_full_ = false;
+  int flex_ = 0;
+  std::vector<float> flex_l_, flex_r_;
+  size_t flex_w_ = 0;
+  double flex_at_ = 0, flex_read_ = 0, flex_speed_ = 1;
+  int flex_len_ = 0;
   dsp::Rng rng_{8};
 };
 

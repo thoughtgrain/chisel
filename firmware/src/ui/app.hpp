@@ -13,6 +13,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -20,6 +21,7 @@
 #include <vector>
 
 #include "engine/engine.hpp"
+#include "engine/midi_router.hpp"
 #include "hal/surface.hpp"
 #include "ui/screen.hpp"
 
@@ -47,6 +49,18 @@ class App {
   int pos() const { return pos_; }
   Panel panel() const { return panel_; }
   std::string overlay() const { return overlay_; }
+  bool flex_page() const { return flex_page_; }
+  int scene_cursor() const { return scene_cur_; }
+  int levels_type() const { return levels_type_; }
+
+  // External MIDI: the MIDI thread hands incoming messages to this, with the engine
+  // lock held. The App keeps it told which track has focus and which macro is picked.
+  engine::MidiRouter& midi() { return midi_; }
+  // Settings kept on the card (CHISEL/settings.txt): MIDI CONFIG, takeover, metronome,
+  // input. Loaded at start, saved whenever a settings page changes something.
+  void load_settings();
+  void save_settings();
+  enum class Takeover { Catch, Scaled, Instant };
 
   static constexpr int64_t kQuitHoldMs = 1000;
 
@@ -56,7 +70,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -108,7 +122,7 @@ class App {
   std::optional<KnobTarget> fader_target();
   std::optional<KnobTarget> arp_knob_target(int col);
   std::optional<KnobTarget> step_knob_target(int col);
-  bool catches(Pickup& p, const KnobTarget& k, float pos01);
+  bool catches(Pickup& p, const KnobTarget& k, float& pos01, Takeover how);
   void turn_param(dsp::Device* d, int idx, float pos01);
   void map_turn(int col, float delta);  // a modulator pad held on EFFECTS: the knob sets how much it moves this
 
@@ -152,6 +166,24 @@ class App {
   std::array<PadLook, 16> pad_looks();
   void update_lights();
   void fader(int value);
+  // settings pages and the MENU (settings_view.cpp)
+  enum class Page { Midi, Input, Metronome };
+  struct Setting {
+    std::string label;
+    int count = 0;                       // 0: an action, done with push or B3
+    std::function<int()> get;
+    std::function<void(int)> set;        // for an action: do it
+    std::function<std::string(int)> text;
+  };
+  std::vector<Setting> settings(Page p);
+  void open_settings(Page p);
+  void refresh_settings();               // the list's values, after a change
+  void settings_step(int dir);           // B2/B3 and push: the selected setting's next value
+  void settings_knob(float pos01);       // K1: the selected setting, directly
+  void open_menu();
+  void menu_select(int i);
+  void recall_take();                    // SHIFT + SAMPLE RECORD
+  void next_tuning();
 
   engine::Engine& e_;
   surface::Port& out_;
@@ -207,6 +239,19 @@ class App {
   bool temp_held_ = false, temp_fade_edited_ = false;  // PERFORM: B2 TEMP held, the ENCODER sets TEMP FADE
   int mod_step_sel_ = 0;
   std::string last_key_text_;
+  // MIDI, settings, parity and pad-free paths
+  engine::MidiRouter midi_;
+  Page page_open_ = Page::Midi;
+  Takeover take_knobs_ = Takeover::Catch, take_fader_ = Takeover::Catch;
+  std::string learned_shown_;
+  bool flex_page_ = false;       // PERFORM: SHIFT + PAD FX, Flex Beat on pads 1-8
+  int flex_sel_ = engine::Engine::kFlexRepeat8;
+  int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE
+  bool chop_gate_ = true;        // CHOP NOTE ON: slices play while held (or to the end)
+  int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
+  bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
+  bool push_held_ = false, push_used_ = false;  // ENCODER PUSH held: a turn while held is a move or a lock
+  bool b2_held_ = false, b2_used_ = false;      // EFFECTS: B2 held maps the selected modulator
 };
 
 }  // namespace chisel
