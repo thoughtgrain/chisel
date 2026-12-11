@@ -28,14 +28,13 @@ flowchart LR
 | At most 7 positions: source + 4 core + 2 inserts | Fits the pad grid exactly (pads 9–12 and 5–7) |
 | A device keeps its settings, modulation and macro mappings when it moves | Reordering is safe to try mid-performance |
 
-Two lanes from the default project, both from ideas you'd reach for:
+Every track in the default project starts the same way, with its sound and the four core effects bypassed:
 
 ```
-Track ⬡3  SAMPLER → EQ → GRAINS → RESONATOR (off) → DRIVE → ECHO (off) → REVERB
-Track □2  LATTICE → GRAINS → RESONATOR → DRIVE (off) → ECHO → EQ
+Track ⬡3  SAMPLER → GRAINS (off) → RESONATOR (off) → DRIVE (off) → ECHO (off)
 ```
 
-The first puts an EQ before the granular stage and swaps ECHO for a hall REVERB. The second keeps the default order and adds an EQ at the very end.
+I started with richer chains, three effects on and a pattern on every track, and on the unit that was a wall of sound the moment you pressed PLAY. Now PLAY gives one drum beat on track 1, the other tracks wait on their pads, and switching an effect on is how you hear what it does. Two lanes I'd build from there: SAMPLER → EQ → GRAINS → DRIVE → REVERB, with an EQ before the granular stage and a hall REVERB in place of ECHO; or LATTICE → GRAINS → RESONATOR → ECHO → EQ, with an EQ at the very end.
 
 Switching the source to a different device keeps the old device's settings, as on the S-4, so you can flip between LOOPER and STRIKE and come back to where you were.
 
@@ -80,7 +79,7 @@ The MPC Sample has 32 stereo voices and, from Akai's spec, four effect engines i
 
 1. Every device has an estimated **cost**, as a percentage of the DSP. A bypassed device costs nothing. The costs are listed in [Devices](07-devices.md).
 2. The **status bar** shows the project's total. The device list shows each choice's cost and greys out anything that won't fit.
-3. The **default project** uses about 71%, leaving room to add effects.
+3. The **default project** uses about 20%, since its effects start bypassed: the whole budget is there to spend.
 4. A **shared voice pool** with per-track caps, set in Project → CONFIG. SWARM at high settings and LATTICE KEYS may need lower caps.
 
 The cost numbers are placeholders until I can profile on hardware; the ratios are the design. Battery operation makes this a real constraint: a project that drains the battery in an hour is a bug.

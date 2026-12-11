@@ -461,15 +461,15 @@ inline constexpr DeviceSpec kDevices[] = {
 inline constexpr int kDeviceCount = 35;
 inline constexpr const char* kDefaultLanes[4][7] = {
   {"strike", "grains", "resonator", "drive", "echo", "", ""},
-  {"lattice", "grains", "resonator", "drive", "echo", "eq", ""},
-  {"sampler", "eq", "grains", "resonator", "drive", "echo", "reverb"},
+  {"lattice", "grains", "resonator", "drive", "echo", "", ""},
+  {"sampler", "grains", "resonator", "drive", "echo", "", ""},
   {"swarm", "grains", "resonator", "drive", "echo", "", ""},
 };
 inline constexpr const char* kDefaultBypass[4][4] = {
-  {"grains", "", "", ""},
-  {"drive", "", "", ""},
-  {"resonator", "echo", "", ""},
-  {"resonator", "", "", ""},
+  {"grains", "resonator", "drive", "echo"},
+  {"grains", "resonator", "drive", "echo"},
+  {"grains", "resonator", "drive", "echo"},
+  {"grains", "resonator", "drive", "echo"},
 };
 inline constexpr int kLaneMax = 7;
 inline constexpr int kInsertMax = 2;

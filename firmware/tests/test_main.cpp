@@ -129,12 +129,12 @@ void test_devices_stable() {
 void test_engine_lanes() {
   engine::Engine e;
   auto g = e.lock();
-  CHECK(e.project_cost() == 71);                       // the spec's default project
-  CHECK(e.track(2).lane.size() == 7);
-  CHECK(!e.has_room(2));                               // track 3 already has its two inserts
+  CHECK(e.track(2).lane.size() == 5);                  // the default project: a sound and the four core effects
+  CHECK(e.track(2).bypass[1] && e.track(2).bypass[4]);  // which start bypassed
   CHECK(e.add(0, "eq") && e.add(0, "comb"));
   CHECK(!e.add(0, "plate"));                           // two inserts max
-  CHECK(!e.add(1, "eq"));                              // one of each per lane
+  CHECK(!e.has_room(0));
+  CHECK(e.add(1, "eq") && !e.add(1, "eq"));            // one of each per lane
   CHECK(!e.move(0, 0, 1) && !e.move(0, 1, -1));        // the source stays first
   CHECK(e.move(0, 6, -1) && e.track(0).lane[5]->id() == "comb");
   CHECK(!e.remove(0, 1));                              // core effects can't be removed
@@ -627,8 +627,7 @@ void test_add_after() {
   // + ADD places the effect straight after the selected device; mappings and locks after it move up
   engine::Engine e;
   auto g = e.lock();
-  auto& tr = e.track(1);  // LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ
-  CHECK(e.remove(1, 5));
+  auto& tr = e.track(1);  // LATTICE, GRAINS, RESONATOR, DRIVE, ECHO
   tr.mods[0].targets[0] = {1, 0, 0.5f};
   tr.pattern.set_lock(3, 2, 1, -1, 0.4f);
   CHECK(e.add(1, "comb", 1));
