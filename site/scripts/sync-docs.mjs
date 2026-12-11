@@ -104,7 +104,7 @@ for (const file of files) {
   const slug = slugOf(file);
   let body = raw.slice(m[0].length);
   body = renderMermaid(rewriteLinks(body), slug);
-  const order = slug === '' ? 0 : num ? Number(num) : 99;
+  const order = slug === '' ? -1 : num ? Number(num) : 99;  // the overview first, then 00 onward
   const fm = ['---', `title: ${JSON.stringify(slug === '' ? 'CHISEL spec' : title)}`, `sidebar:`, `  order: ${order}`];
   if (num) fm.push(`  label: ${JSON.stringify(num + ' ' + title)}`);
   fm.push(`editUrl: ${JSON.stringify(`${REPO}/docs/${file}`)}`, '---', '');

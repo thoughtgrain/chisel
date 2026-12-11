@@ -184,7 +184,7 @@ void App::record_pad(int p, bool down) {
   auto g = e_.lock();
   const int t = p - 1;
   auto* s = e_.track(t).source();
-  t_ = t;
+  if (t_ != t) { last_key_note_ = engine::kNoNote; t_ = t; }
   if (s && s->recording()) { looper_or_stream_rec(s, g); return; }
   if (!runs_free(s)) {
     if (!e_.replace(t, 0, "looper")) { say("NOT ENOUGH DSP FOR A LOOPER"); return; }
