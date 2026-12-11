@@ -101,8 +101,14 @@
 <tr>
 <td>USB-C</td>
 <td>Gadget: UAC2 audio, MIDI and USB networking (the SSH link)</td>
-<td>Development over SSH, and a USB MIDI link for the screen-reader companion idea</td>
+<td>Development over SSH; MIDI notes, clock and controllers to and from a computer</td>
 <td>verified</td>
+</tr>
+<tr>
+<td>MIDI jacks</td>
+<td>3.5 mm TRS MIDI IN and OUT (type A), and a 5 V SYNC OUT</td>
+<td>CHISEL opens every ALSA rawmidi port that isn’t the panel, and MIDI CONFIG’s PORT picks the jacks, USB or both by the port’s name. <code dir="auto">CHISEL_MIDI</code> lists device paths to skip the search</td>
+<td>built, names unverified</td>
 </tr>
 </tbody>
 </table>
@@ -269,6 +275,11 @@
 <tr>
 <td><strong>M5 · The rest</strong></td>
 <td>23 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo</td>
+<td>built</td>
+</tr>
+<tr>
+<td><strong>M6 · Stock parity</strong></td>
+<td>The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths</td>
 <td>built</td>
 </tr>
 </tbody>
