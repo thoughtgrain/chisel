@@ -1,77 +1,76 @@
 # 02 · Hardware and labels
 
-The rule here is simple: **if the MPC Sample has a printed label, CHISEL uses it for the closest S-4 function.** The labels below come from Akai's MPC Sample guide, shift functions included. Where a label is an exact match for the S-4 idea, muscle memory transfers. Where it's only a good match, the screen confirms what's happening.
+The rule here is simple: **a button does what's printed on it, and SHIFT + a control does what's printed under it.** I took the labels from Akai's MPC Sample guide for firmware 1.4, shift functions included, and checked each one against what the stock firmware does with it. Where CHISEL's job matches stock, muscle memory transfers. Where it can't (stock has things CHISEL doesn't), the screen says so instead of doing something else under the same name.
 
 ## Control inventory
 
-| Control | Torso S-4 | MPC Sample | How CHISEL bridges them |
-| --- | --- | --- | --- |
-| Screen | Color LCD | Color LCD, B1–B3 directly above it | Monochrome soft white; B1–B3 labels print along the top edge |
-| Parameter controls | 8 parameter encoders + SELECT encoder | K1–K3 knobs + push ENCODER | K1, K2, K3 and ENCODER = one row of 4 parameters |
-| Row / list navigation | UP/DOWN actions | −/+ buttons (SHIFT = undo/redo) | −/+ move the active row, or up and down lists |
-| Modifier | CTRL | SHIFT | Same job |
-| Clear and copy | CLEAR, COPY | ERASE (SHIFT = COPY, printed) | Same jobs: hold + target to clear; SHIFT + ERASE to copy and paste |
-| Action buttons | 4 (△ □ ⬡ ○) | none | Bottom pad row, pressure-sensitive |
-| Device buttons | 5 | none | A pad row in Track view |
-| Pads | none | 16 RGB, velocity + poly aftertouch, banks A–H | Navigation, actions, scenes, playing |
-| Fader | none | 1 | Focused track level by default |
+| Control | MPC Sample | CHISEL |
+| --- | --- | --- |
+| Screen | Color LCD, B1–B3 directly above it | Monochrome soft white; B1–B3's jobs print along the top edge |
+| K1–K3 | Absolute knobs | Three settings; SHIFT + K1–K3 the next three |
+| ENCODER | Endless, with a push | The cursor: steps through what the screen is a list of, push does it. SHIFT + turn: the track. SHIFT + push: the MENU |
+| − / + | Buttons (SHIFT = undo/redo) | Previous / next, like the ENCODER; SHIFT undoes and redoes |
+| SHIFT | Modifier | The printed SHIFT jobs, and K1–K3's second three |
+| ERASE | ERASE (SHIFT = COPY) | Hold + a pad, knob or push to clear or reset; SHIFT copies and pastes |
+| Pads | 16 RGB, velocity + poly aftertouch | Play, and shortcuts for what the ENCODER also reaches |
+| Fader | One | One job everywhere, picked with SHIFT + pad 9 |
 
 ## Every label, mapped
 
-| MPC label | SHIFT label | CHISEL function | S-4 equivalent | Fit |
-| --- | --- | --- | --- | --- |
-| **SAMPLE** | INPUT CONFIG | **Track view**: device pages | TRACK + device buttons | good |
-| **SEQ** | STEP EDIT | **Scene view**: 16 scenes per bank, 128 total. SHIFT = Step edit | SCENE | good |
-| **PAD FX** | FLEX BEAT | **Perform view**: pressure macros; B1 latches, as in Akai's own Pad FX | PERFORM | exact |
-| **KNOB FX** | FX SELECT | **Mod view**: tap for the modulators, hold + turn a knob to map. SHIFT = modulator type | MOD | exact |
-| **MUTE** | UNMUTE ALL | **Mix view**: levels, DJ filters, launch and mute per track | MIX | good |
-| **16 LEVELS** | TYPE | **Keys view**: play the focused track's source from the pads. SHIFT = scale or tuning table | (MIDI keyboard) | good |
-| **CHOP** | NOTE ON | Slice a STREAM or LOOPER sample to 16 pads for Keys | none | exact |
-| **LOOP** | REVERSE | Loop on/off for the focused source; SHIFT = reverse | REVERSE action | exact |
-| **SHIFT** | | Hold for secondary functions. Tap alone to toggle HELP | CTRL | exact |
-| **ERASE** | COPY | Hold + parameter, insert, track or scene to clear it. SHIFT + ERASE copies; again on the target pastes | CLEAR, COPY | exact |
-| **SAMPLE SELECT** | SAVE SAMPLE | Sample browser into the focused source; SHIFT saves the buffer | LOAD action | exact |
-| **NOTE REPEAT** | (triplet) | The focused track's ARP, which defaults to plain note repeat; SHIFT swaps straight and triplet | none | exact |
-| **TAP TEMPO** | METRO | Tap tempo; hold + ENCODER sets BPM | SELECT encoder | exact |
-| **PAD BANK** | (previous bank) | Scene banks A–H; in Keys, octave or tuning period | scene list | good |
-| **B1 B2 B3** | | Page and function buttons; the job prints on screen above each | tap device again, CTRL + device | exact |
-| **K1 K2 K3** | (fine) | Columns 1–3 of the active row | parameter encoders | exact |
-| **ENCODER** | (fine) | Column 4 of the active row; scrolls lists; push to pick a parameter's mode | SELECT + 4th encoder | good |
-| **− / +** | UNDO / REDO | Move the active row; previous / next in lists and scenes | UP / DOWN actions | exact |
-| **FADER** | | A job per view: track level, scene morph, macro, mod depth (or a SEQ step), main level, APX, step velocity, list scroll in Project and Samples ([Navigation](04-navigation.md#the-fader)). SHIFT + PAD 9 pins it | none | exact |
-| **SAMPLE RECORD** | RECALL | Record into the focused LOOPER or STREAM; SHIFT grabs the last 25 s of input | RECORD action | exact |
-| **SEQ RECORD** | RECALL | Record the sequencer: pads write notes, knob moves write locks. SHIFT records the main output to a file | CTRL + PLAY/STOP | good |
-| **PLAY** | CONTINUE | Start all four tracks in sync | PLAY/STOP | exact |
-| **STOP** | | Stop; twice stops all audio | PLAY/STOP | exact |
+| MPC label | SHIFT label | CHISEL | Matches stock |
+| --- | --- | --- | --- |
+| **SAMPLE** | INPUT CONFIG | **SOUND**: the pads play the track, the knobs shape its engine. SHIFT: input, gain and monitoring | yes |
+| **SEQ** | STEP EDIT | **SCENES**: 128 scenes, cue and morph. SHIFT: **STEPS** | close (stock's SEQ is one sequence) |
+| **PAD FX** | FLEX BEAT | **PERFORM**: 12 pressure macros and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate | yes |
+| **KNOB FX** | FX SELECT | **EFFECTS**: the chain and four modulators. SHIFT: what's in the selected slot | close (Akai's plugins only run in stock) |
+| **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends | yes |
+| **16 LEVELS** | TYPE | The pads as a scale. SHIFT: SCALE, VELOCITY or TUNE | yes |
+| **CHOP** | NOTE ON | Slices on the pads. SHIFT: slices held or played out | yes |
+| **LOOP** | REVERSE | Loop on or off; SHIFT reverses | yes |
+| **NOTE REPEAT** | (triplet) | The track's arp, plain note repeat by default; SHIFT swaps straight and triplet | yes, and more |
+| **PAD BANK** | (previous) | The track, A–D; scene banks in SCENES | different (stock: pad banks) |
+| **ERASE** | COPY | Clear or reset; SHIFT copies, again on the target pastes | yes |
+| **SAMPLE SELECT** | SAVE SAMPLE | **BROWSE** the card's WAVs; SHIFT saves the track's sample | yes |
+| **TAP TEMPO** | METRONOME | Tap tempo, hold + ENCODER sets it. SHIFT: click, level, count-in, rec quantize | yes |
+| **SAMPLE RECORD** | RECALL | **RECORD** into a track. SHIFT: the last 25 s of input | yes |
+| **SEQ RECORD** | (main) | Record the sequencer; SHIFT records the main output to a file | yes |
+| **PLAY** | CONTINUE | Play from the top (with COUNT-IN when armed); SHIFT plays from where it stopped | yes |
+| **STOP** | | Stop. Held with SHIFT for a second: quit to the stock app | yes |
+| **B1 B2 B3** | | This screen's buttons; their jobs print above them | yes |
 
-## SHIFT + pad, using the printed pad labels
-
-Every pad has a function printed under it. CHISEL keeps the word and points it at the nearest S-4 idea.
+## SHIFT + pad, as printed
 
 | Pad | Printed label | CHISEL |
 | --- | --- | --- |
-| 1 | FULL LEVEL | Fixed velocity in Keys and Step |
-| 2 | HALF SEQ | Halve the Step pattern length |
-| 3 | DOUBLE SEQ | Double the Step pattern length |
-| 4 | COUNT-IN | Count-in before SAMPLE RECORD |
-| 5 | COMPRESSOR | Main bus compressor (Mix page 2) |
-| 6 | HALF SPEED | Focused LOOPER or STREAM at half speed |
-| 7 | DOUBLE SPEED | Focused LOOPER or STREAM at double speed |
-| 8 | MIDI CONFIG | MIDI channel per track, program-change scene launch |
-| 9 | FADER | Pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin |
-| 10 | REC QUANTIZE | Scene launch quantize |
-| 11 | RESAMPLE | What the focused LOOPER or STREAM records from: the input, another track (before its fader) or the main mix |
-| 12 | SONG | Scene chain list |
-| 13 | TRIM SAMPLE | STREAM start and length |
-| 14 | TIME CORRECT | STREAM tempo mode: stretch |
-| 15 | WARP | GRAINS spray mode: warp |
-| 16 | PROJECT | Project view, including CONFIG |
+| 1 | FULL LEVEL | Every pad at full velocity |
+| 2 | HALF SEQ | Halve the focused track's pattern |
+| 3 | DOUBLE SEQ | Double it |
+| 4 | COUNT-IN | A bar of clicks before recording the sequencer |
+| 5 | COMPRESSOR | The main compressor, in steps |
+| 6 | HALF SPEED | A STREAM or LOOPER at half speed |
+| 7 | DOUBLE SPEED | At double speed |
+| 8 | MIDI CONFIG | Ports, channels, notes out, clock, thru, program change, MIDI LEARN, takeover |
+| 9 | FADER | The fader's one job: track level, scene morph, macro, APX or main |
+| 10 | REC QUANTIZE | Recorded notes onto steps, or keeping their timing |
+| 11 | RESAMPLE | RECORD, from the main output |
+| 12 | SONG | Chain scenes |
+| 13 | TRIM SAMPLE | START and LENGTH on SOUND |
+| 14 | TIME CORRECT | Every note of the track back onto its step |
+| 15 | WARP | STREAM or STRETCH follows the tempo |
+| 16 | PROJECT | Save, load, and SD CARD ACCESS (stock's) |
 
-## What's left without a label
+Every one of these is also in the **MENU** (SHIFT + ENCODER PUSH) by name, with its shortcut beside it.
 
-Only one S-4 function has no MPC label that fits: **TEMP**. It lives on pad 8 in Track view, and the screen names it. COPY turned out to be printed under ERASE, so it moved there. Track ROUTE moved to B3 in Mix view, next to the levels it affects. I'd rather have one honest pad label than bend PAD BANK or NOTE REPEAT into something they don't say.
+## Without the pads
 
-The same rule works the other way: **SHIFT + pad always does what's printed under the pad**, in every view. On the S-4, CTRL + a device button opens the device list and CTRL + COPY pastes. On CHISEL those would collide with the printed pad labels (SHIFT + pad 9 is FADER, SHIFT + pad 7 is DOUBLE SPEED), so the device list moves to B3, COPY and paste move to SHIFT + ERASE (where COPY is printed), scene lock moves to B2, and TEMP becomes a toggle.
+CHISEL may move to other hardware one day, so I don't want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: SHIFT + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
+
+## What CHISEL doesn't do that stock does
+
+- **Akai's Knob FX plugins.** They're loaded by the stock app, which CHISEL replaces. The effects list names them so it's clear.
+- **SD CARD ACCESS** over USB is the stock app's. PROJECT says how to get there: hold SHIFT + STOP to quit, then use stock's.
+- **MTC and the 5 V SYNC OUT.** CHISEL sends and follows MIDI clock; I haven't found SYNC OUT from Linux.
+- **Usage Monitor.** MIX's MAIN page shows CHISEL's own DSP load instead.
 
 ## The control surface
 

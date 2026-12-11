@@ -1,5 +1,5 @@
-// Input handling, the TRACK view's lane editing, lists and undo.
-// Screen models, pads and lights for every view are in views.cpp.
+// Input handling: buttons, pads, knobs, the ENCODER and the fader, lists and undo.
+// Screens, pads per screen and lights are in views.cpp.
 #include "ui/app.hpp"
 
 #include <algorithm>
@@ -15,7 +15,7 @@ namespace chisel {
 using surface::Button;
 using surface::Event;
 
-App::App(engine::Engine& e, surface::Port& out) : e_(e), out_(out) {
+App::App(engine::Engine& e, surface::Port& out) : e_(e), out_(out), midi_(e) {
   held_notes_.fill(-9999);
   for (auto& l : sent_led_) l = surface::Level::Off;
   for (auto& p : sent_pads_) p.tier = -1;
@@ -31,7 +31,7 @@ void App::explain(const std::string& id, const std::string& title) {
   help_body_ = help_text(id, base);
 }
 
-void App::start() { update_lights(); }
+void App::start() { load_settings(); update_lights(); }
 
 void App::shutdown() {
   for (const auto& b : surface::buttons()) { auto bytes = surface::button_light(b.id, surface::Level::Off); if (!bytes.empty()) out_.write(bytes); }
@@ -55,8 +55,6 @@ void App::shutdown() {
 void App::handle(const Event& ev, int64_t now) {
   now_ = now;
   using T = Event::Type;
-  const bool shift = held_[static_cast<size_t>(Button::Shift)];
-  if (shift && !(ev.type == T::ButtonDown && ev.button == Button::Shift) && ev.type != T::ButtonUp) shift_combo_ = true;
   switch (ev.type) {
     case T::ButtonDown: case T::ButtonUp: button(ev.button, ev.type == T::ButtonDown, now); break;
     case T::PadDown: pad(ev.pad, true, ev.value, now); break;
@@ -80,20 +78,42 @@ void App::tick(int64_t now) {
     if (quit_since_ < 0) quit_since_ = now;
     if (now - quit_since_ >= kQuitHoldMs) quit_ = true;
   } else quit_since_ = -1;
+  {
+    auto g = e_.lock();
+    midi_.focus = t_; midi_.macro = macro_sel_; midi_.chop = chop_; midi_.chop_n = chop_n_;
+    if (midi_.last_learned != learned_shown_) {
+      learned_shown_ = midi_.last_learned;
+      if (!learned_shown_.empty()) { say("LEARNED " + learned_shown_, 1800); if (list_.mode == ListState::Mode::Settings) refresh_settings(); }
+      save_settings();
+    }
+  }
   update_lights();
 }
 
 void App::set_view(View v) {
-  if (v == view_ && v != View::Track) v = View::Track;  // press a view's button again to get home
+  if (v == view_ && v != View::Sound) v = View::Sound;  // the lit button again comes home
   if (lock_latched_ || held_step_ >= 0) { lock_latched_ = false; held_step_ = -1; }
   if (view_ != View::Project && view_ != View::Browser) prev_view_ = view_;
   view_ = v;
   list_ = ListState{};
-  move_ = false;
-  route_ = false;
-  if (v != View::Track && v != View::Mod) map_ = false;  // MAP only means something between MOD and TRACK
+  slot_held_ = mod_held_ = -1;
+  mod_steps_ = false;
+  fx_add_ = false;
+  if (v != View::Perform) flex_page_ = false;
+  if (v == View::Sound) pos_ = 0;
+  if (v == View::Effects) { auto g = e_.lock(); if (pos_ == 0 && e_.track(t_).lane.size() > 1) pos_ = 1; }
   for (auto& k : knob_) k = Pickup{};  // new targets: the knobs catch again
-  fader_pick_ = Pickup{};
+}
+
+void App::set_track(int t) {
+  t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
+  auto g = e_.lock();
+  pos_ = view_ == View::Effects && e_.track(t_).lane.size() > 1 ? 1 : 0;
+  list_ = ListState{};
+  mod_steps_ = false;
+  for (auto& k : knob_) k = Pickup{};
+  auto* s = e_.track(t_).source();
+  say("TRACK " + std::to_string(t_ + 1) + " · " + (s ? s->spec().name : ""), 900);
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -101,97 +121,152 @@ void App::set_view(View v) {
 void App::button(Button b, bool down, int64_t now) {
   const auto bi = static_cast<size_t>(b);
   held_[bi] = down;
-  const bool shift = held_[static_cast<size_t>(Button::Shift)];
-  if (b == Button::Shift) {
-    if (down) { shift_combo_ = false; return; }
-    if (!shift_combo_ && quit_since_ < 0) {  // tapped alone: HELP
-      help_ = !help_;
-      help_hit_.clear(); help_title_.clear(); help_body_.clear();
-      say(help_ ? "HELP ON · PRESS ANYTHING" : "HELP OFF");
+  const bool sh = shift();
+  if (b == Button::Shift) { for (auto& k : knob_) k = Pickup{}; return; }  // SHIFT changes what K1-K3 reach
+  if (b == Button::Erase && !down) { erase_ = false; return; }
+  if (!down) {
+    if (b == Button::NoteRepeat && repeat_was_off_ && now - repeat_down_ > 500) {  // held: the arp lasts as long as the hold
+      auto g = e_.lock();
+      auto& a = e_.track(t_).arp;
+      a.on = false; a.clear();
+      for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) e_.note_off(t_, held_notes_[static_cast<size_t>(p)]);
+      if (panel_ == Panel::Arp) panel_ = Panel::None;
+    }
+    if (b == Button::NoteRepeat) repeat_was_off_ = false;
+    if (b == Button::EncoderPush && push_held_) {  // EFFECTS and STEPS act on release: a turn while held moved or locked
+      push_held_ = false;
+      if (view_ == View::Step && list_.mode == ListState::Mode::None && !help_) {
+        auto g = e_.lock();
+        const int p = step_sel_ % engine::kPageSteps + 1;
+        g.unlock();
+        step_pad(p, false);
+        return;
+      }
+      if (view_ == View::Effects && list_.mode == ListState::Mode::None && !push_used_ && !help_) {
+        auto g = e_.lock();
+        if (erase_) { erase_lane(pos_); return; }
+        if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); return; }
+        auto& tr = e_.track(t_);
+        if (pos_ == 0) open_list(ListState::Mode::Source);
+        else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+      }
+      return;
+    }
+    if (b == Button::B2 && b2_held_) {  // EFFECTS: B2 shows the modulators, unless it was held to map one
+      b2_held_ = false;
+      if (b2_used_) { mod_held_ = -1; for (auto& k : knob_) k = Pickup{}; return; }
+      mod_edit_ = !mod_edit_; mod_steps_ = false;
+      for (auto& k : knob_) k = Pickup{};
+      static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};
+      say(mod_edit_ ? std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP" : "THE CHAIN", 1200);
+      return;
+    }
+    if (b == Button::B2 && view_ == View::Perform && temp_held_) {  // TEMP toggles when you let go, so the hold can set the fade
+      temp_held_ = false;
+      if (temp_fade_edited_) return;
+      auto g = e_.lock();
+      temp_ = !temp_;
+      if (temp_) { e_.store_temp(); say("TEMP ON · CHANGES ARE TEMPORARY"); }
+      else { e_.recall_temp(); say(e_.temp_fading() ? std::string("TEMP OFF · FADING ") + engine::kTempFadeNames[e_.temp_fade] : "TEMP OFF · REVERTED"); }
     }
     return;
   }
-  if (b == Button::Erase && !down) { erase_ = false; return; }
-  if (b == Button::TapTempo && !down) { tap_hold_since_ = -1; return; }
-  if (!down) {
-    if (b == Button::KnobFx && map_ && view_ != View::Mod) map_ = false;  // KNOB FX held to map: let go to stop
-    return;
-  }
-  if (help_) { explain(std::string(surface::info(b).name), std::string(surface::info(b).name)); return; }  // explain instead of acting
+  if (help_ && !(b == Button::EncoderPush && sh)) { explain(std::string(surface::info(b).name), std::string(surface::info(b).name)); return; }
   switch (b) {
     case Button::Sample:
-      if (shift) { say("INPUT: STEREO IN"); break; }
-      set_view(View::Track); break;
-    case Button::Seq: set_view(shift ? View::Step : View::Scene); break;
-    case Button::PadFx: set_view(View::Perform); break;
-    case Button::KnobFx:
-      if (shift) { auto g = e_.lock(); auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)]; m.type = static_cast<engine::Modulator::Type>((m.type + 1) % engine::Modulator::kTypes); mod_steps_ = false; break; }
-      if (view_ != View::Mod) map_ = true;  // held: turn a knob in TRACK view to map it
-      set_view(View::Mod);
+      if (sh) { open_settings(Page::Input); break; }  // INPUT CONFIG, as on stock; the engine is B3 or a push
+      if (view_ == View::Sound) { panel_ = Panel::None; list_ = ListState{}; for (auto& k : knob_) k = Pickup{}; break; }  // home: back to the sound's own settings
+      set_view(View::Sound);
       break;
-    case Button::Mute:
-      if (shift) { auto g = e_.lock(); for (int t = 0; t < engine::kTracks; ++t) e_.track(t).mix.mute = false; say("UNMUTE ALL"); break; }
-      set_view(View::Mix); break;
-    case Button::Levels16:
-      if (shift) {  // TYPE: next tuning on the focused synth
-        auto g = e_.lock();
-        auto* s = e_.track(t_).source();
-        int ti = s ? params::param_index(s->spec(), "TUNING") : -1;
-        if (ti >= 0) { int c = s->spec().params[ti].count; int cur = params::to_index(s->spec().params[ti], s->get(ti)); s->set(ti, static_cast<float>((cur + 1) % c) / static_cast<float>(c - 1)); say(std::string("TYPE ") + params::kTuningNames[(cur + 1) % c]); }
-        else say("TYPE: SCALE IS MINOR");
+    case Button::Seq: set_view(sh ? View::Step : View::Scene); break;
+    case Button::PadFx:
+      if (sh) {  // FLEX BEAT: repeats, reverse, half speed and stops on the main output
+        if (view_ != View::Perform) set_view(View::Perform);
+        flex_page_ = !flex_page_;
+        if (!flex_page_) { auto g = e_.lock(); e_.flex(engine::Engine::kFlexOff); }
+        say(flex_page_ ? "FLEX BEAT · HOLD PADS 1-8 · OR PUSH" : "MACROS", 1200);
         break;
       }
-      set_view(View::Keys); break;
-    case Button::Erase:
-      if (shift) { copy_paste(); break; }
-      erase_ = true;
-      say("ERASE: TAP A TARGET", 800);
+      if (view_ == View::Perform && flex_page_) { flex_page_ = false; auto g = e_.lock(); e_.flex(engine::Engine::kFlexOff); say("MACROS", 700); break; }
+      set_view(View::Perform);
       break;
-    case Button::NoteRepeat: {  // the focused track's ARP (its default is the classic note repeat); SHIFT = TRIPLET
+    case Button::KnobFx:
+      if (sh) {  // FX SELECT: what goes in the selected slot
+        if (view_ != View::Effects) set_view(View::Effects);
+        auto g = e_.lock();
+        auto& tr = e_.track(t_);
+        mod_edit_ = false;
+        if (pos_ == 0) open_list(ListState::Mode::Source);
+        else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+        break;
+      }
+      set_view(View::Effects);
+      break;
+    case Button::Mute:
+      if (sh) { auto g = e_.lock(); for (int t = 0; t < engine::kTracks; ++t) { e_.track(t).mix.mute = false; e_.track(t).mix.solo = false; } say("UNMUTE ALL"); break; }
+      set_view(View::Mix); break;
+    case Button::Levels16:
+      if (sh) {  // TYPE, as on stock: the pads play a scale, one note at 16 velocities, or 16 tunings of it
+        static constexpr const char* kTypes[] = {"SCALE", "VELOCITY", "TUNE"};
+        levels_type_ = (levels_type_ + 1) % 3;
+        if (!levels_) toggle_panel(Panel::Levels);
+        say(std::string("16 LEVELS · ") + kTypes[levels_type_] + (levels_type_ == 0 ? "" : " · OF THE LAST NOTE PLAYED"), 1400);
+        break;
+      }
+      toggle_panel(Panel::Levels);
+      break;
+    case Button::Chop:
+      if (sh) { chop_gate_ = !chop_gate_; say(chop_gate_ ? "CHOP NOTE ON · SLICES PLAY WHILE HELD" : "CHOP NOTE ON · SLICES PLAY TO THE END"); break; }
+      toggle_panel(Panel::Chop);
+      break;
+    case Button::NoteRepeat: {  // the focused track's arp; hold it to play it only while held. SHIFT = TRIPLET
       auto g = e_.lock();
       auto& tr = e_.track(t_);
-      if (!engine::Engine::sequenced(tr.source())) { say("ARP: NOT ON STREAM OR LOOPER"); break; }
+      if (!engine::Engine::sequenced(tr.source())) { say(tr.source() && tr.source()->id() == "empty" ? "ARP: PICK A SOUND FIRST" : "ARP: NOT ON STREAM OR LOOPER"); break; }
       auto& a = tr.arp;
-      if (shift) {
-        static constexpr int kSwap[engine::kArpRateCount] = {1, 0, 1, 4, 3, 6, 5, 7, 8};  // straight ↔ triplet
+      if (sh) {
+        static constexpr int kSwap[engine::kArpRateCount] = {1, 0, 1, 4, 3, 6, 5, 7, 8};  // straight <-> triplet
         a.rate = kSwap[a.rate];
         say(std::string("ARP RATE ") + engine::kArpRates[a.rate]);
         break;
       }
-      a.on = !a.on;
-      if (!a.on) { a.clear(); for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) e_.note_off(t_, held_notes_[static_cast<size_t>(p)]); }
-      else for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) a.hold(held_notes_[static_cast<size_t>(p)], held_vel_[static_cast<size_t>(p)]);
-      say(a.on ? std::string("ARP ON · ") + engine::kArpModes[a.mode] + " " + engine::kArpRates[a.rate] + " · B3 IN KEYS" : "ARP OFF");
+      if (!a.on) {
+        a.on = true;
+        for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) a.hold(held_notes_[static_cast<size_t>(p)], held_vel_[static_cast<size_t>(p)]);
+        repeat_down_ = now; repeat_was_off_ = true;
+        if (view_ == View::Sound) { panel_ = Panel::Arp; panel_page_ = 0; for (auto& k : knob_) k = Pickup{}; }
+        say(std::string("ARP ON · ") + engine::kArpModes[a.mode] + " " + engine::kArpRates[a.rate], 900);
+      } else if (view_ == View::Sound && panel_ != Panel::Arp) {
+        panel_ = Panel::Arp; for (auto& k : knob_) k = Pickup{};  // on already: show its settings
+      } else {
+        a.on = false; a.clear();
+        for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) e_.note_off(t_, held_notes_[static_cast<size_t>(p)]);
+        if (panel_ == Panel::Arp) panel_ = Panel::None;
+        say("ARP OFF", 700);
+      }
       break;
     }
     case Button::PadBank:
-      if (view_ == View::Scene) { scene_bank_ = (scene_bank_ + (shift ? 7 : 1)) % 8; say(std::string("BANK ") + "ABCDEFGH"[scene_bank_]); }
-      else if (view_ == View::Keys) { keys_oct_ = keys_oct_ >= 3 ? -2 : keys_oct_ + 1; say("PERIOD " + std::to_string(keys_oct_)); }
-      else if (view_ == View::Step) {
-        auto g = e_.lock();
-        const int pages = (e_.track(t_).pattern.length + engine::kPageSteps - 1) / engine::kPageSteps;
-        step_page_ = (step_page_ + (shift ? pages - 1 : 1)) % std::max(1, pages);
-        say("STEPS " + std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(e_.track(t_).pattern.length, step_page_ * 16 + 16)));
-      }
-      else say("PAD BANK: SCENES, KEYS AND STEPS");
+      if (view_ == View::Scene) { scene_bank_ = (scene_bank_ + (sh ? 7 : 1)) % 8; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); }
+      else set_track(t_ + (sh ? -1 : 1));
       break;
-    case Button::Chop: {
-      set_view(View::Keys);
-      say("CHOP: 16 SLICES ON THE PADS");
+    case Button::Erase:
+      if (sh) { copy_paste(); break; }
+      erase_ = true;
+      say("ERASE: TAP A PAD OR TURN A KNOB", 900);
       break;
-    }
     case Button::Loop: {
       auto g = e_.lock();
       auto* s = e_.track(t_).source();
       if (!s) break;
-      if (shift) { s->action(2, true, 0); say("REVERSE"); break; }  // REVERSE is action ⬡ on STREAM, □ on LOOPER
+      if (sh) { s->action(2, true, 0); say("REVERSE"); break; }
       int li = params::param_index(s->spec(), "LOOP");
       if (li >= 0) { s->set(li, s->get(li) > 0.5f ? 0.0f : 1.0f); say(s->get(li) > 0.5f ? "LOOP ON" : "LOOP OFF"); }
       else say("LOOP: SAMPLER AND STRETCH");
       break;
     }
     case Button::SampleSelect:
-      if (shift) {  // SAVE SAMPLE: the focused source's buffer to the card
+      if (sh) {  // SAVE SAMPLE: the focused engine's buffer to the card
         auto g = e_.lock();
         auto* s = e_.track(t_).source();
         auto smp = s ? s->sample() : nullptr;
@@ -204,46 +279,43 @@ void App::button(Button b, bool down, int64_t now) {
       { auto g = e_.lock(); open_list(ListState::Mode::Browser); }
       break;
     case Button::TapTempo:
-      if (shift) { say("METRONOME: NOT IN THIS VERSION"); break; }
-      tap_hold_since_ = now;
+      if (sh) { open_settings(Page::Metronome); break; }
       { auto g = e_.lock(); e_.tap_tempo(now); }
       break;
     case Button::B1: b_button(0); break;
-    case Button::B2: b_button(1); break;
+    case Button::B2:
+      if (view_ == View::Effects && list_.mode == ListState::Mode::None && !help_) { b2_held_ = true; b2_used_ = false; break; }  // acts on release
+      b_button(1);
+      break;
     case Button::B3: b_button(2); break;
     case Button::EncoderPush:
-      if (list_.mode != ListState::Mode::None) { list_select(); break; }
-      if (view_ == View::Step) {  // the latch for hold-to-lock: LOCK on the selected step, push again to finish
-        auto g = e_.lock();
-        if (!step_sequenced()) break;
-        if (lock_latched_) { lock_latched_ = false; held_step_ = -1; if (!e_.playing()) e_.release_locks(t_); say("LOCK DONE", 700); }
-        else { lock_latched_ = true; held_step_ = step_sel_; held_edited_ = true; for (auto& k : knob_) k = Pickup{}; say("LOCK STEP " + std::to_string(step_sel_ + 1), 900); }
+      if (!sh && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Step)) {  // act on release
+        push_held_ = true; push_used_ = false;
+        if (view_ == View::Step) {
+          auto g = e_.lock();
+          lock_latched_ = false;
+          const int p = step_sel_ % engine::kPageSteps + 1;
+          g.unlock();
+          step_pad(p, true);
+        }
         break;
       }
-      if (view_ == View::Track) {  // ZOOM the focused sample engine's picture: x1 → x2 → x4 → x8 → x16
-        auto g = e_.lock();
-        auto* d = dev();
-        if (d->uses_sample()) {
-          int& z = zoom_[std::to_string(t_) + std::string(d->id())];
-          z = z >= 16 ? 1 : std::max(1, z) * 2;
-          say("ZOOM x" + std::to_string(z), 700);
-          break;
-        }
-      }
-      say("ENCODER: COLUMN 4", 800);
+      encoder_push();
       break;
-    case Button::Minus: if (shift) undo(false); else minus_plus(-1); break;
-    case Button::Plus: if (shift) undo(true); else minus_plus(1); break;
+    case Button::Minus: if (sh) undo(false); else minus_plus(-1); break;
+    case Button::Plus: if (sh) undo(true); else minus_plus(1); break;
     case Button::SampleRecord: {
       auto g = e_.lock();
       auto* s = e_.track(t_).source();
-      if (s && (s->id() == "stream" || s->id() == "looper")) looper_or_stream_rec(s, g);
-      else say("SAMPLE RECORD: LOOPER OR STREAM");
+      if (s && s->recording()) { looper_or_stream_rec(s, g); break; }  // a take running on this track: stop it
+      g.unlock();
+      if (sh) { recall_take(); break; }  // RECALL: the last 25 seconds of input
+      set_view(View::Record);
       break;
     }
     case Button::SeqRecord: {
       auto g = e_.lock();
-      if (!shift) {  // the sequencer's record: pads write notes, knobs write locks, while playing
+      if (!sh) {  // the sequencer's record: pads write notes, knobs write locks, while playing
         e_.seq_rec = !e_.seq_rec;
         say(e_.seq_rec ? (e_.playing() ? "REC: PLAY PADS, TURN KNOBS" : "REC ARMED · PRESS PLAY") : "REC OFF");
         break;
@@ -257,67 +329,120 @@ void App::button(Button b, bool down, int64_t now) {
       }
       break;
     }
-    case Button::Play: { auto g = e_.lock(); e_.play(); break; }
-    case Button::Stop: if (!shift) { auto g = e_.lock(); e_.stop(); } break;
+    case Button::Play: {
+      auto g = e_.lock();
+      if (sh) { e_.resume(); say("CONTINUE", 700); break; }  // CONTINUE: from where it stopped
+      if (e_.playing()) break;
+      e_.play(count_in_ && e_.seq_rec ? 4 : 0);  // COUNT-IN counts a bar in before recording
+      if (e_.count_in_left() > 0) say("COUNT-IN", 900);
+      break;
+    }
+    case Button::Stop: if (!sh) { auto g = e_.lock(); e_.stop(); } break;
     default: break;
   }
 }
 
+// CHOP, 16 LEVELS and NOTE REPEAT light up and change how the pads play on SOUND;
+// while one's settings are open, K1-K3 reach them. Press it again to turn it off.
+void App::toggle_panel(Panel p) {
+  auto g = e_.lock();
+  auto* s = e_.track(t_).source();
+  bool& on = p == Panel::Chop ? chop_ : levels_;
+  if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say("CHOP: SAMPLER AND STRETCH"); return; }
+  if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }
+  if (on && panel_ != p) { panel_ = p; for (auto& k : knob_) k = Pickup{}; return; }  // on already: show its settings
+  on = !on;
+  panel_ = on ? p : Panel::None;
+  panel_page_ = 0;
+  for (auto& k : knob_) k = Pickup{};
+  if (p == Panel::Chop) say(on ? std::to_string(chop_n_) + " SLICES ON THE PADS" : "CHOP OFF", 900);
+  else say(on ? "16 LEVELS · THE PADS PLAY A SCALE" : "16 LEVELS OFF", 900);
+}
+
 void App::b_button(int i) {
   auto g = e_.lock();
+  if (list_.mode == ListState::Mode::Settings) {
+    if (i == 0) { list_ = ListState{}; midi_.cancel_learn(); return; }
+    settings_step(i == 1 ? -1 : 1);
+    return;
+  }
   if (list_.mode != ListState::Mode::None) {
     if (i == 0) { list_ = ListState{}; if (view_ == View::Browser || view_ == View::Project) view_ = prev_view_; }
     if (i == 2) { g.unlock(); list_select(); }
     return;
   }
+  auto turn_page = [&](int dir) {
+    auto* d = dev();
+    const int n = dev_pages(d);
+    if (n <= 1) return;
+    page_[d] = ((page(d) + dir) % n + n) % n;
+    for (auto& k : knob_) k = Pickup{};
+  };
   switch (view_) {
-    case View::Track: {
-      auto* d = dev();
-      if (i == 0 && d->spec().pages > 1) { page_[d] = page_[d] ? 0 : 1; row_[d] = 0; for (auto& k : knob_) k = Pickup{}; }
-      if (i == 1) {
-        if (pos_ == 0 && !move_) { say("SOURCE STAYS FIRST"); break; }
-        move_ = !move_;
-        say(move_ ? "MOVE: -/+ SLIDES " + std::string(d->spec().name) : "MOVE OFF");
+    case View::Sound: {
+      auto& a = e_.track(t_).arp;
+      if (panel_ == Panel::Arp) {
+        if (i == 0) a.rate = std::max(0, a.rate - 1);
+        if (i == 1) a.rate = std::min(engine::kArpRateCount - 1, a.rate + 1);
+        if (i == 2) { static constexpr int kSwap[engine::kArpRateCount] = {1, 0, 1, 4, 3, 6, 5, 7, 8}; a.rate = kSwap[a.rate]; }
+        say(std::string("ARP RATE ") + engine::kArpRates[a.rate], 700);
+        break;
       }
-      if (i == 2) {
-        move_ = false;
-        const auto& tr = e_.track(t_);
-        if (pos_ == 0) open_list(ListState::Mode::Source);
-        else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+      if (panel_ == Panel::Levels) {
+        if (i < 2) { keys_oct_ = std::clamp(keys_oct_ + (i == 0 ? -1 : 1), -2, 4); say("OCTAVE " + std::string(keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), 700); }
+        else next_tuning();
+        break;
       }
+      if (panel_ == Panel::Chop) { static constexpr int kN[] = {4, 8, 16}; chop_n_ = kN[i]; say(std::to_string(chop_n_) + " SLICES", 700); break; }
+      if (i < 2) turn_page(i == 0 ? -1 : 1);
+      else { pos_ = 0; open_list(ListState::Mode::Source); }
       break;
     }
+    case View::Effects: {
+      auto& tr = e_.track(t_);
+      if (mod_edit_) {
+        auto& m = tr.mods[static_cast<size_t>(mod_sel_)];
+        if (i == 0 && m.type == engine::Modulator::Seq && !erase_) { mod_steps_ = !mod_steps_; say(mod_steps_ ? "SEQ STEPS: HIT PADS 1-12 TO SET THEM" : "SEQ STEPS OFF"); }
+        else if (i == 0) { for (auto& tg : m.targets) tg = engine::ModTarget{}; say("UNMAPPED"); }  // ERASE + B1 on a SEQ
+        if (i == 2) { m.bipolar = !m.bipolar; say(m.bipolar ? "BIPOLAR" : "UNIPOLAR"); }
+        break;
+      }
+      if (i == 0) { turn_page(1); break; }  // B1 PAGE (B2 is MODS, on release)
+      if (pos_ == 0) { say("THE ENGINE CAN'T BE BYPASSED"); break; }
+      const bool was = tr.bypass[static_cast<size_t>(pos_)];
+      e_.toggle_bypass(t_, pos_);
+      if (was == static_cast<bool>(tr.bypass[static_cast<size_t>(pos_)])) say("NOT ENOUGH DSP");
+      else say(std::string(dev()->spec().name) + (was ? " ON" : " BYPASSED"), 800);
+      break;
+    }
+    case View::Perform:
+      if (flex_page_) {  // FLEX BEAT: B1/B2 pick, B3 holds it on or lets go
+        if (i < 2) { flex_sel_ = std::clamp(flex_sel_ + (i == 0 ? -1 : 1), 1, engine::Engine::kFlexCount - 1); say(std::string("FLEX ") + engine::kFlexNames[flex_sel_], 700); }
+        else { const bool on = e_.flex_mode() != engine::Engine::kFlexOff; e_.flex(on ? engine::Engine::kFlexOff : flex_sel_); say(on ? "FLEX OFF" : std::string("FLEX ") + engine::kFlexNames[flex_sel_], 700); }
+        break;
+      }
+      if (i == 0) { latch_ = !latch_; say(latch_ ? "LATCH: MACROS HOLD" : "LATCH OFF"); if (!latch_) for (auto& m : e_.macros()) m.value = 0; }
+      if (i == 1) { temp_held_ = true; temp_fade_edited_ = false; }  // TEMP: toggles when you let go
+      if (i == 2) { for (auto& m : e_.macros()) m.value = 0; say("MACROS RESET"); }
+      break;
     case View::Scene:
-      if (i == 0) { chain_ = !chain_; lock_ = false; if (chain_) chain_list_.clear(); say(chain_ ? "CHAIN: TAP SCENES IN ORDER" : "CHAIN OFF"); }
-      if (i == 1) { lock_ = !lock_; chain_ = false; say(lock_ ? "LOCK: TAP SCENES TO PROTECT" : "LOCK OFF"); }
+      if (i == 0) { chain_ = !chain_; if (chain_) chain_list_.clear(); say(chain_ ? "SONG: TAP SCENES IN ORDER" : "SONG OFF"); }
+      if (i == 1) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
       if (i == 2) {
         std::vector<int> stored;
         for (int s = 0; s < engine::kScenes; ++s) if (e_.scene_stored(s)) stored.push_back(s);
         if (!stored.empty()) { int s = stored[static_cast<size_t>(now_ % static_cast<int64_t>(stored.size()))]; e_.cue_scene(s); say("RANDOM → " + std::to_string(s + 1)); }
       }
       break;
-    case View::Perform:
-      if (i == 0) { latch_ = !latch_; say(latch_ ? "LATCH: MACROS HOLD" : "LATCH OFF"); if (!latch_) for (auto& m : e_.macros()) m.value = 0; }
-      if (i == 2) { for (auto& m : e_.macros()) m.value = 0; say("MACROS RESET"); }
-      break;
-    case View::Mod: {
-      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-      if (i == 0) { map_ = !map_; say(map_ ? "MAP: TURN A KNOB IN TRACK" : "MAP OFF"); }
-      const bool shift = held_[static_cast<size_t>(Button::Shift)];
-      if (i == 1 && m.type == engine::Modulator::Seq && !shift) { mod_steps_ = !mod_steps_; say(mod_steps_ ? "SEQ STEPS: HIT PADS TO SET" : "SEQ STEPS OFF"); }
-      else if (i == 1) { for (auto& tg : m.targets) tg = engine::ModTarget{}; say("UNMAPPED"); }
-      if (i == 2) { m.bipolar = !m.bipolar; say(m.bipolar ? "BIPOLAR" : "UNIPOLAR"); }
+    case View::Mix: {  // the ENCODER picks the track; B1 mutes it, B2 solos it, B3 shows MAIN
+      auto& mx = e_.track(t_).mix;
+      if (i == 0) { mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); }
+      if (i == 1) { mx.solo = !mx.solo; say("TRACK " + std::to_string(t_ + 1) + (mx.solo ? " SOLO" : " SOLO OFF"), 700); }
+      if (i == 2) { mix_page_ = 1 - mix_page_; for (auto& k : knob_) k = Pickup{}; }
       break;
     }
-    case View::Mix:
-      if (i < 2) { mix_page_ = i; route_ = false; }
-      else route_ = !route_;
-      for (auto& k : knob_) k = Pickup{};
-      break;
-    case View::Keys:
-      if (i == 0) keys_oct_ = std::max(-3, keys_oct_ - 1);
-      if (i == 1) keys_oct_ = std::min(4, keys_oct_ + 1);
-      if (i == 2) { arp_page_ = !arp_page_; arp_row_ = 0; for (auto& k : knob_) k = Pickup{}; }  // ARP page (TYPE is SHIFT + 16 LEVELS)
+    case View::Record:
+      if (i == 0) { auto& mx = e_.track(t_).mix; mx.monitor = !mx.monitor; say(std::string("MONITOR ") + (mx.monitor ? "ON" : "OFF")); }
       break;
     case View::Step: step_b(i); break;
     case View::Project: case View::Browser: break;
@@ -327,309 +452,428 @@ void App::b_button(int i) {
 void App::minus_plus(int dir) {
   auto g = e_.lock();
   if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + dir, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
-  if (view_ == View::Track && move_) {
-    if (e_.move(t_, pos_, dir)) { pos_ += dir; say(std::string(dev()->spec().name) + " → " + std::to_string(pos_ + 1)); }
-    else say(pos_ + dir < 1 ? "START OF LANE" : "END OF LANE");
-    return;
-  }
-  if (view_ == View::Scene) {
-    int s = e_.playing_scene();
-    for (int k = 1; k <= engine::kScenes; ++k) {
-      int c = ((s + dir * k) % engine::kScenes + engine::kScenes) % engine::kScenes;
-      if (e_.scene_stored(c)) { e_.cue_scene(c); say("CUE " + std::to_string(c + 1)); break; }
-    }
-    return;
-  }
   if (view_ == View::Step) { step_minus_plus(dir); return; }
-  if (view_ == View::Keys && arp_page_) { arp_row_ = std::clamp(arp_row_ + dir, 0, 3); for (auto& k : knob_) k = Pickup{}; return; }
-  if (view_ == View::Track) { auto* d = dev(); row_[d] = dir < 0 ? 0 : 1; }
-  for (auto& k : knob_) k = Pickup{};
+  g.unlock();
+  step_through(dir);
+}
+
+void App::encoder(int delta) {
+  if (help_) { explain("ENCODER", "ENCODER"); return; }
+  if (held_[static_cast<size_t>(Button::TapTempo)]) { auto g = e_.lock(); e_.set_bpm(e_.bpm() + static_cast<float>(delta) * (shift() ? 0.1f : 1.0f)); say("TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f))); return; }
+  auto g = e_.lock();
+  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
+  if (view_ == View::Effects && push_held_ && !mod_edit_) {  // push held and turned: move the selected effect
+    push_used_ = true;
+    if (pos_ == 0) { say("THE ENGINE STAYS FIRST"); return; }
+    const int dir = delta > 0 ? 1 : -1, to = pos_ + dir;
+    if (to >= 1 && to < static_cast<int>(e_.track(t_).lane.size()) && e_.move(t_, pos_, dir)) { pos_ = to; say(std::string(dev()->spec().name) + " → " + std::to_string(pos_ + 1), 900); }
+    return;
+  }
+  if (shift() && view_ != View::Step) { g.unlock(); set_track(t_ + (delta > 0 ? 1 : -1)); return; }  // SHIFT + ENCODER: the track, anywhere
+  if (view_ == View::Perform && temp_held_) {  // TEMP held: how long TEMP off takes to glide back
+    e_.temp_fade = std::clamp(e_.temp_fade + delta, 0, engine::kTempFadeCount - 1);
+    temp_fade_edited_ = true;
+    say(std::string("TEMP FADE ") + engine::kTempFadeNames[e_.temp_fade]);
+    return;
+  }
+  if (view_ == View::Step) { step_encoder(delta); return; }
+  g.unlock();
+  step_through(delta);
+}
+
+// The ENCODER and −/+ step through whatever the screen is a list of.
+void App::step_through(int dir) {
+  auto g = e_.lock();
+  auto& tr = e_.track(t_);
+  switch (view_) {
+    case View::Sound: {
+      if (panel_ == Panel::Arp) { arp_page_ = ((arp_page_ + dir) % 3 + 3) % 3; for (auto& k : knob_) k = Pickup{}; break; }
+      if (panel_ != Panel::None) break;
+      auto* d = dev();
+      const int n = dev_pages(d);
+      if (n > 1) { page_[d] = ((page(d) + dir) % n + n) % n; for (auto& k : knob_) k = Pickup{}; }
+      break;
+    }
+    case View::Effects: {
+      if (mod_edit_) { mod_sel_ = ((mod_sel_ + dir) % 4 + 4) % 4; for (auto& k : knob_) k = Pickup{}; break; }
+      const int n = static_cast<int>(tr.lane.size());
+      if (fx_add_) { if (dir < 0) fx_add_ = false; break; }
+      if (pos_ + dir >= n && e_.has_room(t_)) { fx_add_ = true; pos_ = n - 1; say("+ ADD · PUSH TO PICK AN EFFECT", 900); break; }
+      pos_ = std::clamp(pos_ + dir, 0, n - 1);
+      for (auto& k : knob_) k = Pickup{};
+      break;
+    }
+    case View::Perform:
+      if (flex_page_) { flex_sel_ = std::clamp(flex_sel_ + dir, 1, engine::Engine::kFlexCount - 1); if (e_.flex_mode()) e_.flex(flex_sel_); say(std::string("FLEX ") + engine::kFlexNames[flex_sel_], 700); break; }
+      macro_sel_ = ((macro_sel_ + dir) % 12 + 12) % 12; for (auto& k : knob_) k = Pickup{}; break;
+    case View::Scene:  // a cursor over the cells; push cues a stored scene or stores an empty one
+      scene_cur_ = ((scene_cur_ + dir) % engine::kScenes + engine::kScenes) % engine::kScenes;
+      scene_bank_ = scene_cur_ / 16;
+      say("SCENE " + std::to_string(scene_cur_ + 1) + (e_.scene_stored(scene_cur_) ? " · PUSH CUES" : " · PUSH STORES"), 700);
+      break;
+    case View::Mix: g.unlock(); set_track(t_ + dir); break;
+    case View::Record: g.unlock(); set_track(t_ + dir); say("RECORD INTO TRACK " + std::to_string(t_ + 1) + " · PUSH", 700); break;
+    default: break;
+  }
+}
+
+void App::encoder_push() {
+  if (shift()) {  // SHIFT + ENCODER PUSH: the MENU (HELP first); in HELP, it leaves
+    if (help_) { help_ = false; help_hit_.clear(); help_title_.clear(); help_body_.clear(); say("HELP OFF"); return; }
+    if (list_.mode == ListState::Mode::Menu) { list_ = ListState{}; return; }
+    open_menu();
+    return;
+  }
+  if (list_.mode == ListState::Mode::Settings) { auto g = e_.lock(); settings_step(1); return; }
+  if (list_.mode != ListState::Mode::None) { list_select(); return; }
+  auto g = e_.lock();
+  if (view_ == View::Sound && e_.track(t_).source() && e_.track(t_).source()->id() == "empty") { pos_ = 0; open_list(ListState::Mode::Source); return; }
+  if (view_ == View::Scene) {
+    const int s = scene_cur_;
+    if (erase_) { if (!locked_[static_cast<size_t>(s)]) { e_.clear_scene(s); say("CLEARED SCENE " + std::to_string(s + 1)); } else say("SCENE IS LOCKED"); return; }
+    if (e_.scene_stored(s)) { e_.cue_scene(s); say(e_.playing() ? "CUED " + std::to_string(s + 1) : "SCENE " + std::to_string(s + 1)); }
+    else if (!locked_[static_cast<size_t>(s)]) { e_.store_scene(s); say("STORED SCENE " + std::to_string(s + 1)); }
+    return;
+  }
+  if (view_ == View::Record) { g.unlock(); record_pad(t_ + 1, true); return; }
+  if (view_ == View::Mix) { auto& mx = e_.track(t_).mix; mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); return; }
+  if (view_ == View::Perform && flex_page_) { const bool on = e_.flex_mode() != engine::Engine::kFlexOff; e_.flex(on ? engine::Engine::kFlexOff : flex_sel_); say(on ? "FLEX OFF" : std::string("FLEX ") + engine::kFlexNames[flex_sel_], 700); return; }
+  if (view_ == View::Step) {  // the latch for hold-to-lock: LOCK on the selected step, push again to finish
+    if (!step_sequenced()) return;
+    if (lock_latched_) { lock_latched_ = false; held_step_ = -1; if (!e_.playing()) e_.release_locks(t_); say("LOCK DONE", 700); }
+    else { lock_latched_ = true; held_step_ = step_sel_; held_edited_ = true; for (auto& k : knob_) k = Pickup{}; say("LOCK STEP " + std::to_string(step_sel_ + 1), 900); }
+    return;
+  }
+  if (view_ == View::Effects) {  // choose what goes in the selected slot
+    auto& tr = e_.track(t_);
+    if (pos_ == 0) open_list(ListState::Mode::Source);
+    else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+    return;
+  }
+  if (view_ == View::Sound && panel_ == Panel::None) {  // ZOOM the sample engine's picture: x1 → x2 → x4 → x8 → x16
+    auto* d = dev();
+    if (d->uses_sample()) {
+      int& z = zoom_[std::to_string(t_) + std::string(d->id())];
+      z = z >= 16 ? 1 : std::max(1, z) * 2;
+      say("ZOOM x" + std::to_string(z), 700);
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- knobs */
 
-void App::turn_param(dsp::Device* d, int idx, float pos01, Pickup& p, bool fine, float delta) {
-  if (!d || idx < 0) return;
-  if (edit_target_ != d) begin_edit(d);
-  if (fine) { d->set(idx, d->get(idx) + delta * 0.125f); p = Pickup{}; return; }  // SHIFT: nudge; the knob catches again after
-  d->set(idx, pos01);
+// A device's settings in reading order (the slots of its pages), shown six at a time.
+std::vector<int> App::plist(const dsp::Device* d) const {
+  std::vector<std::pair<int, int>> by_slot;
+  for (int i = 0; i < d->count(); ++i) if (d->spec().params[i].slot >= 0) by_slot.push_back({d->spec().params[i].slot, i});
+  std::sort(by_slot.begin(), by_slot.end());
+  std::vector<int> out;
+  for (auto& p : by_slot) out.push_back(p.second);
+  return out;
+}
+int App::dev_pages(const dsp::Device* d) const { return std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage); }
+int App::dev_param(const dsp::Device* d, int col) const {
+  const auto l = plist(d);
+  const size_t i = static_cast<size_t>(std::min(page(d), dev_pages(d) - 1) * kPerPage + slot(col));
+  return i < l.size() ? l[i] : -1;
+}
+void App::fill_six(screen::Model& m, const std::vector<screen::Cell>& cells, int pg) {
+  for (int r = 0; r < 2; ++r)
+    for (int c = 0; c < 3; ++c) {
+      const size_t i = static_cast<size_t>(pg * kPerPage + r * 3 + c);
+      m.rows[static_cast<size_t>(r)][static_cast<size_t>(c)] = i < cells.size() ? cells[i] : screen::Cell{};
+    }
+  m.active_row = shift() ? 1 : 0;
 }
 
-// Catch: the knob does nothing until it reaches the value (or passes it), then follows it.
-bool App::catches(Pickup& p, const KnobTarget& k, float pos01) {
+void App::turn_param(dsp::Device* d, int idx, float pos01) {
+  if (!d || idx < 0) return;
+  if (edit_target_ != d) begin_edit(d);
+  d->set(idx, pos01);
+  if (midi_.learning()) {  // MIDI LEARN: this is the setting the next controller moves
+    midi_.learn_target(t_, pos_, idx);
+    say("LEARN " + d->label(idx) + " · NOW MOVE A CONTROLLER", 1500);
+  }
+}
+
+void App::map_turn(int col, float delta) {
+  auto* d = dev();
+  const int idx = dev_param(d, col);
+  if (idx < 0) return;
+  auto& m = e_.track(t_).mods[static_cast<size_t>(mod_held_)];
+  engine::ModTarget* slot = nullptr;
+  for (auto& tg : m.targets) if (tg.pos == pos_ && tg.param == idx) slot = &tg;
+  if (!slot) for (auto& tg : m.targets) if (tg.pos < 0) { slot = &tg; tg.pos = pos_; tg.param = idx; tg.amount = 0; break; }
+  if (!slot) { say("8 TARGETS ALREADY"); return; }
+  slot->amount = dsp::clampf(slot->amount + delta * 2.0f, -1, 1);
+  static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};
+  say(std::string("MOD ") + kSym[std::clamp(mod_held_, 0, 3)] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100)), 900);
+}
+
+// Takeover, as on stock: CATCH waits for the knob to reach the value; SCALED moves the
+// value toward the knob in proportion until they meet; INSTANT jumps.
+bool App::catches(Pickup& p, const KnobTarget& k, float& pos01, Takeover how) {
   constexpr float kNear = 0.02f;
+  if (how == Takeover::Instant) { p = Pickup{k.key, k.idx, pos01, true, k.cur}; return true; }
   if (p.target != k.key || p.idx != k.idx) {
     p = Pickup{k.key, k.idx, pos01, std::fabs(pos01 - k.cur) < kNear, k.cur};
     return p.locked;
   }
   p.cur = k.cur;
+  const float knob = pos01;
   if (!p.locked) {
-    const float a = p.last - k.cur, b = pos01 - k.cur;
+    const float a = p.last - k.cur, b = knob - k.cur;
     if (std::fabs(b) < kNear || (a < 0) != (b < 0)) p.locked = true;  // reached or crossed it
+    else if (how == Takeover::Scaled && knob != p.last) {
+      // the value covers the room left on its side in the same proportion as the knob
+      const float room_k = knob > p.last ? 1.0f - p.last : p.last, room_v = knob > p.last ? 1.0f - k.cur : k.cur;
+      const float v = room_k > 1e-4f ? k.cur + (knob - p.last) * room_v / room_k : knob;
+      p.last = knob;
+      pos01 = std::clamp(v, 0.0f, 1.0f);
+      if (std::fabs(pos01 - knob) < kNear) p.locked = true;
+      return true;
+    }
   }
-  p.last = pos01;
+  p.last = knob;
   return p.locked;
 }
-
-namespace { const int kBpmKey = 0; }
 
 std::optional<App::KnobTarget> App::knob_target(int col) {
   auto norm = [](int v, int lo, int hi) { return hi > lo ? static_cast<float>(v - lo) / static_cast<float>(hi - lo) : 0.0f; };
   auto bin = [](int v, int n) { return (static_cast<float>(v) + 0.5f) / static_cast<float>(n); };  // for floor(pos * n) setters
+  auto device = [&]() -> std::optional<KnobTarget> {
+    auto* d = dev();
+    const int idx = dev_param(d, col);
+    if (idx < 0) return std::nullopt;
+    return KnobTarget{d, idx, d->get(idx)};
+  };
+  auto& tr = e_.track(t_);
+  auto* s = tr.source();
+  const int k = slot(col);
   switch (view_) {
-    case View::Track: {
-      if (map_) return std::nullopt;  // MAP turns are relative
-      auto* d = dev();
-      const int idx = param_at(d, col);
-      if (idx < 0) return std::nullopt;
-      return KnobTarget{d, idx, d->get(idx)};
+    case View::Sound:
+      if (panel_ == Panel::Arp) return arp_knob_target(col);
+      if (panel_ == Panel::Levels) {
+        const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
+        if (k == 0 && ri >= 0) return KnobTarget{s, ri, s->get(ri)};
+        if (k == 1) return KnobTarget{&keys_oct_, 0, bin(keys_oct_ + 2, 7)};
+        if (k == 2) return KnobTarget{&full_level_, 0, full_level_ ? 1.0f : 0.0f};
+        if (k == 3 && ai >= 0) return KnobTarget{s, ai, s->get(ai)};
+        return std::nullopt;
+      }
+      if (panel_ == Panel::Chop) {
+        const int si = s ? params::param_index(s->spec(), "START") : -1, li = s ? params::param_index(s->spec(), "LENGTH") : -1;
+        if (k == 0) return KnobTarget{&chop_n_, 0, chop_n_ == 4 ? 0.0f : chop_n_ == 8 ? 0.5f : 1.0f};
+        if (k == 1 && si >= 0) return KnobTarget{s, si, s->get(si)};
+        if (k == 2 && li >= 0) return KnobTarget{s, li, s->get(li)};
+        return std::nullopt;
+      }
+      return device();
+    case View::Effects: {
+      if (mod_held_ >= 0) return std::nullopt;  // mapping turns are relative
+      if (!mod_edit_) return device();
+      auto& m = tr.mods[static_cast<size_t>(mod_sel_)];
+      if (m.type == engine::Modulator::Seq && mod_steps_) {
+        if (k == 0) return KnobTarget{&m.steps[static_cast<size_t>(mod_step_sel_)], 0, m.steps[static_cast<size_t>(mod_step_sel_)]};
+        if (k == 1) return KnobTarget{&m.seq_len, 0, norm(m.seq_len, 1, engine::kSeqSteps)};
+        if (k == 2) return KnobTarget{&m.glide, 0, m.glide};
+        return std::nullopt;
+      }
+      if (k == 0) return KnobTarget{&m.type, 0, bin(static_cast<int>(m.type), engine::Modulator::kTypes)};
+      if (k == 1) return KnobTarget{&m.rate, 0, bin(m.rate, 13)};
+      if (k == 2) return KnobTarget{&m.depth, 0, m.depth};
+      if (k == 3) return KnobTarget{&m.shape, 0, bin(m.shape, 4)};
+      if (k == 5) return KnobTarget{&m.glide, 0, m.glide};
+      return std::nullopt;
     }
     case View::Mix: {
-      auto& tr = e_.track(col);
-      if (route_) { auto& s = tr.mix.send[static_cast<size_t>((t_ + 1 + col) % 4)]; return KnobTarget{&s, 0, s}; }
-      if (mix_page_ == 0) return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f};
-      return KnobTarget{&tr.mix.pan, 0, (tr.mix.pan + 1.0f) / 2.0f};
+      if (mix_page_ == 1) {
+        if (k == 0) return KnobTarget{&e_.main_db, 0, (e_.main_db + 24.0f) / 30.0f};
+        if (k == 1) return KnobTarget{&e_.main_comp, 0, e_.main_comp};
+        return std::nullopt;
+      }
+      if (k == 0) return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f};
+      if (k == 1) return KnobTarget{&tr.mix.pan, 0, (tr.mix.pan + 1.0f) / 2.0f};
+      if (k == 2) return KnobTarget{&tr.mix.filter, 0, (tr.mix.filter + 1.0f) / 2.0f};
+      auto& snd = tr.mix.send[static_cast<size_t>((t_ + 1 + (k - 3)) % 4)];
+      return KnobTarget{&snd, 0, snd};
     }
     case View::Perform: {
       auto& m = e_.macros()[static_cast<size_t>(macro_sel_)];
-      if (col == 0) return KnobTarget{&m.value, 0, m.value};
-      if (col == 2) return KnobTarget{&m.targets[0].amount, 0, (m.targets[0].amount + 1.0f) / 2.0f};
+      if (k == 0) return KnobTarget{&m.value, 0, m.value};
+      if (k == 2) return KnobTarget{&m.targets[0].amount, 0, (m.targets[0].amount + 1.0f) / 2.0f};
       return std::nullopt;
     }
-    case View::Mod: {
-      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-      if (m.type == engine::Modulator::Seq && mod_steps_) {
-        if (col == 0) return KnobTarget{&m.steps[static_cast<size_t>(mod_step_sel_)], 0, m.steps[static_cast<size_t>(mod_step_sel_)]};
-        if (col == 1) return KnobTarget{&m.seq_len, 0, norm(m.seq_len, 1, engine::kSeqSteps)};
-        return KnobTarget{&m.glide, 0, m.glide};
-      }
-      if (col == 0) return KnobTarget{&m.type, 0, bin(static_cast<int>(m.type), engine::Modulator::kTypes)};
-      if (col == 1) return KnobTarget{&m.rate, 0, bin(m.rate, 13)};
-      return KnobTarget{&m.depth, 0, m.depth};
-    }
-    case View::Keys: {
-      auto& tr = e_.track(t_);
-      if (arp_page_) return arp_knob_target(col);
-      auto* s = tr.source();
-      const int ri = s ? params::param_index(s->spec(), "ROOT") : -1;
-      if (col == 1 && ri >= 0) return KnobTarget{s, ri, s->get(ri)};
-      if (col == 2) return KnobTarget{&keys_oct_, 0, bin(keys_oct_ + 2, 7)};
+    case View::Scene: {
+      auto& pat = tr.pattern;
+      if (k == 0) return KnobTarget{&pat.length, 0, norm(pat.length, 1, engine::kSteps)};
+      if (k == 1) return KnobTarget{&pat.speed, 0, norm(pat.speed, 0, engine::kSpeedCount - 1)};
+      if (k == 2) return KnobTarget{&pat.swing, 0, (pat.swing - 50.0f) / 25.0f};
+      static const int kBpmKey = 0;  // the tempo lives in the engine; any fixed address will do
+      if (k == 3) return KnobTarget{&kBpmKey, 0, (e_.bpm() - 40.0f) / 200.0f};
       return std::nullopt;
     }
     case View::Step: return step_knob_target(col);
-    case View::Scene:
-      if (col == 0) return KnobTarget{&e_.launch_quantize, 0, bin(e_.launch_quantize, 3)};
-      if (col == 1) return KnobTarget{&kBpmKey, 0, (e_.bpm() - 40.0f) / 200.0f};  // the tempo lives in the engine; any fixed address will do
-      return std::nullopt;
+    case View::Record: if (k == 0) return KnobTarget{&rec_src_, 0, bin(rec_src_, 6)}; return std::nullopt;
     default: return std::nullopt;
-  }
-}
-
-std::optional<App::KnobTarget> App::fader_target() {
-  switch (fader_pin_ ? View::Track : view_) {
-    case View::Track: { auto& tr = e_.track(t_); return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f}; }
-    case View::Perform: { auto& m = e_.macros()[static_cast<size_t>(macro_sel_)]; return KnobTarget{&m.value, 0, m.value}; }
-    case View::Mod: {
-      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-      if (m.type == engine::Modulator::Seq && mod_steps_) return KnobTarget{&m.steps[static_cast<size_t>(mod_step_sel_)], 0, m.steps[static_cast<size_t>(mod_step_sel_)]};
-      return KnobTarget{&m.depth, 0, m.depth};
-    }
-    case View::Mix: return KnobTarget{&e_.main_db, 0, (e_.main_db + 24.0f) / 30.0f};
-    case View::Keys: {
-      auto* s = e_.track(t_).source();
-      const int ai = s ? params::param_index(s->spec(), "APX") : -1;
-      if (ai >= 0) return KnobTarget{s, ai, s->get(ai)};
-      return std::nullopt;
-    }
-    case View::Step: {
-      auto& tr = e_.track(t_);
-      if (!engine::Engine::sequenced(tr.source())) return std::nullopt;
-      auto& st = sel_step();
-      return KnobTarget{&st.vel, 0, st.vel};
-    }
-    default: return std::nullopt;  // SCENE's morph starts from where the fader is; lists scroll
   }
 }
 
 void App::absolute(surface::Control c, int value) {
   const int col = c == surface::Control::K1 ? 0 : c == surface::Control::K2 ? 1 : 2;
-  const float pos01 = static_cast<float>(value) / 127.0f;
+  float pos01 = static_cast<float>(value) / 127.0f;
   const float delta = knob_pos_[static_cast<size_t>(col)] < 0 ? 0.0f : pos01 - knob_pos_[static_cast<size_t>(col)];
   knob_pos_[static_cast<size_t>(col)] = pos01;
-  const bool fine = held_[static_cast<size_t>(Button::Shift)];
   if (help_) { std::string k = col == 0 ? "K1" : col == 1 ? "K2" : "K3"; explain(k, k); return; }
   auto g = e_.lock();
-  if (!fine && !erase_) {  // Catch: wait until the knob reaches the value
+  if (list_.mode == ListState::Mode::Settings) { if (col == 0) settings_knob(pos01); return; }
+  if (view_ == View::Effects && b2_held_) { b2_used_ = true; mod_held_ = mod_sel_; map_turn(col, delta); return; }  // B2 held: map the selected modulator
+  if (view_ == View::Effects && mod_held_ >= 0) { map_turn(col, delta); return; }
+  const bool device_knobs = (view_ == View::Sound && panel_ == Panel::None) || (view_ == View::Effects && !mod_edit_);
+  if (erase_ && device_knobs) {  // ERASE + knob: back to the default
+    auto* d = dev();
+    int idx = dev_param(d, col);
+    if (idx >= 0) { begin_edit(d); d->set(idx, params::default_norm(d->spec().params[idx])); say(d->label(idx) + " DEFAULT"); }
+    return;
+  }
+  if (!erase_) {  // Catch: wait until the knob reaches the value
     if (auto k = knob_target(col); k && k->key) {
       auto& p = knob_[static_cast<size_t>(col)];
-      if (!catches(p, *k, pos01)) {
+      if (!catches(p, *k, pos01, take_knobs_)) {
         const std::string kn = col == 0 ? "K1" : col == 1 ? "K2" : "K3";
         say(kn + (k->cur > pos01 ? " · TURN UP TO CATCH" : " · TURN DOWN TO CATCH"), 700);
         return;
       }
     }
   }
-  if (erase_ && view_ == View::Track) {  // ERASE + knob: back to the default
-    auto* d = dev();
-    int idx = param_at(d, col);
-    if (idx >= 0) { begin_edit(d); d->set(idx, params::default_norm(d->spec().params[idx])); say(d->label(idx) + " DEFAULT"); }
-    return;
-  }
+  auto& tr = e_.track(t_);
+  auto* s = tr.source();
+  const int k = slot(col);
+  auto at = [&](int lo, int hi) { return lo + static_cast<int>(std::lround(pos01 * static_cast<float>(hi - lo))); };
   switch (view_) {
-    case View::Track: {
-      auto* d = dev();
-      int idx = param_at(d, col);
-      if (map_) {  // MAP: the knob sets how much the selected modulator moves this parameter
-        auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-        engine::ModTarget* slot = nullptr;
-        for (auto& tg : m.targets) if (tg.pos == pos_ && tg.param == idx) slot = &tg;
-        if (!slot) for (auto& tg : m.targets) if (tg.pos < 0) { slot = &tg; tg.pos = pos_; tg.param = idx; tg.amount = 0; break; }
-        if (slot && idx >= 0) { slot->amount = dsp::clampf(slot->amount + delta * 2.0f, -1, 1); static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};  // one per modulator, as on the MOD view
-          say(std::string("MOD ") + kSym[std::clamp(mod_sel_, 0, 3)] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100))); }
-        return;
+    case View::Sound: {
+      if (panel_ == Panel::Arp) { arp_knob(col, pos01); break; }
+      if (panel_ == Panel::Levels) {
+        const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
+        if (k == 0 && ri >= 0) s->set(ri, pos01);
+        if (k == 1) keys_oct_ = std::clamp(static_cast<int>(pos01 * 6.99f) - 2, -2, 4);
+        if (k == 2) full_level_ = pos01 > 0.5f;
+        if (k == 3 && ai >= 0) s->set(ai, pos01);
+        break;
       }
-      turn_param(d, idx, pos01, knob_[static_cast<size_t>(col)], fine, delta);
-      if (e_.seq_rec && e_.playing() && idx >= 0 && engine::Engine::sequenced(e_.track(t_).source())) {  // motion recording
+      if (panel_ == Panel::Chop) {
+        const int si = s ? params::param_index(s->spec(), "START") : -1, li = s ? params::param_index(s->spec(), "LENGTH") : -1;
+        if (k == 0) chop_n_ = pos01 < 0.34f ? 4 : pos01 < 0.67f ? 8 : 16;
+        if (k == 1 && si >= 0) s->set(si, pos01);
+        if (k == 2 && li >= 0) s->set(li, pos01);
+        break;
+      }
+      [[fallthrough]];
+    }
+    case View::Effects: {
+      if (view_ == View::Effects && mod_edit_) {
+        auto& m = tr.mods[static_cast<size_t>(mod_sel_)];
+        if (m.type == engine::Modulator::Seq && mod_steps_) {
+          if (k == 0) m.steps[static_cast<size_t>(mod_step_sel_)] = pos01;
+          if (k == 1) m.seq_len = at(1, engine::kSeqSteps);
+          if (k == 2) m.glide = pos01;
+          break;
+        }
+        if (k == 0) { m.type = static_cast<engine::Modulator::Type>(std::clamp(static_cast<int>(pos01 * (engine::Modulator::kTypes - 0.01f)), 0, engine::Modulator::kTypes - 1)); if (m.type != engine::Modulator::Seq) mod_steps_ = false; }
+        if (k == 1) m.rate = std::clamp(static_cast<int>(pos01 * 12.99f), 0, 12);
+        if (k == 2) m.depth = pos01;
+        if (k == 3) m.shape = std::clamp(static_cast<int>(pos01 * 3.99f), 0, 3);
+        if (k == 5) m.glide = pos01;
+        break;
+      }
+      auto* d = dev();
+      const int idx = dev_param(d, col);
+      turn_param(d, idx, pos01);
+      if (e_.seq_rec && e_.playing() && idx >= 0 && engine::Engine::sequenced(s)) {  // motion recording
         const int voice = lock_voice(d, idx);
         e_.record_lock(t_, pos_, idx, voice, d->get(idx));
         d->set_lock(idx, d->get(idx), voice);
-        e_.track(t_).locked = true;
+        tr.locked = true;
       }
       break;
     }
-    case View::Mix: {
-      auto& tr = e_.track(col);
-      if (route_) { tr.mix.send[static_cast<size_t>((t_ + 1 + col) % 4)] = pos01; break; }  // sends from the focused track
-      if (mix_page_ == 0) { if (e_.track(col).mix.level_db > -61) tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01); }
-      else tr.mix.pan = pos01 * 2 - 1;
+    case View::Mix:
+      if (mix_page_ == 1) { if (k == 0) e_.main_db = dsp::lerp(-24.0f, 6.0f, pos01); if (k == 1) e_.main_comp = pos01; break; }
+      if (k == 0 && tr.mix.level_db > -61) tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01);
+      if (k == 1) tr.mix.pan = pos01 * 2 - 1;
+      if (k == 2) tr.mix.filter = pos01 * 2 - 1;
+      if (k >= 3) tr.mix.send[static_cast<size_t>((t_ + 1 + (k - 3)) % 4)] = pos01;
       break;
-    }
     case View::Perform: {
       auto& m = e_.macros()[static_cast<size_t>(macro_sel_)];
-      if (col == 2) m.targets[0].amount = pos01 * 2 - 1;
-      if (col == 0) m.value = pos01;
+      if (k == 0) m.value = pos01;
+      if (k == 2) m.targets[0].amount = pos01 * 2 - 1;
       break;
     }
-    case View::Mod: {
-      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-      if (m.type == engine::Modulator::Seq && mod_steps_) {  // SEQ steps: VALUE, LENGTH, GLIDE
-        if (col == 0) m.steps[static_cast<size_t>(mod_step_sel_)] = pos01;
-        if (col == 1) m.seq_len = 1 + static_cast<int>(std::lround(pos01 * (engine::kSeqSteps - 1)));
-        if (col == 2) m.glide = pos01;
-        break;
-      }
-      if (col == 0) { m.type = static_cast<engine::Modulator::Type>(std::clamp(static_cast<int>(pos01 * (engine::Modulator::kTypes - 0.01f)), 0, engine::Modulator::kTypes - 1)); if (m.type != engine::Modulator::Seq) mod_steps_ = false; }
-      if (col == 1) m.rate = std::clamp(static_cast<int>(pos01 * 12.99f), 0, 12);
-      if (col == 2) m.depth = pos01;
-      break;
-    }
-    case View::Keys: {
-      if (arp_page_) { arp_knob(col, pos01); break; }
-      auto* s = e_.track(t_).source();
-      int ri = s ? params::param_index(s->spec(), "ROOT") : -1;
-      if (col == 1 && ri >= 0) s->set(ri, pos01);
-      if (col == 2) keys_oct_ = std::clamp(static_cast<int>(pos01 * 6.99f) - 2, -2, 4);
-      break;
-    }
-    case View::Step: step_knob(col, pos01, delta); break;
     case View::Scene:
-      if (col == 1) e_.set_bpm(dsp::lerp(40.0f, 240.0f, pos01));
-      if (col == 0) e_.launch_quantize = std::clamp(static_cast<int>(pos01 * 2.99f), 0, 2);
+      if (k == 0) { tr.pattern.length = at(1, engine::kSteps); step_page_ = std::min(step_page_, (tr.pattern.length - 1) / engine::kPageSteps); }
+      if (k == 1) tr.pattern.speed = at(0, engine::kSpeedCount - 1);
+      if (k == 2) tr.pattern.swing = 50.0f + std::round(pos01 * 25.0f);
+      if (k == 3) e_.set_bpm(dsp::lerp(40.0f, 240.0f, pos01));
       break;
+    case View::Step: step_knob(col, pos01, delta); break;
+    case View::Record: if (k == 0) rec_src_ = std::clamp(static_cast<int>(pos01 * 5.99f), 0, 5); break;
     default: break;
   }
 }
 
-void App::encoder(int delta) {
-  if (help_) { explain("ENCODER", "ENCODER"); return; }
-  if (held_[static_cast<size_t>(Button::TapTempo)]) { auto g = e_.lock(); e_.set_bpm(e_.bpm() + static_cast<float>(delta) * (held_[static_cast<size_t>(Button::Shift)] ? 0.1f : 1.0f)); say("TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f))); return; }
-  if (list_.mode != ListState::Mode::None) { auto g = e_.lock(); list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
-  auto g = e_.lock();
-  const bool fine = held_[static_cast<size_t>(Button::Shift)];
-  switch (view_) {
-    case View::Track: {
-      if (temp_held_) {  // TEMP held: ENCODER sets how long TEMP off takes to glide back
-        e_.temp_fade = std::clamp(e_.temp_fade + delta, 0, engine::kTempFadeCount - 1);
-        temp_fade_edited_ = true;
-        say(std::string("TEMP FADE ") + engine::kTempFadeNames[e_.temp_fade]);
-        return;
-      }
-      auto* d = dev();
-      int idx = param_at(d, 3);
-      if (idx < 0) return;
-      if (edit_target_ != d) begin_edit(d);
-      int steps = params::steps(d->spec().params[idx]);
-      float step = steps > 1 ? 1.0f / static_cast<float>(steps - 1) : (fine ? 0.002f : 0.01f);
-      d->set(idx, d->get(idx) + static_cast<float>(delta) * step);
-      break;
+/* ---------------------------------------------------------------- the fader */
+
+std::optional<App::KnobTarget> App::fader_target() {
+  switch (fader_job_) {
+    case FaderJob::Level: { auto& tr = e_.track(t_); return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f}; }
+    case FaderJob::Macro: { auto& m = e_.macros()[static_cast<size_t>(macro_sel_)]; return KnobTarget{&m.value, 0, m.value}; }
+    case FaderJob::Main: return KnobTarget{&e_.main_db, 0, (e_.main_db + 24.0f) / 30.0f};
+    case FaderJob::Apx: {
+      auto* s = e_.track(t_).source();
+      const int ai = s ? params::param_index(s->spec(), "APX") : -1;
+      if (ai >= 0) return KnobTarget{s, ai, s->get(ai)};
+      return std::nullopt;
     }
-    case View::Mix:
-      if (mix_page_ == 0) { auto& tr = e_.track(3); tr.mix.level_db = dsp::clampf(tr.mix.level_db + static_cast<float>(delta) * 0.5f, -60, 6); }
-      else e_.main_db = dsp::clampf(e_.main_db + static_cast<float>(delta) * 0.5f, -24, 6);
-      break;
-    case View::Scene: { int s = std::clamp(e_.playing_scene() + delta, 0, engine::kScenes - 1); if (e_.scene_stored(s)) e_.cue_scene(s); break; }
-    case View::Perform: macro_sel_ = std::clamp(macro_sel_ + delta, 0, 7); break;
-    case View::Mod: {
-      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-      if (m.type == engine::Modulator::Seq && mod_steps_) { mod_step_sel_ = std::clamp(mod_step_sel_ + delta, 0, engine::kSeqSteps - 1); break; }
-      m.shape = (m.shape + delta + 4) % 4;
-      break;
-    }
-    case View::Keys: if (arp_page_) arp_encoder(delta); else full_level_ = delta > 0; break;
-    case View::Step: step_encoder(delta); break;
-    default: break;
+    default: return std::nullopt;  // MORPH starts from wherever the fader is
   }
 }
 
 void App::fader(int value) {
-  const float pos01 = static_cast<float>(value) / 127.0f;
+  float pos01 = static_cast<float>(value) / 127.0f;
   if (help_) { explain("FADER", "FADER"); return; }
   auto g = e_.lock();
-  if (auto k = fader_target(); k && k->key && !catches(fader_pick_, *k, pos01)) {
+  if (list_.mode != ListState::Mode::None && (view_ == View::Project || view_ == View::Browser) && !list_.items.empty()) {  // lists scroll
+    list_.index = std::clamp(static_cast<int>(std::lround(pos01 * static_cast<float>(list_.items.size() - 1))), 0, static_cast<int>(list_.items.size()) - 1);
+    return;
+  }
+  if (auto k = fader_target(); k && k->key && !catches(fader_pick_, *k, pos01, take_fader_)) {
     say(k->cur > pos01 ? "FADER · PUSH UP TO CATCH" : "FADER · PULL DOWN TO CATCH", 700);
     return;
   }
-  View job = fader_pin_ ? View::Track : view_;
-  switch (job) {
-    case View::Track: { auto& tr = e_.track(t_); tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01); say("FADER · LEVEL " + std::to_string(t_ + 1) + (fader_pin_ ? " · PIN" : ""), 600); break; }
-    case View::Scene: e_.morph(pos01); say("MORPH " + std::to_string(static_cast<int>(pos01 * 100)) + "%", 600); break;
-    case View::Perform: e_.macros()[static_cast<size_t>(macro_sel_)].value = pos01; break;
-    case View::Mod: {
-      auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
-      if (m.type == engine::Modulator::Seq && mod_steps_) m.steps[static_cast<size_t>(mod_step_sel_)] = pos01;
-      else m.depth = pos01;
-      break;
-    }
-    case View::Mix: e_.main_db = dsp::lerp(-24.0f, 6.0f, pos01); break;
-    case View::Keys: {
+  switch (fader_job_) {
+    case FaderJob::Level: { auto& tr = e_.track(t_); tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01); say("FADER · LEVEL " + std::to_string(t_ + 1), 600); break; }
+    case FaderJob::Morph: e_.morph(pos01); say("MORPH " + std::to_string(static_cast<int>(pos01 * 100)) + "%", 600); break;
+    case FaderJob::Macro: e_.macros()[static_cast<size_t>(macro_sel_)].value = pos01; say("FADER · MACRO " + std::to_string(macro_sel_ + 1), 600); break;
+    case FaderJob::Main: e_.main_db = dsp::lerp(-24.0f, 6.0f, pos01); say("FADER · MAIN", 600); break;
+    case FaderJob::Apx: {
       auto* s = e_.track(t_).source();
       int ai = s ? params::param_index(s->spec(), "APX") : -1;
       if (ai >= 0) { s->set(ai, pos01); say("FADER · APX " + std::to_string(static_cast<int>(pos01 * 100)), 600); }
       break;
     }
-    case View::Project: case View::Browser:  // scroll the list
-      if (list_.mode != ListState::Mode::None && !list_.items.empty())
-        list_.index = std::clamp(static_cast<int>(std::lround(pos01 * static_cast<float>(list_.items.size() - 1))), 0, static_cast<int>(list_.items.size()) - 1);
-      break;
-    case View::Step: {  // the selected step's velocity
-      auto& tr = e_.track(t_);
-      if (engine::Engine::sequenced(tr.source())) sel_step().vel = pos01;
-      break;
-    }
-    default: break;
   }
 }
 
-/* ---------------------------------------------------------------- TRACK view helpers */
+/* ---------------------------------------------------------------- the focused device */
 
 dsp::Device* App::dev() {
   auto& tr = e_.track(t_);
+  if (view_ == View::Sound) pos_ = 0;
   pos_ = std::clamp(pos_, 0, static_cast<int>(tr.lane.size()) - 1);
   return tr.lane[static_cast<size_t>(pos_)].get();
 }
 int App::page(const dsp::Device* d) const { auto it = page_.find(d); return it == page_.end() ? 0 : it->second; }
-int App::row(const dsp::Device* d) const { auto it = row_.find(d); return it == row_.end() ? 0 : it->second; }
-int App::param_at(const dsp::Device* d, int col) const { return params::at_slot(d->spec(), page(d) * 8 + row(d) * 4 + col); }
 
 void App::begin_edit(dsp::Device* d) {
   edit_target_ = d;
@@ -705,6 +949,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
         if (!in_lane) add_device(s, left + (mode == ListState::Mode::Insert ? freed : 0));
       }
       if (mode == ListState::Mode::Insert) { list_.items.push_back("REMOVE"); list_.ids.push_back("REMOVE"); list_.notes.push_back(""); list_.flags.push_back(0); }
+      list_.items.push_back("AKAI'S KNOB FX PLUGINS"); list_.ids.push_back("STOCKFX"); list_.notes.push_back("STOCK"); list_.flags.push_back(0);
       break;
     case ListState::Mode::Browser: {
       list_.title = "SAMPLES";
@@ -719,6 +964,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
     case ListState::Mode::Project: {
       list_.title = "PROJECT";
       list_.items.push_back("SAVE AS NEW"); list_.ids.push_back("+"); list_.notes.push_back(""); list_.flags.push_back(0);
+      list_.items.push_back("SD CARD ACCESS"); list_.ids.push_back("SD"); list_.notes.push_back("STOCK"); list_.flags.push_back(0);
       for (auto& f : files::list_dir(files::projects_dir(), "\x01")) {
         if (f.back() != '/') continue;
         std::string n = f.substr(0, f.size() - 1);
@@ -726,9 +972,10 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       break;
     }
-    case ListState::Mode::None: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: break;
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
+  if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
 }
 
 void App::list_select() {
@@ -736,6 +983,9 @@ void App::list_select() {
   if (list_.items.empty()) return;
   const auto i = static_cast<size_t>(list_.index);
   const std::string id = list_.ids[i];
+  if (list_.mode == ListState::Mode::Menu) { list_ = ListState{}; g.unlock(); menu_select(static_cast<int>(i)); return; }
+  if (id == "STOCKFX") { say("AKAI'S PLUGINS RUN ONLY IN THE STOCK APP · SHIFT+STOP 1 S QUITS TO IT", 2600); return; }
+  if (id == "SD") { say("SD CARD ACCESS IS THE STOCK APP'S · QUIT WITH SHIFT+STOP 1 S, THEN MENU › SD CARD ACCESS", 3000); return; }
   if (list_.flags[i] & 2) { say("NOT ENOUGH DSP · " + std::to_string(params::kBudget - e_.project_cost()) + "% LEFT"); return; }
   auto& tr = e_.track(t_);
   auto mode = list_.mode;
@@ -754,14 +1004,14 @@ void App::list_select() {
         const int n = static_cast<int>(tr.lane.size());
         pos_ = add_at_ >= 1 && add_at_ < n ? add_at_ : n - 1;
         const std::string before = pos_ > 0 ? std::string(tr.lane[static_cast<size_t>(pos_ - 1)]->spec().name) : "";
-        say("ADDED " + std::string(params::find(id)->name) + " AFTER " + before + " · B2 MOVE");
+        say("ADDED " + std::string(params::find(id)->name) + " AFTER " + before + " · HOLD ITS PAD, TAP ANOTHER TO MOVE IT", 1800);
       }
       add_at_ = -1;
       break;
     case ListState::Mode::Browser: {
       view_ = prev_view_;
       auto* s = tr.source();
-      if (!s || !s->uses_sample() || id.empty()) { say("PICK A STREAM, LOOPER, SAMPLER OR STRETCH TRACK"); break; }
+      if (!s || !s->uses_sample() || id.empty()) { say("THIS ENGINE TAKES NO SAMPLES"); break; }
       // the budget counts what's loaded now, minus what this load replaces
       const size_t used = files::memory_in_use(e_) - s->memory_bytes();
       const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;
@@ -789,36 +1039,35 @@ void App::list_select() {
         say(files::save_project(e_, name, &err) ? "SAVED " + name : "SAVE FAILED: " + err, 2500);
       } else {
         bool ok = files::load_project(e_, id, &err);
-        page_.clear(); row_.clear(); pos_ = 0;
+        page_.clear(); pos_ = 0;
         say(ok ? "LOADED " + id : "LOAD FAILED: " + err, 2500);
       }
       break;
     }
-    case ListState::Mode::None: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: break;
   }
 }
 
-void App::lane_pad(int p) {
+// EFFECTS: a slot pad selects that position (pad 1 is the engine). The pad after the
+// last effect adds one; holding a slot and tapping another moves it there.
+void App::effects_slot(int p) {
   auto& tr = e_.track(t_);
   const int n = static_cast<int>(tr.lane.size());
+  mod_edit_ = false; mod_steps_ = false;
   if (p >= n) {
-    if (p == n && e_.has_room(t_)) { add_at_ = std::clamp(pos_ + 1, 1, n); pos_ = p; open_list(ListState::Mode::Add); }
+    if (p == n && e_.has_room(t_)) { add_at_ = std::clamp(pos_ + 1, 1, n); open_list(ListState::Mode::Add); }  // straight after the selected slot
+    else say(e_.has_room(t_) ? "EMPTY · THE NEXT PAD ADDS AN EFFECT" : "NO ROOM IN THIS CHAIN");
     return;
   }
   if (erase_) { erase_lane(p); return; }
-  if (pos_ == p && !move_) {
-    auto* d = tr.lane[static_cast<size_t>(p)].get();
-    if (d->spec().pages > 1) { page_[d] = page_[d] ? 0 : 1; row_[d] = 0; }
-  }
   pos_ = p;
-  if (move_ && p == 0) { move_ = false; say("SOURCE STAYS FIRST · MOVE OFF"); }
   for (auto& k : knob_) k = Pickup{};
 }
 
 void App::erase_lane(int p) {
   auto& tr = e_.track(t_);
   pos_ = p;
-  if (p == 0) { say("SOURCE STAYS · B3 SWAPS IT"); return; }
+  if (p == 0) { say("THE ENGINE STAYS · SHIFT + SAMPLE SWAPS IT"); return; }
   auto* d = tr.lane[static_cast<size_t>(p)].get();
   std::string name = d->spec().name;
   if (d->spec().kind == params::DeviceKind::Insert) { e_.remove(t_, p); pos_ = p - 1; say("REMOVED " + name); return; }
@@ -830,7 +1079,7 @@ void App::erase_lane(int p) {
 
 void App::copy_paste() {
   auto g = e_.lock();
-  if (view_ != View::Track) {  // in other views, COPY takes the focused track's pattern
+  if (view_ != View::Sound && view_ != View::Effects) {  // in other views, COPY takes the focused track's pattern
     static engine::Pattern clip_pattern;
     static bool have = false;
     if (!have) { clip_pattern = e_.track(t_).pattern; have = true; say("COPIED PATTERN " + std::to_string(t_ + 1)); }
@@ -869,18 +1118,23 @@ void App::copy_paste() {
 void App::pad(int p, bool down, int value, int64_t now) {
   (void)now;
   const float vel = full_level_ ? 1.0f : std::max(0.05f, static_cast<float>(value) / 127.0f);
-  if (down && held_[static_cast<size_t>(Button::Shift)]) { shift_pad(p); return; }
+  if (down && shift()) { shift_pad(p); return; }
   if (help_) { if (down) explain("P" + std::to_string(p), "PAD " + std::to_string(p)); return; }
+  if (held_[static_cast<size_t>(Button::PadBank)] && down) {  // PAD BANK + pad: jump to a track (or a scene bank)
+    if (view_ == View::Scene && p <= 8) { scene_bank_ = p - 1; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); }
+    else if (view_ != View::Scene && p <= 4) set_track(p - 1);
+    return;
+  }
   switch (view_) {
-    case View::Track: track_pad(p, down, vel); break;
+    case View::Sound: sound_pad(p, down, vel); break;
+    case View::Effects:
+      if (mod_steps_ && p <= 12) { mod_seq_pad(p, down, vel); break; }
+      effects_pad(p, down);
+      break;
     case View::Scene: scene_pad(p, down); break;
     case View::Perform: perform_pad(p, down, vel); break;
-    case View::Mod:
-      if (mod_steps_ && e_.track(t_).mods[static_cast<size_t>(mod_sel_)].type == engine::Modulator::Seq && p <= 16) mod_seq_pad(p, down, vel);
-      else mod_pad(p, down);
-      break;
     case View::Mix: mix_pad(p, down); break;
-    case View::Keys: keys_pad(p, down, vel); break;
+    case View::Record: record_pad(p, down); break;
     case View::Step: step_pad(p, down); break;
     default: break;
   }
@@ -889,20 +1143,13 @@ void App::pad(int p, bool down, int value, int64_t now) {
 void App::pad_pressure(int p, int value) {
   const float pr = static_cast<float>(value) / 127.0f;
   auto g = e_.lock();
-  if (view_ == View::Keys && held_notes_[static_cast<size_t>(p - 1)] != -9999) e_.pressure(t_, held_notes_[static_cast<size_t>(p - 1)], pr);
+  if (view_ == View::Sound && held_notes_[static_cast<size_t>(p - 1)] != -9999) e_.pressure(t_, held_notes_[static_cast<size_t>(p - 1)], pr);
   if (view_ == View::Perform) {
-    int m = p >= 5 && p <= 12 ? p - 5 : p >= 13 ? 8 + (p - 13) : -1;
-    if (m >= 0) e_.macros()[static_cast<size_t>(m)].value = latch_ ? std::max(e_.macros()[static_cast<size_t>(m)].value, pr) : pr;
-  }
-  if ((view_ == View::Track || view_ == View::Perform) && p <= 4) {
-    if (auto* s = e_.track(t_).source()) s->pressure(0, pr);
+    if (p <= 12) e_.macros()[static_cast<size_t>(p - 1)].value = latch_ ? std::max(e_.macros()[static_cast<size_t>(p - 1)].value, pr) : pr;
+    else if (auto* s = e_.track(t_).source()) s->pressure(0, pr);
   }
 }
 
-// REC on STREAM or LOOPER (SAMPLE RECORD, or the track's REC pad). A new LOOPER loop
-// reserves its tape first, so it's checked against the sample memory budget here.
-// STREAM, when it's empty or already playing from the card, records a take straight
-// to the card instead: as long as you like, played back once it's finished.
 void App::looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g) {
   if (auto* st = dynamic_cast<dsp::Stream*>(s); st && (st->card_recording() || st->memory_bytes() == 0 || st->disk())) {
     if (st->card_recording()) {  // stop: finish the file (without the lock), then play it like any loaded file

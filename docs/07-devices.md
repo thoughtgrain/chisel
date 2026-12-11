@@ -127,6 +127,17 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 
 **Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
 
+### EMPTY
+
+No sound yet. A new project has a sound on track 1 only; the other tracks start EMPTY, and tapping one of their pads, or B3 ENGINE on SOUND, picks a sound for it. Choosing EMPTY takes a track's sound away again.
+
+**Cost:** 0%
+
+| Page | Row | K1 | K2 | K3 | ENCODER |
+| --- | --- | --- | --- | --- | --- |
+
+**Action pads:** △ — · □ — · ⬡ — · ○ —
+
 ## Grains
 
 ### GRAINS

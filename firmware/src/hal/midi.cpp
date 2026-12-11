@@ -12,7 +12,18 @@ int data_length(uint8_t status) {
 
 void Parser::feed(std::span<const uint8_t> bytes) {
   for (uint8_t b : bytes) {
-    if (b >= 0xF8) continue;  // real-time bytes can appear anywhere; M0 ignores them
+    if (b >= 0xF8) {  // real-time bytes can arrive anywhere, even inside a message; they don't touch running status
+      Message m;
+      switch (b) {
+        case 0xF8: m.kind = Kind::Clock; break;
+        case 0xFA: m.kind = Kind::Start; break;
+        case 0xFB: m.kind = Kind::Continue; break;
+        case 0xFC: m.kind = Kind::Stop; break;
+        default: continue;  // active sensing, reset: ignored
+      }
+      sink_(m);
+      continue;
+    }
     if (b == 0xF0) {
       in_sysex_ = true;
       sysex_.clear();
@@ -70,6 +81,10 @@ void Parser::dispatch() {
 
 std::vector<uint8_t> control_change(uint8_t channel, uint8_t cc, uint8_t value) {
   return {static_cast<uint8_t>(0xB0 | (channel & 0x0F)), static_cast<uint8_t>(cc & 0x7F), static_cast<uint8_t>(value & 0x7F)};
+}
+
+std::vector<uint8_t> note_off(uint8_t channel, uint8_t note) {
+  return {static_cast<uint8_t>(0x80 | (channel & 0x0F)), static_cast<uint8_t>(note & 0x7F), 0};
 }
 
 std::vector<uint8_t> note_on(uint8_t channel, uint8_t note, uint8_t velocity) {

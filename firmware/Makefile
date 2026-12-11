@@ -12,14 +12,15 @@
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
-             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
-             src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp
+             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
+             src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp \
+             src/engine/midi_router.cpp src/hal/midi_ports.cpp
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test sim tour device package fonts params clean
+.PHONY: test sim tour device package fonts params clean web
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -52,6 +53,15 @@ package: build/device/chisel build/host/chisel-sim
 	./build/host/chisel-sim --title build/package/title.png
 	sh -n packaging/autorun.sh && sh -n packaging/card-autorun.sh
 	python3 ../tools/make_package.py build/device/chisel packaging build/package/title.png build/package 0.5
+
+# The browser prototype: the same engine, UI and screen code as WebAssembly (WASI),
+# single-threaded. web/index.html draws the panel around it.
+WEB_SRC := $(filter-out src/hal/audio.cpp,$(SRC)) web/web_main.cpp
+web: build/web/chisel.wasm
+build/web/chisel.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html web/wasi.js
+	mkdir -p build/web
+	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Isrc -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(WEB_SRC) -o $@ -s
+	cp web/index.html web/wasi.js build/web/
 
 fonts:
 	python3 ../tools/gen_font.py

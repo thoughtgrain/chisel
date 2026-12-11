@@ -1,5 +1,6 @@
 #include "hal/display.hpp"
 
+#ifndef __wasi__  // the browser build draws the canvas itself; there's no panel to open
 #include <fcntl.h>
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
@@ -7,6 +8,7 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -15,7 +17,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
+#include <cstdio>
 #include <thread>
 
 namespace chisel::display {
@@ -124,11 +126,13 @@ bool Canvas::save_png(const std::string& path) const {
   chunk(png, "IHDR", ihdr);
   chunk(png, "IDAT", z);
   chunk(png, "IEND", {});
-  std::ofstream f(path, std::ios::binary);
-  f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
-  return static_cast<bool>(f);
+  FILE* f = std::fopen(path.c_str(), "wb");
+  if (!f) return false;
+  const bool ok = std::fwrite(png.data(), 1, png.size(), f) == png.size();
+  return std::fclose(f) == 0 && ok;
 }
 
+#ifndef __wasi__
 namespace {
 class FbOutput final : public Output {
  public:
@@ -303,5 +307,11 @@ std::unique_ptr<Output> open_fbdev(std::string* error) {
   if (mem == MAP_FAILED) { if (error) *error = "can't map " + path; ::close(fd); return nullptr; }
   return std::make_unique<FbOutput>(fd, static_cast<uint8_t*>(mem), fix.smem_len, static_cast<int>(fix.line_length));
 }
+
+#else
+std::unique_ptr<Output> open_panel(std::string* error) { if (error) *error = "no panel in the browser"; return nullptr; }
+std::unique_ptr<Output> open_drm(std::string* error) { return open_panel(error); }
+std::unique_ptr<Output> open_fbdev(std::string* error) { return open_panel(error); }
+#endif
 
 }  // namespace chisel::display

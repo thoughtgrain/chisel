@@ -5,7 +5,7 @@
 - [x] **SDK surface.** Mostly answered, and not by an SDK: a custom app that replaces the stock one gets everything (pad LEDs, raw poly aftertouch, every button, the audio device, USB MIDI, the SD card). Akai's official SDK covers Knob FX plugins only. See [Building it](11-building.md).
 - [x] **Screen.** 320 × 240, a colour SPI panel at about 20 full frames per second. Monochrome is just the palette CHISEL draws. See [Building it](11-building.md#the-hardware-for-real).
 - [x] **Physical order.** Answered from a product photo: K1–K3 read left to right below the top band, but the ENCODER sits to the right of the pads, not in their row. See [Hardware](02-hardware.md#physical-layout).
-- [ ] **Three or four columns?** Given that, should each parameter row show 3 values (one per knob, as Akai's own screens do) with the ENCODER on a fourth, or keep the S-4's 4 per row?
+- [x] **Three or four columns?** Three, as on Akai's own screens: K1–K3 reach a page's top three settings and SHIFT + K1–K3 the bottom three. The ENCODER became the cursor instead of a fourth column.
 - [x] **COPY on SHIFT + ERASE.** Done in v0.4; the freed pad became part of the lane.
 - [ ] **CPU headroom.** Can it run four tracks with GRAINS at 64 grains, plus STRIKE's eight voices or LATTICE's KEYS model? Now there's a real target: four Cortex-A55 cores and a 2.9 ms period. A 32-voice sampler measured 3.3% of one core, but GRAINS is the risk, so the default may drop to 32 grains.
 - [ ] **DSP budget.** What do the devices really cost? Every number in [Devices](07-devices.md) is an estimate; the ratios are the design, and they need profiling on hardware.
@@ -13,6 +13,8 @@
 - [ ] **APX buffers.** Is ~0.5 s per voice of glitch buffer affordable across 32 voices?
 - [ ] **MIX grid.** MIX uses columns for tracks while every other view uses rows. Is that mismatch comfortable in the hand?
 - [ ] **Pad brightness.** The pads take 7-bit RGB per pad, so three tiers are easy to send. Whether they stay distinct in daylight still needs a unit.
+- [ ] **MIDI port names.** Which ALSA rawmidi name is the TRS jacks and which is USB, on a real unit? CHISEL guesses USB from names with gadget, usb or f_midi in them; the log lists every port it opens.
+- [ ] **SYNC OUT.** Is the 5 V clock pulse reachable from Linux (a GPIO, or the panel's microcontroller)?
 - [ ] **Companion app.** Is streaming UI state over USB MIDI feasible for a screen-reader companion? Likely: USB-C already carries a MIDI gadget port. Needs a test.
 - [x] **Firmware target.** Both 1.3.0.12 and 1.4.0.8, from one SD zip: 1.4 runs `autorun.sh` at the card's root under Developer Mode, 1.3 runs `autorun/autorun.sh` when `autorun.check` matches.
 - [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?
