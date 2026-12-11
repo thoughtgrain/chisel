@@ -142,6 +142,8 @@ inline constexpr ParamSpec kParams_swarm[] = {
   {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 14},
   {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 15},
 };
+inline constexpr ParamSpec kParams_empty[] = {
+};
 inline constexpr const char* kEnum16[] = {"STRTCH", "FREEZE", "SCAN", "RANDOM"};
 inline constexpr ParamSpec kParams_grains[] = {
   {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 0},
@@ -430,6 +432,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"lattice", "LATTICE", DeviceKind::Source, 5, 2, kParams_lattice, 16, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
   {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 2, kParams_wavetable, 16, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
   {"swarm", "SWARM", DeviceKind::Source, 7, 2, kParams_swarm, 16, {"TABLE", "TUNING", "HOLD", "TRIG"}, "swarm"},
+  {"empty", "EMPTY", DeviceKind::Source, 0, 1, kParams_empty, 0, {"\u2014", "\u2014", "\u2014", "\u2014"}, "empty"},
   {"grains", "GRAINS", DeviceKind::Core, 7, 2, kParams_grains, 14, {"LOCK", "\u2014", "\u2014", "\u2014"}, "buffer"},
   {"resonator", "RESONATOR", DeviceKind::Core, 5, 2, kParams_resonator, 14, {"\u2014", "\u2014", "\u2014", "\u2014"}, "bands"},
   {"drive", "DRIVE", DeviceKind::Core, 2, 1, kParams_drive, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "curve"},
@@ -458,18 +461,18 @@ inline constexpr DeviceSpec kDevices[] = {
   {"reverb", "REVERB", DeviceKind::Insert, 3, 1, kParams_reverb, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"ambient", "AMBIENT", DeviceKind::Insert, 4, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
-inline constexpr int kDeviceCount = 35;
+inline constexpr int kDeviceCount = 36;
 inline constexpr const char* kDefaultLanes[4][7] = {
   {"strike", "grains", "resonator", "drive", "echo", "", ""},
-  {"lattice", "grains", "resonator", "drive", "echo", "eq", ""},
-  {"sampler", "eq", "grains", "resonator", "drive", "echo", "reverb"},
-  {"swarm", "grains", "resonator", "drive", "echo", "", ""},
+  {"empty", "grains", "resonator", "drive", "echo", "", ""},
+  {"empty", "grains", "resonator", "drive", "echo", "", ""},
+  {"empty", "grains", "resonator", "drive", "echo", "", ""},
 };
 inline constexpr const char* kDefaultBypass[4][4] = {
-  {"grains", "", "", ""},
-  {"drive", "", "", ""},
-  {"resonator", "echo", "", ""},
-  {"resonator", "", "", ""},
+  {"grains", "resonator", "drive", "echo"},
+  {"grains", "resonator", "drive", "echo"},
+  {"grains", "resonator", "drive", "echo"},
+  {"grains", "resonator", "drive", "echo"},
 };
 inline constexpr int kLaneMax = 7;
 inline constexpr int kInsertMax = 2;

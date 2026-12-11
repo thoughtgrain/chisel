@@ -1,8 +1,10 @@
 #include "hal/surface.hpp"
 
+#ifndef __wasi__
 #include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -153,6 +155,7 @@ long LoopbackPort::read(uint8_t* buf, size_t len) {
   return static_cast<long>(n);
 }
 
+#ifndef __wasi__
 namespace {
 class RawMidiPort final : public Port {
  public:
@@ -223,5 +226,8 @@ std::unique_ptr<Port> open_rawmidi(std::string* error) {
   }
   return std::make_unique<RawMidiPort>(fd);
 }
+#else
+std::unique_ptr<Port> open_rawmidi(std::string* error) { if (error) *error = "no panel in the browser"; return nullptr; }
+#endif
 
 }  // namespace chisel::surface

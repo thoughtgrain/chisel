@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,7 @@
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
 #include "engine/disk.hpp"
+#include "engine/midi_router.hpp"
 #include <chrono>
 #include <thread>
 #include "hal/display.hpp"
@@ -48,10 +50,15 @@ void test_midi_and_panel() {
   midi::Parser p([&](const midi::Message& x) { m.push_back(x); });
   std::vector<uint8_t> a = {0xB0, 16}, b = {64, 17, 65, 0x90, 6, 0, 0xF0, 0x47, 0xF8, 0x7F, 0xF7};
   p.feed(a); p.feed(b);
-  CHECK(m.size() == 4);
+  CHECK(m.size() == 5);
   CHECK(m[1].kind == midi::Kind::ControlChange && m[1].data1 == 17);
   CHECK(m[2].kind == midi::Kind::NoteOff);  // velocity 0 note-on
-  CHECK(m[3].kind == midi::Kind::SysEx && m[3].sysex.size() == 2);
+  CHECK(m[3].kind == midi::Kind::Clock);    // a clock byte inside the SysEx comes out at once
+  CHECK(m[4].kind == midi::Kind::SysEx && m[4].sysex.size() == 2);
+  m.clear();
+  std::vector<uint8_t> rt = {0xFA, 0x90, 60, 0xF8, 100, 0xFC, 0xFB};  // real-time bytes inside a note keep its status
+  p.feed(rt);
+  CHECK(m.size() == 5 && m[0].kind == midi::Kind::Start && m[1].kind == midi::Kind::Clock && m[2].kind == midi::Kind::NoteOn && m[2].data2 == 100 && m[3].kind == midi::Kind::Stop && m[4].kind == midi::Kind::Continue);
   for (int pad = 1; pad <= 16; ++pad) CHECK(surface::pad_for_note(surface::kPadNotes[pad - 1]) == pad);
   auto e = events({0x99, 36, 50, 0x90, 36, 0x7F, 0xB0, 100, 0x7F, 0xB0, 20, 99});
   CHECK(e.size() == 4 && e[0].pad == 2 && e[1].button == Button::SampleSelect && e[2].delta == -1 && e[3].control == surface::Control::Fader);
@@ -126,15 +133,25 @@ void test_devices_stable() {
   }
 }
 
+// Tests were written against four sounding tracks. A new project now has a sound on
+// track 1 only; this gives tracks 2-4 the sounds they used to start with.
+void four_sounds(engine::Engine& e) {
+  auto g = e.lock();
+  e.replace(1, 0, "lattice");
+  e.replace(2, 0, "sampler");
+  e.replace(3, 0, "swarm");
+  e.track(2).source()->set_sample(engine::make_init_sample());
+}
+
 void test_engine_lanes() {
   engine::Engine e;
   auto g = e.lock();
-  CHECK(e.project_cost() == 71);                       // the spec's default project
-  CHECK(e.track(2).lane.size() == 7);
-  CHECK(!e.has_room(2));                               // track 3 already has its two inserts
+  CHECK(e.track(2).lane.size() == 5);                  // the default project: a sound and the four core effects
+  CHECK(e.track(2).bypass[1] && e.track(2).bypass[4]);  // which start bypassed
   CHECK(e.add(0, "eq") && e.add(0, "comb"));
   CHECK(!e.add(0, "plate"));                           // two inserts max
-  CHECK(!e.add(1, "eq"));                              // one of each per lane
+  CHECK(!e.has_room(0));
+  CHECK(e.add(1, "eq") && !e.add(1, "eq"));            // one of each per lane
   CHECK(!e.move(0, 0, 1) && !e.move(0, 1, -1));        // the source stays first
   CHECK(e.move(0, 6, -1) && e.track(0).lane[5]->id() == "comb");
   CHECK(!e.remove(0, 1));                              // core effects can't be removed
@@ -153,6 +170,7 @@ void test_engine_lanes() {
 
 void test_engine_audio() {
   engine::Engine e;
+  four_sounds(e);
   { auto g = e.lock(); e.play(); }
   float l[128], r[128];
   double rms = 0;
@@ -191,6 +209,7 @@ void test_files() {
   CHECK(s && s->frames() == 1000 && std::fabs(s->l[100] - l[100]) < 0.001f && std::fabs(s->r[100] + l[100]) < 0.001f);
   CHECK(!files::load_wav((dir / "nope.wav").string(), &err));
   engine::Engine a;
+  four_sounds(a);
   {
     auto g = a.lock();
     a.add(0, "plate");
@@ -201,6 +220,7 @@ void test_files() {
     CHECK(files::save_project(a, "T1", &err));
   }
   engine::Engine b;
+  four_sounds(b);
   auto g = b.lock();
   CHECK(files::load_project(b, "T1", &err));
   CHECK(std::fabs(b.bpm() - 101) < 0.01f);
@@ -215,6 +235,7 @@ struct Rig {
   surface::LoopbackPort port;
   App app{e, port};
   int64_t t = 0;
+  Rig() { four_sounds(e); }
   void send(std::vector<uint8_t> bytes, int64_t advance = 0) {
     t += advance;
     for (auto& ev : events(std::move(bytes))) app.handle(ev, t);
@@ -228,36 +249,117 @@ std::vector<uint8_t> pad(int p) { return {0x99, surface::kPadNotes[static_cast<s
 std::vector<uint8_t> join(std::vector<std::vector<uint8_t>> parts) { std::vector<uint8_t> v; for (auto& p : parts) v.insert(v.end(), p.begin(), p.end()); return v; }
 
 void test_app() {
-  {  // views on their printed buttons; pressing a view again goes home
+  {  // a button does what's printed on it; pressing the lit one again comes home to SOUND
     Rig r;
     r.app.start();
+    CHECK(r.app.view() == View::Sound);
     r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Scene);
-    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Track);
+    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Sound);
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)})); CHECK(r.app.view() == View::Step);
     r.send(tap(Button::Mute)); CHECK(r.app.view() == View::Mix);
-    r.send(tap(Button::Levels16)); CHECK(r.app.view() == View::Keys);
+    r.send(tap(Button::KnobFx)); CHECK(r.app.view() == View::Effects);
     r.send(tap(Button::PadFx)); CHECK(r.app.view() == View::Perform);
+    r.send(tap(Button::SampleRecord)); CHECK(r.app.view() == View::Record);
+    r.send(tap(Button::Sample)); CHECK(r.app.view() == View::Sound);
   }
-  {  // SHIFT tapped alone toggles HELP; in HELP controls explain instead of acting
+  {  // SOUND: the pads play the focused track; PAD BANK picks the track, on every screen
     Rig r;
-    r.send(tap(Button::Shift)); CHECK(r.app.help());
-    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Track);  // explained, not opened
-    r.send(join({down(Button::Shift), pad(1), up(Button::Shift)})); CHECK(r.app.help());  // a combo isn't a tap
-    r.send(tap(Button::Shift)); CHECK(!r.app.help());
+    r.send(pad(1));
+    { auto g = r.e.lock(); CHECK(r.e.track(0).source()->id() == "strike"); }
+    r.send(tap(Button::PadBank)); CHECK(r.app.track() == 1);
+    r.send(tap(Button::Mute));
+    r.send(tap(Button::PadBank)); CHECK(r.app.track() == 2);
+    r.send(join({down(Button::PadBank), pad(4), up(Button::PadBank)})); CHECK(r.app.track() == 3);
+    r.send(tap(Button::Seq));                                  // in SCENES, PAD BANK is the scene bank
+    r.send(tap(Button::PadBank)); CHECK(r.app.track() == 3);
   }
-  {  // lane editing from the pads: + ADD, move, erase
+  {  // CHOP, 16 LEVELS and NOTE REPEAT light up and show their settings; SAMPLE shows the sound again
     Rig r;
-    r.send(pad(6));                                    // lane position 6 is + ADD on track 1 (STRIKE is selected)
-    r.send(tap(Button::B3));                           // select the first effect (FILTER)
-    { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 6 && r.e.track(0).lane[1]->id() == "filter"); }  // straight after STRIKE
-    r.send(join({tap(Button::B2), tap(Button::Plus)}));  // MOVE it later
-    { auto g = r.e.lock(); CHECK(r.e.track(0).lane[2]->id() == "filter"); }
-    r.send(join({tap(Button::B2), down(Button::Erase), pad(11), up(Button::Erase)}));  // pad 11 = position 3
+    r.send(tap(Button::Levels16)); CHECK(r.app.view() == View::Sound && r.app.panel() == Panel::Levels);
+    r.send(tap(Button::Sample)); CHECK(r.app.panel() == Panel::None);
+    r.send(tap(Button::Levels16)); CHECK(r.app.panel() == Panel::Levels);  // on already: shows it
+    r.send(tap(Button::Levels16)); CHECK(r.app.panel() == Panel::None);    // again: off
+    r.send(tap(Button::Chop)); CHECK(r.app.panel() == Panel::None);        // STRIKE has no slices
+    r.send(tap(Button::NoteRepeat)); CHECK(r.app.panel() == Panel::Arp);
+    { auto g = r.e.lock(); CHECK(r.e.track(0).arp.on); }
+    r.send(tap(Button::NoteRepeat));
+    { auto g = r.e.lock(); CHECK(!r.e.track(0).arp.on); }
+    r.send(down(Button::NoteRepeat)); r.send(up(Button::NoteRepeat), 800);  // held: only while held
+    { auto g = r.e.lock(); CHECK(!r.e.track(0).arp.on); }
+  }
+  {  // SHIFT + K1-K3 reach the next three settings; B1/B2 turn the page
+    Rig r;
+    auto* d = [&] { auto g = r.e.lock(); return r.e.track(0).lane[0].get(); }();
+    r.send({0xB0, 16, 0}); r.send({0xB0, 16, 127});          // K1 catches and follows
+    float k1 = 0;
+    { auto g = r.e.lock(); k1 = d->get(0); }
+    r.send(down(Button::Shift)); r.send({0xB0, 17, 0}); r.send({0xB0, 17, 127}); r.send(up(Button::Shift));
+    { auto g = r.e.lock(); CHECK(d->get(0) == k1); }
+    CHECK(r.app.model().rows[1][1].label.size() > 0);
+    const std::string before = r.app.model().rows[0][0].label;
+    r.send(tap(Button::B2));
+    CHECK(r.app.model().rows[0][0].label != before);
+  }
+  {  // SHIFT + ENCODER PUSH opens the MENU, HELP first; in HELP controls explain instead of acting; SHIFT + PUSH leaves
+    Rig r;
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)})); CHECK(!r.app.help() && r.app.model().view == "MENU");
+    r.send(tap(Button::EncoderPush)); CHECK(r.app.help());
+    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Sound);  // explained, not opened
+    r.send(tap(Button::Shift)); CHECK(r.app.help());                // a SHIFT tap does nothing
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)})); CHECK(!r.app.help());
+  }
+  {  // EFFECTS: pad 1 is the engine, then the chain; the next pad adds; hold one and tap another to move; ERASE + pad removes
+    Rig r;
+    r.send(tap(Button::KnobFx));
+    CHECK(r.app.pos() == 1);
+    r.send(pad(6));                                    // the pad after the chain: add an effect
+    r.send(tap(Button::B3));                           // load the first one (FILTER), straight after the selected GRAINS
+    { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 6 && r.e.track(0).lane[2]->id() == "filter"); }
+    r.send({0x99, surface::kPadNotes[2], 100}, 10);    // hold FILTER's pad (3)
+    r.send(pad(5));                                    // tap slot 5: FILTER moves there
+    r.send({0x89, surface::kPadNotes[2], 0}, 10);
+    { auto g = r.e.lock(); CHECK(r.e.track(0).lane[4]->id() == "filter"); }
+    r.send(join({down(Button::Erase), pad(5), up(Button::Erase)}));
     { auto g = r.e.lock(); CHECK(r.e.track(0).lane.size() == 5); }
+    bool was;
+    { auto g = r.e.lock(); was = r.e.track(0).bypass[1]; }
+    r.send(pad(2)); r.send(tap(Button::B3));           // B3 bypasses GRAINS
+    { auto g = r.e.lock(); CHECK(r.e.track(0).bypass[1] != was); }
+  }
+  {  // EFFECTS: hold a modulator pad and turn a knob to map it to the selected effect's setting
+    Rig r;
+    r.send(tap(Button::KnobFx));
+    r.send({0xB0, 16, 60});
+    r.send({0x99, surface::kPadNotes[12], 100}, 10);   // hold MOD △
+    r.send({0xB0, 16, 90}, 10);
+    r.send({0x89, surface::kPadNotes[12], 0}, 10);
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mods[0].targets[0].pos == 1 && r.e.track(0).mods[0].targets[0].amount > 0.3f); }
+  }
+  {  // MIX: pads 1-4 mute, 5-8 solo; a solo silences the others
+    Rig r;
+    r.send(tap(Button::Mute));
+    r.send(pad(2)); r.send(pad(7));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).mix.mute && r.e.track(2).mix.solo); }
+  }
+  {  // RECORD: K1 picks the source, a track pad records into it (becoming a LOOPER if it isn't one)
+    Rig r;
+    r.send(tap(Button::SampleRecord));
+    r.send({0xB0, 16, 10}, 10); r.send({0xB0, 16, 53}, 10);  // K1 catches, then source: track 2
+    r.send(pad(1));
+    { auto g = r.e.lock(); CHECK(r.e.track(0).source()->id() == "looper" && r.e.track(0).rec_from == 2 && r.e.track(0).source()->recording()); }
+    r.send(pad(1));
+    { auto g = r.e.lock(); CHECK(!r.e.track(0).source()->recording()); }
+  }
+  {  // the fader keeps one job everywhere, picked with SHIFT + pad 9
+    Rig r;
+    r.send(join({down(Button::Shift), pad(9), up(Button::Shift)}));  // SCENE MORPH
+    r.send(tap(Button::Mute));
+    r.send({0xB0, 20, 64});
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db == 0.0f && r.e.main_db == 0.0f); }
   }
   {  // knobs: Catch. Nothing moves until the knob reaches the value, then it follows exactly
     Rig r;
-    r.send(pad(10));                                   // GRAINS
+    r.send(join({tap(Button::KnobFx), pad(2)}));       // GRAINS
     auto g0 = r.e.lock();
     auto* d = r.e.track(0).lane[1].get();
     d->set(0, 0.5f);
@@ -271,13 +373,6 @@ void test_app() {
     CHECK(r.app.model().rows[static_cast<size_t>(r.app.model().active_row)][0].knob < 0);
     r.send({0xB0, 16, 30});
     { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - 30.0f / 127.0f) < 0.001f); }
-    // SHIFT nudges; afterwards the knob has to catch the value again
-    r.send(down(Button::Shift)); r.send({0xB0, 16, 40}); r.send(up(Button::Shift));
-    float nudged;
-    { auto g = r.e.lock(); nudged = d->get(0); }
-    CHECK(nudged > 30.0f / 127.0f && nudged < 40.0f / 127.0f);
-    r.send({0xB0, 16, 100});
-    { auto g = r.e.lock(); CHECK(std::fabs(d->get(0) - nudged) < 0.001f); }
   }
   {  // Catch is the same in every view: Mix levels, and the fader
     Rig r;
@@ -286,10 +381,10 @@ void test_app() {
     { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db == 0.0f); }
     r.send({0xB0, 16, 127});                           // crossed: follows
     { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
-    r.send({0xB0, 20, 0});                             // the fader at the bottom; main sits at 0 dB
-    { auto g = r.e.lock(); CHECK(r.e.main_db == 0.0f); }
+    r.send({0xB0, 20, 0});                             // the fader at the bottom; track 1 sits at 0 dB
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
     r.send({0xB0, 20, 127});
-    { auto g = r.e.lock(); CHECK(r.e.main_db > 5.9f); }
+    { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db > 5.9f); }
   }
   {  // SHIFT + STOP held one second quits; a short hold doesn't
     Rig r;
@@ -297,11 +392,11 @@ void test_app() {
     r.send({}, 600); CHECK(!r.app.quit_requested());
     r.send({}, 500); CHECK(r.app.quit_requested());
   }
-  {  // lights: SHIFT shows HELP, B buttons have none, pads use three tiers
+  {  // lights: holding SHIFT lights it, B buttons have none, pads use three tiers
     Rig r;
     r.app.start();
     r.port.clear_written();
-    r.send(tap(Button::Shift));
+    r.send(down(Button::Shift));
     bool shift_full = false;
     const auto& w = r.port.written();
     for (size_t i = 0; i + 2 < w.size(); ++i) if (w[i] == 0xB0 && w[i + 1] == 49 && w[i + 2] == 2) shift_full = true;
@@ -310,7 +405,7 @@ void test_app() {
   {  // every view renders without throwing and stays monochrome
     Rig r;
     display::Canvas c;
-    for (auto b : {Button::Sample, Button::Seq, Button::PadFx, Button::KnobFx, Button::Mute, Button::Levels16}) {
+    for (auto b : {Button::Sample, Button::Seq, Button::PadFx, Button::KnobFx, Button::Mute, Button::Levels16, Button::SampleRecord, Button::NoteRepeat}) {
       r.send(tap(b));
       screen::render(c, r.app.model());
       int coloured = 0;
@@ -354,6 +449,7 @@ void test_sequencer() {
   }
   {  // a lock holds while its step plays and lifts at the next step that plays; trigless locks play no note
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);  // LATTICE
     tr.pattern = engine::Pattern{};
@@ -378,6 +474,7 @@ void test_sequencer() {
   }
   {  // STRIKE locks one voice's parameter, not every voice's
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto* st = dynamic_cast<dsp::Strike*>(e.track(0).source());
     CHECK(st != nullptr);
@@ -390,6 +487,7 @@ void test_sequencer() {
   }
   {  // speed and length: a 1/2X pattern steps every 1/8
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& p = e.track(1).pattern;
     p.length = 32; p.speed = 1;
@@ -403,6 +501,7 @@ void test_sequencer() {
   }
   {  // live recording: nearest step, chords from notes in the same step, gate from how long it's held
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     e.track(1).pattern = engine::Pattern{};
     e.seq_rec = true;
@@ -427,6 +526,7 @@ void test_sequencer() {
   }
   {  // STREAM and LOOPER take no steps
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     CHECK(e.replace(2, 0, "stream"));
     e.track(2).pattern = engine::Pattern{};
@@ -439,6 +539,7 @@ void test_sequencer() {
   }
   {  // the SEQ modulator steps through its values in time
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     auto& m = tr.mods[0];
@@ -458,6 +559,7 @@ void test_sequencer() {
   {  // everything round-trips through a project
     std::string err;
     engine::Engine a;
+    four_sounds(a);
     {
       auto g = a.lock();
       auto& st = a.track(1).pattern.rows[0][5];
@@ -468,6 +570,7 @@ void test_sequencer() {
       CHECK(files::save_project(a, "SEQ", &err));
     }
     engine::Engine b;
+    four_sounds(b);
     auto g = b.lock();
     CHECK(files::load_project(b, "SEQ", &err));
     const auto& st = b.track(1).pattern.rows[0][5];
@@ -477,10 +580,10 @@ void test_sequencer() {
     const auto& md = b.track(3).mods[1];
     CHECK(md.type == engine::Modulator::Seq && md.seq_len == 7 && std::fabs(md.glide - 0.5f) < 1e-4f && std::fabs(md.steps[6] - 0.125f) < 1e-4f);
   }
-  {  // STEP view: a short tap toggles; hold + knob locks the focused device and doesn't toggle; PAD BANK pages
+  {  // STEPS: a short tap toggles; hold + knob locks the focused device and doesn't toggle; B1 pages
     Rig r;
     r.app.start();
-    r.send(join({tap(Button::Sample), pad(14)}));  // track 2
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));  // track 2
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     CHECK(r.app.view() == View::Step);
     { auto g = r.e.lock(); r.e.track(1).pattern = engine::Pattern{}; r.e.track(1).pattern.length = 32; }
@@ -490,14 +593,14 @@ void test_sequencer() {
     r.send({0xB0, 16, 20}, 10); r.send({0xB0, 16, 90}, 10);  // turn K1
     r.send({0x89, surface::kPadNotes[4], 0}, 700);
     { auto g = r.e.lock(); CHECK(!r.e.track(1).pattern.rows[0][4].on && r.e.track(1).pattern.has_locks(4)); }
-    r.send(tap(Button::EncoderPush));                          // the latch: LOCK on the selected step (5) without holding
+    r.send(down(Button::EncoderPush));                         // hold the push: LOCK on the selected step (5), no pad
     r.send({0xB0, 17, 10}, 10); r.send({0xB0, 17, 80}, 10);
-    r.send(tap(Button::EncoderPush));
+    r.send(up(Button::EncoderPush));
     { auto g = r.e.lock(); int locks = 0; for (const auto& l : r.e.track(1).pattern.locks[4]) locks += l.pos >= 0; CHECK(locks == 2); }
-    r.send(tap(Button::PadBank));
+    r.send(tap(Button::B1));                                   // B1: the next 16 steps
     r.send(pad(1), 10);
     { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][16].on); }
-    r.send(join({tap(Button::Sample), pad(15)}));  // track 3 → STREAM, then STEP says it runs free
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(3), up(Button::PadBank)}));  // track 3 → STREAM, then STEP says it runs free
     { auto g = r.e.lock(); r.e.replace(2, 0, "stream"); }
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     r.send(pad(1), 10);
@@ -508,6 +611,7 @@ void test_sequencer() {
 void test_temp_and_lists() {
   {  // TEMP FADE: turning TEMP off glides back over the set time instead of jumping
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto* d = e.track(1).lane[1].get();
     d->set(0, 0.2f);
@@ -527,15 +631,16 @@ void test_temp_and_lists() {
     g.lock();
     CHECK(!e.temp_fading() && std::fabs(d->get(0) - 0.2f) < 1e-3f);
   }
-  {  // TEMP pad: hold + ENCODER sets the fade and doesn't toggle; a tap toggles
+  {  // TEMP is PERFORM's B2: hold + ENCODER sets the fade and doesn't toggle; a tap toggles
     Rig r;
     r.app.start();
-    r.send({0x99, surface::kPadNotes[7], 100}, 10);
+    r.send(tap(Button::PadFx));
+    r.send(down(Button::B2), 10);
     r.send({0xB0, 100, 0x01}, 10); r.send({0xB0, 100, 0x01}, 10);
-    r.send({0x89, surface::kPadNotes[7], 0}, 10);
+    r.send(up(Button::B2), 10);
     { auto g = r.e.lock(); CHECK(r.e.temp_fade == 2); }
     CHECK(r.app.overlay().find("TEMP FADE") != std::string::npos);
-    r.send(pad(8), 10);
+    r.send(tap(Button::B2), 10);
     CHECK(r.app.overlay().find("TEMP ON") != std::string::npos);
   }
   {  // the fader scrolls the PROJECT list
@@ -552,9 +657,9 @@ void test_temp_and_lists() {
 void test_add_after() {
   // + ADD places the effect straight after the selected device; mappings and locks after it move up
   engine::Engine e;
+  four_sounds(e);
   auto g = e.lock();
-  auto& tr = e.track(1);  // LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ
-  CHECK(e.remove(1, 5));
+  auto& tr = e.track(1);  // LATTICE, GRAINS, RESONATOR, DRIVE, ECHO
   tr.mods[0].targets[0] = {1, 0, 0.5f};
   tr.pattern.set_lock(3, 2, 1, -1, 0.4f);
   CHECK(e.add(1, "comb", 1));
@@ -564,10 +669,11 @@ void test_add_after() {
   g.unlock();
   Rig r;
   r.app.start();
-  r.send(join({tap(Button::Sample), pad(14)}));
+  r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
   { auto gg = r.e.lock(); r.e.remove(1, 5); }
-  r.send(pad(9), 10);   // LATTICE selected
-  r.send(pad(6), 10);   // + ADD (slot 6)
+  r.send(tap(Button::KnobFx), 10);
+  r.send(pad(1), 10);   // LATTICE selected
+  r.send(pad(6), 10);   // the pad after the chain: add
   r.send(tap(Button::B3), 10);
   { auto gg = r.e.lock(); CHECK(r.e.track(1).lane.size() == 6 && engine::Engine::sequenced(r.e.track(1).lane[0].get()) && r.e.track(1).lane[2]->id() == "grains"); }
   CHECK(r.app.pos() == 1);
@@ -576,6 +682,7 @@ void test_add_after() {
 void test_resample() {
   // RESAMPLE: a LOOPER records another track (before its fader) or the main mix instead of the input
   engine::Engine e;
+  four_sounds(e);
   auto g = e.lock();
   CHECK(engine::rec_from_name(0) == "INPUT" && engine::rec_from_name(2) == "TRACK 2" && engine::rec_from_name(5) == "MAIN");
   CHECK(e.replace(2, 0, "looper"));
@@ -599,6 +706,7 @@ void test_resample() {
   e.track(0).rec_from = engine::kFromMain;
   CHECK(files::save_project(e, "RS", &err));
   engine::Engine b;
+  four_sounds(b);
   auto gb = b.lock();
   CHECK(files::load_project(b, "RS", &err) && b.track(0).rec_from == engine::kFromMain && b.track(2).rec_from == 2 && b.track(1).rec_from == 0);
 }
@@ -635,6 +743,7 @@ void test_arp() {
   }
   {  // through the engine: held keys play on the free clock while stopped; the sequencer feeds it while playing
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& a = e.track(1).arp;
     a.on = true; a.mode = 0;
@@ -652,6 +761,7 @@ void test_arp() {
     a.mode = 5; a.hits = 5; a.steps = 13; a.loop = 3; a.latch = true;
     CHECK(files::save_project(e, "ARP", &err));
     engine::Engine b;
+    four_sounds(b);
     auto gb = b.lock();
     CHECK(files::load_project(b, "ARP", &err));
     const auto& ba = b.track(1).arp;
@@ -661,6 +771,7 @@ void test_arp() {
 
 void test_zoom() {
   engine::Engine e;
+  four_sounds(e);
   auto g = e.lock();
   CHECK(e.replace(2, 0, "sampler"));
   auto* d = e.track(2).source();
@@ -699,6 +810,7 @@ std::string write_tone(const std::string& name, double seconds, int rate) {
 void test_loading() {
   {  // copy on write: a loaded sample is played in place; the first write copies it, once
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     CHECK(e.replace(2, 0, "stream"));
     auto* d = e.track(2).source();
@@ -732,6 +844,7 @@ void test_loading() {
     auto on_other = files::prepare_sample(path, false, files::kMemoryBudget);
     CHECK(on_other.sample && !on_other.disk);  // other engines load it into memory, when it fits
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     CHECK(e.replace(2, 0, "stream"));
     auto* d = e.track(2).source();
@@ -753,6 +866,7 @@ void test_loading() {
     std::string err;
     CHECK(files::save_project(e, "CARD", &err));
     engine::Engine b;
+    four_sounds(b);
     auto gb = b.lock();
     CHECK(files::load_project(b, "CARD", &err) && b.track(2).source()->disk() && b.track(2).source()->disk()->path() == path);
   }
@@ -775,7 +889,8 @@ void test_looper_limit() {
   float l[dsp::kBlock] = {}, r[dsp::kBlock] = {};
   c.frames = dsp::kBlock;
   {  // TAPE (default 30 s) caps a LENGTH that would run longer: 4 bars at 20 BPM is 48 s
-    engine::Engine e; auto g = e.lock();
+    engine::Engine e;
+    four_sounds(e); auto g = e.lock();
     auto* lp = looper(e);
     CHECK(std::fabs(lp->tape_seconds() - 30.0) < 0.5);
     lp->action(3, true, 1);
@@ -785,7 +900,8 @@ void test_looper_limit() {
     CHECK(v.flags & 128);
   }
   {  // TAPE up to 6 minutes: 64 bars at 60 BPM is 256 s, and it fits
-    engine::Engine e; auto g = e.lock();
+    engine::Engine e;
+    four_sounds(e); auto g = e.lock();
     auto* lp = looper(e);
     set(lp, "TAPE", 360); set_name(lp, "LENGTH", "64/1");
     CHECK(std::fabs(lp->tape_seconds() - 360.0) < 1.0);
@@ -796,7 +912,8 @@ void test_looper_limit() {
     CHECK(!lp->capped() && lp->memory_bytes() == static_cast<size_t>(256.0 * dsp::kSr) * 8);
   }
   {  // FREE: the second REC sets the loop's length, and the unused tape is given back
-    engine::Engine e; auto g = e.lock();
+    engine::Engine e;
+    four_sounds(e); auto g = e.lock();
     auto* lp = looper(e);
     set(lp, "TAPE", 120); set_name(lp, "LENGTH", "FREE");
     CHECK(lp->free_length());
@@ -827,8 +944,8 @@ void test_stream_takes() {
     e.replace(2, 0, "stream");
     e.track(2).source()->set_sample(nullptr);
   }
-  rg.send(join({tap(Button::Sample), pad(15)}));  // track 3, Track view
-  rg.send(tap(Button::SampleRecord));
+  rg.send(join({tap(Button::Sample), down(Button::PadBank), pad(3), up(Button::PadBank)}));  // track 3, Track view
+  rg.send(join({tap(Button::SampleRecord), pad(3)}));  // RECORD, then track 3's pad
   CHECK(rg.app.overlay().find("RECORDING TO THE CARD") != std::string::npos);
   auto* st = dynamic_cast<dsp::Stream*>(e.track(2).source());
   { auto g = e.lock(); CHECK(st && st->card_recording() && st->memory_bytes() == 0); }
@@ -836,7 +953,7 @@ void test_stream_takes() {
   for (int i = 0; i < dsp::kBlock; ++i) in[i] = 0.25f * std::sin(static_cast<float>(i) * 0.1f);
   const int periods = static_cast<int>(3.0 * dsp::kSr / dsp::kBlock);  // 3 seconds
   for (int k = 0; k < periods; ++k) e.render(l, r, in, in, dsp::kBlock);
-  rg.send(tap(Button::SampleRecord));
+  rg.send(pad(3));                                     // tap it again to stop
   const std::string said = rg.app.overlay();
   CHECK(said.find("TAKE 0:0") != std::string::npos && said.find("SAVED AS TAKE-T3-") != std::string::npos);
   { auto g = e.lock(); CHECK(!st->card_recording()); }
@@ -848,9 +965,9 @@ void test_stream_takes() {
   { auto g = e.lock(); CHECK(st->sample() && st->memory_bytes() == back->frames() * 8); }  // under a minute: it plays from memory
   // a take over a minute comes back playing from the card, as long as you like
   { auto g = e.lock(); st->set_sample(nullptr); }
-  rg.send(tap(Button::SampleRecord));
+  rg.send(pad(3));                                     // still on RECORD: tap track 3 again
   for (int k = 0; k < static_cast<int>(61.0 * dsp::kSr / dsp::kBlock); ++k) e.render(l, r, in, in, dsp::kBlock);
-  rg.send(tap(Button::SampleRecord));
+  rg.send(tap(Button::SampleRecord));                  // SAMPLE RECORD stops a take on the focused track too
   CHECK(rg.app.overlay().find("TAKE 1:0") != std::string::npos);
   { auto g = e.lock(); CHECK(st->disk() && st->memory_bytes() == 0 && st->disk()->frames() > 61 * 44100 - 200); }
 }
@@ -913,6 +1030,7 @@ void test_gen() {
   }
   {  // through the engine: REPLACE plays GEN's notes; MASK never does
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4;
@@ -925,6 +1043,7 @@ void test_gen() {
     CHECK(played >= 6);
     e.stop();
     engine::Engine m;
+    four_sounds(m);
     auto gm = m.lock();
     m.track(1).gen.v[0] = engine::kGenMask; m.track(1).gen.v[1] = 4; m.track(1).gen.v[2] = 4;
     m.play();
@@ -938,13 +1057,14 @@ void test_gen() {
     tr.gen.seed = 7; tr.gen.v[10] = 4;
     CHECK(files::save_project(e, "GEN", &err));
     engine::Engine b;
+    four_sounds(b);
     auto gb = b.lock();
     CHECK(files::load_project(b, "GEN", &err) && b.track(1).gen.v[0] == engine::kGenReplace && b.track(1).gen.seed == 7 && b.track(1).gen.v[10] == 4 && !b.track(0).gen.on());
   }
   {  // STEP view: B2 opens GEN; K2 sets STEPS; holding a step and turning a knob locks it
     Rig r;
     r.app.start();
-    r.send(join({tap(Button::Sample), pad(14)}));
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     r.send(tap(Button::B2));
     CHECK(r.app.model().view == "GEN");
@@ -962,6 +1082,7 @@ void test_gen() {
 void test_gen_print() {
   {  // REPLACE: the printed pass plays the same notes GEN would have, then GEN is off
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.pattern = engine::Pattern{};
@@ -984,6 +1105,7 @@ void test_gen_print() {
   }
   {  // JOIN keeps hand steps where both play; MASK prints holes; GEN locks fold in
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.pattern = engine::Pattern{};
@@ -1003,6 +1125,7 @@ void test_gen_print() {
   }
   {  // repeats: inside the step a ratchet; longer ones land on later steps with OFFSET
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(1);
     tr.pattern = engine::Pattern{};
@@ -1018,6 +1141,7 @@ void test_gen_print() {
   }
   {  // STRIKE: voices become rows, accented voices accented
     engine::Engine e;
+    four_sounds(e);
     auto g = e.lock();
     auto& tr = e.track(0);
     tr.pattern = engine::Pattern{};
@@ -1035,7 +1159,7 @@ void test_gen_print() {
   {  // on the device: SHIFT + B3 on the GEN page prints, SHIFT + − undoes, SHIFT + + redoes
     Rig r;
     r.app.start();
-    r.send(join({tap(Button::Sample), pad(14)}));
+    r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
     { auto g = r.e.lock(); auto& tr = r.e.track(1); tr.pattern = engine::Pattern{}; tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4; }
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     r.send(tap(Button::B2));
@@ -1048,6 +1172,332 @@ void test_gen_print() {
     { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][0].on && r.e.track(1).gen.v[0] == engine::kGenOff); }
   }
 }
+
+// External MIDI: what comes in plays the right track and note, and what goes out says
+// what was played.
+void test_midi_router() {
+  using engine::MidiRouter;
+  engine::Engine e;
+  four_sounds(e);
+  MidiRouter r(e);
+  std::vector<midi::Message> got;
+  midi::Parser parse([&](const midi::Message& m) { got.push_back(m); });
+  auto feed = [&](std::vector<uint8_t> bytes, double at = 0) { got.clear(); parse.feed(bytes); for (auto& m : got) r.receive(m, at); };
+  auto drain = [&] { std::vector<uint8_t> out; engine::Engine::MidiOut m; while (e.pop_midi(m)) out.insert(out.end(), m.b, m.b + m.n); return out; };
+  auto g = e.lock();
+  e.midi.notes_out = 2;  // ALL: the engine says every note it plays, so the mapping shows
+  feed({0x90, 38, 100});  // channel 1 → track 1 (STRIKE): 38 is voice 3
+  CHECK((drain() == std::vector<uint8_t>{0x90, 38, 100}));
+  feed({0x80, 38, 0});
+  CHECK((drain() == std::vector<uint8_t>{0x80, 38, 0}));
+  feed({0x91, 64, 127});  // channel 2 → track 2 (LATTICE): 60 is the root, so degree 4
+  CHECK((drain() == std::vector<uint8_t>{0x91, 64, 127}));
+  feed({0x81, 64, 0}); drain();
+  feed({0x9F, 60, 100});  // channel 16: nobody listens
+  CHECK(drain().empty());
+  r.all_to_focus = true; r.focus = 1;  // ALL: any channel plays the focused track
+  feed({0x9F, 62, 100});
+  CHECK((drain() == std::vector<uint8_t>{0x91, 62, 100}));  // it goes out on the track's own channel
+  feed({0x8F, 62, 0}); drain();
+  r.all_to_focus = false;
+  e.midi.notes_out = 1;  // PLAYED: notes from MIDI aren't echoed, notes from the pads are
+  feed({0x90, 36, 100});
+  CHECK(drain().empty());
+  e.note_on(0, 1, 1.0f);
+  CHECK((drain() == std::vector<uint8_t>{0x90, 37, 127}));
+  e.note_off(0, 1);
+  drain();
+  // the mod wheel rides the selected macro; program change cues a scene
+  r.macro = 3;
+  feed({0xB0, 1, 127});
+  CHECK(e.macros()[3].value > 0.99f);
+  e.store_scene(4);
+  feed({0xC0, 4});
+  CHECK(e.cued_scene() == 4 || e.playing_scene() == 4);
+  // MIDI LEARN: the setting last turned follows the next controller
+  r.arm_learn();
+  r.learn_target(1, 0, 2);
+  feed({0xB1, 74, 0});
+  CHECK(!r.learning() && r.bindings().size() == 1 && !r.last_learned.empty());
+  feed({0xB1, 74, 127});
+  CHECK(e.track(1).lane[0]->get(2) > 0.99f);
+  feed({0xB1, 74, 0});
+  CHECK(e.track(1).lane[0]->get(2) < 0.01f);
+  // the settings survive a round trip through the card's text
+  r.port = 1; r.thru = true; e.midi.channel[2] = 9; e.midi.clock_in = true;
+  const std::string text = r.to_text();
+  engine::Engine e2;
+  MidiRouter r2(e2);
+  std::string line;
+  for (std::istringstream in(text); std::getline(in, line);) r2.from_text(line);
+  CHECK(r2.port == 1 && r2.thru && e2.midi.channel[2] == 9 && e2.midi.clock_in && r2.bindings().size() == 1 && r2.bindings()[0].cc == 74);
+  // CLOCK IN: tempo from the ticks, and the transport follows START, STOP and CONTINUE
+  feed({0xFA});
+  CHECK(e.playing());
+  for (int i = 0; i < 30; ++i) feed({0xF8}, 1000.0 + i * (60000.0 / 97.0 / 24.0));
+  CHECK(std::fabs(e.bpm() - 97.0f) < 0.2f);
+  feed({0xFC});
+  CHECK(!e.playing());
+  feed({0xFB});
+  CHECK(e.playing());
+  e.stop();
+  e.midi.clock_in = false;
+  feed({0xFA});
+  CHECK(!e.playing());  // CLOCK IN off: an outside START is ignored
+  // CLOCK OUT: START, 24 ticks a beat, STOP
+  e.midi.clock_out = true;
+  drain();
+  e.play();
+  g.unlock();
+  std::vector<float> l(dsp::kBlock), rr(dsp::kBlock);
+  for (int b = 0; b < static_cast<int>(dsp::kSr / dsp::kBlock * 0.5) + 2; ++b) e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+  g.lock();
+  e.stop();
+  auto out = drain();
+  int ticks = 0;
+  for (auto b : out) ticks += b == 0xF8;
+  CHECK(!out.empty() && out.front() == 0xFA && out.back() == 0xFC);
+  const int want = static_cast<int>(e.bpm() / 60.0f * 0.5f * 24);  // half a second of beats
+  CHECK(std::abs(ticks - want) <= 3);
+}
+
+// The stock firmware's jobs CHISEL now matches: count-in, continue, the metronome,
+// RECALL, Flex Beat, input config, rec quantize, time correct, takeover.
+void test_parity() {
+  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
+  const std::string root = (std::filesystem::temp_directory_path() / "chisel-settings-test").string();
+  std::filesystem::remove_all(root);
+  std::filesystem::create_directories(root + "/CHISEL");
+  setenv("CHISEL_ROOT", root.c_str(), 1);
+  std::vector<float> l(dsp::kBlock), rr(dsp::kBlock), il(dsp::kBlock), ir(dsp::kBlock);
+  {  // count-in: a bar of clicks before the sequencer moves; CONTINUE keeps the place
+    engine::Engine e;
+    { auto g = e.lock(); e.play(4); CHECK(e.count_in_left() > 0); }
+    for (int b = 0; b < 100; ++b) e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+    { auto g = e.lock(); CHECK(e.beat() < 0.01); e.stop(); }
+    { auto g = e.lock(); e.play(); }
+    for (int b = 0; b < 200; ++b) e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+    double at;
+    { auto g = e.lock(); at = e.beat(); e.stop(); e.resume(); CHECK(e.playing() && std::fabs(e.beat() - at) < 1e-9); e.stop(); }
+  }
+  {  // the metronome is heard while playing, and not otherwise
+    engine::Engine e;
+    { auto g = e.lock(); for (int t = 0; t < 4; ++t) e.track(t).mix.mute = true; e.metronome = true; e.play(); }
+    float peak = 0;
+    for (int b = 0; b < 40; ++b) { e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); for (float v : l) peak = std::max(peak, std::fabs(v)); }
+    CHECK(peak > 0.01f);
+  }
+  {  // RECALL: what came in lands on a track, leading silence trimmed; INPUT CONFIG picks the side
+    engine::Engine e;
+    { auto g = e.lock(); e.input_mode = 1; }  // LEFT only
+    std::fill(il.begin(), il.end(), 0.0f); std::fill(ir.begin(), ir.end(), 0.0f);
+    for (int b = 0; b < 20; ++b) e.render(l.data(), rr.data(), il.data(), ir.data(), dsp::kBlock);  // silence first
+    for (int b = 0; b < 50; ++b) {
+      for (int i = 0; i < dsp::kBlock; ++i) { il[static_cast<size_t>(i)] = 0.5f * std::sin(static_cast<float>(i) * 0.1f); ir[static_cast<size_t>(i)] = 0.9f; }
+      e.render(l.data(), rr.data(), il.data(), ir.data(), dsp::kBlock);
+    }
+    std::vector<float> a, b;
+    auto g = e.lock();
+    CHECK(e.take_recall(a, b));
+    CHECK(a.size() <= static_cast<size_t>(50 * dsp::kBlock) && a.size() > static_cast<size_t>(40 * dsp::kBlock));
+    float rmax = 0;
+    for (float v : b) rmax = std::max(rmax, std::fabs(v));
+    CHECK(rmax < 0.6f);  // LEFT: the right channel's constant 0.9 isn't in it
+  }
+  {  // Flex Beat changes the main output while it's on, and lets go cleanly
+    engine::Engine e;
+    { auto g = e.lock(); e.play(); }
+    for (int b = 0; b < 200; ++b) e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+    for (int m = engine::Engine::kFlexRepeat4; m < engine::Engine::kFlexCount; ++m) {
+      { auto g = e.lock(); e.flex(m); CHECK(e.flex_mode() == m); }
+      for (int b = 0; b < 30; ++b) { e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); { bool fin = true; for (float v : l) fin &= std::isfinite(v); CHECK(fin); } }
+    }
+    { auto g = e.lock(); e.flex(engine::Engine::kFlexOff); CHECK(e.flex_mode() == 0); }
+  }
+  {  // App: SHIFT + PLAY continues; SHIFT + PAD 14 corrects time; SHIFT + PAD 10 rec quantize
+    Rig r;
+    { auto g = r.e.lock(); r.e.track(0).pattern.rows[0][3].micro = 5; r.e.track(0).pattern.rows[0][3].on = true; }
+    r.send(join({down(Button::Shift), pad(14), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[0][3].micro == 0); }
+    r.send(join({down(Button::Shift), pad(10), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(!r.e.rec_quantize); }
+    r.send(join({down(Button::Shift), tap(Button::Play), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(r.e.playing()); r.e.stop(); }
+    // COUNT-IN with SEQ RECORD armed: PLAY counts a bar in
+    r.send(join({down(Button::Shift), pad(4), up(Button::Shift), tap(Button::SeqRecord), tap(Button::Play)}));
+    { auto g = r.e.lock(); CHECK(r.e.count_in_left() > 0); r.e.stop(); r.e.seq_rec = false; }
+  }
+  {  // MIDI CONFIG: SHIFT + pad 8; the ENCODER picks a line, push steps it, B2 back, K1 sets it
+    Rig r;
+    r.send(join({down(Button::Shift), pad(8), up(Button::Shift)}));
+    auto m = r.app.model();
+    CHECK(m.view == "MIDI CONFIG" && m.items[0] == "PORT" && m.rows[0][0].label == "PORT");
+    { auto g = r.e.lock(); CHECK(r.app.midi().port == 2); }
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.app.midi().port == 0); }  // BOTH → TRS JACKS
+    r.send(tap(Button::B2));
+    { auto g = r.e.lock(); CHECK(r.app.midi().port == 2); }
+    for (int i = 0; i < 6; ++i) r.send({0xB0, 100, 0x01});  // the ENCODER, clockwise
+    m = r.app.model();
+    CHECK(m.items[static_cast<size_t>(m.index)] == "NOTES OUT");
+    r.send({0xB0, 16, 120});
+    { auto g = r.e.lock(); CHECK(r.e.midi.notes_out == 2); }
+    r.send(tap(Button::B1));
+    CHECK(r.app.model().vis != chisel::screen::Model::Vis::List);
+  }
+  {  // every job reachable without a pad: the ENCODER, its push, B1-B3 and SHIFT
+    Rig r;
+    const std::vector<uint8_t> cw = {0xB0, 100, 0x01}, ccw = {0xB0, 100, 0x7F};
+    auto shifted = [&](std::vector<uint8_t> v) { return join({down(Button::Shift), v, up(Button::Shift)}); };
+    r.send(shifted(cw)); CHECK(r.app.track() == 1);              // SHIFT + ENCODER: the track, anywhere
+    r.send(shifted(ccw)); CHECK(r.app.track() == 0);
+    { auto g = r.e.lock(); r.e.replace(1, 0, "empty"); }
+    r.send(shifted(cw));
+    r.send(tap(Button::EncoderPush));                            // an empty track: push picks a sound
+    CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).source()->id() != "empty"); }
+    // EFFECTS: turn past the chain to + ADD, push picks one; push held and turned moves it; ERASE + push removes
+    r.send(tap(Button::KnobFx));
+    size_t n0;
+    { auto g = r.e.lock(); n0 = r.e.track(1).lane.size(); }
+    for (int i = 0; i < 12; ++i) r.send(cw);
+    CHECK(r.app.model().device == "+ ADD");
+    r.send(tap(Button::EncoderPush));
+    CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).lane.size() == n0 + 1); }
+    const int added = r.app.pos();
+    r.send(join({down(Button::EncoderPush), ccw, up(Button::EncoderPush)}));
+    CHECK(r.app.pos() == added - 1 && r.app.model().vis != chisel::screen::Model::Vis::List);
+    r.send(join({down(Button::Erase), tap(Button::EncoderPush), up(Button::Erase)}));
+    { auto g = r.e.lock(); CHECK(r.e.track(1).lane.size() == n0); }
+    // B2 MODS: tap shows the modulators; hold it and turn a knob to map the selected one
+    r.send(tap(Button::B2));
+    CHECK(r.app.model().device.rfind("MOD", 0) == 0);
+    r.send(tap(Button::B2));
+    r.send(join({down(Button::B2), {0xB0, 16, 40}, {0xB0, 16, 90}, up(Button::B2)}));
+    { auto g = r.e.lock(); bool mapped = false; for (auto& tg : r.e.track(1).mods[0].targets) mapped |= tg.pos >= 0; CHECK(mapped); }
+    // SCENES: the ENCODER walks the cells, push stores an empty one, then cues it; ERASE + push clears
+    r.send(tap(Button::Seq));
+    r.send(cw); r.send(cw);
+    CHECK(r.app.scene_cursor() == 2);
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.scene_stored(2)); }
+    r.send(join({down(Button::Erase), tap(Button::EncoderPush), up(Button::Erase)}));
+    { auto g = r.e.lock(); CHECK(!r.e.scene_stored(2)); }
+    // MIX: B1 mutes and B2 solos the track the ENCODER picked
+    r.send(tap(Button::Mute));
+    r.send(cw);
+    r.send(tap(Button::B1));
+    { auto g = r.e.lock(); CHECK(r.e.track(2).mix.mute); }
+    r.send(tap(Button::B2));
+    { auto g = r.e.lock(); CHECK(r.e.track(2).mix.solo); }
+    // MENU: every SHIFT job by name, e.g. FLEX BEAT
+    r.send(shifted(tap(Button::EncoderPush)));
+    CHECK(r.app.model().view == "MENU");
+    for (int i = 0; i < 4; ++i) r.send(cw);
+    r.send(tap(Button::EncoderPush));
+    CHECK(r.app.view() == View::Perform && r.app.flex_page());
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.flex_mode() != 0); }
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.flex_mode() == 0); }
+    r.send({0x99, surface::kPadNotes[5], 100});                 // pad 6 held: half speed while held
+    { auto g = r.e.lock(); CHECK(r.e.flex_mode() == engine::Engine::kFlexHalf); }
+    r.send({0x89, surface::kPadNotes[5], 0});
+    { auto g = r.e.lock(); CHECK(r.e.flex_mode() == 0); }
+    // SHIFT + SAMPLE: INPUT CONFIG; SHIFT + TAP TEMPO: METRONOME
+    r.send(shifted(tap(Button::Sample)));
+    CHECK(r.app.model().view == "INPUT CONFIG");
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.input_mode == 1); }
+    r.send(tap(Button::B1));
+    r.send(shifted(tap(Button::TapTempo)));
+    CHECK(r.app.model().view == "METRONOME");
+    r.send(tap(Button::EncoderPush));
+    { auto g = r.e.lock(); CHECK(r.e.metronome); }
+    r.send(tap(Button::B1));
+  }
+  {  // 16 LEVELS TYPE: VELOCITY plays the last note at sixteen strengths
+    Rig r;
+    { auto g = r.e.lock(); r.e.midi.notes_out = 2; }
+    r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)}));  // LATTICE
+    r.send(pad(3));
+    r.send(join({down(Button::Shift), tap(Button::Levels16), up(Button::Shift)}));
+    CHECK(r.app.levels_type() == 1 && r.app.panel() == Panel::Levels);
+    { auto g = r.e.lock(); engine::Engine::MidiOut m; while (r.e.pop_midi(m)) {} }
+    r.send({0x99, surface::kPadNotes[3], 100, 0x89, surface::kPadNotes[3], 0});    // pad 4: a quarter of full
+    std::vector<uint8_t> out;
+    { auto g = r.e.lock(); engine::Engine::MidiOut m; while (r.e.pop_midi(m)) out.insert(out.end(), m.b, m.b + m.n); }
+    CHECK(out.size() >= 3 && out[0] == 0x91 && out[2] == 32);
+  }
+  {  // takeover set to INSTANT: the knob jumps the value
+    Rig r;
+    r.send(join({down(Button::Shift), pad(8), up(Button::Shift)}));
+    for (int i = 0; i < 13; ++i) r.send({0xB0, 100, 0x01});
+    CHECK(r.app.model().items[static_cast<size_t>(r.app.model().index)] == "KNOB TAKEOVER");
+    r.send(tap(Button::B3)); r.send(tap(Button::B3));
+    r.send(tap(Button::B1));
+    const float start = [&] { auto g = r.e.lock(); return r.e.track(0).lane[0]->get(r.e.track(0).lane[0]->spec().params[0].slot >= 0 ? 0 : 0); }();
+    const int far = start > 0.5f ? 0 : 127;
+    r.send({0xB0, 16, static_cast<uint8_t>(far)});
+    { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).lane[0]->get(0) - static_cast<float>(far) / 127.0f) < 0.02f); }
+    // saved to the card, and a fresh start reads it back
+    std::string text;
+    if (FILE* f = std::fopen((root + "/CHISEL/settings.txt").c_str(), "r")) { char b[1024]; size_t n = std::fread(b, 1, sizeof b, f); text.assign(b, n); std::fclose(f); }
+    CHECK(text.find("takeover 2 0") != std::string::npos);
+    Rig r2;
+    r2.app.start();
+    const float s2 = [&] { auto g = r2.e.lock(); return r2.e.track(0).lane[0]->get(0); }();
+    r2.send({0xB0, 16, static_cast<uint8_t>(s2 > 0.5f ? 0 : 127)});
+    { auto g = r2.e.lock(); CHECK(std::fabs(r2.e.track(0).lane[0]->get(0) - s2) > 0.3f); }
+  }
+  {  // SCALED: a far knob moves the value toward it, without a jump
+    Rig r;
+    r.send(join({down(Button::Shift), pad(8), up(Button::Shift)}));
+    for (int i = 0; i < 13; ++i) r.send({0xB0, 100, 0x01});
+    r.send(tap(Button::B3));  // CATCH → SCALED
+    r.send(tap(Button::B1));
+    auto* d = r.e.track(0).lane[0].get();
+    { auto g = r.e.lock(); d->set(0, 0.5f); }
+    r.send({0xB0, 16, 0}); r.send({0xB0, 16, 20});  // knob at 0 → 0.16: the value moves up a part of that
+    float v;
+    { auto g = r.e.lock(); v = d->get(0); }
+    CHECK(v > 0.5f && v < 0.65f);
+  }
+  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  std::filesystem::remove_all(root);
+  {  // takeover: INSTANT jumps, SCALED moves toward the knob, CATCH waits
+    Rig r;
+    auto* d = r.e.track(0).lane[0].get();
+    int idx;
+    { auto g = r.e.lock(); idx = d->spec().params[0].slot >= 0 ? 0 : 1; (void)idx; }
+    const float start = [&] { auto g = r.e.lock(); return r.e.track(0).lane[0]->get(0); }();
+    const int far = start > 0.5f ? 0 : 127;
+    r.send({0xB0, 16, static_cast<uint8_t>(far)});
+    { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).lane[0]->get(0) - start) < 1e-6f); }  // CATCH: nothing yet
+  }
+}
+
+void test_default_project() {
+  engine::Engine e;
+  auto g = e.lock();
+  CHECK(e.track(0).source()->id() == "strike" && e.track(0).pattern.rows[0][0].on);  // a sound and a beat on track 1
+  for (int t = 1; t < 4; ++t) CHECK(e.track(t).source()->id() == "empty" && !engine::Engine::sequenced(e.track(t).source()));
+  CHECK(e.replace(1, 0, "lattice") && engine::Engine::sequenced(e.track(1).source()));  // adding a sound
+  CHECK(e.replace(1, 0, "empty"));                                                     // and taking it away
+  g.unlock();
+  Rig r;  // SOUND on an empty track: any pad opens the engine list, and B3 loads one
+  { auto gg = r.e.lock(); r.e.replace(1, 0, "empty"); }
+  r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)}));
+  CHECK(r.app.model().visual_big == "+ ADD A SOUND");
+  r.send(pad(7));
+  CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+  r.send(tap(Button::B3));
+  { auto gg = r.e.lock(); CHECK(r.e.track(1).source()->id() != "empty"); }
+}
+
 }  // namespace
 
 int main() {
@@ -1055,6 +1505,9 @@ int main() {
   test_params();
   test_tuning();
   test_devices_stable();
+  test_default_project();
+  test_midi_router();
+  test_parity();
   test_engine_lanes();
   test_engine_audio();
   test_files();

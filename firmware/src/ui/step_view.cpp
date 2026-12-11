@@ -1,18 +1,17 @@
-// STEP view: the step sequencer, page by page, and parameter locks.
+// STEPS (SHIFT + SEQ): the step sequencer, page by page, and parameter locks.
 //
 //   pads 1-16     the steps on this page; tap to toggle, hold to lock
-//   PAD BANK      next page of 16 (up to 64 steps)
-//   K1-K3         the selected step's settings, on four knob rows (−/+):
-//                   NOTE VEL GATE · PROB COND MICRO · RATCHET CHORD ACCENT · LENGTH SPEED SWING
-//   ENCODER       select a step
-//   B1 B2 B3      VOICE (STRIKE) or ROWS · GEN (SHIFT: ACCENT the next step) · FILL
-//   SHIFT + B1    ROWS on STRIKE: the grid shows every row, or 4, 2 or 1 larger
-//   hold a step   K1-K3 lock the focused lane device's parameters on that step;
-//                 ENCODER picks the lane device, −/+ its row, B1 its page;
-//                 ERASE + knob removes a lock; let go to finish
-//   ENCODER PUSH  the same LOCK page as a latch, on the selected step (no holding)
+//   K1-K3         NOTE VEL LENGTH; SHIFT: CHANCE COND NUDGE
+//                 with B3 MORE: RATCHET CHORD ACCENT; SHIFT: STEPS SPEED SWING
+//   ENCODER       select a step;  −/+  the STRIKE voice
+//   B1 B2 B3      STEPS 1-16 / 17-32... · GEN · MORE
+//   SHIFT + B1    ROWS: the grid shows every row, or 4, 2 or 1 larger
+//   SHIFT + B3    FILL
+//   hold a step   K1-K3 lock the focused lane device's settings on that step;
+//                 ENCODER picks the device, −/+ its page; ERASE + knob unlocks
+//   ENCODER PUSH  the same LOCK as a latch, on the selected step (no holding)
 //
-// STREAM and LOOPER run on their own clock and take no steps.
+// STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -67,7 +66,7 @@ void App::step_pad(int p, bool down) {
   auto g = e_.lock();
   auto& tr = e_.track(t_);
   auto* src = tr.source();
-  if (!step_sequenced()) { if (down) say(std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS"); return; }
+  if (!step_sequenced()) { if (down) say(src && src->id() == "empty" ? std::string("EMPTY TRACK: PICK A SOUND FIRST") : std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS"); return; }
   auto& pat = tr.pattern;
   const bool strike = src->id() == "strike";
   const int idx = step_page_ * engine::kPageSteps + p - 1;
@@ -97,11 +96,8 @@ void App::step_pad(int p, bool down) {
   if (!e_.playing()) e_.release_locks(t_);  // stopped: the audition ends when you let go
   if (held_edited_ || now_ - held_step_t_ > kPressMs) return;  // a hold for locks doesn't toggle
   auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)];
-  if (accent_next_ && st.on) { st.accent = !st.accent; accent_next_ = false; return; }
   st.on = !st.on;
   if (st.on) {
-    st.accent = accent_next_;
-    accent_next_ = false;
     if (!strike) {
       st.note = last_key_note_ != engine::kNoNote ? last_key_note_ : (src->id() == "sampler" ? 60 : 0);
       set_chord(st, st.shape);
@@ -114,7 +110,7 @@ std::optional<App::KnobTarget> App::step_knob_target(int col) {
   auto* src = tr.source();
   if (!step_sequenced() || held_step_ >= 0) return std::nullopt;  // locks turn relative to the value
   if (gen_page_) {
-    const int i = gen_row_ * 4 + col;
+    const int i = gen_page_n_ * kPerPage + slot(col);
     if (i < 0 || i >= engine::kGenParams) return std::nullopt;
     return KnobTarget{&tr.gen.v[static_cast<size_t>(i)], 0, engine::Gen::to01(i, tr.gen.v[static_cast<size_t>(i)])};
   }
@@ -122,7 +118,7 @@ std::optional<App::KnobTarget> App::step_knob_target(int col) {
   auto& pat = tr.pattern;
   auto norm = [](float v, float lo, float hi) { return (v - lo) / (hi - lo); };
   const bool strike = src->id() == "strike";
-  switch (step_knob_row_ * 3 + col) {
+  switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: if (strike || src->id() == "stretch") return std::nullopt;
             return KnobTarget{&st.note, 0, norm(static_cast<float>(st.note), src->tuning() >= 0 ? -12.0f : 36.0f, src->tuning() >= 0 ? 36.0f : 84.0f)};
     case 1: return KnobTarget{&st.vel, 0, st.vel};
@@ -146,18 +142,17 @@ void App::step_knob(int col, float pos01, float delta) {
   auto* src = tr.source();
   if (!step_sequenced()) return;
   auto& pat = tr.pattern;
-  const bool shift = held_[static_cast<size_t>(surface::Button::Shift)];
-  if (gen_page_) { gen_knob(col, pos01, delta * (shift ? 0.125f : 1.0f)); return; }
+  if (gen_page_) { gen_knob(col, pos01, delta); return; }
   if (held_step_ >= 0) {  // parameter lock on the held step, for the focused lane device
     auto* d = dev();
-    const int idx = param_at(d, col);
+    const int idx = dev_param(d, col);
     if (idx < 0) return;
     const int voice = lock_voice(d, idx);
     const std::string label = d->label(idx);
     if (erase_) { pat.clear_lock(held_step_, pos_, idx, voice); held_edited_ = true; say(label + " UNLOCKED"); return; }
     const auto* l = pat.find_lock(held_step_, pos_, idx, voice);
     const float cur = l ? l->value : d->get(idx);
-    const float nv = std::clamp(cur + delta * (shift ? 0.125f : 1.0f), 0.0f, 1.0f);
+    const float nv = std::clamp(cur + delta, 0.0f, 1.0f);
     if (!pat.set_lock(held_step_, pos_, idx, voice, nv)) { say("8 LOCKS ON THIS STEP"); return; }
     held_edited_ = true;
     d->set_lock(idx, nv, voice);  // hear it now; the sequencer re-applies it each pass
@@ -167,9 +162,9 @@ void App::step_knob(int col, float pos01, float delta) {
   }
   auto& st = sel_step();
   const bool strike = src->id() == "strike";
-  switch (step_knob_row_ * 3 + col) {
+  switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: {  // NOTE
-      if (strike) { say("STRIKE: THE ROW IS THE VOICE · B1"); break; }
+      if (strike) { say("STRIKE: −/+ PICKS THE VOICE"); break; }
       if (src->id() == "stretch") { say("STRETCH: STEPS RETRIGGER IT"); break; }
       const int old = st.note;
       st.note = src->tuning() >= 0 ? static_cast<int>(std::lround(pos01 * 48.0f)) - 12 : 36 + static_cast<int>(std::lround(pos01 * 48.0f));
@@ -201,7 +196,7 @@ void App::step_knob(int col, float pos01, float delta) {
 
 void App::step_encoder(int delta) {
   auto& tr = e_.track(t_);
-  if (gen_page_) { gen_encoder(delta); return; }
+  if (gen_page_) { gen_page_n_ = ((gen_page_n_ + delta) % 4 + 4) % 4; for (auto& k : knob_) k = Pickup{}; return; }
   if (held_step_ >= 0) {  // pick the lane device to lock
     const int n = static_cast<int>(tr.lane.size());
     pos_ = ((pos_ + delta) % n + n) % n;
@@ -215,16 +210,16 @@ void App::step_encoder(int delta) {
 
 void App::step_b(int i) {
   auto* src = e_.track(t_).source();
-  const bool shift = held_[static_cast<size_t>(surface::Button::Shift)];
+  const bool sh = shift();
   if (held_step_ >= 0) {
-    if (i == 0 && !gen_page_) { auto* d = dev(); if (d->spec().pages > 1) page_[d] = (page(d) + 1) % d->spec().pages; for (auto& k : knob_) k = Pickup{}; }
+    if (i < 2 && !gen_page_) { auto* d = dev(); const int n = dev_pages(d); page_[d] = ((page(d) + (i == 0 ? -1 : 1)) % n + n) % n; for (auto& k : knob_) k = Pickup{}; }
     return;
   }
-  if (i == 1 && !shift) { gen_page_ = !gen_page_; for (auto& k : knob_) k = Pickup{}; return; }  // B2: the GEN page (SHIFT + B2 accents the next step)
+  if (i == 1) { gen_page_ = !gen_page_; for (auto& k : knob_) k = Pickup{}; return; }  // B2: GEN
   if (gen_page_) {
     auto& g = e_.track(t_).gen;
-    if (i == 0) { g.v[0] = (g.v[0] + 1) % 6; say(std::string("GEN ") + engine::kGenModes[g.v[0]], 800); }
-    if (i == 2 && shift) {  // SHIFT + B3: PRINT, undoable with SHIFT + −
+    if (i == 0) { gen_page_n_ = (gen_page_n_ + 1) % 4; for (auto& k : knob_) k = Pickup{}; return; }
+    if (i == 2 && sh) {  // SHIFT + B3: PRINT, undoable with SHIFT + −
       if (g.v[0] == engine::kGenOff) { say("GEN IS OFF: NOTHING TO PRINT"); return; }
       Edit u;
       u.t = t_;
@@ -241,8 +236,8 @@ void App::step_b(int i) {
     if (i == 2) { ++g.seed; say("GEN · NEW SEED " + std::to_string(g.seed), 800); }
     return;
   }
-  const bool strike = src && src->id() == "strike";
-  if (i == 0 && (!strike || shift)) {  // ROWS: fewer, larger rows
+  (void)src;
+  if (i == 0 && sh) {  // ROWS: fewer, larger rows
     static constexpr int kZoom[] = {0, 4, 2, 1};
     int k = 0;
     while (k < 3 && kZoom[k] != step_rows_) ++k;
@@ -250,20 +245,28 @@ void App::step_b(int i) {
     say(step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL"), 800);
     return;
   }
-  if (i == 0) {
-    strike_row_ = (strike_row_ + 1) % 8;
-    if (auto* st = dynamic_cast<dsp::Strike*>(src)) st->select(strike_row_);
-    say("VOICE " + std::to_string(strike_row_ + 1) + " " + params::kStrikeVoices[strike_row_].name);
+  if (i == 0) {  // the next page of 16 steps
+    const int pages = (e_.track(t_).pattern.length + engine::kPageSteps - 1) / engine::kPageSteps;
+    step_page_ = (step_page_ + 1) % std::max(1, pages);
+    step_sel_ = step_page_ * engine::kPageSteps + step_sel_ % engine::kPageSteps;
+    say("STEPS " + std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(e_.track(t_).pattern.length, step_page_ * 16 + 16)), 700);
+    return;
   }
-  if (i == 1) { accent_next_ = !accent_next_; say(accent_next_ ? "ACCENT NEXT STEP" : "ACCENT OFF"); }  // SHIFT + B2
-  if (i == 2) { e_.fill = !e_.fill; say(e_.fill ? "FILL ON" : "FILL OFF"); }
+  if (i == 2 && sh) { e_.fill = !e_.fill; say(e_.fill ? "FILL ON" : "FILL OFF"); return; }
+  if (i == 2) { step_more_ = !step_more_; for (auto& k : knob_) k = Pickup{}; }
 }
 
 void App::step_minus_plus(int dir) {
-  if (gen_page_) { gen_row_ = std::clamp(gen_row_ + dir, 0, 5); for (auto& k : knob_) k = Pickup{}; return; }
-  if (held_step_ >= 0) { row_[dev()] = dir < 0 ? 0 : 1; for (auto& k : knob_) k = Pickup{}; return; }
-  step_knob_row_ = std::clamp(step_knob_row_ + dir, 0, 3);
-  for (auto& k : knob_) k = Pickup{};
+  if (gen_page_) { gen_page_n_ = ((gen_page_n_ + dir) % 4 + 4) % 4; for (auto& k : knob_) k = Pickup{}; return; }
+  if (held_step_ >= 0) { auto* d = dev(); const int n = dev_pages(d); page_[d] = ((page(d) + dir) % n + n) % n; for (auto& k : knob_) k = Pickup{}; return; }
+  auto* src = e_.track(t_).source();
+  if (src && src->id() == "strike") {  // the voice being edited
+    strike_row_ = (strike_row_ + dir + 8) % 8;
+    if (auto* st = dynamic_cast<dsp::Strike*>(src)) st->select(strike_row_);
+    say("VOICE " + std::to_string(strike_row_ + 1) + " " + params::kStrikeVoices[strike_row_].name, 700);
+    return;
+  }
+  step_encoder(dir);
 }
 
 void App::step_model(screen::Model& m) {
@@ -274,8 +277,10 @@ void App::step_model(screen::Model& m) {
     const std::string name = src ? src->spec().name : "SOURCE";
     m.device = name;
     m.vis = screen::Model::Vis::Text;
-    m.visual_big = "RUNS FREE";
-    m.visual_lines = {name + " plays on its own clock,", "so it takes no steps or locks.", "SAMPLE RECORD captures into it."};
+    const bool empty = src && src->id() == "empty";
+    m.visual_big = empty ? "NO SOUND YET" : "RUNS FREE";
+    m.visual_lines = empty ? std::vector<std::string>{"This track is empty.", "SAMPLE, then tap a pad", "to pick a sound for it."}
+                           : std::vector<std::string>{name + " plays on its own clock,", "so it takes no steps or locks.", "SAMPLE RECORD captures into it."};
     m.b = {"—", "—", "—"};
     m.acts = {"—", "—", "—", "—"};
     return;
@@ -288,23 +293,21 @@ void App::step_model(screen::Model& m) {
   m.acts = {"—", "—", "—", "—"};
   if (held_step_ >= 0) {  // LOCK: the focused device's knobs, as this step will play them
     auto* d = dev();
-    const int pg = page(d);
+    const int n = dev_pages(d), pg = std::min(page(d), n - 1);
     m.view = "LOCK";
     m.device = "STEP " + std::to_string(held_step_ + 1) + " · " + d->spec().name;
-    m.page = std::to_string(pg + 1) + "/" + std::to_string(d->spec().pages);
-    m.b = {d->spec().pages > 1 ? (pg ? "PAGE 1" : "PAGE 2") : "—", "—", "—"};
+    m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
+    m.b = {n > 1 ? "PAGE −" : "—", n > 1 ? "PAGE +" : "—", "—"};
     int locks = 0;
     for (const auto& l : pat.locks[static_cast<size_t>(held_step_)]) locks += l.pos >= 0;
     m.right = std::to_string(locks) + "/8 LOCKS";
-    for (int r = 0; r < 2; ++r)
-      for (int c = 0; c < 4; ++c) {
-        int idx = params::at_slot(d->spec(), pg * 8 + r * 4 + c);
-        if (idx < 0) continue;
-        const auto* l = pat.find_lock(held_step_, pos_, idx, lock_voice(d, idx));
-        m.rows[static_cast<size_t>(r)][static_cast<size_t>(c)] =
-            l ? cell(d->label(idx) + "*", params::format(d->spec().params[idx], l->value), l->value) : cell(d->label(idx), d->text(idx), d->get(idx));
-      }
-    m.active_row = row(d);
+    std::vector<screen::Cell> cells;
+    for (int idx : plist(d)) {
+      const auto* l = pat.find_lock(held_step_, pos_, idx, lock_voice(d, idx));
+      cells.push_back(l ? cell(d->label(idx) + "*", params::format(d->spec().params[idx], l->value), l->value) : cell(d->label(idx), d->text(idx), d->get(idx)));
+    }
+    fill_six(m, cells, pg);
+    m.acts_wide = "KNOBS LOCK THIS STEP · ENCODER: DEVICE";
     m.vis = screen::Model::Vis::Device;
     d->visual(m.dv);
     return;
@@ -313,8 +316,10 @@ void App::step_model(screen::Model& m) {
   m.page = std::to_string(step_page_ + 1) + "/" + std::to_string(pages);
   m.right = e_.fill ? "FILL" : "";  // REC shows in red in the status bar
   const std::string rows_label = step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL");
-  m.b = {strike ? (held_[static_cast<size_t>(surface::Button::Shift)] ? rows_label : "VOICE") : rows_label, held_[static_cast<size_t>(surface::Button::Shift)] ? (accent_next_ ? "ACCENT ON" : "ACCENT") : (tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN")), e_.fill ? "FILL ON" : "FILL"};
-  m.b_on = accent_next_ ? 1 : e_.fill ? 2 : -1;
+  const std::string page_label = "STEPS " + std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16));
+  m.b = {shift() ? rows_label : page_label, tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN"), shift() ? (e_.fill ? "FILL ON" : "FILL") : (step_more_ ? "MORE ON" : "MORE")};
+  m.b_on = step_more_ ? 2 : -1;
+  m.acts_wide = strike ? "PADS STEPS · HOLD + KNOB LOCKS · −/+ VOICE" : "PADS STEPS · HOLD ONE + TURN A KNOB: LOCK";
   // The grid shows more than the page under your fingers: all four pages of a synth
   // pattern (64 steps), or all eight STRIKE voices on the current page.
   m.vis = screen::Model::Vis::Grid;
@@ -361,23 +366,19 @@ void App::step_model(screen::Model& m) {
   else note = std::string(kNoteNames[((st.note % 12) + 12) % 12]) + std::to_string(st.note / 12 - 1);
   int locks = 0;
   for (const auto& l : pat.locks[static_cast<size_t>(std::clamp(step_sel_, 0, engine::kSteps - 1))]) locks += l.pos >= 0;
-  const std::array<std::array<screen::Cell, 4>, 4> rows = {{
-      {cell(strike ? "VOICE" : "NOTE", note.substr(0, 6), -1), cell("VEL", std::to_string(static_cast<int>(st.vel * 100)), st.vel),
-       cell("GATE", kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)], static_cast<float>(st.gate) / (engine::kGateCount - 1)),
-       cell("STEP", std::to_string(step_sel_ + 1), static_cast<float>(step_sel_) / static_cast<float>(std::max(1, pat.length - 1)))},
-      {cell("PROB", std::to_string(st.prob) + "%", static_cast<float>(st.prob) / 100), cell("COND", engine::kConds[std::clamp(st.cond, 0, engine::kCondCount - 1)], -1),
-       cell("MICRO", signed_num(st.micro), (static_cast<float>(st.micro) + 12) / 24), screen::Cell{}},
-      {cell("RATCHET", std::to_string(st.ratchet), static_cast<float>(st.ratchet - 1) / 7),
-       cell("CHORD", st.shape == engine::kChordRec ? "REC" : engine::kChordShapes[std::clamp(st.shape, 0, engine::kChordShapeCount - 1)].name, -1),
-       cell("ACCENT", st.accent ? "ON" : "OFF", -1), cell("LOCKS", std::to_string(locks), -1)},
-      {cell("LENGTH", std::to_string(pat.length), static_cast<float>(pat.length) / engine::kSteps),
-       cell("SPEED", engine::kSpeedNames[std::clamp(pat.speed, 0, engine::kSpeedCount - 1)], -1),
-       cell("SWING", std::to_string(static_cast<int>(pat.swing)), (pat.swing - 50) / 25), cell("PAGE", m.page, -1)},
-  }};
-  const int pair = step_knob_row_ / 2;
-  m.rows[0] = rows[static_cast<size_t>(pair * 2)];
-  m.rows[1] = rows[static_cast<size_t>(pair * 2 + 1)];
-  m.active_row = step_knob_row_ % 2;
+  const std::vector<screen::Cell> six = step_more_ ? std::vector<screen::Cell>{
+      cell("RATCHET", std::to_string(st.ratchet), static_cast<float>(st.ratchet - 1) / 7),
+      cell("CHORD", st.shape == engine::kChordRec ? "REC" : engine::kChordShapes[std::clamp(st.shape, 0, engine::kChordShapeCount - 1)].name, -1),
+      cell("ACCENT", st.accent ? "ON" : "OFF", -1),
+      cell("STEPS", std::to_string(pat.length), static_cast<float>(pat.length) / engine::kSteps),
+      cell("SPEED", engine::kSpeedNames[std::clamp(pat.speed, 0, engine::kSpeedCount - 1)], -1),
+      cell("SWING", std::to_string(static_cast<int>(pat.swing)), (pat.swing - 50) / 25)} : std::vector<screen::Cell>{
+      cell(strike ? "VOICE" : "NOTE", note.substr(0, 6), -1), cell("VEL", std::to_string(static_cast<int>(st.vel * 100)), st.vel),
+      cell("LENGTH", kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)], static_cast<float>(st.gate) / (engine::kGateCount - 1)),
+      cell("CHANCE", std::to_string(st.prob) + "%", static_cast<float>(st.prob) / 100), cell("COND", engine::kConds[std::clamp(st.cond, 0, engine::kCondCount - 1)], -1),
+      cell("NUDGE", signed_num(st.micro), (static_cast<float>(st.micro) + 12) / 24)};
+  fill_six(m, six, 0);
+  m.right = (e_.fill ? std::string("FILL · ") : std::string()) + std::to_string(locks) + " LOCKS";
 }
 
 void App::mod_seq_pad(int p, bool down, float vel) {

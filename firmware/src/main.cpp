@@ -1,10 +1,13 @@
 // CHISEL on the device.
 //
-// Two threads:
+// Three threads:
 //   audio (SCHED_FIFO, off core 0): read the input, render the engine, write
 //          the output, one 128-frame period (2.9 ms) at a time
 //   UI    (this thread, core 0): wait on the panel's rawmidi port with a 50 ms
 //          timeout, which is also the 20 fps frame clock for the SPI screen
+//   MIDI  (core 0): the TRS jacks and USB MIDI, polled every millisecond. Incoming
+//          messages go to the App's MIDI router with the engine lock held; the
+//          engine's outgoing notes and clock are drained to the ports.
 //
 // Exit is always clean, because tools/run-on-device.sh and the SampleBoot entry
 // restart the stock app after CHISEL exits: SIGTERM, SIGINT, or holding
@@ -26,6 +29,7 @@
 #include "hal/audio.hpp"
 #include "hal/display.hpp"
 #include "hal/midi.hpp"
+#include "hal/midi_ports.hpp"
 #include "hal/surface.hpp"
 #include "ui/app.hpp"
 #include "ui/screen.hpp"
@@ -56,6 +60,45 @@ void audio_thread(chisel::engine::Engine* e, chisel::audio::Pcm* out, chisel::au
     if (!out->write(ol, orr, chisel::dsp::kBlock)) { std::fprintf(stderr, "chisel: audio output failed\n"); break; }
   }
 }
+// External MIDI. MIDI CONFIG's PORT can change at any time: the ports reopen when it does.
+void midi_thread(chisel::engine::Engine* e, chisel::App* app, std::atomic<bool>* run) {
+  chisel::midi::Ports ports;
+  int open_as = -1, from = -1;
+  auto& router = app->midi();
+  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+    auto g = e->lock();
+    router.receive(m, static_cast<double>(now_ms()));
+  });
+  uint8_t buf[512];
+  int64_t next_scan = 0;
+  while (run->load()) {
+    int want;
+    bool thru;
+    { auto g = e->lock(); want = router.port; thru = router.thru; }
+    const int64_t t = now_ms();
+    if (want != open_as || (ports.fds().empty() && t >= next_scan)) {  // a cable plugged in later is found within 2 s
+      ports.open(want);
+      open_as = want;
+      next_scan = t + 2000;
+    }
+    std::vector<pollfd> pfds;
+    for (int fd : ports.fds()) pfds.push_back({fd, POLLIN, 0});
+    if (pfds.empty()) ::poll(nullptr, 0, 1);
+    else if (::poll(pfds.data(), pfds.size(), 1) > 0) {
+      size_t n;
+      while ((n = ports.read(buf, sizeof buf, &from)) > 0) {
+        parser.feed({buf, n});
+        if (thru) ports.write({buf, n}, from);
+      }
+    }
+    chisel::engine::Engine::MidiOut out;
+    uint8_t q[384];
+    size_t qn = 0;
+    while (qn + 3 <= sizeof q && e->pop_midi(out)) { std::copy(out.b, out.b + out.n, q + qn); qn += out.n; }
+    if (qn) ports.write({q, qn});
+  }
+  ports.close();
+}
 }  // namespace
 
 int main() {
@@ -84,6 +127,7 @@ int main() {
   std::atomic<bool> run{true};
   std::thread audio;
   if (pcm_out) audio = std::thread(audio_thread, &engine, pcm_out.get(), pcm_in.get(), &run);
+  std::thread midi_io(midi_thread, &engine, &app, &run);
 
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
     if (auto ev = chisel::surface::decode(m)) app.handle(*ev, now_ms());
@@ -120,6 +164,7 @@ int main() {
 
   run.store(false);
   if (audio.joinable()) audio.join();
+  if (midi_io.joinable()) midi_io.join();
   app.shutdown();
   front.fill({0, 0, chisel::display::kWidth, chisel::display::kHeight}, 0);
   screen_out->present(front, {0, 0, chisel::display::kWidth, chisel::display::kHeight});

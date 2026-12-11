@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
+#include <cstdio>
 #include <map>
 #include <sstream>
 
@@ -34,10 +34,27 @@ bool mkdirs(const std::string& path) {
 }
 }  // namespace
 
+// Whole files in and out with C stdio, which every libc has (the browser build's C++
+// library has no file streams).
+static bool read_all(const std::string& path, std::vector<uint8_t>& out) {
+  FILE* f = std::fopen(path.c_str(), "rb");
+  if (!f) return false;
+  uint8_t chunk[65536];
+  size_t n;
+  while ((n = std::fread(chunk, 1, sizeof chunk, f)) > 0) out.insert(out.end(), chunk, chunk + n);
+  std::fclose(f);
+  return true;
+}
+static bool write_all(const std::string& path, const void* data, size_t len) {
+  FILE* f = std::fopen(path.c_str(), "wb");
+  if (!f) return false;
+  const bool ok = std::fwrite(data, 1, len, f) == len;
+  return std::fclose(f) == 0 && ok;
+}
+
 dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_seconds) {
-  std::ifstream f(path, std::ios::binary);
-  if (!f) { if (error) *error = "can't open " + path; return nullptr; }
-  std::vector<uint8_t> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  std::vector<uint8_t> d;
+  if (!read_all(path, d)) { if (error) *error = "can't open " + path; return nullptr; }
   if (d.size() < 44 || std::memcmp(d.data(), "RIFF", 4) || std::memcmp(d.data() + 8, "WAVE", 4)) { if (error) *error = "not a WAV file"; return nullptr; }
   uint16_t fmt = 0, ch = 0, bits = 0;
   uint32_t rate = 0;
@@ -117,9 +134,7 @@ bool save_wav(const std::string& path, const std::vector<float>& l, const std::v
   for (size_t i = 0; i < l.size(); ++i) {
     for (float x : {l[i], i < r.size() ? r[i] : l[i]}) put16(v, static_cast<uint16_t>(static_cast<int16_t>(std::lround(dsp::clampf(x, -1, 1) * 32767.0f))));
   }
-  std::ofstream f(path, std::ios::binary);
-  f.write(reinterpret_cast<const char*>(v.data()), static_cast<std::streamsize>(v.size()));
-  if (!f) { if (error) *error = "can't write " + path; return false; }
+  if (!write_all(path, v.data(), v.size())) { if (error) *error = "can't write " + path; return false; }
   return true;
 }
 
@@ -223,15 +238,15 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       o << "\n";
     }
   }
-  std::ofstream f(dir + "/project.txt");
-  f << o.str();
-  if (!f) { if (error) *error = "can't write the project"; return false; }
+  const std::string text = o.str();
+  if (!write_all(dir + "/project.txt", text.data(), text.size())) { if (error) *error = "can't write the project"; return false; }
   return true;
 }
 
 bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
-  std::ifstream f(projects_dir() + "/" + name + "/project.txt");
-  if (!f) { if (error) *error = "no project called " + name; return false; }
+  std::vector<uint8_t> raw;
+  if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
+  std::istringstream f(std::string(raw.begin(), raw.end()));
   std::string line;
   std::getline(f, line);
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }

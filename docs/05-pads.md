@@ -27,7 +27,7 @@ State is carried by brightness, never by hue alone. The firmware should expose e
 | **5–8** | Lane 5 | Lane 6 | Lane 7 | TEMP |
 | **1–4** | Action △ | Action □ | Action ⬡ | Action ○ |
 
-- Lane pads show the track's lane in order. The default lane is SOURCE, GRAINS, RESONATOR, DRIVE, ECHO, then two **+ ADD** pads for inserts. Track ⬡3 in the default project reads SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB.
+- Lane pads show the track's lane in order. The default lane is SOURCE, GRAINS, RESONATOR, DRIVE, ECHO, then two **+ ADD** pads for inserts. In the default project every track's core effects start bypassed.
 - Tap opens a device, tap again flips to page 2. B3 opens the device list. ERASE + pad removes an insert or bypasses a core effect. Hold + −/+ (or B2 MOVE, then −/+) moves an effect.
 - Bypassed devices light at the lowest tier. **+ ADD** pads are dim white.
 - TEMP is a toggle (tap on, tap off). COPY is SHIFT + ERASE, where it's printed.

@@ -69,7 +69,7 @@ TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep an
 - **Keys (16 LEVELS):** pads 1–8 play voices 1–8, and pads 9–16 play the same voices accented. NOTE REPEAT works.
 - **Step (SHIFT + SEQ):** 16 steps for the selected voice. B1 changes voice, B2 opens GEN (SHIFT + B2 accents the next step tapped), and SHIFT + PAD 2 / 3 halve or double the length.
 - **Actions:** △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
-- **MIDI:** notes 36–43 on the track's channel.
+- **MIDI:** notes 36–43 on the track's channel play voices 1–8, and 44–51 play them accented.
 
 ## LATTICE: microtonal synth
 

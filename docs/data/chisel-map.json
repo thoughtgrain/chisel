@@ -1360,6 +1360,37 @@
       "cost": 7
     },
     {
+      "id": "empty",
+      "slot": "source",
+      "name": "EMPTY",
+      "kind": "instrument",
+      "what": "No sound yet. A new project has a sound on track 1 only; the other tracks start EMPTY, and tapping one of their pads, or B3 ENGINE on SOUND, picks a sound for it. Choosing EMPTY takes a track's sound away again.",
+      "visual": "empty",
+      "pages": [
+        [
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "—",
+        "—",
+        "—",
+        "—"
+      ],
+      "cost": 0
+    },
+    {
       "id": "grains",
       "slot": "grains",
       "name": "GRAINS",
@@ -4403,50 +4434,58 @@
           "echo"
         ],
         "bypass": [
-          "grains"
+          "grains",
+          "resonator",
+          "drive",
+          "echo"
         ]
       },
       {
         "track": "t2",
         "lane": [
-          "lattice",
+          "empty",
           "grains",
           "resonator",
           "drive",
-          "echo",
-          "eq"
+          "echo"
         ],
         "bypass": [
-          "drive"
+          "grains",
+          "resonator",
+          "drive",
+          "echo"
         ]
       },
       {
         "track": "t3",
         "lane": [
-          "sampler",
-          "eq",
+          "empty",
           "grains",
           "resonator",
           "drive",
-          "echo",
-          "reverb"
+          "echo"
         ],
         "bypass": [
+          "grains",
           "resonator",
+          "drive",
           "echo"
         ]
       },
       {
         "track": "t4",
         "lane": [
-          "swarm",
+          "empty",
           "grains",
           "resonator",
           "drive",
           "echo"
         ],
         "bypass": [
-          "resonator"
+          "grains",
+          "resonator",
+          "drive",
+          "echo"
         ]
       }
     ]
