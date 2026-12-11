@@ -20,7 +20,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test sim tour device package fonts params clean web
+.PHONY: test sim guide tour device package fonts params clean web
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -35,6 +35,11 @@ test: build/host/chisel-tests
 
 sim: build/host/chisel-sim
 	./build/host/chisel-sim build/sim
+
+# the screens for docs/00-getting-started.md, at twice the size, into docs/img
+guide: build/host/chisel-sim
+	rm -rf build/guide && ./build/host/chisel-sim --guide build/guide
+	python3 ../tools/guide_images.py build/guide ../docs/img
 
 tour: build/host/chisel-sim
 	./build/host/chisel-sim --tour build/tour

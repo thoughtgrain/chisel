@@ -3,6 +3,8 @@
 // panel, and writes the audio it made to session.wav. No hardware needed.
 //
 //   build/host/chisel-sim OUT_DIR
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -307,9 +309,120 @@ int run_seq(const std::filesystem::path& out) {
   return 0;
 }
 
+
+// Getting started: a first session from the default project, one screen per step,
+// for docs/00-getting-started.md. Every step is real panel input into the real App.
+int run_guide(const std::filesystem::path& out) {
+  namespace E = chisel::engine;
+  std::filesystem::create_directories(out / "sd/CHISEL/samples");
+  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  chisel::dsp::enable_flush_to_zero();
+  {  // a two-bar break on the card, so BROWSE has something to load
+    const int n = static_cast<int>(chisel::dsp::kSr * 4);
+    std::vector<float> l(static_cast<size_t>(n)), r(static_cast<size_t>(n));
+    uint32_t seed = 1;
+    const int step = n / 16;
+    const int kick[16] = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0}, snare[16] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
+    for (int i = 0; i < n; ++i) {
+      const int st = i / step, k = i % step;
+      const float t = static_cast<float>(k) / chisel::dsp::kSr;
+      seed = seed * 1664525u + 1013904223u;
+      const float noise = static_cast<float>(seed >> 9) / 4194304.0f - 1.0f;
+      float v = 0.08f * noise * std::exp(-t * 60.0f);  // hats on every step
+      if (kick[st]) v += 0.8f * std::sin(6.2832f * (50.0f + 90.0f * std::exp(-t * 30.0f)) * t) * std::exp(-t * 8.0f);
+      if (snare[st]) v += 0.5f * noise * std::exp(-t * 18.0f);
+      l[static_cast<size_t>(i)] = r[static_cast<size_t>(i)] = std::clamp(v, -1.0f, 1.0f);
+    }
+    std::string err;
+    chisel::files::save_wav((out / "sd/CHISEL/samples/break.wav").string(), l, r, &err);
+  }
+  E::Engine engine;
+  chisel::surface::LoopbackPort port;
+  chisel::App app(engine, port);
+  int64_t t_ms = 0, samples = 0;
+  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  });
+  app.start();
+  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
+  chisel::display::Canvas canvas;
+  auto feed = [&](const std::vector<uint8_t>& b) { parser.feed(b); };
+  auto run = [&](double seconds) {
+    const int periods = static_cast<int>(seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
+    for (int k = 0; k < periods; ++k) {
+      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
+      samples += chisel::dsp::kBlock;
+      t_ms = static_cast<int64_t>(samples * 1000 / 44100);
+      if (k % 17 == 0) app.tick(t_ms);
+    }
+  };
+  int n = 0;
+  auto shot = [&](const std::string& id) {
+    app.tick(t_ms);
+    chisel::screen::render(canvas, app.model());
+    char name[96];
+    std::snprintf(name, sizeof name, "start-%02d-%s.png", ++n, id.c_str());
+    canvas.save_png((out / name).string());
+    std::printf("%-28s view=%d track=%d  %s\n", name, static_cast<int>(app.view()), app.track(), app.overlay().c_str());
+  };
+  const auto cw = cc(100, 0x01), ccw = cc(100, 0x7F);
+  auto pick = [&](const std::string& item) {  // turn the ENCODER to a list item
+    auto m = app.model();
+    auto it = std::find(m.items.begin(), m.items.end(), item);
+    if (it == m.items.end()) { std::printf("guide: no %s in the list\n", item.c_str()); return; }
+    int d = static_cast<int>(it - m.items.begin()) - m.index;
+    for (; d > 0; --d) feed(cw);
+    for (; d < 0; ++d) feed(ccw);
+  };
+  auto shifted = [&](std::vector<uint8_t> v) { return cat({btn(Button::Shift, true), v, btn(Button::Shift, false)}); };
+
+  auto calm = [&] { run(1.7); };  // let a message fade, when the step isn't about the message
+  shot("home");                                                       // SOUND, track 1, STRIKE
+  feed(cc(18, 127)); run(0.1); shot("catch");                         // K3 isn't at TUNE's value yet
+  for (int v = 120; v >= 64; v -= 8) feed(cc(18, v));
+  feed(cc(18, 84)); calm(); shot("caught");                          // it caught, then followed
+  feed(btn(Button::Shift, true)); shot("shift-row"); feed(btn(Button::Shift, false));
+  feed(press(Button::Play)); calm(); shot("play");                    // the beat
+  feed(press(Button::PadBank)); calm(); shot("empty-track");          // track 2 is empty
+  feed(press(Button::EncoderPush)); shot("engine-list");
+  pick("LATTICE"); shot("pick-lattice");
+  feed(press(Button::EncoderPush));
+  feed(pad(1, 110)); run(0.3); feed(pad(5, 90)); run(0.3); feed(pad(3, 100)); calm();
+  shot("lattice");
+  feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
+  for (int i = 0; i < 3; ++i) feed(cw);
+  feed(press(Button::B3)); run(0.3); shot("echo-on");
+  feed(cw); calm(); shot("add");                                       // + ADD
+  feed(press(Button::EncoderPush)); pick("CHORUS"); shot("add-list");
+  feed(press(Button::EncoderPush)); run(2.5); shot("chorus");
+  feed(btn(Button::B2, true)); feed(cc(16, 40)); feed(cc(16, 100)); run(0.1);
+  shot("map"); feed(btn(Button::B2, false));                          // hold B2 + turn K1: map △
+  feed(press(Button::B2)); calm(); shot("mods");                       // the modulator, moving
+  feed(press(Button::B2));
+  feed(press(Button::PadBank)); feed(press(Button::Sample)); calm(); feed(press(Button::EncoderPush));
+  pick("SAMPLER"); feed(press(Button::EncoderPush)); calm(); shot("sampler");
+  feed(press(Button::SampleSelect)); pick("break.wav"); shot("browse");
+  feed(press(Button::EncoderPush)); feed(pad(1, 110)); run(0.4); shot("break");
+  calm(); feed(shifted(ccw)); run(0.1); shot("shift-encoder");       // track 2, from anywhere
+  feed(shifted(press(Button::Seq)));
+  for (int s : {0, 4, 4, 3}) { for (int i = 0; i < s; ++i) feed(cw); feed(press(Button::EncoderPush)); }
+  run(1.5); shot("steps");                                            // four steps, no pads
+  feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
+  shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
+  feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
+  feed(press(Button::Mute)); calm(); shot("mix");
+  feed(shifted(press(Button::EncoderPush))); shot("menu");
+  feed(press(Button::EncoderPush)); feed(cc(17, 64)); shot("help");   // HELP: what K2 does here
+  feed(shifted(press(Button::EncoderPush))); calm();
+  feed(shifted(pad(16))); shot("project");
+  feed(press(Button::EncoderPush)); run(0.1); shot("saved");
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc > 2 && std::string(argv[1]) == "--tour") return run_tour(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--seq") return run_seq(argv[2]);
+  if (argc > 2 && std::string(argv[1]) == "--guide") return run_guide(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--title") {  // the SampleBoot menu image
     chisel::screen::Model m;
     m.view = "CHISEL";
