@@ -58,17 +58,14 @@ void Engine::init_default_project() {
     for (auto& m : tr.mods) { m.depth = 0.5f; m.rate = 7; }
     tr.pending_on.reserve(512); tr.pending_off.reserve(512);  // the audio thread only appends within this
   }
-  // A starting groove, so PLAY does something straight away.
+  // A starting beat on track 1, so PLAY does something straight away.
   auto& kick = tracks_[0].pattern.rows;
   for (int s : {0, 4, 8, 12}) kick[0][static_cast<size_t>(s)].on = true;
   for (int s : {4, 12}) kick[1][static_cast<size_t>(s)].on = true;
   for (int s = 2; s < 16; s += 4) kick[4][static_cast<size_t>(s)].on = true;
   kick[5][14].on = true;
   kick[0][10].on = true; kick[0][10].vel = 0.5f;
-  const int arp[16] = {0, 4, 8, 11, 0, 6, 8, 14, 0, 4, 9, 11, 0, 6, 11, 15};
-  for (int s = 0; s < 16; s += 2) { auto& st = tracks_[1].pattern.rows[0][static_cast<size_t>(s)]; st.on = true; st.note = arp[s]; }
-  for (int s : {0, 8}) { auto& st = tracks_[2].pattern.rows[0][static_cast<size_t>(s)]; st.on = true; st.note = 60; }
-  for (int s : {0, 6, 12}) { auto& st = tracks_[3].pattern.rows[0][static_cast<size_t>(s)]; st.on = true; st.note = s == 0 ? 0 : s == 6 ? 3 : 5; }
+  // Tracks 2-4 start with a sound on their pads and no steps: PLAY is one clear beat.
   // Macros: the eight PERFORM pads, pressure-driven
   // 1-8: the PERFORM macros. 9-12: the P-mod pads on the top row.
   const char* macro_dev[12] = {"grains", "grains", "resonator", "drive", "echo", "echo", "grains", "resonator", "grains", "echo", "drive", "echo"};

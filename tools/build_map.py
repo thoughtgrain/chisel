@@ -507,14 +507,15 @@ DOC = {
     "apx": APX,
     "views": VIEWS,
     "voices": {"total": 32, "perTrackDefault": 8, "pool": "shared, with per-track caps"},
-    # Lanes list devices in order. Track 3 is "sampler to EQ to grains to drive
-    # to reverb"; track 2 is a synth "with EQ at the end".
+    # Lanes list devices in order. Every track starts with a sound and its four core
+    # effects bypassed: a quiet, readable starting point, where switching an effect on
+    # shows what it does. Only track 1 has a starting beat (engine.cpp).
     "defaultProject": {
         "tracks": [
-            {"track": "t1", "lane": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains"]},
-            {"track": "t2", "lane": ["lattice", "grains", "resonator", "drive", "echo", "eq"], "bypass": ["drive"]},
-            {"track": "t3", "lane": ["sampler", "eq", "grains", "resonator", "drive", "echo", "reverb"], "bypass": ["resonator", "echo"]},
-            {"track": "t4", "lane": ["swarm", "grains", "resonator", "drive", "echo"], "bypass": ["resonator"]},
+            {"track": "t1", "lane": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t2", "lane": ["lattice", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t3", "lane": ["sampler", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t4", "lane": ["swarm", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
         ]
     },
 }

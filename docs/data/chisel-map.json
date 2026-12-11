@@ -4403,7 +4403,10 @@
           "echo"
         ],
         "bypass": [
-          "grains"
+          "grains",
+          "resonator",
+          "drive",
+          "echo"
         ]
       },
       {
@@ -4413,26 +4416,28 @@
           "grains",
           "resonator",
           "drive",
-          "echo",
-          "eq"
+          "echo"
         ],
         "bypass": [
-          "drive"
+          "grains",
+          "resonator",
+          "drive",
+          "echo"
         ]
       },
       {
         "track": "t3",
         "lane": [
           "sampler",
-          "eq",
           "grains",
           "resonator",
           "drive",
-          "echo",
-          "reverb"
+          "echo"
         ],
         "bypass": [
+          "grains",
           "resonator",
+          "drive",
           "echo"
         ]
       },
@@ -4446,7 +4451,10 @@
           "echo"
         ],
         "bypass": [
-          "resonator"
+          "grains",
+          "resonator",
+          "drive",
+          "echo"
         ]
       }
     ]
