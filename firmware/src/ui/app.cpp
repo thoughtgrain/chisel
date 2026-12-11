@@ -174,7 +174,7 @@ void App::button(Button b, bool down, int64_t now) {
     case Button::NoteRepeat: {  // the focused track's arp; hold it to play it only while held. SHIFT = TRIPLET
       auto g = e_.lock();
       auto& tr = e_.track(t_);
-      if (!engine::Engine::sequenced(tr.source())) { say("ARP: NOT ON STREAM OR LOOPER"); break; }
+      if (!engine::Engine::sequenced(tr.source())) { say(tr.source() && tr.source()->id() == "empty" ? "ARP: PICK A SOUND FIRST" : "ARP: NOT ON STREAM OR LOOPER"); break; }
       auto& a = tr.arp;
       if (sh) {
         static constexpr int kSwap[engine::kArpRateCount] = {1, 0, 1, 4, 3, 6, 5, 7, 8};  // straight <-> triplet
@@ -845,6 +845,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
     case ListState::Mode::None: break;
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
+  if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
 }
 
 void App::list_select() {

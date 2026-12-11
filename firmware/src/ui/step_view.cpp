@@ -11,7 +11,7 @@
 //                 ENCODER picks the device, −/+ its page; ERASE + knob unlocks
 //   ENCODER PUSH  the same LOCK as a latch, on the selected step (no holding)
 //
-// STREAM and LOOPER run on their own clock and take no steps.
+// STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -66,7 +66,7 @@ void App::step_pad(int p, bool down) {
   auto g = e_.lock();
   auto& tr = e_.track(t_);
   auto* src = tr.source();
-  if (!step_sequenced()) { if (down) say(std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS"); return; }
+  if (!step_sequenced()) { if (down) say(src && src->id() == "empty" ? std::string("EMPTY TRACK: PICK A SOUND FIRST") : std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS"); return; }
   auto& pat = tr.pattern;
   const bool strike = src->id() == "strike";
   const int idx = step_page_ * engine::kPageSteps + p - 1;
@@ -277,8 +277,10 @@ void App::step_model(screen::Model& m) {
     const std::string name = src ? src->spec().name : "SOURCE";
     m.device = name;
     m.vis = screen::Model::Vis::Text;
-    m.visual_big = "RUNS FREE";
-    m.visual_lines = {name + " plays on its own clock,", "so it takes no steps or locks.", "SAMPLE RECORD captures into it."};
+    const bool empty = src && src->id() == "empty";
+    m.visual_big = empty ? "NO SOUND YET" : "RUNS FREE";
+    m.visual_lines = empty ? std::vector<std::string>{"This track is empty.", "SAMPLE, then tap a pad", "to pick a sound for it."}
+                           : std::vector<std::string>{name + " plays on its own clock,", "so it takes no steps or locks.", "SAMPLE RECORD captures into it."};
     m.b = {"—", "—", "—"};
     m.acts = {"—", "—", "—", "—"};
     return;

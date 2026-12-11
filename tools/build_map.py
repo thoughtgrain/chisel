@@ -154,6 +154,11 @@ DEVICES = [
      "tables": ["PULSE", "SAW", "GLASS", "VOCAL", "FORMNT", "METAL", "USER"],
      "animations": ["SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"],
      "tunings": "lattice"},
+    {"id": "empty", "slot": "source", "name": "EMPTY", "kind": "instrument",
+     "what": "No sound yet. A new project has a sound on track 1 only; the other tracks start EMPTY, and tapping one of their pads, or B3 ENGINE on SOUND, picks a sound for it. Choosing EMPTY takes a track's sound away again.",
+     "visual": "empty",
+     "pages": [page()],
+     "actions": ["—", "—", "—", "—"]},
     # ---------------- GRAINS
     {"id": "grains", "slot": "grains", "name": "GRAINS", "kind": "core",
      "what": "Granular processing with up to 64 grains over a 4-second buffer.",
@@ -282,7 +287,7 @@ EFFECTS = [
 
 # Estimated cost of each source and core device, in percent of the DSP
 # budget. Placeholders until profiled on hardware; a bypassed device costs 0.
-COSTS = {"stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
+COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
          "grains": 7, "resonator": 5, "drive": 2, "echo": 3}
 for d in DEVICES:
     d["cost"] = COSTS[d["id"]]
@@ -507,15 +512,15 @@ DOC = {
     "apx": APX,
     "views": VIEWS,
     "voices": {"total": 32, "perTrackDefault": 8, "pool": "shared, with per-track caps"},
-    # Lanes list devices in order. Every track starts with a sound and its four core
-    # effects bypassed: a quiet, readable starting point, where switching an effect on
-    # shows what it does. Only track 1 has a starting beat (engine.cpp).
+    # Lanes list devices in order. Track 1 starts with a sound and a beat (engine.cpp);
+    # tracks 2-4 start EMPTY, waiting for a sound. Every core effect starts bypassed,
+    # so switching one on shows what it does.
     "defaultProject": {
         "tracks": [
             {"track": "t1", "lane": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
-            {"track": "t2", "lane": ["lattice", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
-            {"track": "t3", "lane": ["sampler", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
-            {"track": "t4", "lane": ["swarm", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t2", "lane": ["empty", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t3", "lane": ["empty", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t4", "lane": ["empty", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
         ]
     },
 }

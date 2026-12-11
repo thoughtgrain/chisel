@@ -27,6 +27,7 @@ int Device::P(std::string_view label) const {
 }
 
 std::unique_ptr<Device> make_device(std::string_view id) {
+  if (id == "empty") return std::make_unique<Empty>();
   if (id == "stream") return std::make_unique<Stream>();
   if (id == "looper") return std::make_unique<Looper>();
   if (id == "sampler") return std::make_unique<Sampler>();
