@@ -119,9 +119,9 @@ aside p{color:var(--mute);margin:6px 0}
       <h3>Shape a sound</h3>
       <ol><li>PAD BANK to track B: it's empty. Tap any pad, turn to LATTICE, B3 loads it.</li><li>Play the pads; turn K1–K3, hold <kbd>Shift</kbd> for the next three.</li><li>KNOB FX: pad 2 picks GRAINS, B3 switches it on. Every effect starts off.</li><li>Tap the pad after the chain to add an effect.</li></ol>
       <h3>Make a pattern</h3>
-      <ol><li>PLAY starts a beat on track 1; SHIFT + SEQ opens STEPS.</li><li>Tap pads to set steps; −/+ change the drum voice.</li><li>Right-click a step to hold it, turn a knob to lock it.</li><li>B2 opens GEN; K1 sets its MODE.</li></ol>
+      <ol><li>PLAY starts a beat on track 1; SHIFT + SEQ opens STEPS.</li><li>Tap pads to set steps; −/+ change the drum voice.</li><li>Right-click a step to hold it, turn a knob to lock it.</li><li>B2 opens GEN; K1 sets its MODE.</li><li>No pads needed: turn the encoder to a step, push to toggle it.</li></ol>
       <h3>Perform live</h3>
-      <ol><li>SEQ: tap empty pads to store scenes, stored ones to cue.</li><li>SHIFT + pad 9 until the fader says SCENE MORPH.</li><li>PAD FX: pads 1–12 are macros. MUTE: pads 1–4 mute.</li></ol>
+      <ol><li>SEQ: tap empty pads to store scenes, stored ones to cue.</li><li>SHIFT + pad 9 until the fader says SCENE MORPH.</li><li>PAD FX: pads 1–12 are macros. MUTE: pads 1–4 mute.</li><li>SHIFT + PAD FX: Flex Beat. Hold pads 1–8.</li><li>SHIFT + encoder push: the MENU, every SHIFT job by name.</li></ol>
       <h3>Record and resample</h3>
       <ol><li>SAMPLE RECORD, turn K1 to TRACK 1.</li><li>Tap pad 4 to record the beat into track 4, again to stop. An empty track becomes a LOOPER.</li><li>SAMPLE, then PAD BANK to D: play the slices.</li></ol>
       <p class="note">There's no SD card in the browser, so BROWSE, PROJECT and card takes say so. Recording from the input records silence. Everything else is the firmware as it runs on the unit.</p>
@@ -135,10 +135,10 @@ aside p{color:var(--mute);margin:6px 0}
 // Button ids follow the firmware's Button enum.
 const B = {SAMPLE:0,SEQ:1,PADFX:2,KNOBFX:3,SHIFT:4,PADBANK:5,ERASE:6,NOTEREPEAT:7,B1:8,B2:9,B3:10,CHOP:11,MUTE:12,LOOP:13,LEVELS:14,SELECT:15,TAP:16,PUSH:17,MINUS:18,PLUS:19,SREC:20,QREC:21,STOP:22,PLAY:23};
 const TOP = [['SHIFT','',B.SHIFT],['ERASE','COPY',B.ERASE],['PAD BANK','BANK −',B.PADBANK],['NOTE REPEAT','TRIPLET',B.NOTEREPEAT]];
-const LEFT = [['SAMPLE','ENGINE',B.SAMPLE],['SEQ','STEPS',B.SEQ],['PAD FX','',B.PADFX],['KNOB FX','FX SELECT',B.KNOBFX],
+const LEFT = [['SAMPLE','INPUT CONFIG',B.SAMPLE],['SEQ','STEPS',B.SEQ],['PAD FX','FLEX BEAT',B.PADFX],['KNOB FX','FX SELECT',B.KNOBFX],
   ['CHOP','NOTE ON',B.CHOP],['MUTE','UNMUTE ALL',B.MUTE],['LOOP','REVERSE',B.LOOP],['16 LEVELS','TYPE',B.LEVELS],
-  ['SAMPLE SELECT','SAVE SAMPLE',B.SELECT],['TAP TEMPO','',B.TAP],['SAMPLE REC','',B.SREC,'red'],['SEQ REC','REC MAIN',B.QREC,'red'],
-  ['STOP','HOLD: QUIT',B.STOP],['PLAY','',B.PLAY]];
+  ['SAMPLE SELECT','SAVE SAMPLE',B.SELECT],['TAP TEMPO','METRONOME',B.TAP],['SAMPLE REC','RECALL',B.SREC,'red'],['SEQ REC','REC MAIN',B.QREC,'red'],
+  ['STOP','HOLD: QUIT',B.STOP],['PLAY','CONTINUE',B.PLAY]];
 const PADSUB = ['FULL LEVEL','HALF SEQ','DOUBLE SEQ','COUNT-IN','COMPRESSOR','HALF SPEED','DOUBLE SPEED','MIDI CONFIG','FADER','REC QUANTIZE','RESAMPLE','SONG','TRIM','TIME CORRECT','WARP','PROJECT'];
 const PADKEYS = ['z','x','c','v','a','s','d','f','q','w','e','r','1','2','3','4'];
 const $ = id => document.getElementById(id);

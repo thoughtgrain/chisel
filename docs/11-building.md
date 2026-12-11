@@ -16,7 +16,8 @@ Most of what follows comes from [MPC Sample Secrets](https://c1t1zen1.github.io/
 | Screen | ST7796S, **320 × 240**, SPI, driven through DRM. Firmware 1.3 also had `/dev/fb0`; 1.4 doesn't, so CHISEL uses DRM dumb buffers with DIRTYFB. No GPU | The size this spec always assumed. CPU drawing only, and about 20 full frames per second over SPI | verified |
 | Controls | A separate panel microcontroller speaking 3-byte MIDI over a 4 Mbit/s UART, visible to Linux as the ALSA rawmidi port "Control Surface" | CHISEL reads pads, buttons, knobs and fader and drives every LED with plain MIDI | verified |
 | Storage | eMMC with a signed, dm-verity root filesystem. microSD is mounted **noexec** | CHISEL can't be installed into the system. It lives on the SD card and is copied to RAM to run | verified |
-| USB-C | Gadget: UAC2 audio, MIDI and USB networking (the SSH link) | Development over SSH, and a USB MIDI link for the screen-reader companion idea | verified |
+| USB-C | Gadget: UAC2 audio, MIDI and USB networking (the SSH link) | Development over SSH; MIDI notes, clock and controllers to and from a computer | verified |
+| MIDI jacks | 3.5 mm TRS MIDI IN and OUT (type A), and a 5 V SYNC OUT | CHISEL opens every ALSA rawmidi port that isn't the panel, and MIDI CONFIG's PORT picks the jacks, USB or both by the port's name. `CHISEL_MIDI` lists device paths to skip the search | built, names unverified |
 
 ### The controls, in CHISEL's terms
 
@@ -104,6 +105,7 @@ All six milestones are built. None has run on a unit yet.
 | **M3 · Views** | 128 scenes with the fader morph, Mix with routing, Perform, Mod | built |
 | **M4 · Instruments** | STRIKE, LATTICE, APX, Keys, Step | built |
 | **M5 · The rest** | 23 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo | built |
+| **M6 · Stock parity** | The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths | built |
 
 What's simplified or still to come is listed in [`firmware/README.md`](../firmware/README.md#not-in-this-version).
 
