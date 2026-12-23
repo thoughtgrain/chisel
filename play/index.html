@@ -205,7 +205,18 @@ $('pads').innerHTML = order.map(p => `<button class="pad" data-p="${p}" aria-lab
       text.focus(); text.setSelectionRange(from, from + L[+line - 1].length);
     }
   });
-  $('ownsave').addEventListener('click', () => {
+  // In claude.ai's viewer a page saves through the viewer, and a plain link does nothing there.
+  let viewer = null;
+  if (window.claude?.use) window.claude.use('downloads').then((d) => { viewer = d; }, () => {});
+  $('ownsave').addEventListener('click', async () => {
+    const filename = name.value.trim() || 'mine.syn';
+    if (window.claude?.use) {
+      const say = (s) => { $('ownmsg').textContent = s; };
+      if (!viewer) { say('Saving isn\'t available in this view. Copy the text into a file called ' + filename + ' instead.'); return; }
+      try { await viewer.save({filename, data: new Blob([text.value], {type: 'text/plain'})}); say('Saved. Put it in CHISEL/modules on the card.'); }
+      catch { say('Not saved. You can copy the text into a file called ' + filename + ' instead.'); }
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text.value], {type: 'text/plain'}));
     a.download = name.value.trim() || 'mine.syn';
