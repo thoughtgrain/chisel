@@ -107,6 +107,10 @@ DEVICE_RULES = {
 # Labels whose list depends on the device's own data.
 DEVICE_ENUMS = {"MODEL": "models", "TUNING": "tunings", "TABLE A": "tables", "TABLE B": "tables", "TABLE": "tables", "ANIMATE": "animations"}
 
+# A setting added later goes at the end of the map, so older projects still find the rest by number.
+# This is where it appears on the screen instead.
+SCREEN_SLOTS = {("swarm", "ATTACK"): 14, ("swarm", "RELEASE"): 15, ("swarm", "LEVEL"): 16}
+
 UNITS = ["pct", "bip", "int", "st", "db", "hz", "ms", "sec", "x", "dec1", "dec2", "div", "enum"]
 
 
@@ -183,7 +187,7 @@ def emit():
                         continue
                     label, value = cell[0], cell[1]
                     spec = spec_for(d, label, value, lists)
-                    slot = pi * 8 + ri * 4 + ci
+                    slot = SCREEN_SLOTS.get((d["id"], label), pi * 8 + ri * 4 + ci)
                     if spec[0] == "enum":
                         names = spec[1]
                         if value not in names:

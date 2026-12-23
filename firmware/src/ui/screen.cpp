@@ -466,6 +466,21 @@ void visual(Canvas& c, const Model& m) {
         for (size_t k = 0; k < m.items.size() && k < 5; ++k) text::draw(c, kVx + kVw / 2 + 10, kVy + static_cast<int>(k) * 16, fit(m.items[k], 20), k == 0 ? P::kInk : P::kDim, Font::Label);
         return;
       }
+      if (m.index == 5) {  // LEAN: from the finger to the setting, and where the finger is
+        const int w = kVw / 2 - 14, h = kVh - 14, x0 = kVx, y0 = kVy + 6;
+        const float at = std::clamp(m.vals[0], 0.0f, 1.0f);
+        for (int i = 0; i < w; ++i) {
+          const float p = static_cast<float>(i) / static_cast<float>(w - 1), v = m.dv.a[static_cast<size_t>(p * 63)];
+          const int hh = static_cast<int>(v * static_cast<float>(h));
+          if (p <= at && at > 0.005f && hh > 0) c.fill({x0 + i, y0 + h - hh, 1, hh}, P::kFaint);
+        }
+        polyline(c, m.dv.a.data(), 64, x0, y0, w, h, P::kInk, 0, 1);
+        c.fill({x0, y0 + h, w, 1}, P::kDim);
+        const int px = x0 + static_cast<int>(at * static_cast<float>(w - 1)), py = y0 + h - static_cast<int>(m.dv.a[static_cast<size_t>(at * 63)] * static_cast<float>(h));
+        c.fill({px - 3, py - 3, 7, 7}, P::kInk);
+        for (size_t k = 0; k < m.items.size() && k < 5; ++k) text::draw(c, kVx + kVw / 2 + 4, kVy + static_cast<int>(k) * 17, fit(m.items[k], 21), P::kInk, Font::Label);
+        return;
+      }
       std::array<float, 64> pts{};
       for (int i = 0; i < 64; ++i) {
         float p = static_cast<float>(i) / 63;

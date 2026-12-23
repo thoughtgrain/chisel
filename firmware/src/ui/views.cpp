@@ -15,10 +15,11 @@ using surface::Button;
 using surface::Level;
 
 namespace {
-constexpr const char* kGlyph[4] = {"△", "□", "⬡", "○"};
+constexpr const char* kGlyph[5] = {"△", "□", "⬡", "○", "LEAN"};
 constexpr uint32_t kWhite = 0xF2F0EA;
 constexpr const char* kDivs[] = {"1/64", "1/32", "1/16T", "1/16", "1/8T", "1/8", "3/16", "1/4", "3/8", "1/2", "1/1", "2/1", "4/1"};
-constexpr const char* kModTypes[] = {"WAVE", "RANDOM", "FOLLOW", "ADSR", "SEQ"};
+constexpr const char* kLeanTimes[] = {"0.1S", "0.15S", "0.25S", "0.35S", "0.5S", "0.75S", "1S", "1.5S", "2S", "3S", "4S", "6S", "8S"};
+constexpr const char* kModTypes[] = {"WAVE", "RANDOM", "FOLLOW", "ADSR", "SEQ", "LEAN"};
 constexpr const char* kShapes[] = {"SIN", "TRI", "SAW", "SQR"};
 constexpr const char* kNotes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 constexpr int kMinor[7] = {0, 2, 3, 5, 7, 8, 10};
@@ -54,6 +55,7 @@ void App::sound_pad(int p, bool down, float vel) {
   const bool jumps = runs_free(s) || (chopped && (s->id() == "stretch" || !chop_gate_));  // nothing to release
   if (!down) {
     if (held_notes_[i] != -9999 && !jumps) { e_.note_off(t_, held_notes_[i]); e_.record_release(t_, held_notes_[i]); }
+    if (held_notes_[i] != -9999 && jumps) e_.finger_up(t_, held_notes_[i]);
     held_notes_[i] = -9999;
     return;
   }
@@ -298,6 +300,7 @@ void App::sound_model(screen::Model& m) {
   d->visual(m.dv);
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
   if (on_touch(d)) { m.view = "TOUCH"; m.dv = dsp::Visual{}; d->touch_visual(m.dv); }
+  if (on_lean(d)) { m.view = "LEAN"; m.dv = dsp::Visual{}; lean_picture(m); }
   if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
   std::string pads = runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(d->spec().name);
@@ -344,16 +347,16 @@ void App::effects_model(screen::Model& m) {
   m.acts_wide = "PADS 1-12 CHAIN · 13-16 MODULATORS";
   if (mod_edit_) {
     auto& md = tr.mods[static_cast<size_t>(mod_sel_)];
-    m.device = std::string("MOD ") + kGlyph[mod_sel_] + " " + kModTypes[md.type];
+    m.device = mod_sel_ == engine::kLeanMod ? std::string("MOD LEAN · PRESSURE") : std::string("MOD ") + kGlyph[mod_sel_] + " " + kModTypes[md.type];
     m.b = {md.type == engine::Modulator::Seq ? (mod_steps_ ? "STEPS ON" : "STEPS") : "UNMAP", "CHAIN", md.bipolar ? "BIPOLAR" : "UNIPOLAR"};
     m.b_on = mod_steps_ ? 0 : -1;
     m.vis = screen::Model::Vis::Mod;
     m.index = md.type;
     int n = 0;
     for (const auto& tg : md.targets) {
-      if (tg.pos < 0 || tg.pos >= static_cast<int>(tr.lane.size()) || tg.param < 0) continue;
-      auto* d = tr.lane[static_cast<size_t>(tg.pos)].get();
-      m.items.push_back(std::string(d->spec().name).substr(0, 6) + " " + d->label(tg.param) + " " + bip(tg.amount));
+      const auto text = target_text(tg);
+      if (text.empty()) continue;
+      m.items.push_back(text);
       ++n;
     }
     if (n == 0) m.items.push_back("HOLD THE PAD AND TURN A KNOB TO MAP");
@@ -362,6 +365,14 @@ void App::effects_model(screen::Model& m) {
         m.vals[static_cast<size_t>(i)] = md.steps[static_cast<size_t>(i)];
         m.states[static_cast<size_t>(i)] = i >= md.seq_len ? 6 : (i == md.seq_pos ? 2 : 0) | (mod_steps_ && i == mod_step_sel_ ? 8 : 0);
       }
+    }
+    if (md.type == engine::Modulator::Lean) {
+      lean_picture(m);
+      fill_six(m, {cell("BY", engine::kLeanByNames[std::clamp(md.shape, 0, 2)], (static_cast<float>(md.shape) + 0.5f) / 3), cell("TIME", md.shape == engine::kLeanPress ? "—" : kLeanTimes[std::clamp(md.rate, 0, 12)], static_cast<float>(md.rate) / 12),
+                   cell("AMOUNT", pct(md.depth), md.depth), cell("CURVE", engine::kLeanCurves[std::clamp(md.curve, 0, 2)], (static_cast<float>(md.curve) + 0.5f) / 3),
+                   cell("TARGETS", std::to_string(m.items.size() == 3 && m.items[0] == "NOTHING YET." ? 0 : m.items.size()), -1), cell("SMOOTH", pct(md.glide), md.glide)}, 0);
+      m.acts_wide = "HOLD B2 AND TURN A KNOB ON AN EFFECT, OR IN MIX";
+      return;
     }
     if (mod_steps_) {
       const float sv = md.steps[static_cast<size_t>(mod_step_sel_)];
@@ -510,7 +521,7 @@ screen::Model App::view_model() {  // engine lock held
         }
         fill_six(m, c, 0);
       }
-      m.acts_wide = "ENCODER TRACK · PADS 1-4 MUTE 5-8 SOLO";
+      m.acts_wide = b2_held_ ? std::string("MAP ") + kGlyph[mod_sel_] + " · TURN A KNOB · ENCODER PICKS" : "ENCODER TRACK · PADS 1-4 MUTE 5-8 SOLO";
       break;
     }
     case View::Record: tape_model(m); break;
@@ -564,7 +575,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"ADD", "Pick an effect to add at the end of the chain."}, {"DONE", "Finish the song. PLAY starts it from the top; it stops at the end."}, {"LIFT", "Take the last layer off the tape, and put its steps back. ERASE + B2 wipes the tape."},
     {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: 2ND", "Where the file goes: the second sound, which comes in when a note is held or leaned on."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},
     {"PAGE", "The next page of settings."}, {"MODS", "Tap: the modulators, picked with the ENCODER. Hold it and turn a knob to map the selected one."},
-    {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked."},
+    {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked. Hold it and turn a knob to have the selected modulator, or LEAN, move that setting."},
     {"TUNING", "The next tuning."}, {"PREV", "The previous Flex Beat."}, {"NEXT", "The next Flex Beat."}, {"HOLD", "Turn the picked Flex Beat on until you press again."},
     {"−", "The setting's previous value."}, {"+", "The setting's next value."},
     {"BIPOLAR", "Moves both ways. Press for one way."}, {"UNIPOLAR", "Moves one way. Press for both ways."},

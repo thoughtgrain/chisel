@@ -139,8 +139,9 @@ inline constexpr ParamSpec kParams_swarm[] = {
   {"BLEND", Unit::Pct, 0.0f, 100.0f, 65.0f, nullptr, 0, 11},
   {"PHASE M", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 12},
   {"RETRIG", Unit::Enum, 0, 1, 0, kEnum3, 2, 13},
-  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 14},
-  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 15},
+  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 15},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 16},
+  {"ATTACK", Unit::Ms, 0.0f, 5000.0f, 10.0f, nullptr, 0, 14},
 };
 inline constexpr ParamSpec kParams_empty[] = {
 };
@@ -431,7 +432,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"strike", "STRIKE", DeviceKind::Source, 4, 2, kParams_strike, 16, {"VOICE", "STEP", "FILL", "TRIG"}, "voices"},
   {"lattice", "LATTICE", DeviceKind::Source, 5, 2, kParams_lattice, 16, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
   {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 2, kParams_wavetable, 16, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
-  {"swarm", "SWARM", DeviceKind::Source, 7, 2, kParams_swarm, 16, {"TABLE", "TUNING", "HOLD", "TRIG"}, "swarm"},
+  {"swarm", "SWARM", DeviceKind::Source, 7, 3, kParams_swarm, 17, {"TABLE", "TUNING", "HOLD", "TRIG"}, "swarm"},
   {"empty", "EMPTY", DeviceKind::Source, 0, 1, kParams_empty, 0, {"\u2014", "\u2014", "\u2014", "\u2014"}, "empty"},
   {"grains", "GRAINS", DeviceKind::Core, 7, 2, kParams_grains, 14, {"LOCK", "\u2014", "\u2014", "\u2014"}, "buffer"},
   {"resonator", "RESONATOR", DeviceKind::Core, 5, 2, kParams_resonator, 14, {"\u2014", "\u2014", "\u2014", "\u2014"}, "bands"},

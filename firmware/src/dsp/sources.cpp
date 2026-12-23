@@ -1207,7 +1207,7 @@ void Wavetable::visual(Visual& v) const {
 Swarm::Swarm() : Device(*params::find("swarm")) {
   table_ = P("TABLE"); pos_ = P("POS"); animate_ = P("ANIMATE"); arate_ = P("A.RATE"); swarm_ = P("SWARM"); detune_ = P("DETUNE");
   noise_ = P("NOISE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); octave_ = P("OCTAVE"); blend_ = P("BLEND");
-  phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); release_ = P("RELEASE"); level_ = P("LEVEL");
+  phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); attack_ = P("ATTACK"); release_ = P("RELEASE"); level_ = P("LEVEL");
   bank();
   touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); for (auto& p : vc.ph) p = rng_.uni(); }
@@ -1219,7 +1219,7 @@ void Swarm::note_on(int degree, float vel) {
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
   if (vi(retrig_) == 1) for (auto& p : vc.ph) p = 0;
   vc.press = 0; vc.hand.on();
-  vc.env.set(touched(touch) ? 4 : 10, 400, 0.8f * under(touch), v(release_));
+  vc.env.set(std::max(v(attack_), 1.0f), 400, 0.8f * under(touch), v(release_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(hold_, 3u + static_cast<uint32_t>(degree));

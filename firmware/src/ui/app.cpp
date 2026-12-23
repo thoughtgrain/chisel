@@ -199,12 +199,18 @@ void App::button(Button b, bool down, int64_t now) {
       }
       return;
     }
+    if (b == Button::B2 && b2_held_ && view_ == View::Mix) {  // MIX: solo, unless it was held to map a modulator
+      b2_held_ = false;
+      for (auto& k : knob_) k = Pickup{};
+      if (!b2_used_ && now - b2_down_ < 600) b_button(1);
+      return;
+    }
     if (b == Button::B2 && b2_held_) {  // EFFECTS: B2 shows the modulators, unless it was held to map one
       b2_held_ = false;
       if (b2_used_) { mod_held_ = -1; for (auto& k : knob_) k = Pickup{}; return; }
       mod_edit_ = !mod_edit_; mod_steps_ = false;
       for (auto& k : knob_) k = Pickup{};
-      static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};
+      static constexpr const char* kSym[] = {"△", "□", "⬡", "○", "LEAN"};
       say(mod_edit_ ? std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP" : "THE CHAIN", 1200);
       return;
     }
@@ -341,7 +347,7 @@ void App::button(Button b, bool down, int64_t now) {
       break;
     case Button::B1: b_button(0); break;
     case Button::B2:
-      if (view_ == View::Effects && list_.mode == ListState::Mode::None && !help_) { b2_held_ = true; b2_used_ = false; break; }  // acts on release
+      if ((view_ == View::Effects || view_ == View::Mix) && list_.mode == ListState::Mode::None && !help_) { b2_held_ = true; b2_used_ = false; b2_down_ = now; break; }  // acts on release
       b_button(1);
       break;
     case Button::B3: b_button(2); break;
@@ -544,6 +550,14 @@ void App::encoder(int delta) {
   if (held_[static_cast<size_t>(Button::TapTempo)]) { auto g = e_.lock(); e_.set_bpm(e_.bpm() + static_cast<float>(delta) * (shift() ? 0.1f : 1.0f)); say("TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f))); return; }
   auto g = e_.lock();
   if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
+  if ((view_ == View::Effects || view_ == View::Mix) && b2_held_) {  // B2 held: which modulator the knobs will map
+    b2_used_ = true;
+    mod_sel_ = (mod_sel_ + (delta > 0 ? 1 : -1) + engine::kMods) % engine::kMods;
+    mod_steps_ = false;
+    static constexpr const char* kPick[] = {"△", "□", "⬡", "○", "LEAN · PRESSURE"};
+    say(std::string("MAP ") + kPick[mod_sel_] + " · TURN A KNOB", 1200);
+    return;
+  }
   if (view_ == View::Effects && push_held_ && !mod_edit_) {  // push held and turned: move the selected effect
     push_used_ = true;
     if (pos_ == 0 || (pos_ == 1 && e_.track(t_).second())) { say("THE ENGINES STAY FIRST"); return; }
@@ -577,7 +591,7 @@ void App::step_through(int dir) {
       break;
     }
     case View::Effects: {
-      if (mod_edit_) { mod_sel_ = ((mod_sel_ + dir) % 4 + 4) % 4; for (auto& k : knob_) k = Pickup{}; break; }
+      if (mod_edit_) { mod_sel_ = (mod_sel_ + dir + engine::kMods) % engine::kMods; mod_steps_ = false; for (auto& k : knob_) k = Pickup{}; break; }
       const int n = static_cast<int>(tr.lane.size());
       if (fx_add_) { if (dir < 0) fx_add_ = false; break; }
       if (pos_ + dir >= n && e_.has_room(t_)) { fx_add_ = true; pos_ = n - 1; say("+ ADD · PUSH TO PICK AN EFFECT", 900); break; }
@@ -656,7 +670,7 @@ std::vector<int> App::plist(const dsp::Device* d) const {
 }
 int App::dev_pages(const dsp::Device* d) const {
   const int n = std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage);
-  return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0) + (has_second_page(d) ? 1 : 0);
+  return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0) + (has_second_page(d) ? 1 : 0) + (has_lean_page(d) ? 1 : 0);
 }
 bool App::on_touch(const dsp::Device* d) const {
   return d && d->has_touch() && (view_ == View::Sound || view_ == View::Effects) && std::min(page(d), dev_pages(d) - 1) == dev_pages(d) - 1;
@@ -664,8 +678,9 @@ bool App::on_touch(const dsp::Device* d) const {
 std::vector<screen::Cell> App::device_cells(const dsp::Device* d) const {
   std::vector<screen::Cell> cells;
   for (int idx : plist(d)) cells.push_back(screen::Cell{d->label(idx), d->text(idx), d->get(idx)});
-  const bool touch = d->has_touch() && (view_ == View::Sound || view_ == View::Effects), second = has_second_page(d);
-  if (touch || second) cells.resize(static_cast<size_t>((dev_pages(d) - touch - second) * kPerPage));  // those pages start on a fresh one
+  const bool touch = d->has_touch() && (view_ == View::Sound || view_ == View::Effects), second = has_second_page(d), lean = has_lean_page(d);
+  if (touch || second || lean) cells.resize(static_cast<size_t>((dev_pages(d) - touch - second - lean) * kPerPage));  // those pages start on a fresh one
+  if (lean) { for (auto& c : lean_cells()) cells.push_back(c); }
   if (second) { for (auto& c : second_cells()) cells.push_back(c); }
   if (touch) for (int i = 0; i < dsp::kTouchParams; ++i) cells.push_back(screen::Cell{d->touch_label(i), d->touch_text(i), d->touch_get(i)});
   return cells;
@@ -704,8 +719,8 @@ void App::map_turn(int col, float delta) {
   if (!slot) for (auto& tg : m.targets) if (tg.pos < 0) { slot = &tg; tg.pos = pos_; tg.param = idx; tg.amount = 0; break; }
   if (!slot) { say("8 TARGETS ALREADY"); return; }
   slot->amount = dsp::clampf(slot->amount + delta * 2.0f, -1, 1);
-  static constexpr const char* kSym[] = {"△", "□", "⬡", "○"};
-  say(std::string("MOD ") + kSym[std::clamp(mod_held_, 0, 3)] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100)), 900);
+  static constexpr const char* kSym[] = {"△", "□", "⬡", "○", "LEAN"};
+  say(std::string(mod_held_ == engine::kLeanMod ? "" : "MOD ") + kSym[std::clamp(mod_held_, 0, 4)] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100)) + (e_.track(t_).bypass[static_cast<size_t>(pos_)] ? " · IT'S OFF: B3" : ""), 900);
 }
 
 // Takeover, as on stock: CATCH waits for the knob to reach the value; SCALED moves the
@@ -741,6 +756,7 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
   auto bin = [](int v, int n) { return (static_cast<float>(v) + 0.5f) / static_cast<float>(n); };  // for floor(pos * n) setters
   auto device = [&]() -> std::optional<KnobTarget> {
     auto* d = dev();
+    if (on_lean(d)) return KnobTarget{&e_.track(t_).lean, slot(col), e_.track(t_).lean[static_cast<size_t>(slot(col))] * 0.5f + 0.5f};
     if (on_second(d)) return second_target(slot(col));
     if (on_touch(d)) {
       const int sel = d->id() == "strike" ? static_cast<dsp::Strike*>(d)->selected() : 0;  // INTO is per drum
@@ -781,6 +797,10 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
         if (k == 1) return KnobTarget{&m.seq_len, 0, norm(m.seq_len, 1, engine::kSeqSteps)};
         if (k == 2) return KnobTarget{&m.glide, 0, m.glide};
         return std::nullopt;
+      }
+      if (m.type == engine::Modulator::Lean) {
+        if (k == 0) return KnobTarget{&m.shape, 0, bin(m.shape, engine::kLeanByCount)};
+        if (k == 3) return KnobTarget{&m.curve, 0, bin(m.curve, 3)};
       }
       if (k == 0) return KnobTarget{&m.type, 0, bin(static_cast<int>(m.type), engine::Modulator::kTypes)};
       if (k == 1) return KnobTarget{&m.rate, 0, bin(m.rate, 13)};
@@ -836,11 +856,13 @@ void App::absolute(surface::Control c, int value) {
   auto g = e_.lock();
   if (list_.mode == ListState::Mode::Settings) { if (col == 0) settings_knob(pos01); return; }
   if (view_ == View::Effects && b2_held_) { b2_used_ = true; mod_held_ = mod_sel_; map_turn(col, delta); return; }  // B2 held: map the selected modulator
+  if (view_ == View::Mix && b2_held_) { b2_used_ = true; map_mix(slot(col), delta); return; }
   if (view_ == View::Effects && mod_held_ >= 0) { map_turn(col, delta); return; }
   const bool device_knobs = (view_ == View::Sound && panel_ == Panel::None) || (view_ == View::Effects && !mod_edit_);
   if (erase_ && device_knobs) {  // ERASE + knob: back to the default
     auto* d = dev();
     int idx = dev_param(d, col);
+    if (on_lean(d)) { lean_knob(slot(col), 0.5f); say(lean_cells()[static_cast<size_t>(slot(col))].label + ": LEANING LEAVES IT ALONE"); return; }
     if (on_second(d)) {
       auto* two = e_.track(t_).second();
       if (!two) return;
@@ -900,6 +922,7 @@ void App::absolute(surface::Control c, int value) {
           if (k == 2) m.glide = pos01;
           break;
         }
+        if (m.type == engine::Modulator::Lean && (k == 0 || k == 3)) { (k == 0 ? m.shape : m.curve) = std::clamp(static_cast<int>(pos01 * 2.99f), 0, 2); break; }
         if (k == 0) { m.type = static_cast<engine::Modulator::Type>(std::clamp(static_cast<int>(pos01 * (engine::Modulator::kTypes - 0.01f)), 0, engine::Modulator::kTypes - 1)); if (m.type != engine::Modulator::Seq) mod_steps_ = false; }
         if (k == 1) m.rate = std::clamp(static_cast<int>(pos01 * 12.99f), 0, 12);
         if (k == 2) m.depth = pos01;
@@ -908,6 +931,7 @@ void App::absolute(surface::Control c, int value) {
         break;
       }
       auto* d = dev();
+      if (on_lean(d)) { lean_knob(slot(col), pos01); break; }
       if (on_second(d)) { second_knob(slot(col), pos01); break; }
       if (on_touch(d)) {
         if (edit_target_ != d) begin_edit(d);
@@ -1091,6 +1115,17 @@ void App::undo(bool redo) {
   if (e.lift) {  // a press to tape: LIFT it, wherever I am now
     bool steps = false;
     say(e_.lift(e.t, &steps) ? "LIFTED TRACK " + std::to_string(e.t + 1) + (steps ? " · ITS STEPS ARE BACK" : "") : "NOTHING TO UNDO");
+    return;
+  }
+  if (e.sound) {  // LEAN: the sound and its sends as they were
+    Edit now_state = e;
+    now_state.sound = std::make_shared<engine::SceneSound>(e_.sound_of(e.t));
+    now_state.sends = tr.mix.send;
+    e_.restore(*e.sound);
+    tr.mix.send = e.sends;
+    to.push_back(std::move(now_state));
+    edit_target_ = nullptr;
+    say(std::string(redo ? "REDO" : "UNDO") + " LEAN · TRACK " + std::to_string(e.t + 1));
     return;
   }
   if (e.sounds) {  // EVERYWHERE: each scene gets its own sound back

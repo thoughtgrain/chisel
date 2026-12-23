@@ -10,7 +10,7 @@
 namespace chisel::dsp {
 
 Device::Device(const params::DeviceSpec& s) : spec_(s) {
-  for (int i = 0; i < s.count && i < 16; ++i) norm_[static_cast<size_t>(i)] = params::default_norm(s.params[i]);
+  for (int i = 0; i < s.count && i < params::kMaxParams; ++i) norm_[static_cast<size_t>(i)] = params::default_norm(s.params[i]);
 }
 
 void Device::set(int i, float n) {

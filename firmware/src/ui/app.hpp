@@ -82,6 +82,8 @@ class App {
   struct Edit {
     int t = 0, pos = 0; std::string id; dsp::Settings before;
     std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
+    std::shared_ptr<engine::SceneSound> sound;  // LEAN: the track's whole sound, since a knob can switch an effect on
+    std::array<float, engine::kTracks> sends{};
     std::shared_ptr<std::vector<engine::SceneSound>> sounds;  // EVERYWHERE: what the other scenes had
     const char* what = "PRINT";  // what the pattern undo undoes
     bool lift = false;           // a press to tape
@@ -200,6 +202,15 @@ class App {
   void second_knob(int k, float pos01);
   void second_visual(dsp::Visual& v);
   void open_second();
+  // LEAN: what pressure moves (lean_view.cpp)
+  bool has_lean_page(const dsp::Device* d) const;
+  bool on_lean(const dsp::Device* d) const;
+  std::vector<screen::Cell> lean_cells() const;
+  void lean_knob(int k, float pos01);
+  void lean_picture(screen::Model& m);
+  void open_lean();
+  std::string target_text(const engine::ModTarget& tg) const;
+  void map_mix(int k, float delta);      // MIX, B2 held: the selected modulator moves this strip's setting
   void open_slot_list();                // what can go in the selected slot
   void press_tape();
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
@@ -245,7 +256,7 @@ class App {
   std::array<float, 16> held_vel_{};
   std::vector<Edit> undo_, redo_;
   const void* edit_target_ = nullptr;
-  struct Clip { std::string id; std::array<float, 16> v{}; bool full = false; } clip_;
+  struct Clip { std::string id; std::array<float, params::kMaxParams> v{}; bool full = false; } clip_;
   std::array<PadLook, 16> sent_pads_{};
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
@@ -284,7 +295,8 @@ class App {
   int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
   bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
   bool push_held_ = false, push_used_ = false;  // ENCODER PUSH held: a turn while held is a move or a lock
-  bool b2_held_ = false, b2_used_ = false;      // EFFECTS: B2 held maps the selected modulator
+  int64_t b2_down_ = 0;
+  bool b2_held_ = false, b2_used_ = false;      // EFFECTS and MIX: B2 held maps the selected modulator
 };
 
 }  // namespace chisel

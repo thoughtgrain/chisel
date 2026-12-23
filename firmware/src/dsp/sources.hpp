@@ -327,7 +327,7 @@ class Swarm final : public Device {
  private:
   struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; Hand hand; float now = 0; };
   void let_go(Voice& vc);
-  int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, release_, level_;
+  int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, attack_, release_, level_;
   std::array<Voice, 4> voices_{};
   size_t next_ = 0;
   bool hold_ = false;

@@ -2098,7 +2098,7 @@ void test_scene_sounds() {
     std::string text;
     { std::ifstream f(files::projects_dir() + "/older/project.txt"); std::string ln; bool in_scene = false;
       while (std::getline(f, ln)) {
-        if (ln == "chisel 2") ln = "chisel 1";
+        if (ln == "chisel 3") ln = "chisel 1";
         if (ln.rfind("scene ", 0) == 0) in_scene = true;
         if (in_scene && (ln.rfind("touch", 0) == 0 || ln.rfind("drums", 0) == 0 || ln.rfind("sample", 0) == 0 || ln.rfind("mod ", 0) == 0 || ln.rfind("arp ", 0) == 0)) continue;
         text += ln + "\n";
@@ -2326,6 +2326,127 @@ void test_second_sound() {
   CHECK(rg.app.model().b[1] == "TO: 2ND");
 }
 
+// LEAN: pressure moving the filter, the effects, a send and anything else.
+void test_lean() {
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  float bright = 0;
+  auto secs = [&](engine::Engine& e, double t) {  // loudness, and how bright it was
+    double sum = 0, diff = 0; float prev = 0; int n = 0;
+    for (int k = 0; k < t * 44100 / dsp::kBlock; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) { sum += x * x; diff += (x - prev) * (x - prev); prev = x; ++n; } }
+    bright = static_cast<float>(std::sqrt(diff / std::max(1e-12, sum)));
+    return static_cast<float>(std::sqrt(sum / std::max(1, n)));
+  };
+  std::string err;
+  auto fresh = [&](engine::Engine& e, const char* id) { e.replace(0, 0, id); e.track(0).pattern = engine::Pattern{}; e.main_comp = 0; e.track(0).source()->touch.fill(0); };
+  {  // the filter: shut at rest, open under the finger, and shut again
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); fresh(e, "wavetable"); e.note_on(0, 12, 0.9f); }
+    secs(e, 0.4); secs(e, 0.3); const float open = bright;
+    { auto g = e.lock(); CHECK(e.set_lean(0, engine::kLeanFilter, 0.8f)); }
+    secs(e, 0.4); secs(e, 0.3); const float shut = bright;
+    { auto g = e.lock(); e.pressure(0, 12, 1); }
+    secs(e, 0.4); secs(e, 0.3); const float leaned = bright;
+    { auto g = e.lock(); e.pressure(0, 12, 0); }
+    secs(e, 1.0); secs(e, 0.3);
+    CHECK(shut < open * 0.6f && leaned > open * 0.9f && bright < open * 0.6f);
+    { auto g = e.lock(); e.set_lean(0, engine::kLeanFilter, -0.8f); }
+    secs(e, 0.4); secs(e, 0.3); CHECK(bright > open * 0.9f);
+    { auto g = e.lock(); e.pressure(0, 12, 1); } secs(e, 0.4); secs(e, 0.3); CHECK(bright < open * 0.6f);
+    { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.95f); e.note_off(0, 12); } secs(e, 2); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.01f); }
+  }
+  {  // the echo: nothing in until I lean, and it rings on after I let go
+    HeapEngine h; auto& e = *h;
+    size_t p = 0;
+    { auto g = e.lock(); fresh(e, "lattice"); for (size_t i = 0; i < e.track(0).lane.size(); ++i) if (e.track(0).lane[i]->id() == "echo") p = i;
+      e.track(0).source()->set(6, 0.1f);
+      CHECK(e.track(0).bypass[p] && e.set_lean(0, engine::kLeanEcho, 1.0f) && !e.track(0).bypass[p]);
+      CHECK(e.track(0).lane[p]->get(0) > 0.5f && e.track(0).lane[p]->get(2) < 0.01f); }
+    auto stab = [&](float press) { { auto g = e.lock(); e.note_on(0, 0, 0.9f); e.pressure(0, 0, press); } secs(e, 0.25); { auto g = e.lock(); e.note_off(0, 0); } secs(e, 0.35); return secs(e, 0.8); };
+    const float dry = stab(0), wet = stab(1);
+    CHECK(wet > 0.003f && dry < wet * 0.05f);
+    { auto g = e.lock(); CHECK(e.set_lean(0, engine::kLeanReverb, 0.5f)); CHECK(e.track(0).lane[p]->get(2) > 0.5f);
+      e.set_lean(0, engine::kLeanEcho, 0); CHECK(!e.track(0).bypass[p] && e.track(0).lane[p]->get(0) < 0.01f);
+      e.set_lean(0, engine::kLeanReverb, 0.01f); CHECK(e.track(0).bypass[p] && e.track(0).lean[engine::kLeanReverb] == 0); }  // back as it was found
+  }
+  {  // drive, grains and the send
+    HeapEngine h; auto& e = *h;
+    auto g = e.lock(); fresh(e, "lattice");
+    CHECK(e.set_lean(0, engine::kLeanDrive, 1) && e.set_lean(0, engine::kLeanGrains, 1) && e.set_lean(0, engine::kLeanSend, 0.5f));
+    CHECK(e.track(0).mix.send[1] > 0.6f);
+    e.note_on(0, 0, 0.9f);
+    g.unlock(); secs(e, 0.2); g.lock();
+    CHECK(e.track(0).send_was[1] < 1e-4f);
+    for (auto& d : e.track(0).lane) if (d->id() == "drive") CHECK(d->value(params::param_index(d->spec(), "WET")) < 0.5f);
+    e.pressure(0, 0, 1);
+    g.unlock(); secs(e, 0.4); g.lock();
+    CHECK(std::fabs(e.track(0).send_was[1] - 0.35f) < 0.03f);
+    for (auto& d : e.track(0).lane) if (d->id() == "drive") CHECK(d->value(params::param_index(d->spec(), "WET")) > 90);
+    e.set_lean(0, engine::kLeanSend, 0); CHECK(e.track(0).mix.send[1] == 0);
+  }
+  {  // any setting, the mixer strip, by holding instead, from steps; saved, and each scene its own
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); fresh(e, "lattice");
+      auto& m = e.track(0).mods[engine::kLeanMod];
+      CHECK(m.type == engine::Modulator::Lean && !m.bipolar);
+      m.targets[0] = {engine::kMixPos, engine::kMixLevel, -0.5f}; m.targets[1] = {1, 2, 0.4f};
+      e.add(0, "chorus", 1); e.set_second(0, "swarm"); CHECK(m.targets[0].pos == engine::kMixPos && m.targets[1].pos == 3);
+      e.set_second(0, ""); e.remove(0, 1); CHECK(m.targets[0].pos == engine::kMixPos && m.targets[1].pos == 1);
+      m.shape = engine::kLeanHold; m.rate = 2; m.curve = 2;
+      e.set_lean(0, engine::kLeanFilter, 0.6f);
+      auto& st = e.track(0).pattern.rows[0][0]; st.on = true; st.gate = 10; st.lean = 100; st.lean_shape = 1;
+      e.note_on(0, 0, 1); e.pressure(0, 0, 1); }
+    secs(e, 0.1); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.05f); }     // held only now, and pressing doesn't count
+    secs(e, 0.6); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.9f && std::fabs(e.track(0).mix_mod[engine::kMixLevel] + 0.5f) < 0.06f); e.note_off(0, 0); }
+    secs(e, 1);
+    { auto g = e.lock(); e.track(0).mods[engine::kLeanMod].shape = engine::kLeanPress; e.play(); }
+    secs(e, 0.9); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.1f); e.stop(); }
+    secs(e, 1); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.01f);
+      e.store_scene(1); e.set_lean(0, engine::kLeanFilter, 0); e.track(0).mods[engine::kLeanMod].targets[0] = {};
+      e.cue_scene(0); CHECK(std::fabs(e.track(0).lean[engine::kLeanFilter] - 0.6f) < 1e-4f && e.track(0).mods[engine::kLeanMod].targets[0].pos == engine::kMixPos);
+      e.cue_scene(1); CHECK(e.track(0).lean[engine::kLeanFilter] == 0);
+      CHECK(files::save_project(e, "lean", &err)); }
+    HeapEngine hb; auto& b = *hb; auto g = b.lock();
+    b.track(0).lean[2] = 0.4f;
+    CHECK(files::load_project(b, "lean", &err) && b.track(0).lean[2] == 0);
+    b.cue_scene(0);
+    const auto& m = b.track(0).mods[engine::kLeanMod];
+    CHECK(std::fabs(b.track(0).lean[engine::kLeanFilter] - 0.6f) < 1e-3f && m.type == engine::Modulator::Lean && m.curve == 2 && m.rate == 2 && m.targets[0].pos == engine::kMixPos && std::fabs(m.targets[0].amount + 0.5f) < 1e-3f);
+  }
+  {  // a finger the arp plays for, and one on a slice, lean too, and let go
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); fresh(e, "lattice"); e.track(0).arp.on = true; e.track(0).arp.octaves = 3; e.track(0).arp.mode = 0; e.note_on(0, 0, 1); e.pressure(0, 0, 0.8f); }
+    secs(e, 0.6); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.6f); e.note_off(0, 0); }
+    secs(e, 1.2); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.02f); e.track(0).arp.on = false; e.replace(0, 0, "looper"); e.pressure(0, 3, 1); }
+    secs(e, 0.3); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.8f); e.finger_up(0, 3); }
+    secs(e, 1); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.02f); }
+  }
+  // on the panel
+  Rig rg;
+  auto knob = [&](int k, int v) { rg.send({0xB0, static_cast<uint8_t>(16 + k), 64}); rg.send({0xB0, static_cast<uint8_t>(16 + k), static_cast<uint8_t>(v)}); };
+  { auto g = rg.e.lock(); rg.e.replace(0, 0, "lattice"); rg.e.track(0).pattern = engine::Pattern{}; }
+  for (int i = 0; i < 3; ++i) rg.send(tap(Button::B1));
+  CHECK(rg.app.model().view == "LEAN" && rg.app.model().rows[0][1].label == "ECHO" && rg.app.model().rows[1][2].label.rfind("TO ", 0) == 0);
+  knob(1, 120);
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).lean[engine::kLeanEcho] > 0.8f); }
+  CHECK(rg.app.overlay() == "LEANING SENDS TO THE ECHO" && rg.app.model().items[0].rfind("ECHO +", 0) == 0);
+  const auto undo = join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)});
+  rg.send(undo);
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).lean[engine::kLeanEcho] == 0); for (size_t i = 0; i < rg.e.track(0).lane.size(); ++i) if (rg.e.track(0).lane[i]->id() == "echo") CHECK(rg.e.track(0).bypass[i]); }
+  rg.send(tap(Button::KnobFx));
+  rg.send(down(Button::B2));
+  rg.send({0xB0, 100, 0x7F});                           // one back from △ is LEAN
+  rg.send({0xB0, 16, 30}); rg.send({0xB0, 16, 70});
+  rg.send(up(Button::B2));
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).mods[engine::kLeanMod].targets[0].pos >= 1); }
+  rg.send(tap(Button::B2));
+  CHECK(rg.app.model().device == "MOD LEAN · PRESSURE" && rg.app.model().rows[0][0].value == "PRESS");
+  rg.send(tap(Button::B2)); rg.send(tap(Button::Mute));
+  rg.send(down(Button::B2)); rg.send({0xB0, 18, 60}); rg.send({0xB0, 18, 100}); rg.send(up(Button::B2));
+  { auto g = rg.e.lock(); bool mixed = false; for (auto& tg : rg.e.track(0).mods[engine::kLeanMod].targets) mixed |= tg.pos == engine::kMixPos && tg.param == engine::kMixFilter; CHECK(mixed && !rg.e.track(0).mix.solo); }
+  rg.send(tap(Button::B2));
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).mix.solo); }
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -2359,6 +2480,7 @@ int main() {
   test_song();
   test_scene_sounds();
   test_second_sound();
+  test_lean();
   test_parity();
   test_engine_lanes();
   test_engine_audio();

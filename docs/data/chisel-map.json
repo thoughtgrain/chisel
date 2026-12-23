@@ -1325,6 +1325,24 @@
               0.8
             ]
           ]
+        ],
+        [
+          [
+            [
+              "ATTACK",
+              "10",
+              0.1
+            ],
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
         ]
       ],
       "actions": [

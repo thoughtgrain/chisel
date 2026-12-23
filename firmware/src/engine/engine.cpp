@@ -59,7 +59,7 @@ void Engine::init_default_project() {
       tr.bypass.push_back(off);
     }
     if (tr.source() && tr.source()->uses_sample()) tr.source()->set_sample(init);
-    for (auto& m : tr.mods) { m.depth = 0.5f; m.rate = 7; }
+    for (auto& m : tr.mods) if (m.type != Modulator::Lean) { m.depth = 0.5f; m.rate = 7; }
     tr.pending_on.reserve(512); tr.pending_off.reserve(512);  // the audio thread only appends within this
     tr.lane.reserve(static_cast<size_t>(params::kLaneMax) + 1); tr.bypass.reserve(static_cast<size_t>(params::kLaneMax) + 1); tr.spare.reserve(64);
   }
@@ -203,7 +203,7 @@ bool Engine::add(int t, std::string_view id, int at) {
   tr.lane.insert(tr.lane.begin() + at, dsp::make_device(id));
   tr.bypass.insert(tr.bypass.begin() + at, false);
   if (at < n) {  // devices after it moved up one: their mappings and locks go with them
-    for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= at) ++tg.pos;
+    for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= at && tg.pos != kMixPos) ++tg.pos;
     tr.pattern.inserted_pos(at);
   }
   stock();
@@ -250,7 +250,7 @@ bool Engine::remove(int t, int pos) {
   for (auto& m : tr.mods)
     for (auto& tg : m.targets) {
       if (tg.pos == pos) tg = ModTarget{};
-      else if (tg.pos > pos) --tg.pos;
+      else if (tg.pos > pos && tg.pos != kMixPos) --tg.pos;
     }
   tr.pattern.removed_pos(pos);
   stock();
@@ -296,7 +296,7 @@ bool Engine::set_second(int t, std::string_view id) {
   tr.lane.insert(tr.lane.begin() + 1, dsp::make_device(id));
   tr.bypass.insert(tr.bypass.begin() + 1, false);
   if (tr.lane[1]->uses_sample()) tr.lane[1]->set_sample(make_init_sample());
-  for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= 1) ++tg.pos;
+  for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= 1 && tg.pos != kMixPos) ++tg.pos;
   tr.pattern.inserted_pos(1);
   tr.join_gain = 0; tr.first_gain = 1;
   for (auto& j : tr.joining) j.on = false;
@@ -317,16 +317,15 @@ void Engine::src_on(Track& tr, int note, float vel) {
   auto* s = tr.source();
   if (!s) return;
   s->note_on(note, vel);
-  if (!tr.second()) return;
   Track::Joining* to = &tr.joining[0];
-  for (auto& j : tr.joining) { if (j.on && j.note == note) { to = &j; break; } if (!j.on) to = &j; }
-  if (to->on && to->in) tr.second()->note_off(to->as);
-  *to = Track::Joining{true, false, note, 0, vel, 0, 0};
+  for (auto& j : tr.joining) { if (j.on && !j.loose && j.note == note) { to = &j; break; } if (!j.on) to = &j; }
+  if (to->on && to->in && tr.second()) tr.second()->note_off(to->as);
+  *to = Track::Joining{true, false, false, note, 0, vel, 0, 0};
 }
 void Engine::src_off(Track& tr, int note) {
   if (auto* s = tr.source()) s->note_off(note);
   for (auto& j : tr.joining) {
-    if (!j.on || j.note != note) continue;
+    if (!j.on || j.loose || j.note != note) continue;
     if (j.in && tr.second()) tr.second()->note_off(j.as);
     j.on = false;
   }
@@ -351,8 +350,7 @@ void Engine::run_second(Track& tr, int n) {
   const int by = dsp::pick(s.join[dsp::kJoinBy], dsp::kByCount);
   float want = -1;
   for (auto& j : tr.joining) {
-    if (!j.on) continue;
-    j.age += dt;
+    if (!j.on || j.loose) continue;
     const bool held = by != dsp::kByLean && j.age >= after, leaned = by != dsp::kByHold && j.press > 0.12f;
     if (!j.in && (held || leaned)) {
       if (a.tuning() >= 0 && s.tuning() >= 0)  // one tuning and root for both
@@ -398,6 +396,7 @@ void Engine::play_off(Track& tr, int note) {
   auto* s = tr.source();
   if (!s) return;
   if (playing_ && preroll_ <= 0 && tr.heard.note_first >= 0) tr.heard.note(beat_ - top_);
+  for (auto& j : tr.joining) if (j.loose && j.note == note) j.on = j.loose = false;
   if (tr.arp.on && sequenced(s)) { tr.arp.release(note); return; }
   src_off(tr, note);
   emit(static_cast<int>(&tr - tracks_.data()), note, 0, false, by_hand_);
@@ -496,6 +495,15 @@ void Engine::pressure(int t, int note, float p) {
   for (auto& r : rec_open_) if (r.t == t && r.note == note) { hold_press(r); r.p = static_cast<uint8_t>(std::lround(std::clamp(p, 0.0f, 1.0f) * 255)); }
 }
 
+void Engine::finger_up(int t, int note) {
+  auto& tr = track(t);
+  for (auto& j : tr.joining) {
+    if (!j.on || j.note != note) continue;
+    if (j.in && tr.second()) tr.second()->note_off(j.as);
+    j.on = j.loose = false;
+  }
+}
+
 // The finger's pressure, up to now: readings only arrive when it changes.
 void Engine::hold_press(RecNote& r) {
   const double sd = track(r.t).pattern.step_beats();
@@ -505,7 +513,40 @@ void Engine::hold_press(RecNote& r) {
 
 void Engine::lean_on(Track& tr, int note, float p) {
   if (auto* s = tr.source()) s->pressure(note, p);
-  for (auto& j : tr.joining) if (j.on && j.note == note) j.press = std::clamp(p, 0.0f, 1.0f);
+  p = std::clamp(p, 0.0f, 1.0f);
+  bool known = false;
+  const bool arped = tr.arp.on;  // the arp's notes come and go under a finger that stays: keep the finger by itself
+  for (auto& j : tr.joining) {
+    if (!j.on || j.note != note) continue;
+    j.press = p;
+    known |= j.loose || !arped;
+    if (j.loose && p <= 0) j.on = j.loose = false;
+  }
+  if (known) return;
+  // A finger on something that isn't sounding under its own number: a slice, or a key the arp
+  // is playing. It leans on the track all the same.
+  if (p > 0) for (auto& j : tr.joining) if (!j.on) { j = Track::Joining{true, false, true, note, 0, 0, p, 0}; return; }
+}
+
+// How hard a track is being leaned on: the hardest pressed note, or the longest held, and
+// smoothed so a pad's steps can't be heard. It comes back a little slower than it goes.
+void Engine::run_lean(Track& tr, int n) {
+  const auto& m = tr.mods[kLeanMod];
+  const float dt = static_cast<float>(n) / kSr;
+  static constexpr float kTimes[] = {0.1f, 0.15f, 0.25f, 0.35f, 0.5f, 0.75f, 1, 1.5f, 2, 3, 4, 6, 8};
+  const float time = kTimes[std::clamp(m.rate, 0, 12)];
+  float want = 0;
+  for (auto& j : tr.joining) {
+    if (!j.on) continue;
+    j.age += dt;
+    float p = m.shape == kLeanHold ? 0.0f : j.press;
+    p = m.curve == 0 ? std::sqrt(p) : m.curve == 2 ? p * p : p;
+    if (m.shape != kLeanPress && !j.loose) p = std::max(p, dsp::smoothstep((j.age - 0.12f) / time));  // a tap isn't a hold
+    want = std::max(want, p);
+  }
+  const float ms = (want > tr.lean_now ? 25.0f : 110.0f) * (1.0f + m.glide * 14.0f);
+  tr.lean_now += (want - tr.lean_now) * (1.0f - std::exp(-dt * 1000.0f / ms));
+  if (tr.lean_now < 1e-4f && want == 0) tr.lean_now = 0;
 }
 
 void Engine::lean(Track& tr, const Step& s, int note, double at, double len) {
@@ -887,8 +928,20 @@ void Engine::record_lock(int t, int pos, int param, int voice, float value) {
 
 void Engine::apply_modulation(int n) {
   const double spb = 60.0 / static_cast<double>(bpm_) * static_cast<double>(kSr);
-  for (auto& tr : tracks_) for (auto& d : tr.lane) d->mod.fill(0.0f);
+  for (auto& tr : tracks_) for (auto& d : tr.lane) { d->mod.fill(0.0f); d->feed = {1, 1}; }
   for (auto& tr : tracks_) {
+    run_lean(tr, n);
+    tr.mix_mod.fill(0);
+    {  // LEAN's own six
+      const float by = tr.lean_now * tr.mods[kLeanMod].depth;
+      auto in = [&](int to) { return let_in(tr.lean[static_cast<size_t>(to)], by); };
+      tr.lean_filter = held_back(tr.lean[kLeanFilter], by);
+      for (auto& d : tr.lane) {
+        if (d->id() == "echo") d->feed = {in(kLeanEcho), in(kLeanReverb)};
+        const int wet = d->id() == "drive" || d->id() == "grains" ? params::param_index(d->spec(), "WET") : -1;
+        if (wet >= 0) d->mod[static_cast<size_t>(wet)] -= d->get(wet) * (1 - in(d->id() == "drive" ? kLeanDrive : kLeanGrains));
+      }
+    }
     float follow = 0;
     for (int s = 0; s < n; ++s) follow = std::max(follow, std::fabs(tr.mono[static_cast<size_t>(s)]));
     for (auto& m : tr.mods) {
@@ -904,6 +957,7 @@ void Engine::apply_modulation(int n) {
           v = m.shape == 0 ? std::sin(dsp::kTwoPi * p) : m.shape == 1 ? 1 - 4 * std::fabs(p - 0.5f) : m.shape == 2 ? 2 * p - 1 : (p < 0.5f ? 1.0f : -1.0f);
           break;
         }
+        case Modulator::Lean: v = tr.lean_now * 2 - 1; break;
         case Modulator::Random:
           if (wrapped) m.held = rng_.bi();
           m.out += (m.held - m.out) * 0.2f;
@@ -940,6 +994,7 @@ void Engine::apply_modulation(int n) {
       if (!m.bipolar) v = v * 0.5f + 0.5f;
       m.out = v;
       for (const auto& tg : m.targets) {
+        if (tg.pos == kMixPos && tg.param >= 0 && tg.param < static_cast<int>(tr.mix_mod.size())) tr.mix_mod[static_cast<size_t>(tg.param)] += v * tg.amount * m.depth;
         if (tg.pos < 0 || tg.pos >= static_cast<int>(tr.lane.size()) || tg.param < 0) continue;
         tr.lane[static_cast<size_t>(tg.pos)]->mod[static_cast<size_t>(tg.param)] += v * tg.amount * m.depth;
       }
@@ -1084,8 +1139,11 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     if (n > 0) { tr.last_l = l[n - 1]; tr.last_r = r[n - 1]; }
     std::copy_n(l, n, tr.tap_l.data()); std::copy_n(r, n, tr.tap_r.data());  // before the fader: a muted track can still be resampled
     // mixer: DJ filter, pan, level, mute
-    float f = tr.mix.filter;
-    if (std::fabs(f) > 0.02f) {
+    // LEAN closes the lowpass at rest and opens it to where FILTER is
+    const bool moving = tr.lean[kLeanFilter] != 0 || tr.mix_mod[kMixFilter] != 0;  // then it stays in line even fully open, so it can't click in and out
+    float f = std::clamp(tr.mix.filter * (1 - tr.lean_filter) - tr.lean_filter * 0.72f + tr.mix_mod[kMixFilter], -1.0f, 1.0f);
+    if (std::fabs(f) <= 0.02f && moving) f = -0.001f;
+    if (std::fabs(f) > 0.02f || moving) {
       float hz = f < 0 ? 18000.0f * std::exp2(f * 9.0f) : 20.0f * std::exp2(f * 9.0f);
       tr.dj_l.set(hz, 0.9f); tr.dj_r.set(hz, 0.9f);
       for (int s = 0; s < n; ++s) {
@@ -1093,11 +1151,15 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         l[s] = f < 0 ? tr.dj_l.lp : tr.dj_l.hp; r[s] = f < 0 ? tr.dj_r.lp : tr.dj_r.hp;
       }
     }
-    const float gain = tr.mix.mute || (any_solo && !tr.mix.solo) ? 0.0f : params::db_to_gain(tr.mix.level_db);
-    const float pl = std::sqrt(0.5f * (1 - tr.mix.pan)) * 1.414f, pr = std::sqrt(0.5f * (1 + tr.mix.pan)) * 1.414f;
+    const float gain = tr.mix.mute || (any_solo && !tr.mix.solo) ? 0.0f : params::db_to_gain(std::min(6.0f, tr.mix.level_db + 30.0f * tr.mix_mod[kMixLevel]));
+    const float gain_from = tr.gain_was;
+    tr.gain_was = gain;
+    const float pan = std::clamp(tr.mix.pan + tr.mix_mod[kMixPan], -1.0f, 1.0f);
+    const float pl = std::sqrt(0.5f * (1 - pan)) * 1.414f, pr = std::sqrt(0.5f * (1 + pan)) * 1.414f;
     float peak = 0;
     for (int s = 0; s < n; ++s) {
-      l[s] *= gain * std::min(1.0f, pl); r[s] *= gain * std::min(1.0f, pr);
+      const float gs = dsp::lerp(gain_from, gain, static_cast<float>(s + 1) / static_cast<float>(n));
+      l[s] *= gs * std::min(1.0f, pl); r[s] *= gs * std::min(1.0f, pr);
       if (!dsp::finite(l[s]) || !dsp::finite(r[s])) { l[s] = r[s] = 0; }
       tr.mono[static_cast<size_t>(s)] = (l[s] + r[s]) * 0.5f;
       peak = std::max(peak, std::fabs(tr.mono[static_cast<size_t>(s)]));
@@ -1109,9 +1171,16 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   for (auto& tr : tracks_) { tr.route_l.fill(0); tr.route_r.fill(0); }
   for (int a = 0; a < kTracks; ++a)
     for (int b = 0; b < kTracks; ++b) {
-      float amt = tracks_[static_cast<size_t>(a)].mix.send[static_cast<size_t>(b)];
-      if (a == b || amt <= 0) continue;
+      if (a == b) continue;
+      auto& from = tracks_[static_cast<size_t>(a)];
+      float to = from.mix.send[static_cast<size_t>(b)];
+      if (b == (a + 1) % kTracks) to *= let_in(from.lean[kLeanSend], from.lean_now * from.mods[kLeanMod].depth);
+      to = std::clamp(to + from.mix_mod[static_cast<size_t>(kMixSend + b)], 0.0f, 1.0f);
+      const float was = from.send_was[static_cast<size_t>(b)];
+      from.send_was[static_cast<size_t>(b)] = to;
+      if (was <= 0 && to <= 0) continue;
       for (int s = 0; s < n; ++s) {
+        const float amt = dsp::lerp(was, to, static_cast<float>(s + 1) / static_cast<float>(n));
         tracks_[static_cast<size_t>(b)].route_l[static_cast<size_t>(s)] += tracks_[static_cast<size_t>(a)].out_l[static_cast<size_t>(s)] * amt;
         tracks_[static_cast<size_t>(b)].route_r[static_cast<size_t>(s)] += tracks_[static_cast<size_t>(a)].out_r[static_cast<size_t>(s)] * amt;
       }
@@ -1247,6 +1316,7 @@ void Engine::keep_scene() {
       }
     }
     sc.mods[t] = tr.mods;
+    sc.lean[t] = tr.lean;
     sc.arp[t] = tr.arp;
     sc.mix[t] = tr.mix;
   }
@@ -1287,6 +1357,7 @@ void Engine::store_scene(int i) {
       sc.devices[static_cast<size_t>(t)].push_back(std::move(sd));
     }
     sc.mods[static_cast<size_t>(t)] = tr.mods;
+    sc.lean[static_cast<size_t>(t)] = tr.lean;
     sc.arp[static_cast<size_t>(t)] = tr.arp;
     sc.mix[static_cast<size_t>(t)] = tr.mix;
     tr.home = -1;
@@ -1371,7 +1442,7 @@ int Engine::everywhere(int t, std::vector<SceneSound>* before, int* over) {
     for (size_t o = 0; o < kTracks; ++o)
       if (o != k) for (const auto& d : sc.devices[o]) if (const auto* sp = params::find(d.id); sp && !d.bypass) cost += sp->cost;
     if (cost > params::kBudget) { if (over) ++*over; continue; }
-    if (before) before->push_back({i, t, sc.devices[k], sc.mods[k], sc.arp[k], sc.steps[k] ? std::make_shared<Pattern>(*sc.steps[k]) : nullptr});
+    if (before) before->push_back({i, t, sc.devices[k], sc.mods[k], sc.lean[k], sc.arp[k], sc.steps[k] ? std::make_shared<Pattern>(*sc.steps[k]) : nullptr});
     // locks hold on to a place in the chain: follow each device to its new one
     if (sc.steps[k])
       for (auto& ls : sc.steps[k]->locks)
@@ -1391,6 +1462,7 @@ int Engine::everywhere(int t, std::vector<SceneSound>* before, int* over) {
       sc.devices[k].push_back(std::move(sd));
     }
     sc.mods[k] = tr.mods;
+    sc.lean[k] = tr.lean;
     sc.arp[k] = tr.arp;
     ++n;
   }
@@ -1404,10 +1476,69 @@ void Engine::put_back(const std::vector<SceneSound>& was) {
     const auto k = static_cast<size_t>(w.track);
     if (!sc.stored || w.scene == playing_scene_) continue;  // I'm in it now: it has moved on
     sc.devices[k].assign(w.devices.begin(), w.devices.end());
-    sc.mods[k] = w.mods; sc.arp[k] = w.arp;
+    sc.mods[k] = w.mods; sc.lean[k] = w.lean; sc.arp[k] = w.arp;
     if (w.steps && sc.steps[k]) *sc.steps[k] = *w.steps;
   }
   stock();
+}
+
+SceneSound Engine::sound_of(int t) {
+  auto& tr = track(t);
+  SceneSound s;
+  s.scene = playing_scene_; s.track = t;
+  for (size_t d = 0; d < tr.lane.size(); ++d) {
+    SceneDevice sd;
+    sd.id = tr.lane[d]->id(); sd.bypass = tr.bypass[d];
+    tr.lane[d]->read(sd.s);
+    sd.sample = tr.lane[d]->held(); sd.disk = tr.lane[d]->disk();
+    s.devices.push_back(std::move(sd));
+  }
+  s.mods = tr.mods; s.lean = tr.lean;
+  return s;
+}
+void Engine::restore(const SceneSound& s) {
+  auto& tr = track(s.track);
+  release_locks(s.track);
+  set_lane(tr, s.devices);
+  tr.mods = s.mods; tr.lean = s.lean;
+  tr.lean_put.fill(0);
+  stock();
+}
+
+bool Engine::set_lean(int t, int to, float amount) {
+  auto& tr = track(t);
+  if (to < 0 || to >= kLeanTargets) return false;
+  amount = std::clamp(amount, -1.0f, 1.0f);
+  if (std::fabs(amount) < 0.03f) amount = 0;
+  auto& put = tr.lean_put[static_cast<size_t>(to)];
+  if (to == kLeanSend) {
+    auto& send = tr.mix.send[static_cast<size_t>((t + 1) % kTracks)];
+    if (amount != 0 && send <= 0.02f) send = put = 0.7f;
+    if (amount == 0 && put > 0) { if (std::fabs(send - put) < 0.01f) send = 0; put = 0; }
+  }
+  const char* id = to == kLeanEcho || to == kLeanReverb ? "echo" : to == kLeanDrive ? "drive" : to == kLeanGrains ? "grains" : "";
+  const char* label = to == kLeanEcho ? "DELAY" : to == kLeanReverb ? "REVERB" : "WET";
+  for (size_t p = 1; p < tr.lane.size() && *id; ++p) {
+    auto& d = *tr.lane[p];
+    if (d.id() != id) continue;
+    const bool echo = to == kLeanEcho || to == kLeanReverb;
+    const int k = params::param_index(d.spec(), label), other = echo ? params::param_index(d.spec(), to == kLeanEcho ? "REVERB" : "DELAY") : -1;
+    if (amount != 0) {
+      if (tr.bypass[p]) {
+        if (!can_afford(d.spec().cost)) return false;
+        tr.bypass[p] = false;
+        if (echo) { d.set(k, 0); d.set(other, 0); }  // only the one I asked for
+        put = std::max(put, d.get(k));               // there already, but it was off: goes off again
+      }
+      if (d.get(k) < 0.05f) { put = to == kLeanDrive ? 1.0f : 0.6f; d.set(k, put); }
+    } else if (put > 0) {  // it was only there for this
+      if (echo && std::fabs(d.get(k) - put) < 0.01f) d.set(k, 0);
+      if (!echo || (d.get(k) < 0.01f && d.get(other) < 0.01f)) tr.bypass[p] = true;
+      put = 0;
+    }
+  }
+  tr.lean[static_cast<size_t>(to)] = amount;
+  return true;
 }
 
 dsp::SampleSource* Engine::to_settle() {
@@ -1495,6 +1626,8 @@ void Engine::change_scene(int i, double at) {
         now = sc.mods[k][m];
         now.seq_pos = run.seq_pos; now.phase = run.phase; now.out = run.out; now.held = run.held; now.env = run.env; now.gate = run.gate;
       }
+      tr.lean = sc.lean[k];
+      tr.lean_put.fill(0);
       const bool arp_was = tr.arp.on;
       static_cast<ArpSettings&>(tr.arp) = sc.arp[k];
       if (arp_was && !tr.arp.on) tr.arp.clear();

@@ -72,6 +72,7 @@ class Echo final : public Device {
   Delay dl_, dr_;
   OnePole tl_, tr_;
   Fdn fdn_;
+  std::array<float, 2> fed_{1, 1};  // feed, smoothed
   bool freeze_ = false;
 };
 

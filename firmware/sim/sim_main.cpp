@@ -604,6 +604,33 @@ int run_touch(const std::filesystem::path& out) {
     save(s, "7-second-sound.wav");
   }
   {
+    std::printf("9-lean.wav  (leaning on a held chord, moving other things)\n");
+    Session s;
+    { auto g = s.e.lock(); s.e.replace(0, 0, "wavetable"); s.e.track(0).pattern = E::Pattern{}; s.src(0).touch.fill(0); }
+    for (int i = 0; i < 3; ++i) s.feed(press(Button::B1));
+    s.run(0.05); s.wl.clear(); s.wr.clear(); s.samples = 0;
+    auto turn = [&](int k, int v) { if (k >= 3) s.feed(btn(Button::Shift, true)); const auto c = static_cast<uint8_t>(16 + k % 3); s.feed({0xB0, c, 0}); s.feed({0xB0, c, 127}); s.feed({0xB0, c, static_cast<uint8_t>(v)}); if (k >= 3) s.feed(btn(Button::Shift, false)); };
+    auto lean = [&](double secs, const char* pic = nullptr) {
+      for (int p : {1, 5, 8}) s.down(p, 90);
+      s.run(secs, [&](double x) { for (int p : {1, 5, 8}) s.press(p, 0); (void)x; });
+      s.run(secs, [&](double x) { for (int p : {1, 5, 8}) s.press(p, std::sin(x * 1.5708)); });
+      if (pic) shot(s, pic);
+      s.run(secs * 0.6, [&](double) {});
+      for (int p : {1, 5, 8}) s.up(p);
+      s.run(1.4);
+    };
+    mark(s, "nothing mapped: leaning changes nothing"); lean(0.9);
+    turn(0, 120); mark(s, "FILTER: shut at rest, leaning opens it"); lean(1.1, "lean");
+    turn(0, 64);
+    turn(1, 127);
+    mark(s, "ECHO: four stabs, only the last one leaned on. It goes in and rings on");
+    for (int i = 0; i < 4; ++i) { for (int p : {1, 5, 8}) s.down(p, 100); s.run(0.14, [&](double) { for (int p : {1, 5, 8}) s.press(p, i == 3 ? 1.0 : 0.0); }); for (int p : {1, 5, 8}) s.up(p); s.run(i == 3 ? 3.6 : 0.5); }
+    turn(1, 64); turn(2, 127); mark(s, "REVERB, the same"); for (int i = 0; i < 4; ++i) { for (int p : {1, 5, 8}) s.down(p, 100); s.run(0.14, [&](double) { for (int p : {1, 5, 8}) s.press(p, i == 3 ? 1.0 : 0.0); }); for (int p : {1, 5, 8}) s.up(p); s.run(i == 3 ? 3.6 : 0.5); }
+    turn(2, 64); turn(3, 127); mark(s, "DRIVE"); lean(0.9);
+    turn(3, 64); turn(0, 115); turn(1, 110); turn(4, 120); mark(s, "FILTER, ECHO and GRAINS together"); lean(1.6, "lean-three");
+    save(s, "9-lean.wav");
+  }
+  {
     std::printf("8-scenes-and-takes.wav  (92 BPM, made on the panel)\n");
     Session s;
     kalimba(s, 1);

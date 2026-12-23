@@ -47,7 +47,7 @@ using SinkPtr = std::shared_ptr<DiskSink>;
 
 // Everything a device is set to, for scenes, projects and undo to keep.
 struct Settings {
-  std::array<float, 16> v{};
+  std::array<float, params::kMaxParams> v{};
   TouchSet touch{};
   std::array<float, 8> into{};    // STRIKE: TOUCH's INTO, a drum each
   std::array<float, 64> drums{};  // STRIKE: its eight drums, eight settings each
@@ -150,16 +150,19 @@ class Device {
   // step's values instead of the knobs'. The knob position (get) is untouched,
   // so the lock lifts cleanly. voice is for STRIKE's per-voice parameters.
   virtual void set_lock(int i, float n, int /*voice*/) {
-    if (i < 0 || i >= 16) return;
+    if (i < 0 || i >= params::kMaxParams) return;
     lock_[static_cast<size_t>(i)] = n;
-    lock_mask_ |= static_cast<uint16_t>(1u << i);
+    lock_mask_ |= 1u << i;
   }
   virtual void clear_locks() { lock_mask_ = 0; }
-  bool locked(int i) const { return i >= 0 && i < 16 && (lock_mask_ >> i & 1u); }
+  bool locked(int i) const { return i >= 0 && i < params::kMaxParams && (lock_mask_ >> i & 1u); }
 
   // Modulation offsets in knob units, written once per period by the engine.
-  std::array<float, 16> mod{};
+  std::array<float, params::kMaxParams> mod{};
   float meter = 0;  // output level for the screen
+  // How much of the sound gets into ECHO's delay and into its reverb, 0-1. Turned down (LEAN),
+  // nothing new goes in and what's already there rings out, like a send on a desk.
+  std::array<float, 2> feed{1, 1};
   // The pitch wheel, -1 to 1: 2 semitones each way, or 2 degrees on a tuned engine.
   float bend = 0;
   // TOUCH: how the engine answers velocity, holding and pressure (dsp/touch.hpp).
@@ -185,9 +188,9 @@ class Device {
   float n01(int i) const { return std::clamp(base(i) + mod[i], 0.0f, 1.0f); }  // raw position
   const char* name_at(int i) const { return spec_.params[i].names[vi(i)]; }
   float pct(int i) const { return v(i) * 0.01f; }  // Pct/Bip as -1..1 or 0..1
-  std::array<float, 16> norm_{};
-  std::array<float, 16> lock_{};
-  uint16_t lock_mask_ = 0;
+  std::array<float, params::kMaxParams> norm_{};
+  std::array<float, params::kMaxParams> lock_{};
+  uint32_t lock_mask_ = 0;
   const params::DeviceSpec& spec_;
 };
 

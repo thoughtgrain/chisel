@@ -7,6 +7,9 @@
 
 namespace chisel::params {
 
+// Settings a device can have: four pages of six on the screen.
+inline constexpr int kMaxParams = 24;
+
 enum class Unit { Pct, Bip, Int, Semi, Db, Hz, Ms, Sec, Ratio, Dec1, Dec2, Div, Enum };
 enum class DeviceKind { Source, Core, Insert };
 

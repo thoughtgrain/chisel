@@ -124,6 +124,7 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 | 1 | 2 | SWARM `9` | DETUNE `28` | NOISE `12` | APX `20` |
 | 2 | 1 | TUNING `12-TET` | ROOT `C` | OCTAVE `-1` | BLEND `65` |
 | 2 | 2 | PHASE M `10` | RETRIG `OFF` | RELEASE `900` | LEVEL `0.0` |
+| 3 | 1 | ATTACK `10` | — | — | — |
 
 **Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
 
