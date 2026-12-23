@@ -32,6 +32,8 @@ The pads play the track.
 
 ## EFFECTS · KNOB FX
 
+The pads play the track, exactly as on SOUND. While KNOB FX is held they're the chain:
+
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |
 | **13–16** | Modulator △ | Modulator □ | Modulator ⬡ | Modulator ○ |
@@ -95,6 +97,8 @@ Degrees that land on a period (0, 19, 38…) light full. STRIKE uses pads 1–8 
 
 On LOOPER and STREAM the pads are where the loop is: pad 8 (or 16, for VELOCITY) is mid, as it was before, and the one it's on now is full.
 
-## STEP · SHIFT + SEQ
+## STEPS · SEQ
 
-The screen shows the whole pattern (or every STRIKE voice) while the pads hold one page. Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; B1 shows the next 16 (up to 128). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. −/+ pick the voice (STRIKE), B2 opens GEN, and SHIFT + B3 is FILL. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. SHIFT + B3 there is PRINT. On STREAM and LOOPER the pads stay dark: they take no steps.
+The screen shows the whole pattern (or every STRIKE voice) while the pads hold one page. Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; B1 shows the next 16 (up to 128). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. −/+ or K1 pick the drum (STRIKE), B2 opens GEN, and SHIFT + B3 is FILL. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. SHIFT + B3 there is PRINT. On STREAM and LOOPER the pads stay dark: they take no steps.
+
+In **STEP EDIT** (SHIFT + SEQ) the white pad is the step on the screen. Tapping one picks it, and plays it when the sequencer is stopped.

@@ -219,6 +219,7 @@ class Strike final : public Device {
   bool action_on(int i) const override { return i == 2 && fill_; }
   void visual(Visual& v) const override;
   int selected() const { return sel_; }
+  bool own(int i) const { return per_voice(i); }  // a setting each drum has its own of
   void select(int vx) { sel_ = std::clamp(vx, 0, 7); norm_[static_cast<size_t>(voice_)] = static_cast<float>(sel_) / 7.0f; }
   bool fill() const { return fill_; }
   float swing() const { return v(swing_); }

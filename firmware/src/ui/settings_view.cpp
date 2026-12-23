@@ -33,7 +33,7 @@ constexpr MenuItem kMenu[] = {
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
     {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120},
-    {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
+    {"SCENES", "SEQ AGAIN", 122}, {"STEP EDIT", "S+SEQ", 123}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
 };
 }  // namespace
 
@@ -177,6 +177,8 @@ void App::menu_select(int i) {
     case 102: open_settings(Page::Input); break;
     case 103: open_settings(Page::Metronome); break;
     case 121: open_settings(Page::Ease); break;
+    case 122: if (view_ != View::Scene) set_view(View::Scene); break;
+    case 123: open_steps(true); break;
     case 104: if (view_ != View::Perform) set_view(View::Perform); flex_page_ = true; say("FLEX BEAT · HOLD PADS 1-8 · OR PUSH", 1200); break;
     case 105: recall_take(); break;
     case 106: { auto g = e_.lock(); e_.resume(); say("CONTINUE", 700); break; }

@@ -88,8 +88,8 @@
     {
       "label": "SEQ",
       "shift": "STEP EDIT",
-      "chisel": "SCENES: 128 sections of a song, to store, cue and put in order",
-      "shiftChisel": "STEPS, the step sequencer",
+      "chisel": "STEPS: this track's pattern, a step to a pad. Again: SCENES, the sections of a song",
+      "shiftChisel": "STEP EDIT, one step in detail",
       "s4": "[SCENE]",
       "fit": "good"
     },
@@ -104,7 +104,7 @@
     {
       "label": "KNOB FX",
       "shift": "FX SELECT",
-      "chisel": "EFFECTS: the track's chain, and the modulators",
+      "chisel": "EFFECTS: the track's chain, and the modulators. Hold it and a pad picks a slot",
       "shiftChisel": "choose what goes in the selected slot",
       "s4": "device buttons and [MOD]",
       "fit": "exact"
@@ -184,7 +184,7 @@
     {
       "label": "PAD BANK",
       "shift": "PREVIOUS BANK",
-      "chisel": "the track, A to D; in SCENES, the bank",
+      "chisel": "the track, A to D; in SCENES, the bank. Hold it and turn, or tap a pad, to pick one",
       "shiftChisel": "the one before",
       "s4": "(track buttons)",
       "fit": "good"
@@ -209,7 +209,7 @@
       "label": "ENCODER",
       "shift": null,
       "chisel": "the cursor: turn to move through what's on the screen, push to do it",
-      "shiftChisel": "turn for the track, push for the MENU",
+      "shiftChisel": "push for the MENU",
       "s4": "SELECT encoder",
       "fit": "good"
     },
@@ -469,7 +469,15 @@
         "REVERSE",
         "RECORD"
       ],
-      "cost": 3
+      "cost": 3,
+      "order": [
+        "SPEED",
+        "PITCH",
+        "TEMPO",
+        "START",
+        "LEVEL",
+        "LENGTH"
+      ]
     },
     {
       "id": "looper",
@@ -542,7 +550,15 @@
         "MONITOR",
         "REC/OVDB"
       ],
-      "cost": 2
+      "cost": 2,
+      "order": [
+        "SPEED",
+        "ROTATE",
+        "LENGTH",
+        "SOS",
+        "LEVEL",
+        "TAPE"
+      ]
     },
     {
       "id": "sampler",
@@ -661,7 +677,15 @@
         "—",
         "TRIG"
       ],
-      "cost": 4
+      "cost": 4,
+      "order": [
+        "PITCH",
+        "START",
+        "LENGTH",
+        "LOOP",
+        "LEVEL",
+        "XFADE"
+      ]
     },
     {
       "id": "stretch",
@@ -762,14 +786,22 @@
         "REVERSE",
         "TRIG"
       ],
-      "cost": 4
+      "cost": 4,
+      "order": [
+        "TEMPO",
+        "STRETCH",
+        "PITCH",
+        "FORMANT",
+        "LEVEL",
+        "GRAIN"
+      ]
     },
     {
       "id": "strike",
       "slot": "source",
       "name": "STRIKE",
       "kind": "instrument",
-      "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own APX amount; page 2 is the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
+      "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL and APX; the pages after it add TONE and SNAP, then the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
       "visual": "voices",
       "pages": [
         [
@@ -948,7 +980,17 @@
           ]
         }
       ],
-      "cost": 4
+      "cost": 4,
+      "order": [
+        "VOICE",
+        "MODEL",
+        "TUNE",
+        "DECAY",
+        "LEVEL",
+        "APX",
+        "TONE",
+        "SNAP"
+      ]
     },
     {
       "id": "lattice",
@@ -1133,7 +1175,15 @@
         "HARM16",
         "USER"
       ],
-      "cost": 5
+      "cost": 5,
+      "order": [
+        "MODEL",
+        "TIMBRE",
+        "COLOR",
+        "MORPH",
+        "LEVEL",
+        "APX"
+      ]
     },
     {
       "id": "wavetable",
@@ -1290,7 +1340,16 @@
         "CHAOS"
       ],
       "tunings": "lattice",
-      "cost": 5
+      "cost": 5,
+      "order": [
+        "TABLE A",
+        "POS A",
+        "TABLE B",
+        "POS B",
+        "LEVEL",
+        "APX",
+        "BLEND"
+      ]
     },
     {
       "id": "swarm",
@@ -1453,7 +1512,17 @@
         "CHAOS"
       ],
       "tunings": "lattice",
-      "cost": 7
+      "cost": 7,
+      "order": [
+        "TABLE",
+        "POS",
+        "SWARM",
+        "DETUNE",
+        "LEVEL",
+        "APX",
+        "ANIMATE",
+        "A.RATE"
+      ]
     },
     {
       "id": "empty",
@@ -3865,13 +3934,13 @@
     {
       "id": "scenes",
       "name": "SCENES",
-      "button": "SEQ",
+      "button": "SEQ, SEQ",
       "s4": "[SCENE]"
     },
     {
       "id": "steps",
       "name": "STEPS",
-      "button": "SHIFT + SEQ",
+      "button": "SEQ",
       "s4": "(none)"
     },
     {

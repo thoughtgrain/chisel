@@ -53,14 +53,14 @@ An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX.
 | 7 | CLAP | BURST, ROOM, SNAP |
 | 8 | PERC | ZAP, COWBEL (cowbell), BELL, GLITCH |
 
-Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice played becomes the selected one, so you can hit a pad and immediately tweak it.
+Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice I play becomes the selected one, so I can hit a pad and immediately tweak it. A pattern or MIDI playing never changes it, so a knob always edits the drum I chose. Page 1 has everything one drum needs, its own LEVEL and APX included.
 
 ### Pages
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | VOICE | MODEL | TUNE | DECAY | TONE | SNAP |
-| 2 | LEVEL | **APX** | ACCENT | **APX ALL** | SWING | RATCHET |
+| 1 | VOICE | MODEL | TUNE | DECAY | LEVEL | **APX** |
+| 2 | TONE | SNAP | ACCENT | **APX ALL** | SWING | RATCHET |
 | 3 | CHOKE | DRIVE | COMP | KIT LVL | | |
 
 TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal's brightness and SNAP is the attack transient.
@@ -68,7 +68,7 @@ TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep an
 ### Playing it
 
 - **Pads:** 1–8 play the voices, and 9–16 play the same voices accented. NOTE REPEAT works.
-- **Step (SHIFT + SEQ):** 16 steps for the selected voice. B1 changes voice, B2 opens GEN (SHIFT + B2 accents the next step tapped), and SHIFT + PAD 2 / 3 halve or double the length.
+- **Steps (SEQ):** 16 steps for the drum I hit last. −/+ or K1 change drum, B2 opens GEN, and SHIFT + PAD 2 / 3 halve or double the length. SHIFT + SEQ is STEP EDIT, one step in detail.
 - **Actions:** △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
 - **MIDI:** notes 36–43 on the track's channel play voices 1–8, and 44–51 play them accented.
 
@@ -119,7 +119,7 @@ The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, U
 ### Playing it
 
 - **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that's most of an octave; in 12-TET it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
-- **Step (SHIFT + SEQ):** 16 note triggers; K1 sets the degree of the step you're holding.
+- **Steps (SEQ):** 16 note triggers; K1 sets the degree of the step you're holding.
 - **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
 - **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.
 

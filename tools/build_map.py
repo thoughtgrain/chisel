@@ -97,7 +97,7 @@ DEVICES = [
                     [("TRANSNT", "KEEP", 1), ("STEREO", "100", 1), None, None])],
      "actions": ["LOAD", "FREEZE", "REVERSE", "TRIG"]},
     {"id": "strike", "slot": "source", "name": "STRIKE", "kind": "instrument",
-     "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own APX amount; page 2 is the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
+     "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL and APX; the pages after it add TONE and SNAP, then the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
      "visual": "voices",
      "pages": [page([("VOICE", "1 BD", 0), ("MODEL", "ANALOG", .2), ("TUNE", "+0", .5), ("DECAY", "420", .45)],
                     [("TONE", "38", .38), ("SNAP", "55", .55), ("LEVEL", "0.0", .8), ("APX", "18", .18)]),
@@ -296,6 +296,23 @@ COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "stri
 for d in DEVICES:
     d["cost"] = COSTS[d["id"]]
 
+# What the screen shows first. LEVEL is always SHIFT + K2 on the first page, and APX beside it on
+# SHIFT + K3, whatever the engine. The pages above keep their own order, because saved projects
+# count on it.
+ORDER = {
+    "stream": ["SPEED", "PITCH", "TEMPO", "START", "LEVEL", "LENGTH"],
+    "looper": ["SPEED", "ROTATE", "LENGTH", "SOS", "LEVEL", "TAPE"],
+    "sampler": ["PITCH", "START", "LENGTH", "LOOP", "LEVEL", "XFADE"],
+    "stretch": ["TEMPO", "STRETCH", "PITCH", "FORMANT", "LEVEL", "GRAIN"],
+    "strike": ["VOICE", "MODEL", "TUNE", "DECAY", "LEVEL", "APX", "TONE", "SNAP"],
+    "lattice": ["MODEL", "TIMBRE", "COLOR", "MORPH", "LEVEL", "APX"],
+    "wavetable": ["TABLE A", "POS A", "TABLE B", "POS B", "LEVEL", "APX", "BLEND"],
+    "swarm": ["TABLE", "POS", "SWARM", "DETUNE", "LEVEL", "APX", "ANIMATE", "A.RATE"],
+}
+for d in DEVICES:
+    if d["id"] in ORDER:
+        d["order"] = ORDER[d["id"]]
+
 LANE = {
     "maxSlots": 7,
     "maxInserts": 2,
@@ -349,9 +366,9 @@ MODULATORS = {
 # "fit" says how well the printed word already describes the CHISEL job.
 LABELS = [
     {"label": "SAMPLE", "shift": "INPUT CONFIG", "chisel": "SOUND, the home screen: the pads play the track, the knobs shape its engine", "shiftChisel": "which inputs it hears, how loud, and monitoring", "s4": "[TRACK]", "fit": "good"},
-    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "SCENES: 128 sections of a song, to store, cue and put in order", "shiftChisel": "STEPS, the step sequencer", "s4": "[SCENE]", "fit": "good"},
+    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "STEPS: this track's pattern, a step to a pad. Again: SCENES, the sections of a song", "shiftChisel": "STEP EDIT, one step in detail", "s4": "[SCENE]", "fit": "good"},
     {"label": "PAD FX", "shift": "FLEX BEAT", "chisel": "PERFORM: 12 macros set by pressure, and the engine's actions", "shiftChisel": "FLEX BEAT: repeats, reverse, half speed, tape stop and gate", "s4": "[PERFORM]", "fit": "exact"},
-    {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "EFFECTS: the track's chain, and the modulators", "shiftChisel": "choose what goes in the selected slot", "s4": "device buttons and [MOD]", "fit": "exact"},
+    {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "EFFECTS: the track's chain, and the modulators. Hold it and a pad picks a slot", "shiftChisel": "choose what goes in the selected slot", "s4": "device buttons and [MOD]", "fit": "exact"},
     {"label": "MUTE", "shift": "UNMUTE ALL", "chisel": "MIX: mute, solo, level, pan, filter and sends", "shiftChisel": "unmute every track", "s4": "[MIX]", "fit": "good"},
     {"label": "16 LEVELS", "shift": "TYPE", "chisel": "the pads play a scale; on LOOPER and STREAM, the loop at 16 pitches", "shiftChisel": "scale, velocity or tune", "s4": "(MIDI keyboard)", "fit": "good"},
     {"label": "CHOP", "shift": "NOTE ON", "chisel": "slices of the sample on the pads (SAMPLER, STRETCH)", "shiftChisel": "slices held, or played out", "s4": "(none)", "fit": "exact"},
@@ -361,10 +378,10 @@ LABELS = [
     {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "BROWSE the card's samples", "shiftChisel": "save this track's sample to the card", "s4": "LOAD action", "fit": "exact"},
     {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "the track's arp: plain note repeat until I ask for more", "shiftChisel": "swap straight and triplet", "s4": "(none)", "fit": "exact"},
     {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap the tempo; hold it and turn the ENCODER to set it", "shiftChisel": "METRONOME, count-in and recording length", "s4": "SELECT encoder (tempo)", "fit": "exact"},
-    {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "the track, A to D; in SCENES, the bank", "shiftChisel": "the one before", "s4": "(track buttons)", "fit": "good"},
+    {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "the track, A to D; in SCENES, the bank. Hold it and turn, or tap a pad, to pick one", "shiftChisel": "the one before", "s4": "(track buttons)", "fit": "good"},
     {"label": "B1 B2 B3", "shift": None, "chisel": "this screen's buttons; their jobs print right above them", "shiftChisel": None, "s4": "tapping a device again (pages)", "fit": "exact"},
     {"label": "K1 K2 K3", "shift": None, "chisel": "the top three settings on the page", "shiftChisel": "the bottom three", "s4": "parameter encoders", "fit": "exact"},
-    {"label": "ENCODER", "shift": None, "chisel": "the cursor: turn to move through what's on the screen, push to do it", "shiftChisel": "turn for the track, push for the MENU", "s4": "SELECT encoder", "fit": "good"},
+    {"label": "ENCODER", "shift": None, "chisel": "the cursor: turn to move through what's on the screen, push to do it", "shiftChisel": "push for the MENU", "s4": "SELECT encoder", "fit": "good"},
     {"label": "- / +", "shift": "UNDO / REDO", "chisel": "one back or one on, like the ENCODER", "shiftChisel": "undo and redo", "s4": "UP / DOWN actions", "fit": "exact"},
     {"label": "FADER", "shift": None, "chisel": "one job everywhere, picked with SHIFT + pad 9: track level, scene morph, macro, APX or main level", "shiftChisel": None, "s4": "(none)", "fit": "exact"},
     {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "RECORD into a track, from the input, another track or the main output", "shiftChisel": "the last 25 seconds of input, whether or not I'd pressed record", "s4": "RECORD action", "fit": "exact"},
@@ -415,8 +432,8 @@ VIEWS = [  # what each does is described in docs/04-navigation.md and docs/05-pa
     {"id": "sound", "name": "SOUND", "button": "SAMPLE", "s4": "[TRACK]"},
     {"id": "effects", "name": "EFFECTS", "button": "KNOB FX", "s4": "device buttons and [MOD]"},
     {"id": "perform", "name": "PERFORM", "button": "PAD FX", "s4": "[PERFORM]"},
-    {"id": "scenes", "name": "SCENES", "button": "SEQ", "s4": "[SCENE]"},
-    {"id": "steps", "name": "STEPS", "button": "SHIFT + SEQ", "s4": "(none)"},
+    {"id": "scenes", "name": "SCENES", "button": "SEQ, SEQ", "s4": "[SCENE]"},
+    {"id": "steps", "name": "STEPS", "button": "SEQ", "s4": "(none)"},
     {"id": "mix", "name": "MIX", "button": "MUTE", "s4": "[MIX]"},
     {"id": "record", "name": "RECORD", "button": "SAMPLE RECORD", "s4": "RECORD action"},
     {"id": "browse", "name": "BROWSE", "button": "SAMPLE SELECT", "s4": "LOAD action"},
@@ -478,8 +495,10 @@ def _page_rows(d):
     """The device's settings as the screen shows them: six a page, ENVELOPE's on a page of their own."""
     from gen_params import ENVELOPE, ENV_SIXTH
     cells = [c for pg in d["pages"] for row in pg for c in row if c]
-    env = ENVELOPE + [ENV_SIXTH[d["id"]]] if any(c[0] == "ENVELOPE" for c in cells) else []
+    env = ENVELOPE + [x for x in [ENV_SIXTH.get(d["id"])] if x] if any(c[0] == "ENVELOPE" for c in cells) else []
     by = {c[0]: c for c in cells}
+    first = d.get("order", [])
+    cells = [by[x] for x in first] + [c for c in cells if c[0] not in first]
     groups = []
     main = [c for c in cells if c[0] not in env]
     groups += [(str(n // 6 + 1), main[n:n + 6]) for n in range(0, len(main), 6)]
