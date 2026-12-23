@@ -132,6 +132,8 @@ class Device {
   // Modulation offsets in knob units, written once per period by the engine.
   std::array<float, 16> mod{};
   float meter = 0;  // output level for the screen
+  // The pitch wheel, -1 to 1: 2 semitones each way, or 2 degrees on a tuned engine.
+  float bend = 0;
 
  protected:
   int P(std::string_view label) const;  // param index by label; aborts in debug if missing

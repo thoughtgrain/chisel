@@ -225,7 +225,7 @@ class Lattice final : public Device {
 
  private:
   struct Voice {
-    bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, from_hz = 220, target_hz = 220;
+    bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, from_hz = 220, target_hz = 220, wheel = 1;
     float p1 = 0, p2 = 0, p3 = 0, fb = 0, drift_v = 0; Env env; Svf filt; Delay ks; Rng rng; Apx apx;
   };
   int model_, timbre_, color_, morph_, attack_, decay_, release_, apx_, tuning_, root_, drift_, detune_, glide_, voices_n_, velocity_, level_;
@@ -248,7 +248,7 @@ class Wavetable final : public Device {
   int tuning() const override { return vi(tuning_); }
 
  private:
-  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, p1 = 0, p2 = 0, pa = 0, pb = 0; uint32_t age = 0; Env env; Apx apx; };
+  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, p1 = 0, p2 = 0, pa = 0, pb = 0; uint32_t age = 0; Env env; Apx apx; };
   int table_a_, pos_a_, table_b_, pos_b_, blend_, animate_, arate_, apx_, tuning_, root_, detune_, octave_, attack_, decay_, release_, level_;
   std::array<Voice, 8> voices_{};
   size_t next_ = 0;
@@ -280,7 +280,7 @@ class Swarm final : public Device {
   int tuning() const override { return vi(tuning_); }
 
  private:
-  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; };
+  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; };
   int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, release_, level_;
   std::array<Voice, 4> voices_{};
   size_t next_ = 0;

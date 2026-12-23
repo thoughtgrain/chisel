@@ -19,10 +19,13 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <csignal>
 #include <cstdio>
+#include <map>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "dsp/common.hpp"
 #include "engine/engine.hpp"
@@ -60,41 +63,61 @@ void audio_thread(chisel::engine::Engine* e, chisel::audio::Pcm* out, chisel::au
     if (!out->write(ol, orr, chisel::dsp::kBlock)) { std::fprintf(stderr, "chisel: audio output failed\n"); break; }
   }
 }
-// External MIDI. MIDI CONFIG's PORT can change at any time: the ports reopen when it does.
+// External MIDI. Ports come and go: every two seconds, and at once when MIDI CONFIG's PORT
+// changes, this looks again and opens or closes what changed. Each port has its own
+// parser, so two keyboards playing at once can't cut into each other's messages.
 void midi_thread(chisel::engine::Engine* e, chisel::App* app, std::atomic<bool>* run) {
-  chisel::midi::Ports ports;
-  int open_as = -1, from = -1;
+  using namespace chisel::midi;
+  Ports ports;
   auto& router = app->midi();
-  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+  auto ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+  auto sink = [&](const Message& m) {
     auto g = e->lock();
-    router.receive(m, static_cast<double>(now_ms()));
-  });
+    router.receive(m, ms());
+  };
+  std::map<std::string, Parser> parsers;  // by device path
+  std::vector<PortInfo> found;
+  std::vector<pollfd> pfds;
+  std::string name, opened_name;
+  int opened = -1;
+  double next_scan = 0;
   uint8_t buf[512];
-  int64_t next_scan = 0;
   while (run->load()) {
     int want;
     bool thru;
-    { auto g = e->lock(); want = router.port; thru = router.thru; }
-    const int64_t t = now_ms();
-    if (want != open_as || (ports.fds().empty() && t >= next_scan)) {  // a cable plugged in later is found within 2 s
-      ports.open(want);
-      open_as = want;
-      next_scan = t + 2000;
+    { auto g = e->lock(); want = router.port; name = router.port_name; thru = router.thru; router.tick(ms()); }
+    const bool scan = ms() >= next_scan;
+    if (scan) {
+      next_scan = ms() + 2000;
+      found = find_ports();
+      std::vector<std::string> names;
+      for (const auto& p : found) names.push_back(p.name);
+      auto g = e->lock();
+      router.port_names = std::move(names);
     }
-    std::vector<pollfd> pfds;
-    for (int fd : ports.fds()) pfds.push_back({fd, POLLIN, 0});
-    if (pfds.empty()) ::poll(nullptr, 0, 1);
-    else if (::poll(pfds.data(), pfds.size(), 1) > 0) {
-      size_t n;
-      while ((n = ports.read(buf, sizeof buf, &from)) > 0) {
-        parser.feed({buf, n});
-        if (thru) ports.write({buf, n}, from);
+    if (scan || want != opened || name != opened_name) {
+      ports.refresh(found, want, name);
+      opened = want; opened_name = name;
+      std::erase_if(parsers, [&](const auto& kv) { for (size_t i = 0; i < ports.size(); ++i) if (ports.info(i).path == kv.first) return false; return true; });
+    }
+    pfds.clear();
+    for (size_t i = 0; i < ports.size(); ++i) pfds.push_back({ports.fd(i), POLLIN, 0});
+    if (::poll(pfds.data(), pfds.size(), 1) > 0)
+      for (size_t i = pfds.size(); i-- > 0;) {  // backwards: dropping one leaves the rest in place
+        size_t n = 0;
+        if (pfds[i].revents & POLLIN)
+          while ((n = ports.read(i, buf, sizeof buf)) > 0) {
+            parsers.try_emplace(ports.info(i).path, sink).first->second.feed({buf, n});
+            if (thru)  // out of every port, the jacks' own OUT included; never back up USB to the computer it came from
+              for (size_t k = 0; k < ports.size(); ++k)
+                if (k != i || !ports.info(k).usb) ports.write(k, {buf, n});
+          }
+        if (pfds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) ports.drop(i);  // unplugged
       }
-    }
     chisel::engine::Engine::MidiOut out;
     uint8_t q[384];
     size_t qn = 0;
-    while (qn + 3 <= sizeof q && e->pop_midi(out)) { std::copy(out.b, out.b + out.n, q + qn); qn += out.n; }
+    while (qn + sizeof out.b <= sizeof q && e->pop_midi(out)) { std::copy(out.b, out.b + out.n, q + qn); qn += out.n; }
     if (qn) ports.write({q, qn});
   }
   ports.close();

@@ -69,7 +69,7 @@ CHISEL may move to other hardware one day, so I don't want anything that only th
 
 - **Akai's Knob FX plugins.** They're loaded by the stock app, which CHISEL replaces. The effects list names them so it's clear.
 - **SD CARD ACCESS** over USB is the stock app's. PROJECT says how to get there: hold SHIFT + STOP to quit, then use stock's.
-- **MTC and the 5 V SYNC OUT.** CHISEL sends and follows MIDI clock; I haven't found SYNC OUT from Linux.
+- **The 5 V SYNC OUT pulse.** I haven't found it from Linux yet. MIDI clock and MTC both work, in and out.
 - **Usage Monitor.** MIX's MAIN page shows CHISEL's own DSP load instead.
 
 ## The control surface

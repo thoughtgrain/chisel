@@ -260,14 +260,21 @@ class Engine {
 
   // MIDI out: what the engine plays, queued for the MIDI thread. Written with the engine
   // lock held (UI and audio threads take turns), read by the MIDI thread without it.
+  enum Sync { kSyncOff = 0, kSyncClock, kSyncMtc };
+  static constexpr int kMtcFps = 30;  // what MTC out runs at (30, non-drop)
   struct MidiCfg {
     std::array<int, kTracks> channel{{0, 1, 2, 3}};  // each track's channel, 0-15
     int notes_out = 0;     // 0 off, 1 notes you play, 2 those and the sequencer's
-    bool clock_out = false;
-    bool clock_in = false;  // follow an incoming clock: the tempo and transport come from outside
+    int clock_out = kSyncOff;
+    int clock_in = kSyncOff;  // CLOCK: tempo, transport and position come from outside; MTC: transport and position
   } midi;
-  struct MidiOut { uint8_t b[3]{}; uint8_t n = 0; };
+  struct MidiOut { uint8_t b[10]{}; uint8_t n = 0; };  // 10: an MTC full frame, the longest thing sent
   bool pop_midi(MidiOut& m);
+  void pitch_bend(int t, float x);       // -1 to 1
+  void locate(double beat);              // move the song to a position, playing or not
+  // Following an outside clock: how much faster (or slower) than its own tempo the song
+  // runs, to close a small gap without skipping steps. 1 when following nothing.
+  void set_trim(double x) { trim_ = x; }
   int midi_note(int t, int note) const;  // a track's note as a MIDI note number
   float main_meter() const { return main_meter_; }
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
@@ -312,6 +319,12 @@ class Engine {
   std::array<float, dsp::kBlock> zeros_{};
   void emit(int t, int note, float vel, bool on, bool by_hand);
   void emit_raw(uint8_t a, uint8_t b = 0, uint8_t c = 0, uint8_t n = 1);
+  void emit_bytes(const uint8_t* b, uint8_t n);
+  void out_off(int t);                   // note off for everything this track still holds on outside gear
+  void settle();                         // let go of what the clock left sounding, before it jumps
+  void sync_start(uint8_t transport);    // tell what follows us that the song runs from here
+  std::array<std::array<uint8_t, 128>, kTracks> out_held_{};  // the channel (+1) each sounding note went out on
+  double trim_ = 1, mtc_s_ = 0;
   std::array<MidiOut, 2048> midi_q_{};
   std::atomic<uint32_t> midi_w_{0}, midi_r_{0};
   bool by_hand_ = false;

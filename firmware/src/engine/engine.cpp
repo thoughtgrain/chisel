@@ -202,6 +202,7 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   if (project_cost() - freed + spec->cost > params::kBudget) return false;
   auto old_sample = cur->sample();
   cur->all_off();
+  if (source_slot) out_off(t);  // the new engine maps notes its own way: let go under the old one
   cur = dsp::make_device(id);
   if (cur->uses_sample()) cur->set_sample(old_sample ? old_sample : make_init_sample());
   tr.bypass[static_cast<size_t>(pos)] = false;
@@ -292,18 +293,37 @@ int Engine::midi_note(int t, int note) const {
   return std::clamp(note, 0, 127);
 }
 void Engine::emit_raw(uint8_t a, uint8_t b, uint8_t c, uint8_t n) {
+  const uint8_t bytes[3] = {a, b, c};
+  emit_bytes(bytes, n);
+}
+void Engine::emit_bytes(const uint8_t* b, uint8_t n) {
   const uint32_t w = midi_w_.load(std::memory_order_relaxed);
   if (w - midi_r_.load(std::memory_order_acquire) >= midi_q_.size()) return;  // full: drop rather than wait
   auto& m = midi_q_[w % midi_q_.size()];
-  m.b[0] = a; m.b[1] = b; m.b[2] = c; m.n = n;
+  std::copy(b, b + n, m.b);
+  m.n = n;
   midi_w_.store(w + 1, std::memory_order_release);
 }
 void Engine::emit(int t, int note, float vel, bool on, bool by_hand) {
-  if (midi.notes_out == 0 || (midi.notes_out == 1 && !by_hand) || t < 0 || t >= kTracks) return;
+  if (t < 0 || t >= kTracks) return;
+  if (!on) {  // off goes out whenever its on did, on the same channel, whatever the settings say by now
+    auto& held = out_held_[static_cast<size_t>(t)][static_cast<size_t>(midi_note(t, note))];
+    if (held) emit_raw(static_cast<uint8_t>(0x80 | (held - 1)), static_cast<uint8_t>(midi_note(t, note)), 0, 3);
+    held = 0;
+    return;
+  }
+  if (midi.notes_out == 0 || (midi.notes_out == 1 && !by_hand)) return;
   const auto ch = static_cast<uint8_t>(midi.channel[static_cast<size_t>(t)] & 15);
   const auto nn = static_cast<uint8_t>(midi_note(t, note));
-  if (on) emit_raw(static_cast<uint8_t>(0x90 | ch), nn, static_cast<uint8_t>(std::clamp(static_cast<int>(vel * 127.0f + 0.5f), 1, 127)), 3);
-  else emit_raw(static_cast<uint8_t>(0x80 | ch), nn, 0, 3);
+  auto& held = out_held_[static_cast<size_t>(t)][nn];
+  if (held && held != ch + 1) emit_raw(static_cast<uint8_t>(0x80 | (held - 1)), nn, 0, 3);  // the channel changed under it
+  held = static_cast<uint8_t>(ch + 1);
+  emit_raw(static_cast<uint8_t>(0x90 | ch), nn, static_cast<uint8_t>(std::clamp(static_cast<int>(vel * 127.0f + 0.5f), 1, 127)), 3);
+}
+void Engine::out_off(int t) {
+  auto& row = out_held_[static_cast<size_t>(t)];
+  for (size_t n = 0; n < row.size(); ++n)
+    if (row[n]) { emit_raw(static_cast<uint8_t>(0x80 | (row[n] - 1)), static_cast<uint8_t>(n), 0, 3); row[n] = 0; }
 }
 bool Engine::pop_midi(MidiOut& m) {
   const uint32_t r = midi_r_.load(std::memory_order_relaxed);
@@ -351,35 +371,71 @@ void Engine::run_arps(double from, double to) {
 }
 void Engine::pressure(int t, int note, float p) { if (auto* s = track(t).source()) s->pressure(note, p); }
 
+void Engine::pitch_bend(int t, float x) { if (auto* s = track(t).source()) s->bend = std::clamp(x, -1.0f, 1.0f); }
+
+void Engine::settle() {
+  for (int t = 0; t < kTracks; ++t) {
+    auto& tr = track(t);
+    if (auto* src = tr.source()) for (const auto& p : tr.pending_off) { src->note_off(p.note); emit(t, p.note, 0, false, false); }
+    tr.pending_off.clear(); tr.pending_on.clear();
+  }
+}
+
+// CLOCK: a start or continue byte. MTC: a full frame with the position, then quarter
+// frames from render().
+void Engine::sync_start(uint8_t transport) {
+  mtc_s_ = beat_ * 60.0 / static_cast<double>(bpm_);
+  if (midi.clock_out == kSyncClock) emit_raw(transport);
+  if (midi.clock_out == kSyncMtc) {
+    const auto f = static_cast<int64_t>(mtc_s_ * kMtcFps);
+    const int64_t s = f / kMtcFps;
+    const uint8_t full[10] = {0xF0, 0x7F, 0x7F, 0x01, 0x01, static_cast<uint8_t>(0x60 | (s / 3600 % 24)), static_cast<uint8_t>(s / 60 % 60),
+                              static_cast<uint8_t>(s % 60), static_cast<uint8_t>(f % kMtcFps), 0xF7};  // 0x60: 30 fps
+    emit_bytes(full, 10);
+  }
+}
+
+void Engine::locate(double beat) {
+  settle();
+  for (int t = 0; t < kTracks; ++t) release_locks(t);
+  beat_ = std::max(0.0, beat);
+  preroll_ = 0;
+  for (auto& tr : tracks_) tr.arp.resync();
+  rec_k_.fill(-1);
+  const int six = std::min(16383, static_cast<int>(beat_ * 4));  // song position counts sixteenths
+  if (midi.clock_out == kSyncClock) emit_raw(0xF2, static_cast<uint8_t>(six & 127), static_cast<uint8_t>(six >> 7), 3);
+  if (midi.clock_out == kSyncMtc) sync_start(0);
+}
+
 void Engine::resume() {
   if (playing_) return;
   playing_ = true;  // beat_ stays where STOP left it
+  trim_ = 1;
   for (auto& tr : tracks_) tr.arp.resync();
-  if (midi.clock_out) emit_raw(0xFB);
+  sync_start(0xFB);
 }
 
 void Engine::play(int count_in_beats) {
   if (playing_) return;
   playing_ = true; beat_ = 0;
   preroll_ = std::max(0, count_in_beats);
-  if (midi.clock_out && preroll_ <= 0) emit_raw(0xFA);
-  for (auto& tr : tracks_) {  // the clock jumps to the song's: settle what the free clock left sounding
-    if (auto* src = tr.source()) for (const auto& p : tr.pending_off) src->note_off(p.note);
-    tr.pending_off.clear(); tr.pending_on.clear();
-    tr.arp.resync();
-  }
+  trim_ = 1;
+  settle();  // the clock jumps to the song's
+  if (preroll_ <= 0) sync_start(0xFA);
+  for (auto& tr : tracks_) tr.arp.resync();
   for (int t = 0; t < kTracks; ++t) release_locks(t);  // nothing left over from auditioning a lock
   for (auto& tr : tracks_) for (auto& m : tr.mods) m.seq_pos = 0;
   rec_k_.fill(-1);
 }
 void Engine::stop() {
-  if (!playing_) { for (auto& tr : tracks_) if (tr.source()) tr.source()->all_off(); }  // twice stops all audio
-  else if (midi.clock_out) emit_raw(0xFC);
+  if (!playing_) {  // twice stops all audio, here and on what we play
+    for (int t = 0; t < kTracks; ++t) { if (track(t).source()) track(t).source()->all_off(); out_off(t); }
+  } else if (midi.clock_out == kSyncClock) emit_raw(0xFC);  // MTC has no stop: its quarter frames end
   playing_ = false;
   preroll_ = 0;
+  trim_ = 1;
+  settle();
   for (auto& tr : tracks_) {
-    if (auto* src = tr.source()) for (const auto& p : tr.pending_off) src->note_off(p.note);
-    tr.pending_off.clear(); tr.pending_on.clear();
     if (!tr.arp.latch) tr.arp.clear();  // the sequencer's notes leave the arp; a latched chord stays
     tr.arp.resync();
   }
@@ -509,8 +565,14 @@ void Engine::run_sequencer(double from, double to) {
         if (strike) {
           const int note = row + (s.accent ? 8 : 0);
           play_on(tr, note, vel);
-          if (tr.arp.on) tr.pending_off.push_back({note, at + sd * 0.9, 0});  // the arp holds the voice for the step
-          for (int r = 1; r < hits; ++r) tr.pending_on.push_back({note, at + sd * r / hits, vel * 0.85f});
+          // A drum step is a tap, let go at once, unless its LENGTH runs past the step: then the pad is held.
+          const double steps = s.on ? static_cast<double>(kGates[std::clamp(s.gate, 0, kGateCount - 1)]) : 0;
+          tr.pending_off.push_back({note, at + (steps > 1 ? steps * sd : tr.arp.on ? sd * 0.9 : 0.02), 0});
+          for (int r = 1; r < hits; ++r) {
+            const double hit = at + sd * r / hits;
+            tr.pending_on.push_back({note, hit, vel * 0.85f});
+            if (steps <= 1 && !tr.arp.on) tr.pending_off.push_back({note, hit + 0.02, 0});
+          }
           continue;
         }
         const double gate = std::min(static_cast<double>(kGates[std::clamp(s.gate, 0, kGateCount - 1)]) * sd, hits > 1 ? sd / hits * 0.9 : 1e9);
@@ -670,7 +732,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     return;
   }
   n = std::min(n, kBlock);
-  const double beats = static_cast<double>(n) / (60.0 / static_cast<double>(bpm_) * static_cast<double>(kSr));
+  const double beats = static_cast<double>(n) / (60.0 / static_cast<double>(bpm_) * static_cast<double>(kSr)) * (playing_ ? trim_ : 1.0);
   // INPUT CONFIG: gain and which channels, then RECALL keeps the last 25 s of it
   std::array<float, kBlock> inl{}, inr{};
   if (in_l && in_r) {
@@ -691,7 +753,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   const bool counting = playing_ && preroll_ > 0;
   if (counting) {
     preroll_ -= beats;
-    if (preroll_ <= 0) { preroll_ = 0; if (midi.clock_out) emit_raw(0xFA); }
+    if (preroll_ <= 0) { preroll_ = 0; sync_start(0xFA); }
   }
   if (temp_fading_) {  // TEMP off with a fade: on the beat clock, playing or not
     temp_t_ += static_cast<float>(beats) / kTempFades[std::clamp(temp_fade, 1, kTempFadeCount - 1)];
@@ -702,8 +764,18 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     const double from = playing_ && !counting ? beat_ : free_;
     run_pending(from, from + beats);
     if (playing_ && !counting) run_sequencer(beat_, beat_ + beats);
-    if (playing_ && !counting && midi.clock_out)  // MIDI clock: 24 per beat
-      for (auto k = static_cast<int64_t>(std::floor(beat_ * 24)); k < static_cast<int64_t>(std::floor((beat_ + beats) * 24)); ++k) emit_raw(0xF8);
+    if (playing_ && !counting && midi.clock_out == kSyncMtc) {  // MTC: four quarter frames a frame, eight to a whole time
+      const double to = mtc_s_ + static_cast<double>(n) / static_cast<double>(kSr);
+      for (auto k = static_cast<int64_t>(std::ceil(mtc_s_ * kMtcFps * 4)); static_cast<double>(k) < to * kMtcFps * 4; ++k) {
+        const int64_t f = (k - k % 8) / 4, s = f / kMtcFps;  // the time when this group of eight began
+        const int piece = static_cast<int>(k % 8);
+        const auto part = static_cast<int>(piece < 2 ? f % kMtcFps : piece < 4 ? s % 60 : piece < 6 ? s / 60 % 60 : (s / 3600 % 24) | 0x60);
+        emit_raw(0xF1, static_cast<uint8_t>(piece << 4 | (piece & 1 ? part >> 4 : part & 15)), 0, 2);
+      }
+      mtc_s_ = to;
+    }
+    if (playing_ && !counting && midi.clock_out == kSyncClock)  // MIDI clock: 24 per beat, the first one on beat 0
+      for (auto k = static_cast<int64_t>(std::ceil(beat_ * 24)); static_cast<double>(k) < (beat_ + beats) * 24; ++k) emit_raw(0xF8);
     run_arps(from, from + beats);
     free_ += beats;
   }

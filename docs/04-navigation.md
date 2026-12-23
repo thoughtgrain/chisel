@@ -134,7 +134,7 @@ The pads are 16 steps; **B1** turns to the next 16 (SHIFT + B1 is ROWS: every ro
 
 | | K1 | K2 | K3 |
 | --- | --- | --- | --- |
-| | NOTE | VEL | GATE |
+| | NOTE | VEL | LENGTH |
 | SHIFT | CHANCE | COND | NUDGE |
 | B3 MORE | RATCHET | CHORD | ACCENT |
 | B3 MORE + SHIFT | LENGTH | SPEED | SWING |
@@ -211,7 +211,7 @@ Three pages hold the stock firmware's settings. Each is a list: the ENCODER or �
 
 | Page | Opens with | Lines |
 | --- | --- | --- |
-| **MIDI CONFIG** | SHIFT + pad 8 | PORT, MIDI IN, TRACK 1–4 channels, NOTES OUT, CLOCK IN, CLOCK OUT, MIDI THRU, PROGRAM CHANGE, MIDI LEARN, FORGET LEARNED, KNOB TAKEOVER, FADER TAKEOVER |
+| **MIDI CONFIG** | SHIFT + pad 8 | PORT, MIDI IN, TRACK 1–4 channels, NOTES OUT, SYNC IN, SYNC OUT, MIDI THRU, PROGRAM CHANGE, MIDI LEARN, FORGET LEARNED, KNOB TAKEOVER, FADER TAKEOVER |
 | **INPUT CONFIG** | SHIFT + SAMPLE | INPUT (STEREO, LEFT, RIGHT, L+R MONO), GAIN (−12 to +24 dB), MONITOR 1–4 |
 | **METRONOME** | SHIFT + TAP TEMPO | CLICK, LEVEL, COUNT-IN, REC QUANTIZE |
 
@@ -219,7 +219,7 @@ The click plays while the transport runs, with a higher tick on the bar. SD CARD
 
 ## MIDI
 
-The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port on USB-C. CHISEL opens whichever PORT says: the TRS jacks, USB, or both. A cable plugged in later is found within two seconds.
+The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port on USB-C. PORT picks the TRS jacks, USB, both, or any one port by its own name. The first two go by a guess from the name (Akai doesn't document which is which), so if TRS JACKS turns out to be the wrong one, I pick the right name from the same list. Ports can be plugged in and pulled out at any time; CHISEL notices within two seconds.
 
 **Channels.** Tracks 1–4 listen on channels 1–4 by default, each changeable. With MIDI IN set to ALL → FOCUS, any channel plays the focused track, like stock's "All".
 
@@ -235,13 +235,22 @@ The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port 
 
 Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, drives APX as pad pressure does.
 
-**Controllers.** CC 1 (the mod wheel) rides the selected macro. **MIDI LEARN** ties any other controller to any setting: choose MIDI LEARN, turn the knob I want, then move the controller. FORGET LEARNED clears every tie. **Program change** cues scenes 1–128 when PROGRAM CHANGE is on.
+**Controllers.** The pitch wheel bends the whole track, 2 semitones each way, or 2 degrees of the tuning on LATTICE, WAVETABLE and SWARM. CC 1 (the mod wheel) rides the selected macro. **MIDI LEARN** ties any other controller to any setting: choose MIDI LEARN, turn the knob I want, then move the controller. FORGET LEARNED clears every tie. **Program change** cues scenes 1–128 when PROGRAM CHANGE is on.
 
-**Notes out.** NOTES OUT sends what plays on each track's channel, mapped the same way as notes in, so a CHISEL track can drive an outside synth or be recorded by a DAW. PLAYED sends the pads and notes from MIDI (stock's "Always"); ALL adds the sequencer, the arp and GEN.
+**Notes out.** NOTES OUT sends what plays on each track's channel, mapped the same way as notes in, so a CHISEL track can drive an outside synth or be recorded by a DAW. PLAYED sends what I play on the pads; ALL adds the sequencer, the arp and GEN. Notes that came in over MIDI aren't sent back out (that's what THRU is for), because a DAW would play them twice. Whatever went out is always let go: on STOP, or if I change the engine, the channel or NOTES OUT while a note is held.
 
-**Clock.** CLOCK OUT sends 24 ticks a beat with START, STOP and CONTINUE. CLOCK IN follows an outside clock's tempo (averaged over a beat, so a jittery clock doesn't wobble the tempo) and its START, STOP and CONTINUE. **MIDI THRU** copies what comes in on one port to the others.
+**Sync.** SYNC IN and SYNC OUT are each OFF, MIDI CLOCK or MTC, as on stock.
 
-Two things the stock firmware has that CHISEL doesn't, yet: MTC, and the 5 V SYNC OUT pulse, which I haven't found from Linux. And the panel itself never appears as MIDI: it's a separate port named "Control Surface" that only CHISEL reads.
+| | Sends or follows |
+| --- | --- |
+| MIDI CLOCK | Tempo (24 ticks a beat), START, STOP, CONTINUE and song position |
+| MTC | Transport and position. MTC carries no tempo, so I set the same BPM on both ends. Out is 30 fps; in follows 24, 25, 29.97 drop-frame and 30 |
+
+Following isn't only matching the tempo: a tempo that's 0.1% off is a sixteenth late after a few minutes. So CHISEL also compares positions, and closes a small gap by running up to 2% fast or slow, which never skips a step. If the source jumps, the song jumps with it. STOP on CHISEL always wins, until the source starts again. With MTC the hour is ignored, because many DAWs start their songs at 01:00:00:00.
+
+**MIDI THRU** copies what comes in to every port's OUT, the jacks' own included, but never back up USB to the computer it came from.
+
+One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse, which I haven't found from Linux. The launcher writes what the unit's Linux shows to `launch.log`, so the first run on a unit should settle it. And the panel itself never appears as MIDI: it's a separate port named "Control Surface" that only CHISEL reads.
 
 ## Global controls
 

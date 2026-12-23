@@ -1,5 +1,7 @@
 #include "hal/midi_ports.hpp"
 
+#include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -37,7 +39,7 @@ std::vector<PortInfo> find_ports() {
     for (size_t at = 0; at <= list.size();) {
       size_t comma = list.find(',', at);
       std::string p = list.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
-      if (!p.empty()) out.push_back({p, p, false});
+      if (!p.empty() && ::access(p.c_str(), F_OK) == 0) out.push_back({p, p, looks_usb(p)});
       if (comma == std::string::npos) break;
       at = comma + 1;
     }
@@ -59,53 +61,72 @@ std::vector<PortInfo> find_ports() {
     ::closedir(cd);
   }
   ::closedir(proc);
-  return out;
+  std::sort(out.begin(), out.end(), [](const PortInfo& a, const PortInfo& b) { return a.path < b.path; });
+  std::vector<PortInfo> named = out;  // two ports with one name: tell them apart by device
+  for (auto& p : named)
+    if (std::count_if(out.begin(), out.end(), [&](const PortInfo& q) { return q.name == p.name; }) > 1) p.name += " " + p.path.substr(p.path.find("midi") + 4);
+  return named;
 }
 
-void Ports::open(int which) {
-  close();
-  for (const auto& p : find_ports()) {
-    if ((which == 0 && p.usb) || (which == 1 && !p.usb)) continue;
-    const int fd = ::open(p.path.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
-    if (fd < 0) { std::fprintf(stderr, "chisel: MIDI port %s (%s): can't open\n", p.path.c_str(), p.name.c_str()); continue; }
-    std::fprintf(stderr, "chisel: MIDI port %s (%s)%s\n", p.path.c_str(), p.name.c_str(), p.usb ? " [USB]" : "");
-    fds_.push_back(fd);
-    info_.push_back(p);
+void Ports::refresh(const std::vector<PortInfo>& found, int which, const std::string& name) {
+  auto wanted = [&](const PortInfo& p) { return which == 0 ? !p.usb : which == 1 ? p.usb : which == 3 ? p.name == name : true; };
+  for (size_t i = ports_.size(); i-- > 0;) {
+    const bool here = std::any_of(found.begin(), found.end(), [&](const PortInfo& p) { return p.path == ports_[i].info.path && p.name == ports_[i].info.name; });
+    if (!here || !wanted(ports_[i].info)) drop(i);
   }
+  std::erase_if(failed_, [&](const std::string& f) { return std::none_of(found.begin(), found.end(), [&](const PortInfo& p) { return p.path == f; }); });
+  for (const auto& p : found) {
+    if (!wanted(p) || std::any_of(ports_.begin(), ports_.end(), [&](const Open& o) { return o.info.path == p.path; })) continue;
+    int fd = -1;
+    for (int mode : {O_RDWR, O_RDONLY, O_WRONLY})  // a jack can be one-way
+      if (fd < 0) fd = ::open(p.path.c_str(), mode | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+      if (std::find(failed_.begin(), failed_.end(), p.path) == failed_.end()) {
+        std::fprintf(stderr, "chisel: MIDI port %s (%s): can't open: %s\n", p.path.c_str(), p.name.c_str(), std::strerror(errno));
+        failed_.push_back(p.path);
+      }
+      continue;
+    }
+    std::erase(failed_, p.path);
+    std::fprintf(stderr, "chisel: MIDI port %s (%s)%s\n", p.path.c_str(), p.name.c_str(), p.usb ? " [USB]" : "");
+    ports_.push_back({p, fd});
+  }
+}
+
+void Ports::drop(size_t i) {
+  ::close(ports_[i].fd);
+  ports_.erase(ports_.begin() + static_cast<long>(i));
 }
 
 void Ports::close() {
-  for (int fd : fds_) ::close(fd);
-  fds_.clear();
-  info_.clear();
+  while (!ports_.empty()) drop(ports_.size() - 1);
 }
 
-size_t Ports::read(uint8_t* buf, size_t len, int* port) {
-  for (size_t i = 0; i < fds_.size(); ++i) {
-    const long n = ::read(fds_[i], buf, len);
-    if (n > 0) { if (port) *port = static_cast<int>(i); return static_cast<size_t>(n); }
-  }
-  return 0;
+size_t Ports::read(size_t i, uint8_t* buf, size_t len) {
+  const long n = ::read(ports_[i].fd, buf, len);
+  return n > 0 ? static_cast<size_t>(n) : 0;
 }
 
-void Ports::write(std::span<const uint8_t> bytes, int skip) {
-  for (size_t i = 0; i < fds_.size(); ++i) {
-    if (static_cast<int>(i) == skip) continue;
-    const int fd = fds_[i];
-    size_t at = 0;
-    while (at < bytes.size()) {
-      const long n = ::write(fd, bytes.data() + at, bytes.size() - at);
-      if (n <= 0) break;  // a full or vanished port drops the rest, never blocks
-      at += static_cast<size_t>(n);
-    }
+void Ports::write(std::span<const uint8_t> bytes) {
+  for (size_t i = 0; i < ports_.size(); ++i) write(i, bytes);
+}
+
+void Ports::write(size_t i, std::span<const uint8_t> bytes) {
+  size_t at = 0;
+  while (at < bytes.size()) {
+    const long n = ::write(ports_[i].fd, bytes.data() + at, bytes.size() - at);
+    if (n <= 0) break;  // a full or vanished port drops the rest, never blocks
+    at += static_cast<size_t>(n);
   }
 }
 #else
 std::vector<PortInfo> find_ports() { return {}; }
-void Ports::open(int) {}
+void Ports::refresh(const std::vector<PortInfo>&, int, const std::string&) {}
 void Ports::close() {}
-size_t Ports::read(uint8_t*, size_t, int*) { return 0; }
-void Ports::write(std::span<const uint8_t>, int) {}
+size_t Ports::read(size_t, uint8_t*, size_t) { return 0; }
+void Ports::write(std::span<const uint8_t>) {}
+void Ports::write(size_t, std::span<const uint8_t>) {}
+void Ports::drop(size_t) {}
 #endif
 
 }  // namespace chisel::midi
