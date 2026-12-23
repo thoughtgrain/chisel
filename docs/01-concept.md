@@ -1,26 +1,26 @@
 # 01 · Concept
 
-CHISEL (working title) is an alternate firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks, each a lane that starts as a fixed chain of five stages, **SOURCE → GRAINS → RESONATOR → DRIVE → ECHO**, which you can reorder and add up to two effects to. The stages and devices have plain names that say what they do; only the navigation follows the S-4.
+CHISEL is another firmware for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks. Each is a sound of its own (a sample, a drum kit, a synth), a chain of effects, and a loop that plays beside them, and it all fits in the MPC's own buttons.
 
-Version 0.2 changes direction. The first draft invented its own navigation. This one **mirrors the S-4's own views and pages**, puts every S-4 function on the MPC control whose printed label already means something close, and adds two instruments to the source slot: **STRIKE**, a drum synth, and **LATTICE**, a flexible microtonal synth.
+I own two S-4s, and what I love about them is that you start with a sound and keep carving. That's the part I wanted here. The rest of this page is what I decided along the way, and why.
 
-## Why mirror the S-4 instead of reinventing it
+## The rules I kept
 
-The S-4's interface already works. Its views (Track, Scene, Perform, Mod, Mix) and its two-page devices are a model a lot of people have in their hands. If CHISEL follows that model, an S-4 owner can pick up an MPC Sample running CHISEL and already know where things live. Anyone learning on CHISEL can move to an S-4 the same way.
+1. **The printed label wins.** A button does what's printed on it, and SHIFT + a control does what's printed under it. If it says PAD FX, it should do something pad-and-effect shaped. Everything Akai taught your hands still works.
+2. **It starts with one sound.** Four busy tracks are something to dig out of. One beat is something to build on.
+3. **The ENCODER is the cursor.** Turn it to move through what's on the screen, push it to do the thing. The pads are shortcuts. Nothing needs them to get around, so this could live on other hardware one day.
+4. **Hands are part of the sound.** How hard you hit a pad, how long you hold it and how you lean on it can each change a note, move an effect or bring in a second sound.
+5. **You can get out of anything.** Undo works everywhere, scenes keep themselves, leaving saves what you were doing, and Akai's own OS is always a button press away and never touched.
+6. **The screen is monochrome.** Soft white on black. Shapes and words carry the meaning, colour stays on the pads, and red only ever means recording.
+7. **Nothing is only visual.** Whatever the screen shows, CHISEL can say in words.
+8. **You can add to it.** A synth or an effect can be a text file you write yourself.
 
-The MPC Sample also has its own printed labels, and fighting them is a losing game. If a button says PAD FX, it should do something pad-and-effect shaped. The good news: most S-4 views have an MPC label that already fits. I go through it button by button in [Hardware](02-hardware.md).
+## How it changed
 
-## The six rules
-
-1. **Same views as the S-4.** Track, Scene, Perform, Mod and Mix all exist and work the way they do on the S-4. CHISEL adds only Keys and Step, because the MPC has pads to play.
-2. **Labels mean what they say.** Every function goes on the button whose printed word fits it. Where nothing fits, it goes on a pad, and the screen names it.
-3. **Eight parameters, four controls.** S-4 pages have 8 parameters in 2 rows of 4. K1, K2, K3 and the ENCODER are four controls in a row, so they edit one row at a time, and −/+ switches rows.
-4. **Pressure is a mod source.** The S-4's action buttons and Perform macros become pressure pads.
-5. **The screen is monochrome.** Soft white on black, like an Elektron box. Shapes and inverted text carry meaning; color stays on the pads.
-6. **A fixed chain you're allowed to break.** Every track starts with the same five stages in the same order, so a new track is never a blank page. Then you can move the core effects and add two more from a library, within a DSP budget the screen always shows.
+The first version of this spec copied the S-4's views and its pages of eight settings. On paper that made sense. On the unit it didn't: the MPC has three knobs in a row, not four, and its labels already mean something. So I turned it round. The S-4 is in the sound and in the idea of carving, and the navigation belongs to the MPC. [Navigation](04-navigation.md) is where that ended up.
 
 ## What this isn't
 
-- It isn't a clone of the S-4's firmware. The navigation follows the S-4 so the model carries over, but the stages and devices have CHISEL's own plain names. The DSP, the instruments and the MPC mapping are my own design.
-- It isn't an implementation plan yet. Anything that depends on Akai's SDK is listed in [open questions](10-open-questions.md).
-- It isn't a replacement for an S-4. If you like the device, support Torso.
+- It isn't a clone of the S-4's firmware. The DSP, the instruments and the way it's laid out are my own.
+- It isn't a replacement for an S-4. If you like what this does, support Torso and get the real thing.
+- It isn't Akai's. Running it is at your own risk, and [Building it](11-building.md) says exactly what it does and doesn't touch.

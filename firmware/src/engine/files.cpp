@@ -4,6 +4,7 @@
 #include "engine/disk.hpp"
 #include "dsp/sources.hpp"
 
+#include <memory>
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -55,9 +56,16 @@ static bool write_all(const std::string& path, const void* data, size_t len) {
   return std::fclose(f) == 0 && ok;
 }
 
+static dsp::SamplePtr parse_wav(const std::vector<uint8_t>& d, std::string* error, double max_seconds, bool as_it_is);
 dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_seconds) {
   std::vector<uint8_t> d;
   if (!read_all(path, d)) { if (error) *error = "can't open " + path; return nullptr; }
+  auto s = parse_wav(d, error, max_seconds, false);
+  if (s) std::const_pointer_cast<dsp::Sample>(s)->path = path;
+  return s;
+}
+// as_it_is: every sample as written, whatever rate it says it is (a wavetable has no rate).
+static dsp::SamplePtr parse_wav(const std::vector<uint8_t>& d, std::string* error, double max_seconds, bool as_it_is) {
   if (d.size() < 44 || std::memcmp(d.data(), "RIFF", 4) || std::memcmp(d.data() + 8, "WAVE", 4)) { if (error) *error = "not a WAV file"; return nullptr; }
   uint16_t fmt = 0, ch = 0, bits = 0;
   uint32_t rate = 0;
@@ -85,7 +93,7 @@ dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_
     return static_cast<float>(static_cast<int32_t>(u32(q))) / 2147483648.0f;
   };
   auto s = std::make_shared<dsp::Sample>();
-  s->path = path;
+  if (as_it_is) rate = static_cast<uint32_t>(dsp::kSr);
   const double step = static_cast<double>(rate) / static_cast<double>(dsp::kSr);  // linear-interpolated rate conversion
   const auto out_frames = static_cast<size_t>(static_cast<double>(frames) / step);
   s->l.resize(out_frames); s->r.resize(out_frames);
@@ -198,6 +206,50 @@ bool save_text(const std::string& path, const std::string& text) {
   if (const auto slash = path.rfind('/'); slash != std::string::npos && slash > 0) mkdirs(path.substr(0, slash));
   return write_all(path, text.data(), text.size());
 }
+std::string tunings_dir() { return sd_root() + "/CHISEL/tunings"; }
+std::string wavetables_dir() { return sd_root() + "/CHISEL/wavetables"; }
+
+namespace {
+UserFile g_tuning, g_table;  // USER's: the file itself, so a project can keep a copy
+bool take_tuning(engine::Engine& e, const std::string& name, std::vector<uint8_t> bytes, bool locked, std::string* error) {
+  std::vector<float> cents;
+  if (!dsp::parse_scl(std::string(bytes.begin(), bytes.end()), &cents, error)) return false;
+  auto g = locked ? std::unique_lock<std::mutex>() : e.lock();
+  dsp::set_user_tuning(cents);
+  if (g.owns_lock()) g.unlock();
+  g_tuning = {name, std::move(bytes)};
+  return true;
+}
+bool take_table(engine::Engine& e, const std::string& name, std::vector<uint8_t> bytes, bool locked, std::string* error) {
+  auto s = parse_wav(bytes, error, 0, true);
+  if (!s) return false;
+  const size_t n = s->l.size();
+  if (n < 16) { if (error) *error = "THERE'S NO WAVE IN IT"; return false; }
+  std::vector<std::vector<float>> frames;
+  const size_t one = n % 2048 == 0 ? 2048 : n % 1024 == 0 && n > 4096 ? 1024 : n % 256 == 0 && n > 4096 ? 256 : n <= 4096 ? n : 2048;  // 2048 is what most synths write
+  for (size_t at = 0; at + one <= n && frames.size() < 256; at += one) frames.emplace_back(s->l.begin() + static_cast<std::ptrdiff_t>(at), s->l.begin() + static_cast<std::ptrdiff_t>(at + one));
+  const auto table = dsp::make_user_table(frames);
+  auto g = locked ? std::unique_lock<std::mutex>() : e.lock();
+  dsp::set_user_table(table);
+  if (g.owns_lock()) g.unlock();
+  g_table = {name, std::move(bytes)};
+  return true;
+}
+}  // namespace
+
+const UserFile& user_tuning() { return g_tuning; }
+const UserFile& user_table() { return g_table; }
+bool load_tuning(engine::Engine& e, const std::string& path, std::string* error) {
+  std::vector<uint8_t> bytes;
+  if (!read_all(path, bytes)) { if (error) *error = "CAN'T OPEN IT"; return false; }
+  return take_tuning(e, path.substr(path.rfind('/') + 1), std::move(bytes), false, error);
+}
+bool load_table(engine::Engine& e, const std::string& path, std::string* error) {
+  std::vector<uint8_t> bytes;
+  if (!read_all(path, bytes)) { if (error) *error = "CAN'T OPEN IT"; return false; }
+  if (bytes.size() > (static_cast<size_t>(8) << 20)) { if (error) *error = "TOO LONG TO BE A WAVETABLE"; return false; }
+  return take_table(e, path.substr(path.rfind('/') + 1), std::move(bytes), false, error);
+}
 std::string samples_dir() {
   std::string s = sd_root() + "/CHISEL/samples";
   struct stat st {};
@@ -260,20 +312,35 @@ void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Sett
 bool save_project(engine::Engine& e, const std::string& name, std::string* error) {
   const std::string dir = projects_dir() + "/" + name;
   if (!mkdirs(dir)) { if (error) *error = "can't create " + dir; return false; }
-  e.settle_all();
-  e.keep_scene();
+  // Each piece is copied under the engine's lock and written without it, so the music never waits
+  // for the card. Recordings that have just finished become samples first, the same way.
+  for (;;) {
+    dsp::SampleSource* rec;
+    { auto g = e.lock(); rec = e.to_settle(); }
+    if (!rec) break;
+    auto s = rec->sample();  // nothing writes it once recording stops, and only this thread deletes devices
+    std::pair<dsp::AudioBuf, dsp::AudioBuf> old;
+    auto g = e.lock();
+    if (rec->can_settle()) old = rec->settle(std::move(s));
+  }
+  int playing;
+  { auto g = e.lock(); e.keep_scene(); playing = e.playing_scene(); }
+  // One track at a time is copied under the lock, which takes microseconds, and put into words after
+  // it's let go, which can take milliseconds. The big pieces are made beforehand, so nothing's allocated.
+  auto steps = std::make_unique<engine::Pattern>();
   // Every recording and tape once, however many scenes play it. Audio loaded from the card and
   // untouched is only pointed at; anything made here, or that came from a project's own folder,
   // is written into this one. It's all in memory, so writing over the last save is safe.
   std::map<const dsp::Sample*, std::string> written;
   int n_tapes = 0, n_audio = 0;
-  auto place = [&](const dsp::SamplePtr& a, const char* kind, int& n) -> std::string {  // "" = it couldn't be written
+  std::vector<std::pair<dsp::SamplePtr, std::string>> to_write;
+  auto place = [&](const dsp::SamplePtr& a, const char* kind, int& n) -> std::string {
     auto& path = written[a.get()];
     if (!path.empty()) return path;
     path = a->path;
     if (path.empty() || path.find("/CHISEL/projects/") != std::string::npos) {
       path = dir + "/" + kind + std::to_string(++n) + ".wav";
-      if (!save_wav(path, a->l, a->r, error)) path.clear();
+      to_write.push_back({a, path});
     }
     return path;
   };
@@ -293,77 +360,117 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     return true;
   };
   std::ostringstream o;
-  o << "chisel 3\nbpm " << e.bpm() << "\nmain " << e.main_db << " " << e.main_comp << "\n";
+  {
+    float bpm, main_db, main_comp;
+    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; }
+    o << "chisel 3\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\n";
+  }
+  std::set<std::string> used;
+  struct Now { const params::DeviceSpec* spec; bool off, second; std::array<float, params::kMaxParams> knobs; dsp::Settings all; dsp::SamplePtr held; dsp::DiskPtr disk; };
+  std::vector<Now> lane;
   for (int t = 0; t < engine::kTracks; ++t) {
+    lane.clear(); lane.reserve(16);
+    auto g = e.lock();
     auto& tr = e.track(t);
-    o << "track " << t << "\n";
-    if (tr.home >= 0) o << "home " << tr.home << "\n";
-    if (tr.rec_from != engine::kFromInput) o << "recfrom " << tr.rec_from << "\n";
-    if (tr.gen.on() || tr.gen.seed != 1) {
-      o << "gen " << tr.gen.seed;
-      for (int g : tr.gen.v) o << " " << g;
-      o << "\n";
-    }
-    write_arp(o, tr.arp);
-    o << "mix " << tr.mix.level_db << " " << tr.mix.filter << " " << tr.mix.pan << " " << tr.mix.mute << " " << tr.mix.monitor;
-    for (float s : tr.mix.send) o << " " << s;
-    o << "\n";
-    for (size_t i = 0; i < tr.lane.size(); ++i) {
+    const int home = tr.home, from = tr.rec_from;
+    const engine::Gen gen = tr.gen;
+    const engine::ArpSettings arp = tr.arp;
+    const auto mix = tr.mix;
+    const auto mods = tr.mods;
+    const auto leans = tr.lean;
+    engine::Tape tape;
+    tape.audio = tr.tape.audio; tape.beats = tr.tape.beats; tape.layers = tr.tape.layers; tape.level = tr.tape.level; tape.on = tr.tape.on;
+    *steps = tr.pattern;
+    for (size_t i = 0; i < tr.lane.size() && i < 16; ++i) {
       auto& d = *tr.lane[i];
-      o << "device " << d.id() << " " << (tr.bypass[i] ? 1 : 0);
-      for (int k = 0; k < d.count(); ++k) o << " " << d.get(k);
-      o << "\n";
-      dsp::Settings all;
-      d.read(all);
-      write_more(o, d.spec(), all, i == 1 && tr.second());
-      const auto held = d.held() ? d.held() : d.disk() ? nullptr : d.sample();  // a take still running: as it is now
-      if (!sample_line(o, held, d.disk())) return false;
+      Now n{&d.spec(), static_cast<bool>(tr.bypass[i]), i == 1 && tr.second() != nullptr, {}, {}, nullptr, d.disk()};
+      for (int k = 0; k < d.count(); ++k) n.knobs[static_cast<size_t>(k)] = d.get(k);
+      d.read(n.all);
+      if (!n.disk) n.held = d.held();
+      if (!n.held && !n.disk) n.held = d.sample();  // a take still running: as it is now
+      lane.push_back(std::move(n));
     }
-    if (!tape_line(o, tr.tape)) return false;
-    write_steps(o, tr.pattern);
-    write_mods(o, tr.mods);
-    write_leans(o, tr.lean);
-  }
-  for (size_t m = 0; m < e.macros().size(); ++m) {
-    o << "macro " << m << " " << e.macros()[m].value;
-    for (const auto& tg : e.macros()[m].targets) o << " " << tg.amount;
+    g.unlock();
+    o << "track " << t << "\n";
+    if (home >= 0) o << "home " << home << "\n";
+    if (from != engine::kFromInput) o << "recfrom " << from << "\n";
+    if (gen.on() || gen.seed != 1) write_gen(o, gen);
+    write_arp(o, arp);
+    o << "mix " << mix.level_db << " " << mix.filter << " " << mix.pan << " " << mix.mute << " " << mix.monitor;
+    for (float x : mix.send) o << " " << x;
     o << "\n";
+    for (const auto& d : lane) {
+      used.insert(d.spec->id);
+      o << "device " << d.spec->id << " " << (d.off ? 1 : 0);
+      for (int k = 0; k < d.spec->count; ++k) o << " " << d.knobs[static_cast<size_t>(k)];
+      o << "\n";
+      write_more(o, *d.spec, d.all, d.second);
+      if (!sample_line(o, d.held, d.disk)) return false;
+    }
+    if (!tape_line(o, tape)) return false;
+    write_steps(o, *steps);
+    write_mods(o, mods);
+    write_leans(o, leans);
   }
+  if (!g_tuning.bytes.empty()) o << "usertuning " << g_tuning.name << "\n";
+  if (!g_table.bytes.empty()) o << "usertable " << g_table.name << "\n";
+  {
+    auto g = e.lock();
+    const auto macros = e.macros();
+    g.unlock();
+    for (size_t m = 0; m < macros.size(); ++m) {
+      o << "macro " << m << " " << macros[m].value;
+      for (const auto& tg : macros[m].targets) o << " " << tg.amount;
+      o << "\n";
+    }
+  }
+  std::vector<engine::SceneDevice> devices;
   for (int i = 0; i < engine::kScenes; ++i) {  // each scene: the sounds, mix, steps and tape of every track
-    const auto& sc = e.scene(i);
-    if (!sc.stored) continue;
+    { auto g = e.lock(); if (!e.scene(i).stored) continue; }
     o << "scene " << i << "\n";
     for (size_t t = 0; t < static_cast<size_t>(engine::kTracks); ++t) {
+      devices.clear(); devices.reserve(16);
+      auto g = e.lock();
+      const auto& sc = e.scene(i);
+      devices = sc.devices[t];
+      const auto mods = sc.mods[t];
+      const auto leans = sc.lean[t];
+      const auto arp = sc.arp[t];
+      const auto m = sc.mix[t];
+      const auto gen = sc.gen[t];
+      const auto tape = sc.tape[t];
+      const bool has = sc.steps[t] != nullptr;
+      if (has) *steps = *sc.steps[t];
+      g.unlock();
       o << "strack " << t << "\n";
-      for (const auto& d : sc.devices[t]) {
+      for (const auto& d : devices) {
+        used.insert(d.id);
         const auto* spec = params::find(d.id);
         if (!spec) continue;
         o << "sdev " << d.id;
         for (float x : d.s.v) o << " " << x;
         o << " " << d.bypass << "\n";
-        write_more(o, *spec, d.s, &d == &sc.devices[t].front() + 1 && spec->kind == params::DeviceKind::Source);
+        write_more(o, *spec, d.s, &d == &devices.front() + 1 && spec->kind == params::DeviceKind::Source);
         if (!sample_line(o, d.sample, d.disk)) return false;
       }
-      write_mods(o, sc.mods[t]);
-      write_leans(o, sc.lean[t]);
-      write_arp(o, sc.arp[t]);
-      const auto& m = sc.mix[t];
+      write_mods(o, mods);
+      write_leans(o, leans);
+      write_arp(o, arp);
       o << "mix " << m.level_db << " " << m.filter << " " << m.pan << " " << m.mute << " " << m.monitor;
       for (float x : m.send) o << " " << x;
       o << "\n";
-      write_gen(o, sc.gen[t]);
-      if (!tape_line(o, sc.tape[t])) return false;
-      if (sc.steps[t]) write_steps(o, *sc.steps[t]);
+      write_gen(o, gen);
+      if (!tape_line(o, tape)) return false;
+      if (has) write_steps(o, *steps);
     }
   }
-  o << "playing " << e.playing_scene() << "\n";
-  if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }
-  {  // the synths and effects from files that it uses go with it, so it opens on another card
-    std::set<std::string> used;
-    for (int t = 0; t < engine::kTracks; ++t) for (const auto& d : e.track(t).lane) used.insert(std::string(d->id()));
-    for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) used.insert(d.id);
-    for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) save_text(dir + "/modules/" + m->file, m->text);
-  }
+  o << "playing " << playing << "\n";
+  if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }  // only this thread changes the song
+  // the synths and effects from files that it uses go with it, so it opens on another card
+  for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) save_text(dir + "/modules/" + m->file, m->text);
+  for (const auto& [a, path] : to_write) if (!save_wav(path, a->l, a->r, error)) return false;
+  for (const auto* u : {&g_tuning, &g_table})
+    if (!u->bytes.empty() && !write_all(dir + "/" + u->name, u->bytes.data(), u->bytes.size())) { if (error) *error = "can't write " + u->name; return false; }
   const std::string text = o.str();
   if (!write_all(dir + "/project.txt", text.data(), text.size())) { if (error) *error = "can't write the project"; return false; }
   return true;
@@ -424,6 +531,14 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (sc) { sc->stored = true; for (size_t k = 0; k < static_cast<size_t>(engine::kTracks); ++k) { sc->steps[k] = std::make_shared<engine::Pattern>(); sc->devices[k].reserve(static_cast<size_t>(params::kLaneMax) + 1); } }
     }
     else if (key == "strack") { in >> t; if (!sc) t = -1; }
+    else if (key == "usertuning" || key == "usertable") {  // it came with the project
+      std::string file, why;
+      std::getline(in >> std::ws, file);
+      file = file.substr(file.rfind('/') + 1);
+      std::vector<uint8_t> bytes;
+      const bool ok = read_all(projects_dir() + "/" + name + "/" + file, bytes) && (key == "usertuning" ? take_tuning(e, file, std::move(bytes), true, &why) : take_table(e, file, std::move(bytes), true, &why));
+      if (!ok && error) *error = "WITHOUT " + file;
+    }
     else if (key == "playing") { in >> playing; playing = std::clamp(playing, 0, engine::kScenes - 1); }
     else if (key == "song") { in >> e.song_on; engine::SongPart sp; while (e.song.size() < static_cast<size_t>(engine::kSongMax) && in >> sp.scene >> sp.bars) { sp.scene = std::clamp(sp.scene, 0, engine::kScenes - 1); sp.bars = std::clamp(sp.bars, 1, 64); e.song.push_back(sp); } }
     else if (t < 0 || t >= engine::kTracks) continue;

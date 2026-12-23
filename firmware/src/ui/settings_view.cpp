@@ -26,13 +26,13 @@ std::string settings_path() { return files::sd_root() + "/CHISEL/settings.txt"; 
 struct MenuItem { const char* label; const char* how; int code; };  // code: 1-16 a SHIFT pad, 100+ the rest
 constexpr MenuItem kMenu[] = {
     {"HELP", "S+PUSH", 100},       {"MIDI CONFIG", "S+PAD 8", 101},   {"INPUT CONFIG", "S+SAMPLE", 102},
-    {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113}, {"ENVELOPE", "SOUND, B1x4", 117}, {"PRESS TO TAPE", "LOOP", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
+    {"TEXT AND TOUCH", "", 121}, {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113}, {"ENVELOPE", "SOUND, B1x4", 117}, {"PRESS TO TAPE", "LOOP", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
     {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"FULL LEVEL", "S+PAD 1", 1},
     {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
-    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"READ MODULES AGAIN", "", 115},
+    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120},
     {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
 };
 }  // namespace
@@ -87,6 +87,12 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
         choice("MONITOR " + std::to_string(t + 1), {"OFF", "ON"}, [this, t] { return e_.track(t).mix.monitor ? 1 : 0; }, [this, t](int v) { e_.track(t).mix.monitor = v; });
       break;
     }
+    case Page::Ease: {
+      choice("TEXT SIZE", {"NORMAL", "LARGE"}, [this] { return large_ ? 1 : 0; }, [this](int v) { large_ = v; });
+      choice("PAD TOUCH", {"LIGHT", "NORMAL", "FIRM"}, [this] { return pad_touch_; }, [this](int v) { pad_touch_ = v; });
+      choice("SCREEN READER", {"OFF", "ON"}, [this] { return midi_.speak ? 1 : 0; }, [this](int v) { midi_.speak = v; speaker_.from_the_top(); });
+      break;
+    }
     case Page::Metronome: {
       choice("CLICK", {"OFF", "ON"}, [this] { return e_.metronome ? 1 : 0; }, [this](int v) { e_.metronome = v; });
       std::vector<std::string> lv;
@@ -106,7 +112,7 @@ void App::open_settings(Page p) {
   page_open_ = p;
   list_ = ListState{};
   list_.mode = ListState::Mode::Settings;
-  list_.title = p == Page::Midi ? "MIDI CONFIG" : p == Page::Input ? "INPUT CONFIG" : "METRONOME";
+  list_.title = p == Page::Midi ? "MIDI CONFIG" : p == Page::Ease ? "TEXT AND TOUCH" : p == Page::Input ? "INPUT CONFIG" : "METRONOME";
   refresh_settings();
   for (auto& k : knob_) k = Pickup{};
 }
@@ -170,6 +176,7 @@ void App::menu_select(int i) {
     case 101: open_settings(Page::Midi); break;
     case 102: open_settings(Page::Input); break;
     case 103: open_settings(Page::Metronome); break;
+    case 121: open_settings(Page::Ease); break;
     case 104: if (view_ != View::Perform) set_view(View::Perform); flex_page_ = true; say("FLEX BEAT · HOLD PADS 1-8 · OR PUSH", 1200); break;
     case 105: recall_take(); break;
     case 106: { auto g = e_.lock(); e_.resume(); say("CONTINUE", 700); break; }
@@ -187,6 +194,8 @@ void App::menu_select(int i) {
     }
     case 116: quit_ = true; break;  // shutdown() keeps the session first
     case 117: open_envelope(); break;
+    case 118: case 119: { auto g = e_.lock(); open_list(code == 118 ? ListState::Mode::Tuning : ListState::Mode::Table); break; }
+    case 120: measuring_ = 0; measured_.clear(); say("MEASURING · THIS TAKES A FEW SECONDS", 1500); break;
     case 113: open_lean(); break;
     case 112: open_second(); break;
     case 111: { auto g = e_.lock(); sound_everywhere(); break; }
@@ -238,6 +247,8 @@ void App::save_settings() {  // engine lock held
   o << midi_.to_text();
   o << "takeover " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
   o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << ' ' << e_.rec_length << '\n';
+  o << "ease " << large_ << ' ' << pad_touch_ << '\n';
+  o << "speak " << midi_.speak << '\n';
   o << "input " << e_.input_mode << ' ' << e_.input_gain_db << '\n';
   const std::string text = o.str();
   FILE* f = std::fopen(settings_path().c_str(), "w");
@@ -265,6 +276,8 @@ void App::load_settings() {
     if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
     else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); } }
+    else if (key == "ease") { int big = 0, feel = 1; if (ls >> big >> feel) { large_ = big; pad_touch_ = std::clamp(feel, 0, 2); } }
+    else if (key == "speak") { int on = 0; if (ls >> on) midi_.speak = on; }
     else if (key == "input") { int m = 0; float gdb = 0; if (ls >> m >> gdb) { e_.input_mode = std::clamp(m, 0, 3); e_.input_gain_db = std::clamp(gdb, -12.0f, 24.0f); } }
   }
 }

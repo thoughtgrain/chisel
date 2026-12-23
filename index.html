@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHISEL · a sculpting sampler for the MPC Sample</title>
-<meta name="description" content="A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4: the S-4's views on the MPC's own buttons, a reorderable effects lane, four instruments with APX, and a monochrome screen.">
+<meta name="description" content="Another firmware for the Akai MPC Sample, inspired with love for the Torso S-4: four tracks of synths, samples and loops, played with your hands and carved with effects. Play it in your browser.">
 <meta name="color-scheme" content="dark light">
 <script>
   // Soft dark is the default; a saved choice wins. The docs site shares the key. Runs before paint.
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=0.5.0">
+<link rel="stylesheet" href="assets/styles.css?v=0.5.1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23CC79A7'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -26,12 +26,12 @@
     <nav aria-label="Sections">
       <ul>
         <li><a href="#new">New</a></li>
-        <li><a href="#idea">Idea</a></li>
+        <li><a href="#play">Play</a></li>
+        <li><a href="#hands">Hands</a></li>
         <li><a href="#labels">Labels</a></li>
-        <li><a href="#flow">Signal</a></li>
-        <li><a href="#explore">Explore</a></li>
+        <li><a href="#flow">Sound</a></li>
         <li><a href="#apx">APX</a></li>
-        <li><a href="#screen">Screen</a></li>
+        <li><a href="#make">Make</a></li>
         <li><a href="#a11y">Access</a></li>
         <li><a href="spec/">Docs</a></li>
       </ul>
@@ -50,9 +50,9 @@
       <div class="hero-copy">
         <p class="kicker">Firmware · v0.5 · December 2026</p>
         <h1 id="hero-title"><span class="box">CHISEL</span><span class="desc">sculpting<br>sampler<br>firmware</span></h1>
-        <p class="lede">A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It has the S-4's views, laid onto the MPC's own printed buttons, a fixed effects chain you're allowed to rearrange and add to, and four instruments of its own that all glitch on command.</p>
-        <p class="ctas"><a class="btn primary" href="#explore">Try it on the buttons</a><a class="btn" href="spec/">Read the docs</a></p>
-        <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. It's a design spec, not shipping software. Akai is opening the MPC Sample to custom firmware, and this is what I'd want to build on it.</p>
+        <p class="lede">Another firmware for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. Four tracks of synths, samples and loops, played with your hands and carved with effects, on the buttons the MPC already has.</p>
+        <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="spec/00-getting-started/">Take the tour</a></p>
+        <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. CHISEL runs from the SD card and leaves Akai's own OS alone. It's early, and it's unofficial, so running it on a unit is at your own risk.</p>
       </div>
       <figure class="hero-pads" aria-hidden="true">
         <div class="mini-grid" id="hero-grid"></div>
@@ -63,27 +63,23 @@
   <section id="new" class="sec" aria-labelledby="new-title">
     <div class="wrap">
       <p class="num">01</p>
-      <h2 id="new-title">What's new in v0.5</h2>
-      <p class="intro">CHISEL is now built: a complete firmware in C++ that runs every view, device and effect below, waiting for its first run on a real unit. This version adds a full step sequencer and gives every effect its own picture. The details are in the <a href="spec/">docs</a>.</p>
+      <h2 id="new-title">What's new</h2>
+      <p class="intro">The firmware is written, and the version in your browser is the same code. These are the latest parts of it.</p>
       <ul class="news">
-        <li><h3>The firmware</h3><p>Every view, source, effect, APX, scenes, modulators and projects, with a SampleBoot package for the SD card. It passes 1,322 checks and runs end to end in a simulator; it hasn't run on hardware yet.</p></li>
-        <li><h3>Step sequencer</h3><p>Up to 64 steps per track, paged with <b>PAD BANK</b>, each track with its own length, speed and swing. Every step has probability, conditions (FILL, FIRST, 1:2…), micro-timing, gate length, ratchets and chords. STREAM and LOOPER run free.</p></li>
-        <li><h3>Parameter locks</h3><p>Hold a step and turn any knob to lock it on that step, for the source or any effect in the lane. Steps with locks and no note change the sound without playing. <b>ENCODER PUSH</b> latches it, so nothing has to be held.</p></li>
-        <li><h3>Live recording</h3><p><b>SEQ RECORD</b> writes what you play on the pads to the nearest step, and knob moves as locks. SHIFT + SEQ RECORD captures the main output.</p></li>
-        <li><h3>SEQ modulator</h3><p>A fifth modulator type: 16 values with their own length, rate and glide. Hit the pads to set them; how hard you hit is the value.</p></li>
-        <li><h3>A picture per device</h3><p>Every insert draws what it does from its real settings: true filter and comb responses, the compressor's curve with the signal on it, a keyboard for PITCH, a floor plan for ROOM. The four sample engines each look different.</p></li>
-        <li><h3>Red means recording</h3><p>Red is the only colour on the screen, and it only ever means something is recording. Track ○ moved from vermillion to reddish purple to keep it that way.</p></li>
-        <li><h3>Resample</h3><p>SHIFT + pad 11 points a LOOPER or STREAM at another track or the main mix instead of the input, so you can bounce a sequence into a loop and keep sculpting it.</p></li>
-        <li><h3>A bigger step view</h3><p>The screen shows the whole 64-step pattern for synths, and all eight voices for STRIKE, while the pads edit one page.</p></li>
-        <li><h3>A generative arp</h3><p><b>NOTE REPEAT</b> is now a full arpeggiator per track: nine modes, octaves in any tuning, chords on every note, a Euclidean rhythm that can mutate, chance and random notes, and LOOP to repeat a phrase it found. It works on STRIKE too, and the sequencer can feed it.</p></li>
-        <li><h3>GEN</h3><p>A T-1-style algorithmic sequencer on every track: a Euclidean rhythm, chords that move through a progression in any tuning, melody shapes, note repeats, chance, mutation and LOOP. MODE combines it with your own steps as JOIN, REPLACE, AND, XOR or MASK, every GEN setting can be locked per step, and PRINT freezes what it plays into steps you can edit by hand.</p></li>
-        <li><h3>Zoom</h3><p>ENCODER PUSH zooms the sample engines' pictures up to x16, and ROWS lets the step grid show fewer, larger rows.</p></li>
-        <li><h3>Long files, light memory</h3><p>Samples play from memory, shared without copies, under one budget so a load can't run the unit out. Files over a minute on STREAM play straight from the card instead. LOOPER's TAPE runs up to 6 minutes, in bars or FREE length, and STREAM records takes of any length straight to the card.</p></li>
-        <li><h3>Smaller things</h3><p><b>TEMP</b> can fade back over up to 8 bars (hold it and turn the ENCODER). A new effect lands straight after the device you had selected. The fader scrolls the Project and Samples lists.</p></li>
+        <li><h3>Write your own</h3><p>A synth or an effect can be a text file you drop on the card. There's a tutorial for <a href="spec/14-tutorial-synth/">a synth</a> and <a href="spec/15-tutorial-effect/">an effect</a>, and they don't expect you to know any code.</p></li>
+        <li><h3>Hear the screen</h3><p>CHISEL can say what's on its screen, and then only what you change. Connect the unit by USB and open <a href="listen/">the page that reads it aloud</a>.</p></li>
+        <li><h3>Envelopes you can see</h3><p>Eight kinds, from ADSR to BELL to LOOP, in the same place on every synth. The sound itself is drawn behind the line, so you can see what the envelope takes away.</p></li>
+        <li><h3>160 presets</h3><p>Twenty for each engine that plays. Turning the ENCODER plays each one as you pass it.</p></li>
+        <li><h3>A second sound</h3><p>Tap for a kalimba. Hold, and a glitchy pad can come in under it while the kalimba stays exactly as it was.</p></li>
+        <li><h3>Tape</h3><p>Play something, press LOOP, and the last bars you played become a loop on that track. The engine is free again for the next layer. You didn't have to press record first.</p></li>
+        <li><h3>Scenes that are sections</h3><p>Each scene has its own engines, effects, steps and loops, so a verse and a chorus can be different instruments. SONG puts them in order, and echoes ring across the change.</p></li>
+        <li><h3>Your own tunings</h3><p>Scala files and wavetables load from the card, and a project keeps its own copy.</p></li>
+        <li><h3>Easier to use</h3><p>Large text, a lighter pad touch, and a MENU that lists every shortcut by name.</p></li>
       </ul>
       <details class="older">
         <summary>Earlier versions</summary>
         <dl>
+          <dt>v0.5</dt><dd>The firmware itself, the step sequencer with parameter locks, GEN, the arp, resampling, long files from the card, a picture for every device, and red only for recording.</dd>
           <dt>v0.4</dt><dd>Lanes you can rearrange and add to, 23 insert effects, WAVETABLE, SWARM and STRETCH, a DSP budget, HELP on SHIFT, and a job for the fader in every view.</dd>
           <dt>v0.3</dt><dd>Plain names: every stage and device is named for what it does.</dd>
           <dt>v0.2</dt><dd>The S-4's views on the MPC's printed buttons, 8-parameter pages on K1–K3 + ENCODER, the STRIKE drum synth and the LATTICE microtonal synth, APX, and the monochrome screen.</dd>
@@ -93,35 +89,79 @@
     </div>
   </section>
 
-  <section id="idea" class="sec dark" aria-labelledby="idea-title">
+  <section id="play" class="sec dark" aria-labelledby="play-title">
     <div class="wrap">
       <p class="num">02</p>
-      <h2 id="idea-title">Mirror the S-4, respect the labels</h2>
-      <div class="cols">
-        <div class="prose">
-          <p>The first draft of CHISEL invented its own navigation. This version doesn't. The S-4's views and two-page devices are a model a lot of people already have in their hands, so I keep it: if you know an S-4, you know where things live here.</p>
-          <p>The MPC Sample has its own printed labels, and fighting them is a losing game. So every S-4 function goes on the MPC button whose label already means something close. PAD FX becomes Perform, KNOB FX becomes Mod, and the shift functions printed under the pads keep their words.</p>
-        </div>
-        <ol class="goals">
-          <li><strong>Same views as the S-4.</strong> Track, Scene, Perform, Mod and Mix, plus Keys and Step because the MPC has pads to play.</li>
-          <li><strong>Labels mean what they say.</strong> Where no label fits, the function goes on a pad and the screen names it.</li>
-          <li><strong>Eight parameters, four controls.</strong> K1, K2, K3 and the ENCODER edit one row of the S-4's 2 × 4 page, and −/+ switch rows.</li>
-          <li><strong>Pressure is a mod source.</strong> Action pads, Perform macros and aftertouch all modulate.</li>
-          <li><strong>The screen is monochrome.</strong> Soft white on black, like an Elektron box. Color stays on the pads.</li>
-          <li><strong>A fixed chain you're allowed to break.</strong> Every track starts with the same five stages. Then you can reorder them and add two more effects, within a DSP budget the screen always shows.</li>
-        </ol>
+      <h2 id="play-title">Play it now</h2>
+      <p class="intro">This isn't a mock-up. The firmware runs in the page: the same sound engine, the same screens, and every button and pad. Your keyboard plays the pads.</p>
+      <p class="ctas"><a class="btn primary" href="play/">Open the playable CHISEL</a><a class="btn" href="spec/00-getting-started/">The guided tour</a></p>
+      <div class="screens">
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-01-home.png" width="640" height="480" loading="lazy" alt="The home screen, SOUND: STRIKE's eight drum voices, and the settings VOICE, MODEL, TUNE, DECAY, TONE and SNAP"></div>
+          <figcaption><b>It starts with one beat</b><span>A drum kit on track 1, and three empty tracks. PLAY gives you something straight away, and nothing you have to dig out of.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-10-presets.png" width="640" height="480" loading="lazy" alt="A list of LATTICE presets with TINE PIANO highlighted"></div>
+          <figcaption><b>Choose with your ears</b><span>Every engine has twenty presets. Turn to hear them, push to keep one, B1 to have your own sound back.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-26-steps.png" width="640" height="480" loading="lazy" alt="The step sequencer with four steps set"></div>
+          <figcaption><b>Steps, or just play</b><span>Up to 8 bars a track, with chance, conditions, ratchets and locks. Or press record and play it in.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-29-tape.png" width="640" height="480" loading="lazy" alt="RECORD, showing a loop on track 2's tape"></div>
+          <figcaption><b>Press it to tape</b><span>What you just played, as a loop beside the engine, already in time.</span></figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  <section id="labels" class="sec" aria-labelledby="labels-title">
+  <section id="hands" class="sec" aria-labelledby="hands-title">
     <div class="wrap">
       <p class="num">03</p>
-      <h2 id="labels-title">Every printed label, mapped</h2>
-      <p class="intro">Each row is a word printed on the MPC Sample, what it does in CHISEL, and the S-4 function it carries. "Exact" means the printed word already describes the job, so muscle memory transfers. "Good" means it's close, and the screen confirms what's happening.</p>
+      <h2 id="hands-title">Your hands are part of the sound</h2>
+      <div class="cols">
+        <div class="prose">
+          <p>A drummer holding a cymbal makes a different sound from one who lets go. A finger that stays on a string bends it. Pads usually throw all of that away and keep one number: how hard you hit.</p>
+          <p>CHISEL listens for the whole gesture. A tap stays a tap. Hold a snare and lean, and it's a press roll. Hold a cowbell and your hand stops it ringing. Hold a pluck and it can grow into a pad, or keep still while something else arrives beside it.</p>
+          <p>The sequencer writes it down too, and you can draw it by hand. If you can't press hard, or would rather not, holding does the same job.</p>
+        </div>
+        <ol class="goals">
+          <li><strong>TOUCH</strong> is how a note changes under your finger: brighter, darker, a growl, a swell, vibrato, or falling apart.</li>
+          <li><strong>2ND</strong> brings in another sound when you hold or lean. The first one stays.</li>
+          <li><strong>LEAN</strong> moves the rest of the track. Open a filter, or throw one note into the echo.</li>
+          <li><strong>ENVELOPE</strong> is the shape of a note, with the sound drawn behind it.</li>
+        </ol>
+      </div>
+      <div class="screens">
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-11-touch.png" width="640" height="480" loading="lazy" alt="TOUCH for LATTICE: two curves, one that dies away and one that grows"></div>
+          <figcaption><b>TOUCH</b><span>The dim line is a tap, the bright one a hold, and the marker is the note under your finger.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-13-lean.png" width="640" height="480" loading="lazy" alt="LEAN: a line rising from the finger to the filter"></div>
+          <figcaption><b>LEAN</b><span>From the finger to the filter. The marker is how hard the pad is pressed right now.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-14-envelope.png" width="640" height="480" loading="lazy" alt="ENVELOPE for LATTICE: a bell shape over the sound's waveform"></div>
+          <figcaption><b>ENVELOPE</b><span>A bell. Faint is the sound on its own, and bright is what the envelope leaves of it.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-19-chorus.png" width="640" height="480" loading="lazy" alt="CHORUS, drawn as three moving voices"></div>
+          <figcaption><b>Every effect draws itself</b><span>From its real settings, so the picture is what it's doing. All 23 have their own.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="labels" class="sec dark" aria-labelledby="labels-title">
+    <div class="wrap">
+      <p class="num">04</p>
+      <h2 id="labels-title">The printed label wins</h2>
+      <p class="intro">A button does what's printed on it, and SHIFT with a control does what's printed under it. If you know Akai's own OS, your hands already know most of this. "Exact" means the printed word describes the job. "Good" means it's close, and the screen says what's happening. The S-4 column is for anyone coming from one.</p>
       <figure class="device-fig">
-        <img src="docs/img/chisel-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos. The monochrome screen shows CHISEL's STRIKE voice page, B1 to B3 sit above it, K1 to K3 below, and the 16 pads are lit in Track view: tracks on top, the track's lane of devices in the middle, four white action pads at the bottom.">
-        <figcaption>My drawing of the panel, without logos. The screen is CHISEL at true 320 × 240 pixels, and the pads are lit as Track view.</figcaption>
+        <img src="docs/img/chisel-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos: the screen at the top with B1 to B3 above it and K1 to K3 below, sixteen lit pads, and the buttons on either side.">
+        <figcaption>My drawing of the panel, without logos.</figcaption>
       </figure>
       <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
         <table>
@@ -138,19 +178,19 @@
           </table>
         </div>
       </details>
-      <p class="aside">Only one S-4 function has no MPC label that fits: TEMP, which lives on pad 8 in Track view, where the screen names it. COPY turned out to be printed under ERASE, so it moved there, and track ROUTE moved to B3 in Mix view, next to the levels it affects.</p>
+      <p class="aside">There's a list of all of these on the unit as well. SHIFT and a push of the ENCODER opens the MENU, so nobody has to remember which pad a job lives under.</p>
     </div>
   </section>
 
-  <section id="flow" class="sec dark" aria-labelledby="flow-title">
+  <section id="flow" class="sec" aria-labelledby="flow-title">
     <div class="wrap">
-      <p class="num">04</p>
-      <h2 id="flow-title">Four tracks, one lane each</h2>
-      <p class="intro">Four stereo tracks, summed through a mixer. Each track is a <em>lane</em>: a source, then the four core effects, GRAINS → RESONATOR → DRIVE → ECHO, in that order to start with. That's the shape of the sculpting sampler that inspired it, with plain names for each stage. From there you can slide the core effects into any order after the source, bypass them, and add up to two insert effects from a library of 23. Every device has a DSP cost, so the screen can always tell you what fits.</p>
+      <p class="num">05</p>
+      <h2 id="flow-title">Four tracks, and what's in them</h2>
+      <p class="intro">Each track is a sound, then a chain of effects: GRAINS, RESONATOR, DRIVE and ECHO to start with, all switched off. A track should sound like its engine until you decide otherwise. Put them in any order, and add two more from a library of <span id="fx-count">23</span>. Each costs some of the DSP, and the screen always says how much is left.</p>
       <figure class="diagram">
         <svg viewBox="0 0 860 340" role="img" aria-labelledby="dia-t dia-d">
           <title id="dia-t">CHISEL signal flow</title>
-          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come the core effects GRAINS, RESONATOR, DRIVE and ECHO, which can be reordered and bypassed, plus up to two insert effects anywhere after the source. In the default project, track 2 runs LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ; track 3 runs SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB; track 4 runs SWARM and the four core effects. All four tracks sum into the mix and the main output.</desc>
+          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come the core effects GRAINS, RESONATOR, DRIVE and ECHO, which can be reordered and bypassed, plus up to two more effects anywhere after the source. As examples, track 2 runs LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ; track 3 runs SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB; track 4 runs SWARM and the four core effects. All four tracks sum into the mix and the main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
           <rect x="16" y="16" width="640" height="186" rx="8" class="d-box"/>
           <text x="30" y="38" class="d-s">TRACK △1 · THE LANE</text>
@@ -172,11 +212,11 @@
           <text x="296" y="123" text-anchor="middle" class="d-t b">RESONATOR</text>
           <text x="395" y="123" text-anchor="middle" class="d-t b">DRIVE</text>
           <text x="487" y="123" text-anchor="middle" class="d-t b">ECHO</text>
-          <text x="593" y="118" text-anchor="middle" class="d-t">+ INSERT</text>
+          <text x="593" y="118" text-anchor="middle" class="d-t">+ ADD</text>
           <text x="593" y="132" text-anchor="middle" class="d-s">up to 2</text>
           <path d="M134 118H150M236 118H248M342 118H354M434 118H446M526 118H542" class="d-line" marker-end="url(#arr)"/>
           <path d="M152 84H642" class="d-line" stroke-dasharray="2 4"/>
-          <text x="397" y="76" text-anchor="middle" class="d-s">reorder anything after the source · −/+ with B2 MOVE</text>
+          <text x="397" y="76" text-anchor="middle" class="d-s">move anything after the source: hold its pad, tap another</text>
           <text x="152" y="162" class="d-s">core: move or bypass, never removed</text>
           <text x="152" y="180" class="d-s">inserts: 23 effects in 7 groups · every device costs DSP</text>
           <rect x="16" y="214" width="640" height="34" rx="8" class="d-box"/><text x="30" y="236" class="d-t">□2 · LATTICE → GRAINS → RESONATOR → DRIVE → ECHO → EQ</text>
@@ -195,61 +235,8 @@
         </svg>
       </figure>
       <h3 class="lib-h" id="lib-title">Everything that can go in a lane</h3>
-      <p class="aside">Each device with its DSP cost, from the same data the explorer runs on. The full parameter pages are in <a href="spec/07-devices/">Devices</a>.</p>
+      <p class="aside">Each device with its DSP cost, from the same data the firmware is built from. The full parameter pages are in <a href="spec/07-devices/">Devices</a>.</p>
       <div class="library" id="library" aria-labelledby="lib-title"><p>The device library loads from <a href="docs/data/chisel-map.json">docs/data/chisel-map.json</a>.</p></div>
-    </div>
-  </section>
-
-  <section id="explore" class="sec" aria-labelledby="explore-title">
-    <div class="wrap">
-      <p class="num">05</p>
-      <h2 id="explore-title">Try it on the MPC's buttons</h2>
-      <p class="intro">The tabs are the MPC buttons that open each view. Tap pads and watch the screen. In Track view, pads 9–12 and 5–7 are the track's lane: a device pad opens that device, and tapping it again flips to page 2, as on the S-4. <b>−</b> and <b>+</b> move the highlighted row, which is the row K1, K2, K3 and the ENCODER control. Try <b>+ ADD</b> for an insert effect, <b>B2 MOVE</b> then −/+ to slide it along the lane, and <b>ERASE</b> + a lane pad to remove it. <b>SHIFT (hold)</b> shows the labels printed under the pads, and SHIFT + ERASE copies. <b>SHIFT (tap)</b> turns on HELP: then every control, pad and the fader explains itself on the screen instead of acting. The <b>FADER</b> has a job in each view, shown under it.</p>
-
-      <div class="explorer" id="explorer">
-        <div class="modes" role="tablist" aria-label="Views, by the MPC button that opens them" id="mode-tabs"></div>
-        <div class="ex-body" role="tabpanel" id="mode-panel" tabindex="-1">
-          <div class="ex-grid-wrap">
-            <div class="ex-device">
-              <div class="bbtns" id="ex-bbtns" role="group" aria-label="B1, B2, B3 buttons above the display"></div>
-              <div class="scr-box" id="ex-screen"></div>
-              <div class="kstrip" role="group" aria-label="Knobs: K1, K2, K3 and the ENCODER edit the active row">
-                <button type="button" id="btn-k1">K1</button><button type="button" id="btn-k2">K2</button><button type="button" id="btn-k3">K3</button><button type="button" id="btn-encoder">◎ ENC</button>
-              </div>
-              <div class="cstrip" role="group" aria-label="Hardware buttons">
-                <button type="button" id="btn-shift" class="hw" aria-pressed="false" aria-label="SHIFT held">SHIFT <small>HOLD</small></button>
-                <button type="button" id="btn-help" class="hw" aria-pressed="false" aria-label="Help: tap SHIFT alone">SHIFT <small>TAP · HELP</small></button>
-                <button type="button" id="btn-erase" class="hw" aria-pressed="false">ERASE <small>COPY</small></button>
-                <button type="button" id="btn-minus" class="hw" aria-label="Minus: move to the upper row">−</button>
-                <button type="button" id="btn-plus" class="hw" aria-label="Plus: move to the lower row">+</button>
-                <button type="button" id="btn-bank" class="hw" aria-label="Pad bank">PAD BANK <b id="bank-letter">A</b></button>
-              </div>
-              <div class="fstrip">
-                <label for="fader">FADER</label>
-                <input type="range" id="fader" min="0" max="100" value="70">
-                <span id="fader-job" class="fjob"></span>
-              </div>
-              <p class="sr-only" id="ex-live" aria-live="polite"></p>
-            </div>
-            <p class="ex-axis">Top row = pads 13–16 · pad 1 is bottom-left</p>
-            <div class="pad-grid" id="pad-grid"></div>
-          </div>
-          <div class="ex-info">
-            <h3 id="mode-name">Loading…</h3>
-            <p class="ex-btn" id="mode-button"></p>
-            <p id="mode-note"></p>
-            <div class="ex-detail" id="pad-detail" aria-live="polite"></div>
-            <ul class="legend" aria-label="Pad states">
-              <li><span class="sw full" aria-hidden="true"></span>Full: focused, selected or playing</li>
-              <li><span class="sw ring" aria-hidden="true"></span>Mid: active</li>
-              <li><span class="sw dim" aria-hidden="true"></span>Low: bypassed, muted or empty</li>
-              <li><span class="sw util" aria-hidden="true"></span>Dim white: utility</li>
-              <li><span class="sw act" aria-hidden="true"></span>White, with bar: pressure-sensitive</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      <p class="aside">The explorer reads its devices, pages and default values from <a href="docs/data/chisel-map.json">docs/data/chisel-map.json</a>, the same file the docs are generated from.</p>
     </div>
   </section>
 
@@ -259,10 +246,9 @@
       <h2 id="apx-title">Four instruments and one knob called APX</h2>
       <div class="cols">
         <div class="prose">
-          <p><strong>STRIKE</strong> is an 8-voice drum synth: BD, SD, TOM, RIM, two hats, CLAP and PERC, each with its own models. Page 1 edits the selected voice, page 2 the kit. Play it in Keys (pads 1–8, accented on 9–16) or program it in Step.</p>
-          <p><strong>LATTICE</strong> is a flexible 8-voice synth with four models on one row of controls: <b>FM</b> for bells and glass, <b>SOFT</b> for pads, <b>KEYS</b> for piano and EP, and <b>PLUCK</b> for harp and kalimba. Underneath sits a tuning engine with 19-, 22-, 24- and 31-EDO, just intonation, Bohlen-Pierce, pelog, slendro, and your own Scala files.</p>
-          <p><strong>WAVETABLE</strong> and <strong>SWARM</strong> are about motion and noise. WAVETABLE blends two oscillators whose table positions move on their own under 12 animations. SWARM stacks detuned copies of one wave around it, with NOISE and SWARM count right on page 1. Both use LATTICE's tuning tables.</p>
-          <p><strong>APX</strong> is on all four. It walks a sound from clean to broken in a musical order: pitch first, then texture, then time, then structure. It sits on the ENCODER column of page 1. On STRIKE it's <em>per voice</em>, so the hats can glitch while the kick stays solid, and APX ALL offsets the whole kit. Aftertouch drives it by default.</p>
+          <p><strong>STRIKE</strong> is a drum synth with eight voices, each with its own models. <strong>LATTICE</strong> is a synth with four: <b>FM</b> for bells and glass, <b>SOFT</b> for pads, <b>KEYS</b> for pianos and <b>PLUCK</b> for harps and kalimbas. <strong>WAVETABLE</strong> and <strong>SWARM</strong> are about motion: tables that move on their own, and one wave with a crowd round it.</p>
+          <p>The three synths share a tuning engine with 19, 22, 24 and 31 notes to the octave, just intonation, Bohlen-Pierce, pelog and slendro, and any Scala file you put on the card. An ordinary keyboard plays all of them.</p>
+          <p><strong>APX</strong> is on all four. It walks a sound from clean to broken in a musical order: pitch first, then texture, then time, then structure. On STRIKE it's <em>per voice</em>, so the hats can glitch while the kick stays solid.</p>
         </div>
         <div class="apx-demo">
           <div class="apx-head">
@@ -281,34 +267,56 @@
     </div>
   </section>
 
-  <section id="screen" class="sec" aria-labelledby="screen-title">
+  <section id="make" class="sec" aria-labelledby="make-title">
     <div class="wrap">
       <p class="num">07</p>
-      <h2 id="screen-title">Soft white on black</h2>
-      <p class="intro">The screen is monochrome, like an Elektron box. Color stays on the pads, where it marks tracks. On screen, shapes identify tracks (△ □ ⬡ ○), and the active row is inverted, so nothing depends on color. A slightly warm white keeps strokes crisp without the bloom pure white gets on a small LCD.</p>
-      <ul class="swatches" aria-label="Screen palette">
-        <li><span style="background:#E9E6DC"></span><b>Ink</b> #E9E6DC · 15.9:1 · values and lines</li>
-        <li><span style="background:#9D9B95"></span><b>Dim</b> 66% · 7.1:1 · labels</li>
-        <li><span style="background:#3A3936"></span><b>Faint</b> 22% · decoration only, never text</li>
-        <li><span style="background:#0A0A0A;box-shadow:0 0 0 1px var(--hair)"></span><b>Ground</b> #0A0A0A</li>
-      </ul>
-      <p class="intro">Every screen has the same five zones: the status bar, then what B1–B3 do (the buttons sit right above the display), then the device picture, then the 2 × 4 parameter page, and at the bottom what the four action pads do.</p>
-      <div class="screens" id="screens-list"></div>
+      <h2 id="make-title">Make a synth in a text file</h2>
+      <div class="cols">
+        <div class="prose">
+          <p>This is a whole synthesizer. Save it as <code>mine.syn</code>, put it in a folder on the card, and it's in the list next to the ones I made, with its own knobs, presets and envelopes.</p>
+          <p>I wanted something you could write on a phone, and something a teenager could learn from. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming and not only CHISEL.</p>
+          <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write a synth</a><a class="btn" href="spec/15-tutorial-effect/">Write an effect</a></p>
+        </div>
+        <pre class="code" tabindex="0" role="region" aria-label="A synth in CHISEL's language"><code>name   MY SYNTH
+
+knob   TONE  100 to 8000  start 1200  hz
+knob   FADE  20 to 4000   start 500   ms
+
+wave   = saw(note)
+softer = lowpass(wave, tone)
+out    = softer * envelope(5, 400, 60, fade)</code></pre>
+      </div>
     </div>
   </section>
 
   <section id="a11y" class="sec dark" aria-labelledby="a11y-title">
     <div class="wrap">
       <p class="num">08</p>
-      <h2 id="a11y-title">Accessible on a 2.4-inch screen</h2>
-      <p class="intro">With no color on screen, nothing can depend on it. The risks that remain are legibility, hold-to-use gestures, and the pads' colors.</p>
+      <h2 id="a11y-title">Usable on a 2.4-inch screen, or without it</h2>
+      <p class="intro">The screen is soft white on black. Tracks are shapes, the settings you're turning are inverted, and the only colour is red, which only means recording. After that, nothing should depend on seeing it at all.</p>
+      <ul class="swatches" aria-label="Screen palette">
+        <li><span style="background:#E9E6DC"></span><b>Ink</b> #E9E6DC · 15.9:1 · values and lines</li>
+        <li><span style="background:#9D9B95"></span><b>Dim</b> 66% · 7.1:1 · labels</li>
+        <li><span style="background:#3A3936"></span><b>Faint</b> 22% · decoration only, never text</li>
+        <li><span style="background:#0A0A0A;box-shadow:0 0 0 1px var(--hair)"></span><b>Ground</b> #0A0A0A</li>
+      </ul>
       <div class="cards">
-        <article><h3>Vision</h3><p>Values at least 18 px bold and labels 11 px. Ink is 15.9:1 and labels 7.1:1, so all text clears AAA. A Large mode shows one parameter per screen.</p></article>
-        <article><h3>Color</h3><p>The screen has none. Tracks are shapes (△ □ ⬡ ○), as on the S-4. Pad colors are Okabe-Ito, and pad state is brightness, never hue.</p></article>
-        <article><h3>Motor</h3><p>Every hold has a latch: B1 MAP for mapping, B1 LATCH in Perform, B2 MOVE for the lane, and TEMP is a toggle. There are no double-taps, even where the S-4 uses one.</p></article>
-        <article><h3>Cognitive</h3><p>Labels mean what they say. The screen always shows what B1–B3 and the action pads do, and any view's button takes you home.</p></article>
-        <article><h3>Non-visual</h3><p>UI state could stream over USB MIDI to a companion app that speaks it. This page models that by announcing every screen change.</p></article>
-        <article><h3>Photosensitivity</h3><p>Nothing flashes more than 3 times a second. APX's glitch stage is audio only; the screen never flickers with it.</p></article>
+        <article><h3>By ear</h3><p>CHISEL says its screen in words over USB, and <a href="listen/">a page</a> hands them to your screen reader or speaks them itself. Pressing Connect turns it on, so there's no setting to find first.</p></article>
+        <article><h3>Large text</h3><p>The three settings you're turning fill the screen, at 36 px. All text clears 7:1 contrast at any size.</p></article>
+        <article><h3>Color</h3><p>Pad colors stay distinct across the common kinds of color blindness, and what a pad is doing is brightness, never hue.</p></article>
+        <article><h3>Touch</h3><p>A light setting for the pads, and everything that wants pressure can take holding instead. No double-taps, and every hold has another way.</p></article>
+        <article><h3>Finding your way</h3><p>The buttons' jobs are printed above them. HELP makes every control explain itself, and the MENU has every shortcut by name.</p></article>
+        <article><h3>Flashing</h3><p>Nothing flashes more than 3 times a second, whatever the tempo.</p></article>
+      </div>
+      <div class="screens">
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/large-text.png" width="640" height="480" loading="lazy" alt="Large text: MODEL FM, TIMBRE 2.00 and COLOR 45 fill the screen"></div>
+          <figcaption><b>Large text</b><span>MODEL, TIMBRE and COLOR. SHIFT shows the other three.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/start-34-help.png" width="640" height="480" loading="lazy" alt="HELP: a drawing of the panel with one knob filled and its job underneath"></div>
+          <figcaption><b>HELP</b><span>Press anything and it says what it does on the screen you're on.</span></figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -316,27 +324,21 @@
   <section id="next" class="sec" aria-labelledby="next-title">
     <div class="wrap">
       <p class="num">09</p>
-      <h2 id="next-title">Building it</h2>
-      <p class="intro">The MPC Sample turns out to be a small Linux computer, and the community has mapped it well enough to run a whole replacement app from RAM, without touching the flash. CHISEL can follow that path. The full plan is in <a href="spec/11-building/">Building it</a>, drawn from the community guide <a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets</a>.</p>
+      <h2 id="next-title">On a real unit</h2>
+      <p class="intro">The MPC Sample is a small Linux computer, and on firmware 1.4 Akai's own Developer Mode can start a program from the SD card. That's how CHISEL runs: from memory, in place of Akai's OS until you leave. The steps and the risks are in <a href="spec/11-building/#how-it-gets-onto-a-unit">Building it</a>.</p>
       <ul class="news">
-        <li><h3>What's confirmed</h3><p>A 320 × 240 screen, four Cortex-A55 cores, audio fixed at 44.1 kHz in 2.9 ms periods, and every pad, button, knob and LED as plain MIDI, including per-pad aftertouch.</p></li>
-        <li><h3>How it runs</h3><p>CHISEL replaces the stock app while it runs, then hands back. Developers start it over SSH, and players pick it from a SampleBoot menu on the SD card. Stock is always one press away.</p></li>
-        <li><h3>Built</h3><p>The whole firmware exists: every view, device and effect, in C++, with a SampleBoot package. It passes 1,322 checks and runs end to end in a simulator, and it is waiting for its first run on a real unit.</p></li>
+        <li><h3>It never writes to the unit</h3><p>Nothing is flashed. Take the card out, or hold SHIFT and STOP, and it's an ordinary MPC Sample again. If CHISEL ever freezes, it closes itself.</p></li>
+        <li><h3>It keeps your work</h3><p>Leaving saves what you were doing. Projects are folders on the card, and mostly plain text.</p></li>
+        <li><h3>What I'm still finding out</h3><p>How much of the processor each effect really uses, and whether the SYNC OUT jack and audio over USB can be reached. CHISEL can measure and log all three on a unit.</p></li>
       </ul>
-      <h3 class="lib-h">Still open</h3>
-      <ul class="qs">
-        <li>What do the devices really cost on four A55 cores? GRAINS at 64 grains on every track is the main risk.</li>
-        <li>The ENCODER sits beside the pads, not in a row with K1–K3. Should each row show three values, one per knob, with the ENCODER on a fourth?</li>
-        <li>Do three pad brightness tiers stay distinct in daylight?</li>
-        <li>What will the "open to custom coding" units shown at NAMM in January 2027 offer?</li>
-      </ul>
+      <p class="aside">The code and everything I've learned are on <a href="https://github.com/thoughtgrain/chisel">GitHub</a>, MIT licensed. The hardware research is built on the community's, above all <a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets</a>.</p>
     </div>
   </section>
 </main>
 
 <footer class="foot">
   <div class="wrap">
-    <p>CHISEL is an independent design concept, inspired with love for the Torso S-4. I own two, and if you like the device, please support <a href="https://torsoelectronics.com/">Torso Electronics</a>. This is just my take. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
+    <p>CHISEL is an independent project, inspired with love for the Torso S-4. I own two, and if you like the device, please support <a href="https://torsoelectronics.com/">Torso Electronics</a>. This is just my take. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
     <p>Full spec: <a href="https://github.com/thoughtgrain/chisel/tree/main/docs">github.com/thoughtgrain/chisel</a></p>
     <h2 class="foot-h">Sources</h2>
     <ul class="src">
@@ -350,6 +352,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=0.5.0" defer></script>
+<script src="assets/app.js?v=0.5.1" defer></script>
 </body>
 </html>

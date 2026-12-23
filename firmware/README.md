@@ -20,9 +20,13 @@ How that works: on 1.4 the stock app looks for `autorun.sh` at the root of the c
 
 On **1.3.0.12** the unit runs `autorun/autorun.sh` itself when `autorun/autorun.check` matches; the packager writes it. With [SampleBoot](https://github.com/pxcm/SampleBoot), the `autorun` folder goes into `autorun/mods/` renamed `CHISEL`.
 
-Put your samples in `CHISEL/samples/` at the top of the card. Projects save to `CHISEL/projects/`, presets to `CHISEL/presets/`. Synths and effects of your own go in `CHISEL/modules/` as `.syn` and `.efx` text files ([how to write one](../docs/13-modules.md)); a few examples are there already.
+Put your samples in `CHISEL/samples/` at the top of the card. Projects save to `CHISEL/projects/`, presets to `CHISEL/presets/`. Synths and effects of your own go in `CHISEL/modules/` as `.syn` and `.efx` text files ([how to write one](../docs/13-modules.md)); a few examples are there already. Scala tunings go in `CHISEL/tunings/` and wavetables in `CHISEL/wavetables/`; both are in the MENU.
 
 To leave, hold SHIFT + STOP for a second, or pick BACK TO AKAI'S OS in the MENU. What you were doing is kept as LAST-SESSION. If CHISEL ever stops answering for a minute it leaves by itself, and the launcher starts the stock app again.
+
+## Hear the screen
+
+CHISEL says what's on its screen over USB MIDI. Open [this page](https://thoughtgrain.github.io/chisel/listen/) in Chrome, Edge or Firefox, connect the unit, and press Connect. The page is `web/listen/`, and [Accessibility](../docs/09-accessibility.md#hearing-the-screen) has the details.
 
 ## Build
 
@@ -83,7 +87,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 | Verified here | Needs a unit |
 | --- | --- |
 | Builds for AArch64 (static, ~1 MB) | That it starts, and the audio device opens as expected |
-| 1,282 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
+| More than 24,000 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
 | A 20-second scripted session through every view, with audio | Real CPU cost on four Cortex-A55 cores (on this desktop the default project uses ~9% of one core) |
 | | Whether the speaker and amp need ALSA mixer settings after the stock app stops |
 
@@ -91,10 +95,8 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 
 I built everything the views need. A few corners of the spec are simpler than it describes, or wait for the hardware:
 
-- **MOD:** only the TRACK group. Each modulator has TYPE, RATE, AMOUNT, SHAPE and polarity (plus LENGTH and GLIDE for SEQ), rather than the spec's full eight-parameter pages.
 - **RESONATOR** has 16 bands rather than 48, and **GRAINS** caps at 32 grains, until the CPU is measured.
-- **STRETCH:** FORMANT and TRANSNT are kept in the pages but don't do anything yet.
-- **Not yet:** USB audio, the screen-reader SysEx stream, using the other cores for DSP, and SYNC OUT on the analogue jack (the launcher logs what a unit offers).
+- **Not yet:** USB audio, using the other cores for DSP, and SYNC OUT on the analogue jack. The first and last depend on what the unit's Linux offers, which the launcher writes to `launch.log`.
 
 ## Licence
 

@@ -6,12 +6,13 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 ![CHISEL on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/chisel-device.png)
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a lane that starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with the S-4's own views laid onto the MPC's printed buttons.
+I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a lane that starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, laid out by the MPC's own printed buttons.
 
 The firmware is written and runs in the browser and a simulator, but hasn't been proven on a real unit yet. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is where I'm working out what I'd build on it.
 
 ## What's new
 
+- **Hear the screen (Dec 2026).** CHISEL describes its own screen in words, over USB, for [a page that reads them aloud](https://thoughtgrain.github.io/chisel/listen/). There's also large text and an adjustable pad touch.
 - **Write your own (Dec 2026).** A synth or an effect can be a text file on the SD card. There's [a tutorial for each](docs/14-tutorial-synth.md) that assumes no coding or maths, [a reference](docs/13-modules.md), and a [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) in the browser to try them in.
 - **Envelopes, presets and LEAN (Dec 2026).** Every synth has the same ENVELOPE page, with eight kinds to pick from and the sound drawn behind it. There are 160 presets. Leaning on a pad can open a filter, feed an echo, or bring in a second sound beside the first.
 - **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
@@ -31,21 +32,16 @@ The firmware is written and runs in the browser and a simulator, but hasn't been
 | Path | What it is |
 | --- | --- |
 | [`docs/`](docs/README.md) | The design spec, one chapter per topic |
-| [`docs/data/chisel-map.json`](docs/data/chisel-map.json) | The single source of truth: labels, views, pad grids, devices, APX. The site reads it at runtime |
+| [`docs/data/chisel-map.json`](docs/data/chisel-map.json) | The single source of truth: labels, screens, devices, APX. The site reads it at runtime |
 | [`tools/build_map.py`](tools/build_map.py) | Generates the JSON; edit tables here |
 | [`index.html`](index.html), [`assets/`](assets/) | The walkthrough site: static HTML, CSS and JS, no build step. Also on `gh-pages` |
 | [`firmware/`](firmware/) | CHISEL itself, in C++: the complete firmware. `make test`, `make sim`, `make device`, `make package`. See [`firmware/README.md`](firmware/README.md) |
 | `play/` on `gh-pages` | The firmware built for the browser (`make web`), with a box for writing `.syn` and `.efx` files |
 | [`site/`](site/) | The docs site: Astro + Starlight. `npm run build` copies `docs/*.md` in and builds to `site/dist`, which goes to `spec/` on `gh-pages` |
 
-## The six rules
+## The rules
 
-1. **Same views as the S-4.** Track, Scene, Perform, Mod and Mix, plus Keys and Step because the MPC has pads.
-2. **Labels mean what they say.** Every function goes on the MPC button whose printed word fits it.
-3. **Eight parameters, four controls.** K1–K3 + ENCODER edit one row of the S-4's 2 × 4 page.
-4. **Pressure is a mod source.** Action pads, Perform macros and aftertouch all modulate.
-5. **The screen is monochrome.** Shapes and inverted text carry meaning; color stays on the pads.
-6. **A fixed chain you're allowed to break.** Every track starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO; move the core effects and add two more, within a DSP budget.
+The printed label wins. It starts with one sound. The ENCODER is the cursor, and the pads are shortcuts. Hands are part of the sound. You can get out of anything. The screen is monochrome, and red only means recording. Nothing is only visual. You can add to it yourself. [Concept](docs/01-concept.md) has the why.
 
 ## Running the site locally
 

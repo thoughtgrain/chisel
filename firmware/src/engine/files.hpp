@@ -37,9 +37,17 @@ std::string projects_dir();   // <sd>/CHISEL/projects
 std::string samples_dir();
 std::string modules_dir();   // .syn and .efx files
 std::string presets_dir();
+// USER: a tuning (.scl) and a wavetable (.wav) of my own. One of each at a time, saved with the project.
+std::string tunings_dir();
+std::string wavetables_dir();
+struct UserFile { std::string name; std::vector<uint8_t> bytes; };
+const UserFile& user_tuning();
+const UserFile& user_table();
+bool load_tuning(engine::Engine& e, const std::string& path, std::string* error);  // without the engine locked
+bool load_table(engine::Engine& e, const std::string& path, std::string* error);
 bool save_text(const std::string& path, const std::string& text);  // makes the folder if it has to    // <sd>/CHISEL/samples, falling back to the card's root
 
-bool save_project(engine::Engine& e, const std::string& name, std::string* error);  // call with the engine locked
+bool save_project(engine::Engine& e, const std::string& name, std::string* error);  // call WITHOUT the engine locked: it takes it a piece at a time
 bool load_project(engine::Engine& e, const std::string& name, std::string* error);  // call with the engine locked
 
 }  // namespace chisel::files

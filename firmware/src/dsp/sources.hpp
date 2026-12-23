@@ -171,7 +171,18 @@ class Stretch final : public SampleSource {
   double zoom_centre() const override { return buf_l_.empty() ? 0.0 : std::fmod(std::fmod(read_, static_cast<double>(buf_l_.size())) + static_cast<double>(buf_l_.size()), static_cast<double>(buf_l_.size())) / static_cast<double>(buf_l_.size()); }
 
  private:
-  struct Grain { double pos = 0; int len = 0, age = 0; float rate = 1; };
+  struct Grain {
+    double pos = 0; int len = 0, age = 0; float rate = 1;
+    double from = 0;          // where it began
+    float period = 0;         // FORMANT: how long one wave is there
+    float gone = 1;           // fading out early, for a hit
+    bool struck = false, away = false;
+  };
+  void look_ahead(double st, double end, double want);
+  float period_at(double pos) const;
+  double ear_ = -1e9, ear_st_ = 0, next_hit_ = -1, last_hit_ = -1e9;  // TRANSNT: how far it's looked, the next hit and the last
+  float floor_ = 0;
+  unsigned hit_ = 0;
   int tempo_, stretch_, pitch_, formant_, grain_, smear_, start_, level_, length_, loop_, xfade_, random_, transnt_, stereo_;
   bool freeze_ = false, reverse_ = false, running_ = false;
   double read_ = 0;

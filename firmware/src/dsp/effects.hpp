@@ -95,6 +95,7 @@ class InsertFx final : public Device {
   void delay(float* l, float* r, int n, const Ctx& c);
   void reverb(float* l, float* r, int n);
   std::array<Svf, 8> svf_{};
+  float key_ = 60;  // KEYTRK: the note the filter is following
   std::array<Delay, 2> dl_{};
   std::array<OnePole, 6> op_{};
   std::array<float, 16> st_{};  // per-family state

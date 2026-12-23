@@ -21,6 +21,20 @@ float sread(std::span<const float> d, double pos) {
   float f = static_cast<float>(pos - static_cast<double>(i));
   return lerp(d[i], d[(i + 1) % d.size()], f);
 }
+
+// How much of a loop XFADE smooths, in samples: gentle at first, half the loop at most.
+double xfade_len(float pct01, double loop) { return static_cast<double>(pct01 * pct01) * 0.5 * loop; }
+
+// A loop [st, end) read at p, with its seam smoothed over the last xf samples without changing how
+// long it is. It fades into what comes before the start, so the wrap lands on the very next sample.
+// With nothing before the start it fades into the start played backwards, which meets it there too.
+float loop_read(std::span<const float> d, double p, double st, double end, double xf) {
+  const float x = sread(d, p);
+  if (xf < 1 || p < end - xf) return x;
+  const float t = smoothstep(static_cast<float>((p - (end - xf)) / xf));
+  const double other = st >= xf ? p - (end - st) : st + (end - p);
+  return lerp(x, sread(d, std::clamp(other, 0.0, static_cast<double>(d.size()) - 1.0)), t);
+}
 }  // namespace
 
 /* ---------------------------------------------------------------- sample base */
@@ -374,6 +388,7 @@ void Looper::process(float* l, float* r, int n, const Ctx& c) {
   const double rot = frames / 16.0 * static_cast<double>(v(rotate_));
   const float sosv = v(sos_) * 0.01f;
   const float keep = 1.0f - std::max(0.0f, -sosv), add = 1.0f - std::max(0.0f, sosv);
+  const double xf = state_ == Rec::Record ? 0.0 : xfade_len(pct(xfade_), frames);
   for (int s = 0; s < n; ++s) {
     double p = std::fmod(pos_ + rot, frames);
     if (p < 0) p += frames;
@@ -383,8 +398,8 @@ void Looper::process(float* l, float* r, int n, const Ctx& c) {
       buf_l_[w] = buf_l_[w] * k + c.in_l[s] * add;
       buf_r_[w] = buf_r_[w] * k + c.in_r[s] * add;
     }
-    l[s] += sread(buf_l_, p) * gain;
-    r[s] += sread(buf_r_, p) * gain;
+    l[s] += loop_read(buf_l_, p, 0, frames, xf) * gain;
+    r[s] += loop_read(buf_r_, p, 0, frames, xf) * gain;
     pos_ += rate;
     if (state_ == Rec::Record && pos_ >= frames) { if (free_rec_) capped_ = true; free_rec_ = false; state_ = Rec::Off; }  // one pass (or the whole TAPE), then play
   }
@@ -437,6 +452,7 @@ void Sampler::process(float* l, float* r, int n, const Ctx&) {
   const double st = static_cast<double>(v(start_)) * frames;
   const double end = std::min(frames, st + std::max(64.0, frames * static_cast<double>(pct(length_))));
   const bool loop = vi(loop_) == 1;
+  const double xf = loop ? xfade_len(pct(xfade_), end - st) : 0.0;
   const float gain = params::db_to_gain(v(level_)), velsens = pct(velocity_), famt = pct(flt_amt_);
   const int shape = vi(flt_shp_);
   for (auto& vc : voices_) {
@@ -446,7 +462,7 @@ void Sampler::process(float* l, float* r, int n, const Ctx&) {
     for (int s = 0; s < n; ++s) {
       if (vc.pos >= end) { if (loop) vc.pos = st + std::fmod(vc.pos - st, std::max(1.0, end - st)); else { vc.env = Env{}; break; } }
       float e = vc.env.tick();
-      float a = sread(buf_l_, vc.pos), b = sread(buf_r_, vc.pos);
+      float a = loop_read(buf_l_, vc.pos, st, end, xf), b = loop_read(buf_r_, vc.pos, st, end, xf);
       if (famt > 0.001f) {
         float cutoff = 200.0f * std::exp2(7.0f * vc.fenv.tick() * famt);
         vc.fl.set(cutoff, 0.9f); vc.fr.set(cutoff, 0.9f);
@@ -475,6 +491,48 @@ void Stretch::action(int i, bool down, float) {
   if (i == 3) { read_ = static_cast<double>(v(start_)) * static_cast<double>(buf_l_.size()); running_ = true; }
 }
 
+// The next place something is struck, at or after the read head: where a short stretch is suddenly
+// much louder than the one before it. Looks a little further on each period, never the whole sample.
+void Stretch::look_ahead(double st, double end, double want) {
+  constexpr int kStep = 64;
+  if (ear_ < read_ - kStep * 4 || ear_ > want + 4.0 * kSr || ear_st_ != st) { ear_ = read_; floor_ = 1; next_hit_ = -1; ear_st_ = st; }
+  for (int k = 0; k < 24 && next_hit_ < 0 && ear_ < std::min(want, end - kStep); ++k) {
+    const auto at = static_cast<size_t>(std::max(0.0, ear_));
+    float peak = 0;
+    for (size_t i = at; i < std::min(at + kStep, buf_l_.size()); ++i) peak = std::max(peak, std::fabs(buf_l_[i]) + std::fabs(buf_r_[i]));
+    if (peak > 0.04f && peak > floor_ * 2.5f && ear_ > last_hit_ + 0.03 * kSr) {
+      size_t i = at;
+      while (i + 1 < std::min(at + kStep, buf_l_.size()) && std::fabs(buf_l_[i]) + std::fabs(buf_r_[i]) < peak * 0.3f) ++i;
+      next_hit_ = static_cast<double>(i);
+    }
+    floor_ = std::max(peak, floor_ * 0.94f);
+    ear_ += kStep;
+  }
+}
+
+// How long one wave of the sound at pos lasts, in samples: where it's most like itself a little
+// later. 0: it has no pitch. Every fourth sample is plenty, and it's done once a grain.
+float Stretch::period_at(double pos) const {
+  constexpr int kN = 256, kLo = 11, kHi = 220;  // 1 kHz down to 50 Hz
+  std::array<float, kN + kHi> x;
+  for (int i = 0; i < kN + kHi; ++i) { const double p = std::min(pos + i * 4.0, static_cast<double>(buf_l_.size()) - 1.0); x[static_cast<size_t>(i)] = sread(buf_l_, p) + sread(buf_r_, p); }
+  float e0 = 1e-9f;
+  for (int i = 0; i < kN; ++i) e0 += x[static_cast<size_t>(i)] * x[static_cast<size_t>(i)];
+  std::array<float, kHi + 1> like{};
+  float best = 0;
+  for (int lag = kLo; lag < kHi; ++lag) {
+    float c = 0, e1 = 1e-9f;
+    for (int i = 0; i < kN; ++i) { const float a = x[static_cast<size_t>(i)], b = x[static_cast<size_t>(i + lag)]; c += a * b; e1 += b * b; }
+    best = std::max(best, like[static_cast<size_t>(lag)] = c / std::sqrt(e0 * e1));
+  }
+  if (best < 0.6f) return 0;
+  for (int lag = kLo + 1; lag < kHi - 1; ++lag) {  // the first peak nearly as good as the best: not an octave below
+    const float a = like[static_cast<size_t>(lag - 1)], b = like[static_cast<size_t>(lag)], d = like[static_cast<size_t>(lag + 1)];
+    if (b > best * 0.9f && b >= a && b >= d) return 4 * (static_cast<float>(lag) + 0.5f * (a - d) / std::min(-1e-6f, a - 2 * b + d));
+  }
+  return 0;
+}
+
 void Stretch::process(float* l, float* r, int n, const Ctx& c) {
   if (buf_l_.empty() || !(running_ || c.playing)) return;
   const double frames = static_cast<double>(buf_l_.size());
@@ -485,22 +543,58 @@ void Stretch::process(float* l, float* r, int n, const Ctx& c) {
   else advance = 1.0 / static_cast<double>(v(stretch_));
   if (freeze_) advance = 0;
   if (reverse_) advance = -advance;
-  const float pr = semis(v(pitch_) + 2 * bend + v(formant_) * 0.0f);  // FORMANT is reserved: kept in the map, not modelled yet
+  const float pr = semis(v(pitch_) + 2 * bend), shape = semis(v(formant_));
   const int glen = static_cast<int>(ms_samples(lerp(20.0f, 250.0f, pct(grain_))));
   const float gain = params::db_to_gain(v(level_)), width = pct(stereo_), smear = pct(smear_), rnd = pct(random_);
-  const bool loop = vi(loop_) == 1;
+  const bool loop = vi(loop_) == 1, voices = std::fabs(shape - 1) > 0.01f;
+  const double xf = loop ? xfade_len(pct(xfade_), region) : 0.0;
+  // KEEP plays each hit once, whole and at its own speed. Otherwise a stretched hit is spread over
+  // several grains: softened, and heard more than once.
+  const bool keep = vi(transnt_) == 0 && advance > 0 && smear < 0.5f && rnd < 0.5f;
+  if (!keep) { next_hit_ = -1; ear_ = -1e9; }
   for (int s = 0; s < n; ++s) {
+    if (keep && (s & 31) == 0) look_ahead(st, st + region, read_ + static_cast<double>(static_cast<float>(glen) * pr) + 512);
     float out_l = 0, out_r = 0;
+    if (keep && next_hit_ >= 0 && read_ >= next_hit_ - 48) {  // there: one grain starts right on it, and the other gets out of the way
+      auto& g = grains_[hit_ & 1];
+      grains_[(hit_ + 1) & 1].away = true;
+      ++hit_;
+      g.len = glen; g.age = 0; g.pos = next_hit_ - 48; g.rate = pr; g.struck = true; g.away = false; g.gone = 1;
+      g.period = voices ? period_at(g.pos) : 0; g.from = g.pos;
+      last_hit_ = next_hit_; next_hit_ = -1;
+    }
     for (auto& g : grains_) {  // two grains, half a grain apart: overlap-add
       if (g.age >= g.len) {
-        g.len = glen; g.age = 0;
+        g.len = glen; g.age = 0; g.struck = g.away = false; g.gone = 1;
         g.pos = read_ + (rng_.bi() * smear + rng_.bi() * rnd * 0.5f) * static_cast<double>(glen);
+        if (keep && last_hit_ >= 0 && std::fabs(g.pos - last_hit_) < 0.02 * kSr) g.pos = last_hit_ + 0.02 * kSr;  // just after the hit, not on it again
         g.rate = pr * semis(rng_.bi() * rnd * 0.5f);
+        g.from = g.pos;
+        g.period = voices ? period_at(st + std::fmod(std::fmod(g.pos - st, region) + region, region)) : 0;
       }
-      float w = window(static_cast<float>(g.age) / static_cast<float>(g.len), 0.0f);
-      double p = st + std::fmod(std::fmod(g.pos - st, region) + region, region);
-      out_l += sread(buf_l_, p) * w;
-      out_r += sread(buf_r_, p) * w;
+      const float x = static_cast<float>(g.age) / static_cast<float>(g.len);
+      float w = g.struck && x < 0.5f ? std::min(1.0f, static_cast<float>(g.age) / 40.0f) : window(x, 0.0f);
+      if (g.away || (keep && next_hit_ >= 0 && g.pos > next_hit_ - 96)) g.gone = std::max(0.0f, g.gone - 1.0f / 88);  // 2 ms: never play a hit before its time
+      w *= g.gone;
+      if (w > 0) {
+        auto put = [&](double at, float k) {
+          const double p = st + std::fmod(std::fmod(at - st, region) + region, region);
+          out_l += loop_read(buf_l_, p, st, st + region, xf) * k;
+          out_r += loop_read(buf_r_, p, st, st + region, xf) * k;
+        };
+        if (!voices) put(g.pos, w);
+        else {
+          // FORMANT: the pitch is how often the wave comes round, the formants are its shape. So single
+          // waves are cut out as often as before, and each is played faster or slower.
+          const double wave = g.period > 0 ? static_cast<double>(g.period) : 0.008 * kSr, gone_by = (g.pos - g.from) / wave;
+          const double k0 = std::floor(gone_by);
+          for (int k = 0; k < 2; ++k) {
+            const double off = gone_by - (k0 + k);  // -1 to 1 waves from this one's middle
+            const float hann = 0.5f + 0.5f * std::cos(kPi * static_cast<float>(off));
+            put(g.from + (k0 + k) * wave + off * wave * static_cast<double>(shape), w * hann);
+          }
+        }
+      }
       g.pos += static_cast<double>(g.rate);
       ++g.age;
     }
@@ -508,6 +602,7 @@ void Stretch::process(float* l, float* r, int n, const Ctx& c) {
     l[s] += (mid + side) * gain;
     r[s] += (mid - side) * gain;
     read_ += advance;
+    if (loop && advance > 0 && read_ >= st + region) { read_ -= region; last_hit_ = -1e9; next_hit_ = -1; ear_ = -1e9; }
     if (!loop && (read_ > st + region || read_ < st)) { running_ = false; read_ = st; }
   }
   if (grains_[1].len == 0) grains_[1].age = grains_[1].len = glen / 2;  // stagger at start
@@ -884,7 +979,8 @@ struct TableBank {
     return lerp(lerp(a[s0], a[s1], sf), lerp(b[s0], b[s1], sf), ff);
   }
 };
-const TableBank& bank() { static const TableBank b; return b; }
+TableBank& the_bank() { static TableBank b; return b; }
+const TableBank& bank() { return the_bank(); }
 
 // Wavetable and swarm table names map onto the bank's tables.
 int table_index(std::string_view name) {
@@ -912,6 +1008,42 @@ float animate(int mode, float phase, float note_age_beats, float held, Rng& rng,
   }
 }
 }  // namespace
+
+std::vector<float> make_user_table(const std::vector<std::vector<float>>& frames) {
+  constexpr int kLen = TableBank::kLen, kFrames = TableBank::kFrames, kHarmonics = 64;
+  if (frames.empty()) return {};
+  std::vector<std::vector<float>> clean;
+  for (const auto& f : frames) {
+    const size_t n = f.size();
+    std::vector<float> out(static_cast<size_t>(kLen), 0.0f);
+    std::vector<double> cs(n), sn(n);  // one turn, so harmonic h is every h-th entry
+    for (size_t i = 0; i < n; ++i) { const double a = 2 * 3.14159265358979 * static_cast<double>(i) / static_cast<double>(n); cs[i] = std::cos(a); sn[i] = std::sin(a); }
+    for (int h = 1; h <= std::min(kHarmonics, static_cast<int>(n / 2) - 1); ++h) {
+      double a = 0, b = 0;
+      for (size_t i = 0; i < n; ++i) { const size_t k = i * static_cast<size_t>(h) % n; a += static_cast<double>(f[i]) * cs[k]; b += static_cast<double>(f[i]) * sn[k]; }
+      const float af = static_cast<float>(2 * a / static_cast<double>(n)), bf = static_cast<float>(2 * b / static_cast<double>(n));
+      if (std::fabs(af) + std::fabs(bf) < 1e-6f) continue;
+      for (int s = 0; s < kLen; ++s) { const float x = kTwoPi * static_cast<float>(h * s % kLen) / kLen; out[static_cast<size_t>(s)] += af * std::cos(x) + bf * std::sin(x); }
+    }
+    clean.push_back(std::move(out));
+  }
+  float peak = 1e-6f;
+  for (const auto& f : clean) for (float x : f) peak = std::max(peak, std::fabs(x));
+  std::vector<float> table;
+  for (int k = 0; k < kFrames; ++k) {
+    const float at = static_cast<float>(k) / (kFrames - 1) * static_cast<float>(clean.size() - 1);
+    const auto a = static_cast<size_t>(at), b = std::min(a + 1, clean.size() - 1);
+    for (int s = 0; s < kLen; ++s) table.push_back(lerp(clean[a][static_cast<size_t>(s)], clean[b][static_cast<size_t>(s)], at - static_cast<float>(a)) / peak);
+  }
+  return table;
+}
+void set_user_table(const std::vector<float>& table) {
+  auto& b = the_bank();
+  constexpr size_t kSize = static_cast<size_t>(TableBank::kFrames * TableBank::kLen), kAt = 8 * kSize;
+  static const std::vector<float> own(b.data.begin() + static_cast<std::ptrdiff_t>(kAt), b.data.begin() + static_cast<std::ptrdiff_t>(kAt + kSize));
+  const auto& from = table.size() == kSize ? table : own;
+  std::copy(from.begin(), from.end(), b.data.begin() + static_cast<std::ptrdiff_t>(kAt));
+}
 
 /* ---------------------------------------------------------------- TOUCH */
 

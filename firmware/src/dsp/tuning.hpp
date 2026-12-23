@@ -18,7 +18,14 @@ struct Tuning {
 };
 
 const Tuning& tuning(int index);          // index into params::kTuningNames; 11 = USER .SCL
-bool load_scl(const std::string& path, std::string* error);  // replaces the USER tuning
+bool parse_scl(const std::string& text, std::vector<float>* cents, std::string* error);
+void set_user_tuning(std::vector<float>& cents);  // USER, with the engine locked; the old one comes back, to be freed outside it
+bool load_scl(const std::string& path, std::string* error);  // both at once
+
+// USER in WAVETABLE and SWARM: single waves from a file. frames are any length; each is cut to the
+// harmonics the table can hold, so it doesn't alias, and the 32 positions are spread across them.
+std::vector<float> make_user_table(const std::vector<std::vector<float>>& frames);  // slow: without the lock
+void set_user_table(const std::vector<float>& table);  // with it; empty: CHISEL's own, a saw that becomes a square
 int degrees_per_period(int index);
 // How far the pitch wheel moves a degree: 2 degrees of its own tuning at full bend.
 float bend_ratio(int index, int degree, float bend);

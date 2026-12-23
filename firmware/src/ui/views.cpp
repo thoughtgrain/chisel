@@ -470,6 +470,7 @@ void App::effects_model(screen::Model& m) {
 screen::Model App::view_model() {  // engine lock held
   screen::Model m;
   m.track = t_;
+  m.large = large_;
   char bpm[16];
   std::snprintf(bpm, sizeof bpm, "%.1f", static_cast<double>(e_.bpm()));
   m.right = bpm;

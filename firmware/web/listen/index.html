@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hear CHISEL's screen</title>
+<meta name="description" content="Reads the CHISEL screen aloud from an MPC Sample connected over USB.">
+<style>
+/* One job, for people who may not see it: say the words, and let nothing else get in the way.
+   Big plain type on the screen's own black, no decoration to describe. */
+:root{color-scheme:dark;--ink:#ecebe6;--mute:#b4b2aa;--lit:#e8e6da;--line:#74757b}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0c;color:var(--ink);font:18px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+main{max-width:44rem;margin:0 auto;padding:clamp(20px,5vw,56px) max(20px,4vw)}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:0 0 .5em}
+h2{font-size:20px;margin:2.2em 0 .4em}
+p,li{max-width:62ch}
+a{color:var(--lit)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:1.4em 0}
+button{font:700 18px/1.2 inherit;font-family:inherit;min-height:52px;padding:12px 20px;border-radius:6px;border:1px solid var(--line);background:#1d1d20;color:var(--ink);cursor:pointer}
+button.main{background:var(--lit);color:#111;border-color:var(--lit)}
+label{display:inline-flex;gap:10px;align-items:center;min-height:52px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--lit)}
+input[type=range]{width:12rem;height:44px;accent-color:var(--lit)}
+:focus-visible{outline:4px solid #7fd4ff;outline-offset:3px}
+#words{font-size:clamp(22px,4vw,30px);line-height:1.45;min-height:6em;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1em 0;margin:1.4em 0}
+#state{color:var(--mute)}
+ol{padding-left:1.6em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Hear CHISEL's screen</h1>
+  <p>This page says what's on the screen of an MPC Sample running CHISEL, and then only what you change. The unit sends the words over its USB cable. Nothing leaves this computer.</p>
+
+  <p id="state" role="status">Not connected.</p>
+  <div class="row">
+    <button type="button" class="main" id="go">Connect</button>
+    <button type="button" id="again">Describe the whole screen</button>
+    <button type="button" id="repeat">Say that again</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="voice"> Use the browser's voice</label>
+    <label for="rate">Speed <input type="range" id="rate" min="0.7" max="2.5" step="0.1" value="1.2"></label>
+  </div>
+  <p>If you use a screen reader, leave the browser's voice off. Yours will read the words below as they arrive.</p>
+
+  <div id="words" role="status" aria-live="polite">The words will appear here.</div>
+
+  <h2>Setting up</h2>
+  <ol>
+    <li>Start CHISEL on the unit, and connect it to this computer with a USB cable.</li>
+    <li>Press Connect here. The browser asks whether this page may use MIDI devices: allow it.</li>
+    <li>Turn a knob on the unit. You'll hear its name and value.</li>
+  </ol>
+  <p>You don't have to turn anything on at the unit. Connecting does that, and CHISEL remembers it.</p>
+
+  <h2>If it doesn't connect</h2>
+  <ul>
+    <li>Use Chrome, Edge or Firefox on a computer. Safari can't talk to MIDI devices.</li>
+    <li>Try another cable. Some only carry power.</li>
+    <li>In CHISEL, SHIFT and pad 8 opens MIDI CONFIG. Its first line, PORT, should be BOTH or USB.</li>
+  </ul>
+  <p>Without a unit, the <a href="../play/">playable CHISEL</a> describes its own screen the same way.</p>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const HELLO = [0xF0, 0x7D, 0x43, 0x48, 0x02, 0xF7];
+let midi = null, last = '', heard = false;
+
+function show(words) {
+  last = words;
+  // The same words twice in a row have to count as new, or a screen reader stays quiet.
+  $('words').textContent = '';
+  requestAnimationFrame(() => { $('words').textContent = words; });
+  if ($('voice').checked && window.speechSynthesis) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(words);
+    u.rate = +$('rate').value;
+    speechSynthesis.speak(u);
+  }
+}
+const state = (s) => { $('state').textContent = s; };
+
+function hello() {
+  if (!midi) return 0;
+  let n = 0;
+  for (const out of midi.outputs.values()) { try { out.send(HELLO); n++; } catch { /* not one that takes SysEx */ } }
+  return n;
+}
+function message(e) {
+  const d = e.data;
+  if (d.length < 7 || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x43 || d[3] !== 0x48 || d[4] !== 0x01) return;
+  if (!heard) { heard = true; state('Connected to ' + (e.target.name || 'CHISEL') + '.'); }
+  show(String.fromCharCode(...d.slice(5, d.length - 1)));
+}
+function attach() { for (const i of midi.inputs.values()) i.onmidimessage = message; }
+
+async function connect() {
+  if (!navigator.requestMIDIAccess) { state('This browser can\'t talk to MIDI devices. Use Chrome, Edge or Firefox on a computer.'); return; }
+  try {
+    midi ??= await navigator.requestMIDIAccess({ sysex: true });
+  } catch {
+    state('The browser didn\'t allow it. Look for the MIDI permission in this page\'s settings, then press Connect again.');
+    return;
+  }
+  attach();
+  midi.onstatechange = (e) => {  // plugged in again: carry on without being asked
+    attach();
+    if (e.port.state === 'connected' && e.port.type === 'output') hello();
+    if (e.port.state === 'disconnected' && heard) { heard = false; state('The unit was unplugged.'); }
+  };
+  heard = false;
+  state(hello() ? 'Looking for CHISEL. If nothing is said in a few seconds, check that it\'s running.' : 'No MIDI devices are connected. Plug the unit in.');
+}
+$('go').addEventListener('click', connect);
+$('again').addEventListener('click', () => { if (midi) hello(); else connect(); });
+$('repeat').addEventListener('click', () => { if (last) show(last); });
+$('voice').addEventListener('change', () => { if (!$('voice').checked) window.speechSynthesis?.cancel(); else if (last) show(last); });
+</script>
+</body>
+</html>

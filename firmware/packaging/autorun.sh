@@ -59,6 +59,10 @@ say "stock app: $(systemctl is-active ac50.service 2>&1) after $tries s; stoppin
   for f in /proc/asound/card*/midi*; do [ -f "$f" ] && { echo "$f:"; cat "$f"; }; done
   ls /sys/class/gpio /sys/class/pwm /sys/class/leds /sys/class/misc /sys/bus/platform/devices
   cat /sys/kernel/debug/gpio
+  echo "--- USB: what the port can be, for audio over USB-C"
+  ls /sys/class/udc /sys/kernel/config/usb_gadget /sys/kernel/config/usb_gadget/*/functions
+  zcat /proc/config.gz | grep -E 'USB_CONFIGFS|USB_F_UAC|USB_AUDIO'
+  find /lib/modules -name '*uac*'
   # the ports the stock app has open, by name: the jacks and USB as it uses them
   for p in $(systemctl show -p MainPID --value ac50.service); do ls -l "/proc/$p/fd" | grep -E 'snd|gpio|tty|spi|i2c'; done
 } >> "$HERE/launch.log" 2>&1

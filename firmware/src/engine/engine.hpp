@@ -178,6 +178,11 @@ struct Spare { std::unique_ptr<dsp::Device> d; bool stale = false; };  // stale:
 
 struct Track {
   std::vector<Spare> spare;
+  // Echoes and reverbs only the last scene had, ringing out. The devices are in spare; these point at them, in chain order.
+  struct Tail { dsp::Device* d = nullptr; int age = 0; };
+  std::array<Tail, 6> tails{};
+  int tail_quiet = 0;
+  float key = 60;         // the latest note, for KEYTRK
   int home = -1;          // recording when the scene changed: it sat that out, and is still this scene's part (-1: the playing one's)
   bool joined = false;    // the sound just changed: smooth over the first moment
   float last_l = 0, last_r = 0, seam_l = 0, seam_r = 0;
@@ -262,6 +267,9 @@ inline constexpr int kSongMax = 64;
 class Engine {
  public:
   Engine();
+  void ring_out(Track& tr, dsp::Device* d);      // it leaves the chain, but not the air
+  void end_tail(Track& tr, const dsp::Device* d);  // it's wanted elsewhere
+  void run_tails(Track& tr, float* l, float* r, int n, const dsp::Ctx& c);
   std::unique_lock<std::mutex> lock() { return std::unique_lock<std::mutex>(m_); }
 
   // Audio thread. in may be null.

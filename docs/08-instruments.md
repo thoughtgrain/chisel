@@ -26,14 +26,14 @@ APX runs 0–100 through four stages. Each stage fades in over its quarter of th
 | 50–75 | **JITTER** | Timing, pitch and envelope jitter per note; on the wavetable synths the table position jitters too | Micro-timing and decay jitter per hit |
 | 75–100 | **GLITCH** | Stutters, sample-rate drops and reversed fragments | Ratchet bursts, reversed tails and sample-rate drops |
 
-**Why one parameter and not four:** a single control gives you a performable gesture. Turn the ENCODER (where APX lives) or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE's DRIFT and STRIKE's TUNE and DECAY, when you want one ingredient without the others.
+**Why one parameter and not four:** a single control gives you a performable gesture. Turn APX or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE's DRIFT and STRIKE's TUNE and DECAY, when you want one ingredient without the others.
 
 **Where it lives:**
 
-- **LATTICE, WAVETABLE, SWARM:** page 1, row 2, ENCODER column. Per patch.
-- **STRIKE:** page 1, row 2, ENCODER column, **per voice**, so the hats can glitch while the kick stays solid. Page 2 adds **APX ALL**, a bipolar offset that pushes every voice up or down together.
+- **LATTICE, WAVETABLE, SWARM:** on the engine's own pages, for the whole sound.
+- **STRIKE:** **per voice**, so the hats can glitch while the kick stays solid. **APX ALL** is an offset that pushes every voice up or down together.
 - **Pressure:** what leaning on a pad does is TOUCH's choice ([Navigation](04-navigation.md#touch)). INTO BREAK sends it to APX on the synths, so pressing harder pushes that one note further out.
-- **Randomness:** APX has two modes, like any S-4 parameter with modes. Push the ENCODER and turn it to switch: **FREE** gives new randomness every note, and **HOLD** keeps one seed so a glitch you like repeats exactly. Switching back to HOLD rolls a new seed.
+- **Randomness:** new every note. HOLD, on the synths' ⬡ action pad, keeps one seed, so a glitch I like repeats exactly.
 - **Mapping:** APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.
 
 ## STRIKE: drum synth
@@ -57,18 +57,17 @@ Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by pla
 
 ### Pages
 
-| Page | Row | K1 | K2 | K3 | ENCODER |
-| --- | --- | --- | --- | --- | --- |
-| 1 voice | 1 | VOICE | MODEL | TUNE | DECAY |
-| 1 voice | 2 | TONE | SNAP | LEVEL | **APX** |
-| 2 kit | 1 | ACCENT | **APX ALL** | SWING | RATCHET |
-| 2 kit | 2 | CHOKE | DRIVE | COMP | KIT LVL |
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | VOICE | MODEL | TUNE | DECAY | TONE | SNAP |
+| 2 | LEVEL | **APX** | ACCENT | **APX ALL** | SWING | RATCHET |
+| 3 | CHOKE | DRIVE | COMP | KIT LVL | | |
 
 TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal's brightness and SNAP is the attack transient.
 
 ### Playing it
 
-- **Keys (16 LEVELS):** pads 1–8 play voices 1–8, and pads 9–16 play the same voices accented. NOTE REPEAT works.
+- **Pads:** 1–8 play the voices, and 9–16 play the same voices accented. NOTE REPEAT works.
 - **Step (SHIFT + SEQ):** 16 steps for the selected voice. B1 changes voice, B2 opens GEN (SHIFT + B2 accents the next step tapped), and SHIFT + PAD 2 / 3 halve or double the length.
 - **Actions:** △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
 - **MIDI:** notes 36–43 on the track's channel play voices 1–8, and 44–51 play them accented.
@@ -111,20 +110,22 @@ Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers 
 | HARMONIC 16 | Partials 1–16 of the harmonic series |
 | USER .SCL | Any Scala file loaded from the microSD card |
 
-The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad, which also opens the .scl browser.
+The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad.
+
+**Your own tunings.** Put Scala files (`.scl`) in `CHISEL/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track I'm on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
 
 **DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. It's the controlled version of APX's first stage. **DETUNE** spreads unison voices.
 
 ### Playing it
 
-- **Keys (16 LEVELS):** the pads are 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that's most of an octave; in 12-TET it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. PAD BANK moves one period up or down.
+- **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that's most of an octave; in 12-TET it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
 - **Step (SHIFT + SEQ):** 16 note triggers; K1 sets the degree of the step you're holding.
 - **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
 - **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.
 
 ## WAVETABLE: animated wavetable synth
 
-An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE's tuning tables and has APX on the ENCODER, like every CHISEL synth.
+An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE's tuning tables, and has APX like every CHISEL synth.
 
 ### Pages
 
@@ -136,14 +137,15 @@ An 8-voice synth with two wavetable oscillators. Each oscillator reads a table a
 
 ### Tables and animations
 
-- **Tables:** GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER for your own tables from the microSD card.
+- **Tables:** GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER, which is your own.
+- **Your own wavetables:** put `.wav` files in `CHISEL/wavetables` and pick one with MENU → YOUR WAVETABLES. The file is single waves end to end, 2048 samples each, which is what most synths export; one short wave on its own works too. POS moves through them. They're trimmed to the harmonics the table can play cleanly, and the project keeps its own copy.
 - **Animations** (ANIMATE), each moving the table position over time at A.RATE: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.
 
 The animation is the motion; APX is the damage. Together they cover "alive" and "falling apart" with two controls in the same row.
 
 ### Playing it
 
-- **Keys and Step:** as LATTICE, on the same tuning tables.
+- **Pads and STEPS:** as LATTICE, on the same tuning tables.
 - **Actions:** △ TABLE (next table on oscillator A), □ TUNING, ⬡ HOLD (drone latch), ○ TRIG.
 
 ## SWARM: detuned wavetable stack
@@ -154,7 +156,7 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 - **DETUNE** sets how far apart they drift.
 - **NOISE** adds breath under the stack.
 - **ANIMATE** and **A.RATE** move the table position, so the stack never sits still.
-- **APX** on the ENCODER takes it from lush to broken.
+- **APX** takes it from lush to broken.
 
 ### Pages
 
@@ -169,9 +171,9 @@ BLEND balances the main oscillator against the swarm. PHASE M is phase modulatio
 
 ### Playing it
 
-- **Keys and Step:** as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.
+- **Pads and STEPS:** as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.
 - **Actions:** △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.
 
 ## Cost
 
-Estimated costs are in [Devices](07-devices.md). STRIKE costs about what SAMPLER does. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. SWARM is the heaviest instrument, because 16 oscillators per voice adds up: it may need its voice count capped at high SWARM settings. APX's glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.
+The figures in the lists and in [Devices](07-devices.md) are estimates. **MEASURE DSP**, in the MENU, plays each device on the unit itself, times it, and writes `CHISEL/dsp-costs.txt` with the real figure beside the listed one. Once I have that file from a real unit, the lists will use it.

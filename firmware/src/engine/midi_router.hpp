@@ -45,6 +45,11 @@ class MidiRouter {
   void receive(const midi::Message& m, double now_ms);
   void tick(double now_ms);   // every few ms: MTC has no stop message, its frames just end
 
+  // SCREEN READER: what's on the screen, in words, as SysEx. F0 7D 43 48 ("CH") 01 text F7 out; the
+  // companion page asks with F0 7D 43 48 02 F7, so nobody has to find the setting on a screen they can't see.
+  bool speak = false, speak_again = false;
+  std::vector<uint8_t> speak_out;  // for the MIDI thread, with the engine locked
+
   // MIDI LEARN: arm it, turn a knob (the app calls learn_target), move a controller
   struct Binding { int channel = -1, cc = -1, track = 0, pos = 0, param = 0; };
   void arm_learn() { learning_ = true; target_ = Binding{}; }

@@ -62,6 +62,7 @@ struct Ctx {
   double beat = 0;                 // song position at the start of the period, in beats
   const float* in_l = nullptr;     // the audio input, for recording and monitoring
   const float* in_r = nullptr;
+  float key = 60;                  // the track's latest note, as a MIDI note: what KEYTRK follows
   const float* side[4] = {};       // each track's mono output last period (compressor sidechain)
   float samples_per_beat() const { return kSr * 60.0f / bpm; }
 };

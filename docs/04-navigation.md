@@ -74,6 +74,8 @@ Pressure does what TOUCH says (below). ENCODER PUSH opens the engine list, as it
 
 The last pages are the same on every engine that plays notes, so they're always the same number of presses back from the first: **B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE**. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.
 
+**Your own tunings and wavetables.** MENU → YOUR TUNINGS and YOUR WAVETABLES load a file from the card into USER, for the synths ([how](08-instruments.md#tuning-tables)).
+
 **Presets.** SHIFT + B3 lists this engine's sounds: twenty of mine, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `CHISEL/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
 
 Three buttons light up and change what the pads play; press the lit one again to turn it off. They're under Pad modes, after TOUCH.
@@ -202,7 +204,7 @@ The track's chain. Pads 1–12 are the slots (pad 1 is the engine), pads 13–16
 | Move an effect | Hold the push and turn | Hold its pad, tap another |
 | Remove or bypass | ERASE + push | ERASE + its pad |
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
-| Map a modulator | Hold **B2** and turn a knob | Hold its pad and turn a knob |
+| Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
 B1 turns the slot's page, B3 bypasses it. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: CHISEL replaces that app, so it can't host them.
 
@@ -230,7 +232,7 @@ Hold a pad for as long as you want it. Without pads: the ENCODER (or B1/B2) pick
 
 128 scenes, 16 per bank, PAD BANK through banks A–H. A scene is a section of a song: every track's engine, effects, modulators, arp, samples, mix, mutes, steps, GEN and tape. **You're always in one, and what you change belongs to it.** Going to another scene keeps this one as it is now, so a verse and a chorus can each have their own part without storing anything twice. (Changes made by MORPH or TEMP aren't kept, because they're meant to go away again.)
 
-Each scene starts from the top: its patterns and tapes begin at their first step on the bar it launches. An effect both scenes use keeps ringing across the change. One that only the old scene had stops there, echo and all.
+Each scene starts from the top: its patterns and tapes begin at their first step on the bar it launches. An effect both scenes use keeps ringing across the change. One that only the old scene had gets nothing new, and its echoes ring out over the next scene for up to eight seconds.
 
 When a sound should be the same all through the song, **SHIFT + B2, SOUND TO ALL**, copies the focused track's engine and effects into every scene. SHIFT + − gives them their own back. A scene with too little DSP left keeps what it had, and the message says so.
 
@@ -356,13 +358,14 @@ SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit,
 
 ## Settings pages
 
-Three pages hold the stock firmware's settings. Each is a list: the ENCODER or −/+ pick a line, K1 sets it directly, push or B3 steps it on, B2 steps it back, and B1, or the same buttons again, closes it. Every change is saved to `CHISEL/settings.txt` on the card straight away and read back at start.
+Three pages hold the stock firmware's settings, and one is CHISEL's own. Each is a list: the ENCODER or −/+ pick a line, K1 sets it directly, push or B3 steps it on, B2 steps it back, and B1, or the same buttons again, closes it. Every change is saved to `CHISEL/settings.txt` on the card straight away and read back at start.
 
 | Page | Opens with | Lines |
 | --- | --- | --- |
 | **MIDI CONFIG** | SHIFT + pad 8 | PORT, MIDI IN, TRACK 1–4 channels, NOTES OUT, SYNC IN, SYNC OUT, MIDI THRU, PROGRAM CHANGE, MIDI LEARN, FORGET LEARNED, KNOB TAKEOVER, FADER TAKEOVER |
 | **INPUT CONFIG** | SHIFT + SAMPLE | INPUT (STEREO, LEFT, RIGHT, L+R MONO), GAIN (−12 to +24 dB), MONITOR 1–4 |
 | **METRONOME** | SHIFT + TAP TEMPO | CLICK, LEVEL, COUNT-IN, REC QUANTIZE |
+| **TEXT AND TOUCH** | The MENU | TEXT SIZE (LARGE), PAD TOUCH (LIGHT, NORMAL, FIRM), SCREEN READER ([Accessibility](09-accessibility.md)) |
 
 The click plays while the transport runs, with a higher tick on the bar. SD CARD ACCESS is in PROJECT, and says what it is: the stock app's job. I quit CHISEL with SHIFT + STOP held for a second and use stock's.
 
@@ -421,5 +424,7 @@ One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse
 | Clear or reset | Hold ERASE + a pad, a knob or the ENCODER's push |
 | All sound off | STOP when it's already stopped |
 | Quit to the stock app | Hold SHIFT + STOP for a second, or MENU → BACK TO AKAI'S OS |
+
+**Saving never stops the music.** Each part of a project is copied in a moment and written to the card afterwards, so I can save in the middle of a song.
 
 **Leaving never loses anything.** Holding SHIFT + STOP says what's about to happen, and CHISEL keeps what I was doing as **LAST-SESSION** in PROJECT (and the time before that as LAST-SESSION-2) before Akai's app starts again. If I only looked around, it leaves those as they were. A tap of SHIFT + STOP does nothing. If CHISEL ever stops answering for a minute, it leaves by itself, so the unit is never stuck. Nothing about the stock app is changed: its own buttons, settings and projects are as I left them.

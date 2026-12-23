@@ -53,6 +53,7 @@ struct Model {
   std::string overlay;       // a one-line message over the visual
   bool overlay_low = false;
   std::array<std::array<Cell, 4>, 2> rows;
+  bool large = false;        // LARGE: three settings at twice the size instead of the picture, and bigger lists
   int active_row = 0;        // inverted; K1-K3 + ENCODER edit it
   std::array<std::string, 4> acts;  // △ □ ⬡ ○ action pads
   std::string acts_wide;     // if set, one message across the action zone instead

@@ -48,7 +48,7 @@ def main() -> None:
     (auto / "sampleboot.txt").write_text(f"CHISEL {version}\n")
     shutil.copyfile(pack / "card-autorun.sh", root / "autorun.sh")
     shutil.copyfile(pack / "README.txt", root / "CHISEL-README.txt")
-    for d in ("samples", "projects", "modules", "presets"):
+    for d in ("samples", "projects", "modules", "presets", "tunings", "wavetables"):
         (root / "CHISEL" / d).mkdir(parents=True)
     for f in sorted((pack.parent / "modules").glob("*.*")):  # a few to play, open and change
         shutil.copyfile(f, root / "CHISEL" / "modules" / f.name)

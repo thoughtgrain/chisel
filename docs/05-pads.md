@@ -10,34 +10,49 @@ Track colors follow the S-4's action shapes: △ blue `#56B4E9`, □ yellow `#F0
 
 | Look | Meaning |
 | --- | --- |
-| **Full** | Focused, selected or playing |
-| **Mid** | Active, not focused |
-| **~15%** | Bypassed, muted or empty |
-| **White** | Pressure-sensitive (actions, macros) |
-| **Dim white** | Utility |
+| **Full** | Selected, held or playing |
+| **Mid** | In use, or somewhere to find your place from (the root of a scale) |
+| **Low** | There, but off, empty or not in use |
+| **White** | Not part of the track: a place to add something |
 
-State is carried by brightness, never by hue alone. The firmware should expose exactly three brightness tiers so they stay distinct in daylight.
+State is carried by brightness, never by hue alone.
 
-## TRACK · SAMPLE
+## SOUND · SAMPLE
+
+The pads play the track.
+
+| Engine | The pads |
+| --- | --- |
+| STRIKE | 1–8 the voices, 9–16 the same voices accented |
+| LATTICE, WAVETABLE, SWARM, and synths from files | Degrees of the tuning, ROOT on pad 1. Every root is mid |
+| SAMPLER | A minor scale; with CHOP, slices |
+| STRETCH | Slices, with CHOP |
+| STREAM, LOOPER | 16 slices, each a jump of the playhead |
+| EMPTY | All white: any of them picks a sound |
+
+## EFFECTS · KNOB FX
 
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |
-| **13–16** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
-| **9–12** | Lane 1: SOURCE | Lane 2 | Lane 3 | Lane 4 |
-| **5–8** | Lane 5 | Lane 6 | Lane 7 | TEMP |
-| **1–4** | Action △ | Action □ | Action ⬡ | Action ○ |
+| **13–16** | Modulator △ | Modulator □ | Modulator ⬡ | Modulator ○ |
+| **9–12** | Slot 9 | Slot 10 | Slot 11 | Slot 12 |
+| **5–8** | Slot 5 | Slot 6 | Slot 7 | Slot 8 |
+| **1–4** | The engine | Slot 2 | Slot 3 | Slot 4 |
 
-- Lane pads show the track's lane in order. The default lane is SOURCE, GRAINS, RESONATOR, DRIVE, ECHO, then two **+ ADD** pads for inserts. In the default project every track's core effects start bypassed.
-- Tap opens a device, tap again flips to page 2. B3 opens the device list. ERASE + pad removes an insert or bypasses a core effect. Hold + −/+ (or B2 MOVE, then −/+) moves an effect.
-- Bypassed devices light at the lowest tier. **+ ADD** pads are dim white.
-- TEMP is a toggle (tap on, tap off). COPY is SHIFT + ERASE, where it's printed.
-- SHIFT + any pad does what's printed under it (FULL LEVEL, HALF SEQ … PROJECT), never a view-specific job.
-- The lane wraps from pad 12 to pad 5, following reading order.
-- Action pads follow the focused device, as the S-4's action buttons do. Pressure sets depth where the action has one.
+Tap a slot to select it, or the white pad after the last one to add an effect. Hold one and tap another to move it there. ERASE + pad removes it. Tap a modulator to edit it; hold it and turn a knob to map it. While a SEQ modulator's STEPS are open, pads 1–12 are its values, and how hard you hit sets each one.
 
-### Action pads per device
+## PERFORM · PAD FX
 
-| Device | △ | □ | ⬡ | ○ |
+| | Col 1 | Col 2 | Col 3 | Col 4 |
+| --- | --- | --- | --- | --- |
+| **13–16** | Action △ | Action □ | Action ⬡ | Action ○ |
+| **9–12** | Macro 9 | Macro 10 | Macro 11 | Macro 12 |
+| **5–8** | Macro 5 | Macro 6 | Macro 7 | Macro 8 |
+| **1–4** | Macro 1 | Macro 2 | Macro 3 | Macro 4 |
+
+Pressure sets a macro. The actions are the engine's own:
+
+| Engine | △ | □ | ⬡ | ○ |
 | --- | --- | --- | --- | --- |
 | STREAM | LOAD | FREEZE | REVERSE | RECORD |
 | LOOPER | LOAD | REVERSE | MONITOR | REC / OVERDUB |
@@ -45,55 +60,27 @@ State is carried by brightness, never by hue alone. The firmware should expose e
 | STRETCH | LOAD | FREEZE | REVERSE | TRIG |
 | STRIKE | VOICE | STEP | FILL | TRIG |
 | LATTICE | MODEL | TUNING | HOLD | TRIG |
-| WAVETABLE | TABLE | TUNING | HOLD | TRIG |
-| SWARM | TABLE | TUNING | HOLD | TRIG |
-| GRAINS | LOCK | — | — | — |
-| RESONATOR | — | — | — | — |
-| DRIVE | — | — | — | — |
-| ECHO | CLEAR | — | — | FREEZE |
-| Insert effects | — | — | — | — |
+| WAVETABLE, SWARM | TABLE | TUNING | HOLD | TRIG |
 
-## SCENE · SEQ
+With SHIFT + PAD FX, **Flex Beat**: pads 1–4 repeat 1/4, 1/8, 1/16 and 1/32, then reverse, half speed, tape stop and gate on 5–8.
 
-| | Col 1 | Col 2 | Col 3 | Col 4 |
-| --- | --- | --- | --- | --- |
-| **13–16** | Scene 13 | 14 | 15 | 16 |
-| **9–12** | 9 | 10 | 11 | 12 |
-| **5–8** | 5 | 6 | 7 | 8 |
-| **1–4** | Scene 1 | 2 | 3 | 4 |
+## SCENES · SEQ
 
-PAD BANK A–H adds 16 per bank, so bank C pad 1 is scene 33. Full = playing, mid = cued or chained, 15% = empty.
-
-## PERFORM · PAD FX
-
-| | Col 1 | Col 2 | Col 3 | Col 4 |
-| --- | --- | --- | --- | --- |
-| **13–16** | P-mod △ | P-mod □ | P-mod ⬡ | P-mod ○ |
-| **9–12** | Macro 5 | Macro 6 | Macro 7 | Macro 8 |
-| **5–8** | Macro 1 | Macro 2 | Macro 3 | Macro 4 |
-| **1–4** | Action macro △ | □ | ⬡ | ○ |
-
-## MOD · KNOB FX
-
-| | Col 1 | Col 2 | Col 3 | Col 4 |
-| --- | --- | --- | --- | --- |
-| **13–16** | SEQ | PERFORM group | SCENE group | MIX group |
-| **9–12** | WAVE | RANDOM | FOLLOW | ADSR |
-| **5–8** | △ Track 1 | □ Track 2 | ⬡ Track 3 | ○ Track 4 |
-| **1–4** | Mod △ | Mod □ | Mod ⬡ | Mod ○ |
-
-The bottom row mirrors the S-4, where modulators are picked with the action buttons. Row 5–8 only applies to the TRACK group.
+Pads 1–16 are the scenes of this bank, and PAD BANK A–H has eight of them, so bank C pad 1 is scene 33. Full is playing, mid is stored or cued, low is empty. ERASE + pad clears one.
 
 ## MIX · MUTE
 
 | | Track 1 | Track 2 | Track 3 | Track 4 |
 | --- | --- | --- | --- | --- |
-| **13–16** | Select | Select | Select | Select |
-| **9–12** | Launch | Launch | Launch | Launch |
-| **5–8** | Mute | Mute | Mute | Mute |
-| **1–4** | Monitor | Monitor | Monitor | Monitor |
+| **9–12** | Hear the input | Hear the input | Hear the input | Hear the input |
+| **5–8** | Solo | Solo | Solo | Solo |
+| **1–4** | Mute | Mute | Mute | Mute |
 
-## KEYS · 16 LEVELS
+## RECORD · SAMPLE RECORD
+
+Pads 1–4 start and stop recording into that track.
+
+## 16 LEVELS
 
 LATTICE in 19-EDO, root C (degree 0 at pad 1):
 
@@ -110,6 +97,4 @@ On LOOPER and STREAM the pads are where the loop is: pad 8 (or 16, for VELOCITY)
 
 ## STEP · SHIFT + SEQ
 
-The screen shows the whole pattern (or every STRIKE voice) while the pads hold one page. Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; PAD BANK shows the next 16 (up to 64). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. B1 picks the voice (STRIKE), B2 opens GEN, SHIFT + B2 accents the next step tapped, B3 is FILL. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. SHIFT + B3 there is PRINT. On STREAM and LOOPER the pads stay dark: they take no steps.
-
-When a SEQ modulator's STEPS are open in Mod view, all 16 pads are its values instead: velocity sets each one.
+The screen shows the whole pattern (or every STRIKE voice) while the pads hold one page. Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; B1 shows the next 16 (up to 128). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. −/+ pick the voice (STRIKE), B2 opens GEN, and SHIFT + B3 is FILL. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. SHIFT + B3 there is PRINT. On STREAM and LOOPER the pads stay dark: they take no steps.
