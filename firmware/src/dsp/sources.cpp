@@ -655,13 +655,14 @@ float Strike::voice_sample(int vx, Voice& vc) {
         vc.stroke = first ? 0.7f : vc.stroke * lerp(0.8f, 1.0f, clampf(lean * 1.5f, 0, 1));
       } else {
         vc.gap = (1.0f + vc.rng.bi() * (kind == Held::Hands ? 0.45f : 0.12f)) / hz;
-        const float keep = clampf(lean * 3.0f, 0, 1);  // no weight on the sticks and the roll dies away
-        vc.stroke = first ? 0.55f : vc.stroke * lerp(0.93f, 1.0f, keep);
+        // no weight on the sticks and the roll dies away; lean and it follows the hand, softer or louder
+        const float weight = touch[kHold] * (0.15f + 1.0f * lean);
+        vc.stroke = first ? 0.45f * touch[kHold] : lean > 0.04f ? vc.stroke + (weight - vc.stroke) * 0.35f : vc.stroke * 0.93f;
       }
       vc.next = vc.gap;
       vc.et = 0;
       vc.held = 0;
-      vc.stroke = std::max(vc.stroke, touch[kHold] * lean * 0.9f);
+      if (kind == Held::Bounce) vc.stroke = std::max(vc.stroke, touch[kHold] * lean * 0.9f);
       if (vc.stroke < 0.02f) vc.down = false;
     }
   }
@@ -957,7 +958,7 @@ Lattice::Lattice() : Device(*params::find("lattice")) {
   model_ = P("MODEL"); timbre_ = P("TIMBRE"); color_ = P("COLOR"); morph_ = P("MORPH"); attack_ = P("ATTACK"); decay_ = P("DECAY");
   release_ = P("RELEASE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); drift_ = P("DRIFT"); detune_ = P("DETUNE");
   glide_ = P("GLIDE"); voices_n_ = P("VOICES"); velocity_ = P("VELOCITY"); level_ = P("LEVEL");
-  touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.5f};
+  touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); vc.ks.init(4096); }
 }
 
@@ -1100,7 +1101,7 @@ Wavetable::Wavetable() : Device(*params::find("wavetable")) {
   animate_ = P("ANIMATE"); arate_ = P("A.RATE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); detune_ = P("DETUNE");
   octave_ = P("OCTAVE"); attack_ = P("ATTACK"); decay_ = P("DECAY"); release_ = P("RELEASE"); level_ = P("LEVEL");
   bank();
-  touch = {pick_at(kIntoBright, kIntoCount), 0.6f, 0.45f, 0.6f, 0.8f, 0.5f};
+  touch = {pick_at(kIntoBright, kIntoCount), 0.6f, 0.45f, 0.6f, 0.8f, 0.8f};
   for (auto& vc : voices_) vc.apx.init();
 }
 
@@ -1201,7 +1202,7 @@ Swarm::Swarm() : Device(*params::find("swarm")) {
   noise_ = P("NOISE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); octave_ = P("OCTAVE"); blend_ = P("BLEND");
   phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); release_ = P("RELEASE"); level_ = P("LEVEL");
   bank();
-  touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.5f};
+  touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); for (auto& p : vc.ph) p = rng_.uni(); }
 }
 

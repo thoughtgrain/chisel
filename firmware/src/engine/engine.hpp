@@ -298,7 +298,7 @@ class Engine {
     dsp::SamplePtr old, made;
   };
   int press_bars = 0;                    // 0: worked out from the steps, or the tape already there
-  double press_beats(int t) const;
+  double press_beats(int t, double* end = nullptr) const;
   bool press_take(int t, Pressing& p);   // false: nothing kept yet
   static bool press_make(Pressing& p);   // false: only silence
   void press_done(Pressing& p);

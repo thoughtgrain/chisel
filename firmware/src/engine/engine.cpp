@@ -269,6 +269,7 @@ void Engine::note_off(int t, int note, bool from_midi) {
 void Engine::play_on(Track& tr, int note, float vel) {
   auto* s = tr.source();
   if (!s) return;
+  if (playing_ && preroll_ <= 0) tr.heard.note(beat_);
   if (tr.arp.on && sequenced(s)) { tr.arp.hold(note, vel); return; }
   s->note_on(note, vel);
   emit(static_cast<int>(&tr - tracks_.data()), note, vel, true, by_hand_);
@@ -276,6 +277,7 @@ void Engine::play_on(Track& tr, int note, float vel) {
 void Engine::play_off(Track& tr, int note) {
   auto* s = tr.source();
   if (!s) return;
+  if (playing_ && preroll_ <= 0 && tr.heard.note_first >= 0) tr.heard.note(beat_);
   if (tr.arp.on && sequenced(s)) { tr.arp.release(note); return; }
   s->note_off(note);
   emit(static_cast<int>(&tr - tracks_.data()), note, 0, false, by_hand_);

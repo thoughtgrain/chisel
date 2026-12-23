@@ -1771,10 +1771,24 @@ void test_tape() {
     for (int k = 0; k < 4; ++k) { { auto g = e.lock(); e.note_on(0, k * 3, 0.9f); } run(e, 0.6); { auto g = e.lock(); e.note_off(0, k * 3); } run(e, 0.4); }
     auto g = e.lock();
     const auto one = e.track(0).tape.audio;
+    CHECK(e.press_beats(0) == 4 || e.press_beats(0) == 8);  // four beats played, wherever in the bar they began
     CHECK(e.press(0));
-    CHECK(e.track(0).tape.layers == 2 && e.track(0).tape.audio->frames() == one->frames());
+    CHECK(e.track(0).tape.layers == 2 && e.track(0).tape.audio->frames() >= one->frames());
     CHECK(level(e.track(0).tape.audio->l) > level(one->l));
     CHECK(e.press_bars == 0);
+  }
+  {  // AUTO by hand: two bars played over a one-bar loop, then a rest, are two bars, from the bar they began
+    engine::Engine h;
+    { auto g = h.lock(); h.play(); }
+    run(h, 8.02);
+    { auto g = h.lock(); CHECK(h.press(0) && h.track(0).tape.beats == 4); h.replace(0, 0, "lattice"); }
+    run(h, 3.98);
+    for (int k = 0; k < 8; ++k) { { auto g = h.lock(); h.note_on(0, k, 0.9f); } run(h, 0.5); { auto g = h.lock(); h.note_off(0, k); } run(h, 0.5); }
+    run(h, 5);
+    auto g = h.lock();
+    double end = 0;
+    CHECK(h.press_beats(0, &end) == 8 && std::fabs(end - 20) < 1e-6);
+    CHECK(h.press(0) && h.track(0).tape.beats == 8);
   }
   {  // saved with the project, and back
     auto g = e.lock();

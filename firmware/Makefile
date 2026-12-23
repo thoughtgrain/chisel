@@ -20,7 +20,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test sim guide tour device package fonts params clean web
+.PHONY: test sim guide touch tour device package fonts params clean web
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -40,6 +40,10 @@ sim: build/host/chisel-sim
 guide: build/host/chisel-sim
 	rm -rf build/guide && ./build/host/chisel-sim --guide build/guide
 	python3 ../tools/guide_images.py build/guide ../docs/img
+
+# TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts
+touch: build/host/chisel-sim
+	rm -rf build/touch && ./build/host/chisel-sim --touch build/touch
 
 tour: build/host/chisel-sim
 	./build/host/chisel-sim --tour build/tour

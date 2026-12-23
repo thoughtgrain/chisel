@@ -35,27 +35,46 @@ int bars_for_file(double seconds, float bpm) {
 
 /* ---------------------------------------------------------------- PRESS */
 
-double Engine::press_beats(int t) const {
+// What PRESS would take now: how many beats, and the beat it ends on.
+double Engine::press_beats(int t, double* end) const {
   const auto& tr = track(t);
+  const auto& h = tr.heard;
+  const int64_t oldest = std::max(h.first, h.blocks - kHeardBlocks + 400);  // 400 blocks (1.2 s) of room for the audio thread to write on while we read
+  const auto at = [](int64_t b) { return static_cast<size_t>(b % kHeardBlocks); };
+  const double now = h.blocks > oldest ? h.beat[at(h.blocks - 1)] + h.span[at(h.blocks - 1)] : beat_;
+  if (end) *end = now;
   if (press_bars > 0) return press_bars * 4.0;
-  if (!tr.tape.empty()) return std::min(tr.tape.beats, 32.0);  // another layer: as long as the loop it goes on
   const auto& pat = tr.pattern;
   bool steps = tr.gen.v[0] != kGenOff;
   for (const auto& row : pat.rows) for (const auto& s : row) steps |= s.on;
-  return 4.0 * (steps ? bars_for(static_cast<double>(pat.length) * pat.step_beats()) : 2);
+  if (steps) return 4.0 * bars_for(static_cast<double>(pat.length) * pat.step_beats());
+  // by hand: from the bar the first note fell in to the bar the last did
+  double first = h.note_first, last = h.note_last;
+  if (first < 0) {  // engines that play without notes (STREAM, LOOPER, slices): by ear
+    int64_t a = oldest, b = h.blocks - 1;
+    while (a < b && h.peak[at(a)] < 0.01f) ++a;
+    while (b > a && h.peak[at(b)] < 0.01f) --b;
+    if (a >= b) return tr.tape.empty() ? 8.0 : std::min(tr.tape.beats, 32.0);
+    first = h.beat[at(a)]; last = h.beat[at(b)];
+  }
+  const double from = std::floor((first + 0.5) / 4.0) * 4.0;  // a note just ahead of the bar belongs to it
+  const double played = std::max(1.0, std::ceil((last - from - 0.5) / 4.0));  // and one let go just after it doesn't start another
+  int bars = 1;
+  while (bars < 8 && bars < played) bars *= 2;
+  if (end && now > from + bars * 4.0 && last < from + bars * 4.0 + 0.5) *end = from + bars * 4.0;  // the rest since then isn't part of it
+  return bars * 4.0;
 }
 
 bool Engine::press_take(int t, Pressing& p) {
   const auto& h = track(t).heard;
   p.t = t;
-  p.beats = press_beats(t);
-  const int64_t oldest = std::max(h.first, h.blocks - kHeardBlocks + 400);  // 400 blocks (1.2 s) of room for the audio thread to write on while we read
+  const int64_t oldest = std::max(h.first, h.blocks - kHeardBlocks + 400);
   p.last = h.blocks;
   if (p.last <= oldest) return false;
-  const auto at = [&](int64_t b) { return static_cast<size_t>(b % kHeardBlocks); };
-  p.end = h.beat[at(p.last - 1)] + h.span[at(p.last - 1)];
-  p.from = p.last;
-  --p.from;
+  p.beats = press_beats(t, &p.end);
+  const auto at = [](int64_t b) { return static_cast<size_t>(b % kHeardBlocks); };
+  while (p.last - 1 > oldest && h.beat[at(p.last - 1)] >= p.end) --p.last;
+  p.from = p.last - 1;
   while (p.from > oldest && h.beat[at(p.from)] > p.end - p.beats) --p.from;
   p.heard = &h;
   p.old = track(t).tape.audio; p.old_beats = track(t).tape.beats;
