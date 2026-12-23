@@ -260,10 +260,11 @@ const btnEls = [...document.querySelectorAll('.btn[data-b]')], padEls = [...docu
 let lastLights = '';
 function frame() {
   x.chisel_tick(now());
-  const px = new Uint32Array(mem.buffer, x.chisel_frame(), 320 * 240), d = img.data;
+  const at = x.chisel_frame();  // the call first: it can grow the memory, which leaves an older mem.buffer empty
+  const px = new Uint32Array(mem.buffer, at, 320 * 240), d = img.data;
   for (let i = 0, j = 0; i < px.length; i++, j += 4) { const v = px[i]; d[j] = v >> 16 & 255; d[j + 1] = v >> 8 & 255; d[j + 2] = v & 255; d[j + 3] = 255; }
   ctx.putImageData(img, 0, 0);
-  const L = new Uint8Array(mem.buffer, x.chisel_lights(), 24 + 8 + 48), key = L.join(',');
+  const lit = x.chisel_lights(), L = new Uint8Array(mem.buffer, lit, 24 + 8 + 48), key = L.join(',');
   if (key !== lastLights) {
     lastLights = key;
     btnEls.forEach(el => { el.dataset.l = L[+el.dataset.b]; });
