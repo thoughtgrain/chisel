@@ -33,7 +33,7 @@ constexpr MenuItem kMenu[] = {
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
     {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120},
-    {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
+    {"SCENES", "SEQ AGAIN", 122}, {"STEP EDIT", "S+SEQ", 123}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
 };
 }  // namespace
 
@@ -177,6 +177,8 @@ void App::menu_select(int i) {
     case 102: open_settings(Page::Input); break;
     case 103: open_settings(Page::Metronome); break;
     case 121: open_settings(Page::Ease); break;
+    case 122: if (view_ != View::Scene) set_view(View::Scene); break;
+    case 123: open_steps(true); break;
     case 104: if (view_ != View::Perform) set_view(View::Perform); flex_page_ = true; say("FLEX BEAT · HOLD PADS 1-8 · OR PUSH", 1200); break;
     case 105: recall_take(); break;
     case 106: { auto g = e_.lock(); e_.resume(); say("CONTINUE", 700); break; }
@@ -245,7 +247,7 @@ void App::save_settings() {  // engine lock held
   std::ostringstream o;
   o << "# CHISEL settings: written by CHISEL, safe to delete\n";
   o << midi_.to_text();
-  o << "takeover " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
+  o << "takeover2 " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
   o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << ' ' << e_.rec_length << '\n';
   o << "ease " << large_ << ' ' << pad_touch_ << '\n';
   o << "speak " << midi_.speak << '\n';
@@ -274,7 +276,8 @@ void App::load_settings() {
     std::string key;
     ls >> key;
     if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
-    else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
+    else if (key == "takeover2") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
+    else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { if (a > 0) take_knobs_ = static_cast<Takeover>(std::min(a, 2)); if (b > 0) take_fader_ = static_cast<Takeover>(std::min(b, 2)); } }  // before SCALED was the default, 0 only meant nobody had chosen
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); } }
     else if (key == "ease") { int big = 0, feel = 1; if (ls >> big >> feel) { large_ = big; pad_touch_ = std::clamp(feel, 0, 2); } }
     else if (key == "speak") { int on = 0; if (ls >> on) midi_.speak = on; }

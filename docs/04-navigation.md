@@ -7,8 +7,9 @@ flowchart LR
   SO(["SOUND<br/>SAMPLE"])
   SO -- KNOB FX --> FX["EFFECTS<br/>chain + 4 modulators"]
   SO -- PAD FX --> PF["PERFORM<br/>12 macros · Flex Beat"]
-  SO -- SEQ --> SC["SCENES<br/>128 scenes"]
-  SC -- SHIFT + SEQ --> ST["STEPS<br/>steps, locks, GEN"]
+  SO -- SEQ --> ST["STEPS<br/>steps, locks, GEN"]
+  ST -- SEQ again --> SC["SCENES<br/>128 scenes"]
+  ST -- SHIFT + SEQ --> SE["STEP EDIT<br/>one step in detail"]
   SO -- MUTE --> MX["MIX<br/>4 strips + main"]
   SO -- SAMPLE RECORD --> RC["RECORD<br/>into a track"]
   SO -- SAMPLE SELECT --> BR["BROWSE<br/>the card's WAVs"]
@@ -17,14 +18,18 @@ flowchart LR
 
 ## The rules
 
-1. **The printed label wins.** SAMPLE is SOUND, KNOB FX is EFFECTS, PAD FX is PERFORM, SEQ is SCENES (SHIFT: STEPS), MUTE is MIX, SAMPLE RECORD is RECORD, SAMPLE SELECT is BROWSE. The SHIFT labels do what they say too: INPUT CONFIG, FLEX BEAT, METRONOME, RECALL, CONTINUE, NOTE ON, TYPE, and the sixteen pad jobs.
-2. **PAD BANK picks the track.** A–D are the four tracks; hold PAD BANK and tap pad 1–4 to jump. In SCENES it picks the scene bank instead.
-3. **Six settings a page.** K1–K3 turn the top three and SHIFT + K1–K3 the bottom three, and the active row is drawn inverted so it's clear which three the knobs reach. B1/B2 or the ENCODER turn pages.
+1. **The printed label wins.** SAMPLE is SOUND, KNOB FX is EFFECTS, PAD FX is PERFORM, SEQ is STEPS and then SCENES (SHIFT: STEP EDIT), MUTE is MIX, SAMPLE RECORD is RECORD, SAMPLE SELECT is BROWSE. The SHIFT labels do what they say too: INPUT CONFIG, FLEX BEAT, METRONOME, RECALL, CONTINUE, NOTE ON, TYPE, and the sixteen pad jobs.
+2. **PAD BANK picks the track.** A–D are the four tracks; hold PAD BANK and tap pad 1–4, or turn the ENCODER, to jump. In SCENES it picks the scene bank instead.
+3. **Six settings a page.** K1–K3 turn the top three and SHIFT + K1–K3 the bottom three, and the active row is drawn inverted so it's clear which three the knobs reach. B1/B2 or the ENCODER turn pages. **LEVEL is always SHIFT + K2 on an engine's first page, and APX beside it on SHIFT + K3**, whatever the engine.
 4. **The ENCODER is the cursor, the pads are shortcuts.** Every job on the pads is also reachable with the ENCODER, its push, B1–B3 and SHIFT. That's on purpose: CHISEL may move to other hardware one day, and an instrument that needs sixteen pads to find its way around doesn't travel well.
 5. **B1–B3 are this screen's buttons.** Their jobs print along the top of the screen, above each one.
 6. **The fader has one job everywhere**, picked with SHIFT + pad 9 (FADER), as on stock.
-7. **Nothing jumps.** Knobs and the fader use the takeover you choose in MIDI CONFIG; Catch by default.
+7. **Nothing jumps.** Knobs and the fader use the takeover you choose in MIDI CONFIG: SCALED for the knobs by default, CATCH for the fader.
 8. **Red is only for recording.**
+9. **Pads and knobs never change the screen.** Buttons take me places; pads play or pick what the screen says they do, and knobs change the setting above them. The two exceptions ask first or say so: an EMPTY track's pads open the list of sounds, and SHIFT + a pad does the job printed under it. Turn a knob with SHIFT held and the pads go back to playing until I let go, so I can hear the bottom row as I set it.
+10. **SHIFT only means the bottom row, or the printed label.** Turning the ENCODER with SHIFT held does nothing, because my hand is right beside it when I'm reaching for K1–K3.
+
+Rules 9 and 10 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing.
 
 ### Knob takeover
 
@@ -32,11 +37,13 @@ K1–K3 and the fader are absolute pots, so after a page or view change they're 
 
 | Takeover | What a turn does |
 | --- | --- |
-| **CATCH** (default) | Nothing until the knob reaches the value or passes it; from then on the value follows the knob exactly |
-| **SCALED** | The value moves toward the knob in proportion to the travel left on each side, until they meet |
+| **CATCH** (the fader's default) | Nothing until the knob reaches the value or passes it; from then on the value follows the knob exactly |
+| **SCALED** (the knobs' default, as on stock) | The value moves toward the knob in proportion to the travel left on each side, until they meet |
 | **INSTANT** | The value jumps to the knob |
 
-I default to Catch because it's one predictable rule. While a knob hasn't caught, a hollow marker on that value's bar shows where the knob physically is, and the screen says which way to go: `K1 · TURN DOWN TO CATCH`. Scaled is there because stock uses it for the knobs, and some people's hands are used to it.
+The knobs default to SCALED because every turn should do something. I started with CATCH, and it made a knob feel dead: each press of SHIFT gives K1–K3 new settings, so each one asked me to go and find the value first. With SCALED the value starts moving at once, from where it is, and the knob and the value meet by the end of the turn. The fader stays on CATCH, because it's mostly a level and I want it to follow my finger exactly.
+
+While they haven't met, a hollow marker on that value's bar shows where the knob physically is. On CATCH the screen also says which way to go: `K1 · TURN DOWN TO CATCH`.
 
 ```
 scaled, on knob move (pos, last):
@@ -64,7 +71,7 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 
 | Engine | The pads |
 | --- | --- |
-| STRIKE | Voices 1–8, accented on 9–16 |
+| STRIKE | Voices 1–8, accented on 9–16. The one I hit is the one the knobs edit; a pattern playing never changes that |
 | LATTICE, WAVETABLE, SWARM | Degrees of the tuning from ROOT |
 | SAMPLER | A minor scale, or slices with CHOP |
 | STRETCH | Slices with CHOP |
@@ -178,7 +185,7 @@ In the sequencer it follows the step: a short one is a tap, and a long or leaned
 #### Pad modes
 
 - **16 LEVELS** on **LOOPER and STREAM** moves the loop, because it's already playing: **SCALE** and **TUNE** put it at sixteen pitches (speed and pitch together, like tape) with pad 8 as it was, and **VELOCITY** at sixteen levels with pad 16 as it was. It stays where the last pad put it, and turning 16 LEVELS off puts it back.
-- **16 LEVELS** on everything else lays the pads out as a scale with ROOT, OCTAVE, VELOCITY and APX on the knobs, B1/B2 for octaves and B3 for the next tuning. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
+- **16 LEVELS** on everything else lays the pads out as a scale with ROOT, OCTAVE and VELOCITY on the knobs, LEVEL and APX under them where they always are, B1/B2 or the ENCODER for octaves and B3 for the next tuning. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
 - **CHOP** puts 4, 8 or 16 slices of a SAMPLER or STRETCH sample on the pads (B1–B3 pick how many; K2/K3 are START and LENGTH). **SHIFT + CHOP is NOTE ON**: slices play while held, or play out to their end.
 - **NOTE REPEAT** is the focused track's arp. Press it to latch the arp, or hold it to play it only while held.
 
@@ -194,9 +201,9 @@ Out of the box it's plain note repeat (every held note, every 1/16), so it does 
 
 ### EFFECTS · KNOB FX
 
-The track's chain. Pads 1–12 are the slots (pad 1 is the engine), pads 13–16 the four modulators (△ □ ⬡ ○).
+The track's chain. The pads keep playing the sound, so I hear what I turn. **Hold KNOB FX** and they're the chain: 1–12 the slots (pad 1 is the engine), 13–16 the four modulators (△ □ ⬡ ○).
 
-| To | With the ENCODER | With the pads |
+| To | With the ENCODER | With KNOB FX held |
 | --- | --- | --- |
 | Pick a slot | Turn | Tap its pad |
 | Change what's in it | Push | SHIFT + KNOB FX (FX SELECT) |
@@ -228,7 +235,7 @@ Pads 1–12 are macros, set by pressure; 13–16 are the engine's actions (RETRI
 
 Hold a pad for as long as you want it. Without pads: the ENCODER (or B1/B2) picks one and a push or B3 holds it on until the next push. PAD FX again goes back to the macros.
 
-### SCENES · SEQ
+### SCENES · SEQ, SEQ
 
 128 scenes, 16 per bank, PAD BANK through banks A–H. A scene is a section of a song: every track's engine, effects, modulators, arp, samples, mix, mutes, steps, GEN and tape. **You're always in one, and what you change belongs to it.** Going to another scene keeps this one as it is now, so a verse and a chorus can each have their own part without storing anything twice. (Changes made by MORPH or TEMP aren't kept, because they're meant to go away again.)
 
@@ -242,15 +249,15 @@ Tap an empty pad to store, which starts the new scene as a copy of this one; tap
 
 **B1 SONG** puts scenes in order. Tap them one after another, with K1 setting how many bars the next one lasts (1–32), and press B1 again when it's done. PLAY then starts from the top, the bottom line shows the parts to come, and the song stops at the end. B1 twice turns it off.
 
-### STEPS · SHIFT + SEQ
+### STEPS · SEQ
 
-STEP EDIT is printed under SEQ. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
+The track's pattern, a step to a pad. On STRIKE it opens on the drum I hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and once more comes home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
 
-The pads are 16 steps; **B1** turns to the next 16 (SHIFT + B1 is ROWS: every row, or 4, 2 or 1 larger). On STRIKE, −/+ pick the voice row. The ENCODER selects a step, and **a push toggles it**, so a pattern can be written without a pad.
+The pads are 16 steps; **B1** turns to the next 16 (SHIFT + B1 is ROWS: every row, or 4, 2 or 1 larger). On STRIKE, −/+ or K1 pick the drum. The ENCODER selects a step, and **a push toggles it**, so a pattern can be written without a pad.
 
 | | K1 | K2 | K3 |
 | --- | --- | --- | --- |
-| | NOTE | VEL | LENGTH |
+| | NOTE (STRIKE: VOICE) | VEL | LENGTH |
 | SHIFT | CHANCE | COND | NUDGE |
 | B3 MORE | RATCHET | CHORD | ACCENT |
 | B3 MORE + SHIFT | STEPS | SPEED | SWING |
@@ -260,7 +267,9 @@ COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass 
 
 **Pressure.** Each step can lean on its note while it lasts, as a finger does on a pad, and the picture draws how. SEQ RECORD writes it as PLAYED. Without pressure pads, PRESS sets how hard and SHAPE is RISE, FALL, SWELL or WAVES. What leaning does is up to TOUCH and 2ND. A drum step has to be longer than 1, because a tap can't lean.
 
-**Locks.** Hold a step (its pad, or **the ENCODER's push**) and turn a knob: that value is locked on that step for the focused lane device. Turning the ENCODER while holding a pad picks the device. Up to 8 locks a step; a step with locks and no note changes the sound without playing. ERASE + a knob while holding removes one.
+**STEP EDIT · SHIFT + SEQ.** One step in detail, for changing a pattern that's already there. A pad **picks** a step, and plays it when the sequencer's stopped, but never turns it on or off. The ENCODER goes to the step before or after. B1 turns through the settings above (the note, the extras, PRESSURE), **B2 LOCKS** opens the sound's own settings for this step with nothing to hold, and **B3** or a push turns the step on or off. SEQ goes back to the grid.
+
+**Locks.** Hold a step (its pad, or **the ENCODER's push**) and turn a knob: that value is locked on that step. The screen stays on the grid until a knob turns, then shows LOCK, starting with the sound itself. Turning the ENCODER while holding a pad picks the device. Up to 8 locks a step; a step with locks and no note changes the sound without playing. ERASE + a knob while holding removes one.
 
 **Live recording.** SEQ RECORD arms it. **REC LENGTH** (in METRONOME) decides how long a first take is:
 
@@ -336,7 +345,7 @@ press(track):
 
 The tape runs with the song, and like tape, changing the tempo changes its pitch. Effects stay live on it. STREAM, LOOPER and STRETCH play by themselves, so pressing one leaves the track EMPTY with the loop on its tape. On SAMPLER and STRETCH the LOOP button loops the sample, as on stock, so B3 here is the way to press those.
 
-**Recording from outside.** The ENCODER picks the track, and a push starts or stops a take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take. **B1 MONITOR** hears the input through the track. A track can't record itself.
+**Recording from outside.** The ENCODER picks the track, and a push starts or stops a take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take; if it has a sound already it says so first, and a second tap goes ahead. **B1 MONITOR** hears the input through the track. A track can't record itself.
 
 **SHIFT + SAMPLE RECORD is RECALL**, as on stock. CHISEL always keeps the last 25 seconds of input, so a take I didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
 
@@ -417,7 +426,7 @@ One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse
 | Clear a track's steps | ERASE + SEQ |
 | Record into a track | SAMPLE RECORD |
 | The last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
-| The track, from any screen | PAD BANK, or SHIFT + turn the ENCODER |
+| The track, from any screen | PAD BANK; hold it and turn the ENCODER, or tap pads 1–4, to pick one |
 | Every SHIFT job, by name | SHIFT + ENCODER PUSH (MENU) |
 | Undo / redo | SHIFT + − / + |
 | Copy / paste | SHIFT + ERASE, then SHIFT + ERASE on the target |

@@ -207,7 +207,7 @@ int run_seq(const std::filesystem::path& out) {
     if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
   });
   app.start();
-  auto shift_seq = cat({btn(Button::Shift, true), press(Button::Seq), btn(Button::Shift, false)});
+  auto shift_seq = press(Button::Seq);
   auto hold = [](int p) { uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x99, n, 100}; };
   auto lift = [](int p) { uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x89, n, 0}; };
   const std::vector<Step> steps = {
@@ -379,9 +379,11 @@ int run_guide(const std::filesystem::path& out) {
 
   auto calm = [&] { run(1.7); };  // let a message fade, when the step isn't about the message
   shot("home");                                                       // SOUND, track 1, STRIKE
-  feed(cc(18, 127)); run(0.1); shot("catch");                         // K3 isn't at TUNE's value yet
-  for (int v = 120; v >= 64; v -= 8) feed(cc(18, v));
-  feed(cc(18, 84)); calm(); shot("caught");                          // it caught, then followed
+  feed(cc(18, 30)); for (int v = 34; v <= 74; v += 4) feed(cc(18, static_cast<uint8_t>(v)));
+  calm(); shot("turn");                                               // TUNE moves from where it is; the marker is the knob
+  for (int v = 70; v >= 0; v -= 5) feed(cc(18, static_cast<uint8_t>(v)));
+  for (int v = 4; v <= 84; v += 4) feed(cc(18, static_cast<uint8_t>(v)));
+  calm(); shot("met");                                                // they met, and it follows
   feed(btn(Button::Shift, true)); shot("shift-row"); feed(btn(Button::Shift, false));
   feed(press(Button::Play)); calm(); shot("play");                    // the beat
   feed(press(Button::PadBank)); calm(); shot("empty-track");          // track 2 is empty
@@ -422,15 +424,16 @@ int run_guide(const std::filesystem::path& out) {
   pick("SAMPLER"); feed(press(Button::EncoderPush)); calm(); shot("sampler");
   feed(press(Button::SampleSelect)); pick("break.wav"); shot("browse");
   feed(press(Button::EncoderPush)); feed(pad(1, 110)); run(0.4); shot("break");
-  calm(); feed(shifted(ccw)); run(0.1); shot("shift-encoder");       // track 2, from anywhere
-  feed(shifted(press(Button::Seq)));
+  calm(); feed(btn(Button::PadBank, true)); feed(ccw); feed(btn(Button::PadBank, false)); run(0.1); shot("pad-bank");  // track 2, from anywhere
+  feed(press(Button::Seq));
   for (int s : {0, 4, 4, 3}) { for (int i = 0; i < s; ++i) feed(cw); feed(press(Button::EncoderPush)); }
   run(1.5); shot("steps");                                            // four steps, no pads
   feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
+  feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(press(Button::Seq));  // one step in detail
   feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
   feed(press(Button::SampleRecord)); calm(); shot("tape");
-  feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
+  feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
   feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
   feed(shifted(press(Button::EncoderPush))); shot("menu");
@@ -663,7 +666,7 @@ int run_touch(const std::filesystem::path& out) {
     { auto g = s.e.lock(); s.e.cue_scene(0); }
     s.run(4 * b);
     mark(s, "back to scene 1: the kalimba again (within a bar)"); s.run(8 * b);
-    s.feed(join_shift(Button::Seq)); s.feed(press(Button::B3)); s.feed(press(Button::B3));
+    s.feed(press(Button::Seq)); s.feed(press(Button::B3)); s.feed(press(Button::B3));
     { auto g = s.e.lock(); } for (int i = 0; i < 16; ++i) s.feed({0xB0, 100, 0x01}); shot(s, "pressure");
     s.feed(press(Button::Stop)); s.run(1);
     save(s, "8-scenes-and-takes.wav");
@@ -725,12 +728,12 @@ int run_song(const std::filesystem::path& out) {
   for (int i = 0; i < 3; ++i) parser.feed(cw);
   act("ENCODER to ECHO", {}, 1);
   act("B3 (ECHO on)", press(Button::B3), 1);
-  act("SEQ", press(Button::Seq), 1);
+  act("SEQ, SEQ (scenes)", cat({press(Button::Seq), press(Button::Seq)}), 1);
   parser.feed(cw);
   act("ENCODER, push (store scene 2)", press(Button::EncoderPush), 2);
   act("MUTE", press(Button::Mute), 1);
   act("pad 1 (mute drums)", pad(1, 100), 1);
-  act("SEQ", press(Button::Seq), 1);
+  act("SEQ, SEQ (scenes)", cat({press(Button::Seq), press(Button::Seq)}), 1);
   act("pad 3 (store: no drums)", pad(3, 100), 1);
   act("B1 (SONG)", press(Button::B1), 1);
   act("pad 3", pad(3, 100), 1); act("pad 2", pad(2, 100), 1); act("pad 3", pad(3, 100), 1);
@@ -796,13 +799,13 @@ int main(int argc, char** argv) {
       {"09-lattice-tuning", pad(2), 1.0},
       {"10-keys", cat({press(Button::Levels16), pad(1, 110), pad(5, 90), pad(8, 100)}), 1.0},
       {"11-track4-swarm", cat({press(Button::Sample), pad(16), pad(9)}), 1.5},
-      {"12-scene-store", cat({press(Button::Seq), pad(2)})},
+      {"12-scene-store", cat({press(Button::Seq), press(Button::Seq), pad(2)})},
       {"13-scene-morph", cat({cc(20, 0), cc(20, 64)}), 1.0},
       {"14-perform", cat({press(Button::PadFx), pad(5, 120, false), {0xA9, chisel::surface::kPadNotes[4], 110}}), 1.5},
       {"15-mod", cat({std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[4], 0}, press(Button::KnobFx)})},
       {"16-mix", press(Button::Mute), 1.0},
       {"17-mix-route", press(Button::B3)},
-      {"18-step", cat({btn(Button::Shift, true), press(Button::Seq), btn(Button::Shift, false)}), 1.0},
+      {"18-step", press(Button::Seq), 1.0},
       {"19-help", cat({press(Button::Shift), press(Button::Sample), pad(10)})},
       {"20-help-k2", cc(17, 70)},
       {"21-help-off", press(Button::Shift)},

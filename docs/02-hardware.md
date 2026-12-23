@@ -8,7 +8,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | --- | --- | --- |
 | Screen | Color LCD, B1–B3 directly above it | Monochrome soft white; B1–B3's jobs print along the top edge |
 | K1–K3 | Absolute knobs | Three settings; SHIFT + K1–K3 the next three |
-| ENCODER | Endless, with a push | The cursor: steps through what the screen is a list of, push does it. SHIFT + turn: the track. SHIFT + push: the MENU |
+| ENCODER | Endless, with a push | The cursor: steps through what the screen is a list of, push does it. Hold PAD BANK and turn: the track. SHIFT + push: the MENU |
 | − / + | Buttons (SHIFT = undo/redo) | Previous / next, like the ENCODER; SHIFT undoes and redoes |
 | SHIFT | Modifier | The printed SHIFT jobs, and K1–K3's second three |
 | ERASE | ERASE (SHIFT = COPY) | Hold + a pad, knob or push to clear or reset; SHIFT copies and pastes |
@@ -20,7 +20,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | MPC label | SHIFT label | CHISEL | Matches stock |
 | --- | --- | --- | --- |
 | **SAMPLE** | INPUT CONFIG | **SOUND**: the pads play the track, the knobs shape its engine. SHIFT: input, gain and monitoring | yes |
-| **SEQ** | STEP EDIT | **SCENES**: 128 scenes, cue and morph. SHIFT: **STEPS** | close (stock's SEQ is one sequence) |
+| **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. SHIFT: **STEP EDIT**, one step in detail | yes |
 | **PAD FX** | FLEX BEAT | **PERFORM**: 12 pressure macros and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate | yes |
 | **KNOB FX** | FX SELECT | **EFFECTS**: the chain and four modulators. SHIFT: what's in the selected slot | close (Akai's plugins only run in stock) |
 | **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends | yes |
@@ -63,7 +63,7 @@ Every one of these is also in the **MENU** (SHIFT + ENCODER PUSH) by name, with 
 
 ## Without the pads
 
-CHISEL may move to other hardware one day, so I don't want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: SHIFT + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
+CHISEL may move to other hardware one day, so I don't want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: PAD BANK held + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
 
 ## What CHISEL doesn't do that stock does
 

@@ -65,8 +65,9 @@ void App::gen_model(screen::Model& m) {
   auto& tr = e_.track(t_);
   auto& g = tr.gen;
   const auto* src = tr.source();
-  m.view = held_step_ >= 0 ? "LOCK" : "GEN";
-  m.device = held_step_ >= 0 ? "STEP " + std::to_string(held_step_ + 1) + " · GEN" : std::string(src ? src->spec().name : "");
+  const bool locking = held_step_ >= 0 && held_edited_;  // a pad alone never changes the screen
+  m.view = locking ? "LOCK" : "GEN";
+  m.device = locking ? "STEP " + std::to_string(held_step_ + 1) + " · GEN" : std::string(src ? src->spec().name : "");
   m.page = std::to_string(gen_page_n_ + 1) + "/4";
   const bool sh = shift();
   m.b = {"PAGE " + std::to_string(gen_page_n_ + 1) + "/4", "GEN ON", sh ? "PRINT" : "NEW"};

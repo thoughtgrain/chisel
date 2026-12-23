@@ -11,7 +11,7 @@ If CHISEL isn't on your unit yet, [Building it](11-building.md#how-it-gets-onto-
 
 ## 1. Home: SOUND
 
-![SOUND screen for track 1, STRIKE: eight voice bars, then VOICE 1 BD, MODEL ANALOG and TUNE +0 on the top row, DECAY, TONE and SNAP below](img/start-01-home.png)
+![SOUND screen for track 1, STRIKE: eight voice bars, then VOICE 1 BD, MODEL ANALOG and TUNE +0 on the top row, DECAY, LEVEL and APX below](img/start-01-home.png)
 
 CHISEL opens on **SOUND**, the home screen, on track 1 (△). A new project has one sound, a STRIKE drum kit with a beat already in it, and three empty tracks. I kept it that way on purpose: a project that starts with four busy tracks is noise to dig out of.
 
@@ -23,35 +23,33 @@ What's on screen, top to bottom:
 - Six settings. The highlighted top row is what K1–K3 turn right now.
 - The bottom line says what the pads do here.
 
-## 2. Turn a knob: Catch
+## 2. Turn a knob
 
-**Turn K3 all the way up.**
+**Turn K3 up.**
 
-![K3 · TURN DOWN TO CATCH: a hollow marker on TUNE's bar shows where the knob physically is](img/start-02-catch.png)
+![TUNE up from the middle, with a hollow marker further along its bar showing where the knob physically is](img/start-02-turn.png)
 
-Nothing changed, and the screen says why: `K3 · TURN DOWN TO CATCH`. K1–K3 are ordinary knobs, so after a page or track change they're rarely sitting where the value is. Instead of jumping the sound, CHISEL waits until the knob reaches the value. The small hollow box on TUNE's bar is where the knob physically is.
+TUNE goes up at once. K1–K3 are ordinary knobs with ends, so after a page or track change they're rarely sitting where the value is. Instead of jumping the sound to the knob, CHISEL moves the value from where it is, in proportion to how far the knob has left to go. The small hollow box on the bar is the knob; keep turning one way and the two meet.
 
-**Turn it back down past the middle, then up a little.**
+![TUNE after turning back down: the value has met the knob, and the marker is gone](img/start-03-met.png)
 
-![TUNE now reads +8](img/start-03-caught.png)
-
-Once the knob passes the value it catches, and from then on the value follows it exactly. If you'd rather the knobs jump or scale, MIDI CONFIG has a TAKEOVER setting for each ([Navigation](04-navigation.md#knob-takeover)).
+From then on the value follows the knob exactly. MIDI CONFIG has a TAKEOVER setting if you'd rather it waited or jumped ([Navigation](04-navigation.md#knob-takeover)).
 
 ## 3. Hold SHIFT for the next three
 
 **Hold SHIFT.**
 
-![With SHIFT held, the bottom row DECAY, TONE, SNAP is highlighted](img/start-04-shift-row.png)
+![With SHIFT held, the bottom row DECAY, LEVEL, APX is highlighted](img/start-04-shift-row.png)
 
-While SHIFT is down, the bottom row lights up and K1–K3 turn DECAY, TONE and SNAP instead. That's the whole page system: three settings on the knobs, three more with SHIFT, and B1/B2 (or the ENCODER) for the next page. The bottom line also reminds you that SHIFT + a pad does what's printed under that pad.
+While SHIFT is down, the bottom row lights up and K1–K3 turn DECAY, LEVEL and APX instead: this drum's own length, volume and grit. That's the whole page system: three settings on the knobs, three more with SHIFT, and B1/B2 (or the ENCODER) for the next page. The bottom line also reminds you that SHIFT + a pad does what's printed under that pad.
 
 ## 4. Play
 
 **Press PLAY.**
 
-![STRIKE playing: the voice bars light as they hit, the selected voice follows the beat](img/start-05-play.png)
+![STRIKE playing: the voice bars light as they hit, the drum I picked stays picked](img/start-05-play.png)
 
-The beat runs. The voice bars light as each one hits, and the screen follows the voice that just played, so the knobs always reach what you're hearing.
+The beat runs. The voice bars light as each one hits. The outlined one is the drum the knobs edit: hit a pad to pick another. The beat never changes it, so you can work on the snare while everything plays.
 
 ## 5. Add a synth on track 2
 
@@ -101,7 +99,7 @@ Drums have it too: hold the cowbell and a hand stops it, hold the snare and lean
 
 **Press B1 once more, turn K1 up, and lean on a pad.**
 
-![LEAN for LATTICE: FILTER +76, a line rising from the finger to the filter with a marker where it is now, FILTER OPENS 76](img/start-13-lean.png)
+![LEAN for LATTICE: FILTER +88, a line rising from the finger to the filter with a marker where it is now, FILTER OPENS 88](img/start-13-lean.png)
 
 This page is **LEAN**: leaning moves other things on the track. With FILTER turned up the sound is closed until you lean into it. ECHO, REVERB, DRIVE and GRAINS work the same way, so you can throw one note into the echo and leave the rest dry. SHIFT + − takes it back.
 
@@ -123,7 +121,7 @@ This page is **ENVELOPE**, a note's loudness from start to finish. K1 picks what
 
 ![5 ECHO with its tap picture, ECHO ON](img/start-16-echo-on.png)
 
-The ENCODER walks the chain, and B3 switches the selected effect on or off. Pads 1–12 jump straight to a slot, if you'd rather.
+The ENCODER walks the chain, and B3 switches the selected effect on or off. The pads still play the track, so you can hear what you're turning. To jump straight to a slot, hold KNOB FX and tap its pad.
 
 ## 8. Add an effect
 
@@ -147,15 +145,15 @@ CHORUS lands at the end of the chain as slot 6. To move it, hold the ENCODER's p
 
 **Hold B2 and turn K1.**
 
-![MAP △: MOD △ → RATE 94](img/start-20-map.png)
+![MAP △: MOD △ → RATE 100](img/start-20-map.png)
 
 B2 is **MODS**. Holding it while turning a knob ties modulator △ to that setting, here CHORUS's RATE, and how far you turn sets how much it moves it. The header changes to `MAP △` while B2 is held, so it's clear the knobs are mapping, not setting.
 
 **Let go, then tap B2.**
 
-![MOD △ WAVE: a sine wave, CHORUS RATE +94; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
+![MOD △ WAVE: a sine wave, CHORUS RATE +100; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
 
-A tap on B2 shows the modulators themselves. △ is a sine wave at 1/4, moving CHORUS RATE by +94. The ENCODER picks the other three modulators (□ ⬡ ○), K1 changes the type (WAVE, RANDOM, FOLLOW, ADSR, SEQ), and B2 again goes back to the chain.
+A tap on B2 shows the modulators themselves. △ is a sine wave at 1/4, moving CHORUS RATE by +100. The ENCODER picks the other three modulators (□ ⬡ ○), K1 changes the type (WAVE, RANDOM, FOLLOW, ADSR, SEQ), and B2 again goes back to the chain.
 
 ## 10. Load a sample on track 3
 
@@ -179,21 +177,21 @@ The sample is read into memory once, so a slow card never interrupts the sound. 
 
 ## 11. Change track from anywhere
 
-**Hold SHIFT and turn the ENCODER back one click.**
+**Hold PAD BANK, turn the ENCODER back one click, and let go.**
 
-![TRACK 2 · LATTICE](img/start-25-shift-encoder.png)
+![TRACK 2 · LATTICE](img/start-25-pad-bank.png)
 
-SHIFT + ENCODER changes track from any screen, so you never have to go home to switch.
+PAD BANK changes track from any screen, so you never have to go home to switch. A tap goes to the next one, and holding it while you turn (or tap pads 1–4) picks one. SHIFT never does this: you hold SHIFT to reach the bottom row of knobs, and brushing the ENCODER then shouldn't take you anywhere.
 
 ## 12. Write a pattern without the pads
 
-**Hold SHIFT and press SEQ** (STEP EDIT is printed under it).
+**Press SEQ.**
 
 **Push the ENCODER to set step 1. Turn four clicks and push, four more and push, three more and push.**
 
 ![STEPS for LATTICE: steps 1, 5, 9 and 12 set; NOTE 0, VEL 80, LENGTH 90%](img/start-26-steps.png)
 
-That's a four-step pattern, written with the ENCODER alone. The pads do the same thing faster (each pad is a step), but nothing here needs them. The knobs set the selected step's NOTE, VEL and LENGTH; SHIFT gives CHANCE, COND and NUDGE.
+That's a four-step pattern, written with the ENCODER alone. The pads do the same thing faster (each pad is a step), but nothing here needs them. On STRIKE it opens on the drum you hit last: hit the snare, press SEQ, and the pads are the snare's sixteen steps. The knobs set the selected step's NOTE, VEL and LENGTH; SHIFT gives CHANCE, COND and NUDGE.
 
 **Hold the ENCODER's push and turn K2.**
 
@@ -201,27 +199,33 @@ That's a four-step pattern, written with the ENCODER alone. The pads do the same
 
 While the push is held, the knobs set the sound's own settings for that one step: a **lock**. Here step 12 plays with TIMBRE at 8.00, and the `*` marks a locked setting. Up to eight locks per step.
 
+**Let go, hold SHIFT and press SEQ** (STEP EDIT is printed under it).
+
+![STEP EDIT, step 12 of LATTICE: one large row of steps, NOTE, VEL and LENGTH; B1 PAGE, B2 LOCKS, B3 TURN OFF](img/start-28-step-edit.png)
+
+**STEP EDIT** is one step in detail. Here a pad picks a step and plays it, and never switches it on or off, so you can look around a pattern without changing it. B1 turns through everything a step has, B2 opens its locks without holding anything, and B3 turns the step on or off. SEQ goes back to the grid.
+
 ## 13. Press it to tape
 
 To play it in instead, press SEQ RECORD, then PLAY, and play the pads. On a synth the pattern gets longer as you go, up to 8 bars, and SEQ RECORD again ends it at 1, 2, 4 or 8. On drums it goes round at the length it has, so you can pile hits up. How you leaned on each note is written too.
 
 **Press SAMPLE to come home, let the pattern play for a bar or two, and press LOOP.**
 
-![PRESSED 1 BAR, on SOUND for LATTICE; the bottom line now says TAPE x1](img/start-28-press.png)
+![PRESSED 1 BAR, on SOUND for LATTICE; the bottom line now says TAPE x1](img/start-29-press.png)
 
 Every track has a **tape**: a loop beside its engine. LOOP presses the last bars the track played onto it, in time, and takes the steps off the engine. It sounds the same, but the engine is free now: play something over the loop and press again for a second layer, or pick another sound with B3 and layer that. Nothing has to be armed, because CHISEL always keeps the last half minute.
 
 **Press SAMPLE RECORD to see it.**
 
-![RECORD for track 2: the loop's waveform with the playhead, TAPE 1 BAR 1 LAYER; FROM INPUT, BARS AUTO 1, TAPE 100](img/start-29-tape.png)
+![RECORD for track 2: the loop's waveform with the playhead, TAPE 1 BAR 1 LAYER; FROM INPUT, BARS AUTO 1, TAPE 100](img/start-30-tape.png)
 
 B3 PRESS adds a layer, B2 LIFT takes the last one off and gives its steps back, and K3 is the tape's level. SHIFT + − undoes a press from anywhere.
 
 ## 14. Store a scene
 
-**Press SEQ, turn the ENCODER one click, and push.**
+**Press SEQ twice, turn the ENCODER one click, and push.** The first press is STEPS, the second is SCENES.
 
-![SCENES, bank A: scene 2 stored and lit](img/start-30-scene.png)
+![SCENES, bank A: scene 2 stored and lit](img/start-31-scene.png)
 
 A scene is a section of a song. It holds every track's engine, effects, steps, tape and mutes, and you're always in one: whatever you change belongs to it. Track 2 can be a LATTICE in the verse and a SWARM in the chorus. Scene 2 starts as a copy of scene 1, so change something, then push on scene 1 and back to hear them as two sections.
 
@@ -229,7 +233,7 @@ A scene is a section of a song. It holds every track's engine, effects, steps, t
 
 **Press B1, then tap pads 1 and 2.**
 
-![SONG: BARS 4 on K1, and the line SONG · 1x4 · 2x4 at the bottom](img/start-31-song.png)
+![SONG: BARS 4 on K1, and the line SONG · 1x4 · 2x4 at the bottom](img/start-32-song.png)
 
 Each tap adds a part, and K1 sets how many bars the next one lasts. B1 finishes, PLAY starts the song from the top, and it stops at the end. To record it, press SHIFT + SEQ RECORD first: the recording waits for PLAY and saves itself on the card when the song is over.
 
@@ -237,7 +241,7 @@ Each tap adds a part, and K1 sets how many bars the next one lasts. B1 finishes,
 
 **Press MUTE.**
 
-![MIX, track 2: meters for all four tracks; LEVEL, PAN, FILTER; sends to the other tracks](img/start-32-mix.png)
+![MIX, track 2: meters for all four tracks; LEVEL, PAN, FILTER; sends to the other tracks](img/start-33-mix.png)
 
 The ENCODER picks the track, B1 mutes it, B2 solos it, B3 shows MAIN. The knobs are level, pan and filter, and SHIFT + knobs send to the other tracks.
 
@@ -245,13 +249,13 @@ The ENCODER picks the track, B1 mutes it, B2 solos it, B3 shows MAIN. The knobs 
 
 **Hold SHIFT and push the ENCODER.**
 
-![MENU: HELP S+PUSH, MIDI CONFIG S+PAD 8, INPUT CONFIG S+SAMPLE, METRONOME S+TAP, FLEX BEAT S+PAD FX](img/start-33-menu.png)
+![MENU: HELP S+PUSH, MIDI CONFIG S+PAD 8, INPUT CONFIG S+SAMPLE, METRONOME S+TAP, FLEX BEAT S+PAD FX](img/start-34-menu.png)
 
 The **MENU** names every SHIFT job, with its shortcut beside it (S means SHIFT). You never need to remember which pad a job lives under.
 
 **Push to choose HELP, then turn K2.**
 
-![HELP on MIX: a drawing of the panel with K2 filled; K2 turns PAN, with SHIFT the send to ○4](img/start-34-help.png)
+![HELP on MIX: a drawing of the panel with K2 filled; K2 turns PAN, with SHIFT the send to ○4](img/start-35-help.png)
 
 In HELP nothing acts. Every control explains what it does on the screen you're on, and the drawing marks it. SHIFT + push leaves HELP.
 
@@ -259,11 +263,11 @@ In HELP nothing acts. Every control explains what it does on the screen you're o
 
 **Hold SHIFT and press pad 16** (PROJECT, printed under it), or pick PROJECT in the MENU.
 
-![PROJECT: SAVE AS NEW highlighted, SD CARD ACCESS below](img/start-35-project.png)
+![PROJECT: SAVE AS NEW highlighted, SD CARD ACCESS below](img/start-36-project.png)
 
 **Push.**
 
-![SAVED PROJECT-1](img/start-36-saved.png)
+![SAVED PROJECT-1](img/start-37-saved.png)
 
 The project, with its steps, scenes, tapes, song, effects and modulators, is saved to the card under `CHISEL/projects/`. Samples loaded from the card are remembered by where they are; ones recorded in CHISEL are written into the project's own folder. From now on PROJECT offers SAVE PROJECT-1 as well as SAVE AS NEW.
 

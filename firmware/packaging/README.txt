@@ -27,6 +27,9 @@ SampleBoot has its own.
 To stop CHISEL starting, remove the card, or rename the autorun folder to
 autorun-off. If it ever hangs, hold POWER until the unit switches off.
 
+If a screen ever changes by itself, leave CHISEL with SHIFT + STOP and look at the
+end of autorun/last-run.log: it names the control behind every change of screen.
+
 Your samples: .wav files in CHISEL/samples/. Projects save to CHISEL/projects/
 (SHIFT + pad 16). When you leave, what you were doing is kept there as
 LAST-SESSION. autorun/launch.log says how the last start went, step by step,

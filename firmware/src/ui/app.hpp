@@ -35,6 +35,7 @@ enum class Panel { None, Chop, Levels, Arp };
 
 class App {
  public:
+  enum class Takeover { Catch, Scaled, Instant };
   App(engine::Engine& e, surface::Port& out);
 
   void start();
@@ -43,6 +44,9 @@ class App {
   void housekeeping();
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
+  void take_knobs(Takeover how) { take_knobs_ = how; }
+  void trace(bool on) { trace_ = on; }
+  int moves() const { return moves_; }  // say on stderr what moved the screen, and why (last-run.log on a unit)
   bool quit_requested() const { return quit_; }
   // A .syn or .efx as text, straight onto the focused track: for the browser. "" when it's
   // playing, or what's wrong with it ("4 · I DON'T KNOW NITE", the line first).
@@ -70,14 +74,13 @@ class App {
   // input. Loaded at start, saved whenever a settings page changes something.
   void load_settings();
   void save_settings();
-  enum class Takeover { Catch, Scaled, Instant };
 
   static constexpr int64_t kQuitHoldMs = 1000;
 
  private:
   // Catch (docs/04-navigation.md): a knob or the fader changes a value only once it has
   // reached it, so nothing ever jumps. One rule for every view.
-  struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; };
+  struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
     enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Tuning, Table } mode = Mode::None;
@@ -198,6 +201,15 @@ class App {
   // Reading the screen aloud (ui/speak.hpp): over MIDI to the companion page, or straight to the browser.
   void speak_next();
   std::string beside_cursor() const;  // what the cursor is on when it's only a picture. Engine lock held
+  bool step_edit_ = false;     // STEP EDIT (SHIFT + SEQ): one step in detail; the pads pick it
+  bool bank_used_ = false;  // PAD BANK was held to pick a track, so letting go doesn't move on another
+  bool fx_down_ = false, fx_used_ = false;  // KNOB FX held in EFFECTS: a pad picks a slot, and letting go without one comes home
+  std::array<bool, 16> fx_pad_{};           // pads that went down as slots, not notes
+  int replace_ask_ = -1;       // RECORD: the track whose engine a second tap would swap for a LOOPER
+  int64_t replace_at_ = 0;
+  bool trace_ = false;
+  int moves_ = 0;
+  bool shift_turned_ = false;  // a knob has moved since SHIFT went down: in SOUND the pads play
   bool map_latch_ = false;   // SHIFT + B2: mapping stays on until B2 is pressed again
   bool large_ = false;       // TEXT SIZE
   int pad_touch_ = 1;        // PAD TOUCH: 0 light, 1 as it comes, 2 firm
@@ -266,6 +278,11 @@ class App {
   void clear_steps();
   void sound_everywhere();               // SCENES, SHIFT + B2: this track's sound in every scene
   void say_take(int t);
+  bool pads_play() const { return view_ == View::Sound || view_ == View::Effects; }
+  void open_steps(bool edit);
+  void step_edit_pad(int p, bool down);
+  void toggle_step(int idx);
+  void lock_latch(bool on);
   void play_note(int note, float vel);   // plays it, and records it when SEQ RECORD is on
   void finish_main_record(std::unique_lock<std::mutex>& g);
   void lift_tape();
@@ -322,7 +339,6 @@ class App {
   int step_page_ = 0, held_step_ = -1;
   int step_more_ = 0;  // B3 MORE: 1 = RATCHET CHORD ACCENT / STEPS SPEED SWING, 2 = PRESSURE
   bool take_open_ = false; // a take is running on: say so when it ends
-  int64_t held_step_t_ = 0;
   bool held_edited_ = false, lock_latched_ = false;
   int step_rows_ = 0;
   bool gen_page_ = false;  // STEPS: B2 shows the track's GEN
@@ -333,7 +349,7 @@ class App {
   // MIDI, settings, parity and pad-free paths
   engine::MidiRouter midi_;
   Page page_open_ = Page::Midi;
-  Takeover take_knobs_ = Takeover::Catch, take_fader_ = Takeover::Catch;
+  Takeover take_knobs_ = Takeover::Scaled, take_fader_ = Takeover::Catch;
   std::string learned_shown_;
   bool flex_page_ = false;       // PERFORM: SHIFT + PAD FX, Flex Beat on pads 1-8
   int flex_sel_ = engine::Engine::kFlexRepeat8;

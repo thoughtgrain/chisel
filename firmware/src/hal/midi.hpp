@@ -28,12 +28,15 @@ struct Message {
 class Parser {
  public:
   using Sink = std::function<void(const Message&)>;
-  explicit Parser(Sink sink) : sink_(std::move(sink)) {}
+  // running: allow running status. Off for the panel, which never uses it: there, bytes without
+  // their own status mean one got lost, and guessing could turn a pad into a button.
+  explicit Parser(Sink sink, bool running = true) : sink_(std::move(sink)), running_(running) {}
   void feed(std::span<const uint8_t> bytes);
 
  private:
   void dispatch();
   Sink sink_;
+  bool running_;
   uint8_t status_ = 0;  // running status, 0 = none
   uint8_t data_[2]{};
   int have_ = 0;

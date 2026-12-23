@@ -27,7 +27,7 @@ The panel protocol is documented in [mpc-sample-lab](https://github.com/gospodin
 | --- | --- | --- |
 | Pads | Note on, channel 10, velocity; **poly aftertouch** per pad, sent on change | APX on aftertouch works per pad, exactly as specced |
 | Buttons | Note on/off, channel 1, 24 buttons | Everything CHISEL needs, including SHIFT tap vs hold, is decidable in software |
-| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps, so CHISEL uses Catch takeover and **SHIFT + turn becomes fine adjustment**, as the printed "(fine)" suggests |
+| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps and hard ends, so a knob is rarely where the value is: SCALED takeover by default |
 | FADER | CC 20, absolute, 0–127 | Same takeover rule as the knobs when the view changes its job |
 | ENCODER | CC 100, relative ±1 | Endless, as the spec assumed |
 | MAIN VOLUME | CC 19 | It's just a knob. The app does the volume, so CHISEL has to implement main level itself |
@@ -119,7 +119,7 @@ A side path worth doing: firmware 1.4 lets the stock app load effects built with
 - **The screen is confirmed at 320 × 240.** Every size in [Screen](06-screen.md) stands. It's a colour panel, so the monochrome palette is a choice the firmware makes, and it costs nothing.
 - **Frame rate.** Animations (meters, playheads, grain blocks) update small regions at most 20 times a second.
 - **B1–B3 have no lights.** The inverted label on screen is the only on-state, which the design already does.
-- **K1–K3 and the fader are 7-bit.** SHIFT + turn is fine adjustment.
+- **K1–K3 and the fader are 7-bit.** 128 positions is all there is, so long ranges move in small jumps.
 - **MAIN VOLUME is software.** CHISEL owns main level.
 - **GRAINS at 64 grains on four tracks is the main CPU risk.** For a sense of scale, the open-mpc porting brief measured a stompbox chain and a neural amp model at about 25% of one core each on this chip. I'd default GRAINS to 32 grains and make 64 a per-track option, then let profiling decide.
 

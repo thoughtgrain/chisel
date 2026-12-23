@@ -18,6 +18,7 @@
 #include <time.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -139,6 +140,7 @@ int main() {
 
   chisel::engine::Engine engine;
   chisel::App app(engine, *port);
+  app.trace(true);
 
   std::unique_ptr<chisel::audio::Pcm> pcm_out, pcm_in;
   int card = chisel::audio::find_card(&err);
@@ -156,8 +158,22 @@ int main() {
   std::thread midi_io(midi_thread, &engine, &app, &run);
 
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+    // what the panel said just before the screen moved, for last-run.log: if it ever jumps by itself, this says why
+    static std::array<std::string, 6> last;
+    static size_t at = 0;
+    static int unknown = 0;
+    char line[32];
+    std::snprintf(line, sizeof line, "%d/%d:%d:%d", static_cast<int>(m.kind), m.channel + 1, m.data1, m.data2);
+    last[at++ % last.size()] = line;
+    const int moves = app.moves();
     if (auto ev = chisel::surface::decode(m)) app.handle(*ev, now_ms());
-  });
+    else if (m.kind != chisel::midi::Kind::SysEx && ++unknown <= 40) std::fprintf(stderr, "chisel: the panel sent something new: %s\n", line);
+    if (app.moves() != moves) {
+      std::string all;
+      for (size_t i = 0; i < last.size(); ++i) all += " " + last[(at + i) % last.size()];
+      std::fprintf(stderr, "chisel:   after%s\n", all.c_str());
+    }
+  }, false);
 
   chisel::display::Canvas front, back;
   screen_out->present(front, {0, 0, chisel::display::kWidth, chisel::display::kHeight});

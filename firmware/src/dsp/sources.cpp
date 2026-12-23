@@ -688,9 +688,7 @@ void Strike::note_on(int note, float vel) {
   vc.apx.on_note(false, 0);
   if (vi(choke_) == 1 && vx == 4) voices_[5].on = false;  // closed hat chokes open hat
   if (vi(choke_) == 2) for (int k = 0; k < 8; ++k) if (k != vx && (k == 4 || k == 5)) voices_[k].on = false;
-  sel_ = vx;
-  norm_[static_cast<size_t>(voice_)] = static_cast<float>(vx) / 7.0f;
-}
+}  // which drum the knobs edit is up to the hands (App::play_note), never to the pattern
 
 void Strike::note_off(int note) { voices_[((note % 8) + 8) % 8].down = false; }
 

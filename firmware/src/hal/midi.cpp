@@ -59,7 +59,7 @@ void Parser::feed(std::span<const uint8_t> bytes) {
     if (have_ == data_length(status_)) {
       dispatch();
       have_ = 0;  // keep status_: running status, which system common messages never have
-      if (status_ >= 0xF0) status_ = 0;
+      if (status_ >= 0xF0 || !running_) status_ = 0;
     }
   }
 }

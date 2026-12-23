@@ -113,7 +113,7 @@ DEVICE_ENUMS = {"MODEL": "models", "TUNING": "tunings", "TABLE A": "tables", "TA
 # the same on every engine that plays notes, with one more setting to fill it.
 ENV_PAGE = 100
 ENVELOPE = ["ENVELOPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"]
-ENV_SIXTH = {"sampler": "CURVE", "lattice": "VELOCITY", "wavetable": "LEVEL", "swarm": "LEVEL"}
+ENV_SIXTH = {"sampler": "CURVE", "lattice": "VELOCITY"}
 
 UNITS = ["pct", "bip", "int", "st", "db", "hz", "ms", "sec", "x", "dec1", "dec2", "div", "enum"]
 
@@ -191,8 +191,11 @@ def emit():
                     if not cell:
                         continue
                     slots[cell[0]] = pi * 8 + ri * 4 + ci
+        if "order" in d:  # a different order on the screen, with the same indexes in saved projects
+            shown = d["order"] + [x for x in slots if x not in d["order"]]
+            slots = {x: i for i, x in enumerate(shown)}
         if "ENVELOPE" in slots:
-            for i, label in enumerate(ENVELOPE + [ENV_SIXTH[d["id"]]]):
+            for i, label in enumerate(ENVELOPE + [x for x in [ENV_SIXTH.get(d["id"])] if x]):
                 slots[label] = ENV_PAGE + i
         for pi, page in enumerate(d["pages"]):
             for ri, row in enumerate(page):
