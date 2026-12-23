@@ -53,6 +53,15 @@ if [ "${3:-}" = wait ]; then
   done
 fi
 say "stock app: $(systemctl is-active ac50.service 2>&1) after $tries s; stopping it"
+{  # read-only: which names the MIDI ports have, and what might drive SYNC OUT
+  echo "--- hardware, for the MIDI and SYNC OUT questions"
+  cat /proc/asound/cards
+  for f in /proc/asound/card*/midi*; do [ -f "$f" ] && { echo "$f:"; cat "$f"; }; done
+  ls /sys/class/gpio /sys/class/pwm /sys/class/leds /sys/class/misc /sys/bus/platform/devices
+  cat /sys/kernel/debug/gpio
+  # the ports the stock app has open, by name: the jacks and USB as it uses them
+  for p in $(systemctl show -p MainPID --value ac50.service); do ls -l "/proc/$p/fd" | grep -E 'snd|gpio|tty|spi|i2c'; done
+} >> "$HERE/launch.log" 2>&1
 systemctl stop ac50.service 2>/dev/null
 say "stock app: $(systemctl is-active ac50.service 2>&1); running CHISEL"
 [ -n "${2:-}" ] && export CHISEL_ROOT="$2"  # otherwise CHISEL looks for the card itself

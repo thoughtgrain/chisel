@@ -2,9 +2,9 @@
 // MIDI port of the USB-C gadget. Linux shows each as an ALSA rawmidi device; the
 // panel is the one named "Control Surface", and every other one is a MIDI port here.
 //
-// Which name belongs to which jack isn't documented, so every port found is listed
-// with its own name, and MIDI CONFIG's PORT setting picks EXTERNAL (the TRS jacks),
-// USB, or BOTH by matching the name. CHISEL_MIDI (a comma-separated list of device
+// Which name belongs to which jack isn't documented. TRS JACKS and USB go by a guess from
+// the name, and MIDI CONFIG's PORT also lists every port by its own name, so a wrong
+// guess can be put right on the unit. CHISEL_MIDI (a comma-separated list of device
 // paths) overrides the search.
 #pragma once
 #include <cstdint>
@@ -25,19 +25,23 @@ std::vector<PortInfo> find_ports();
 
 class Ports {
  public:
-  // Opens every port found that matches the choice (0 external, 1 USB, 2 both).
-  void open(int which);
+  // Opens what matches the choice (0 the jacks, 1 USB, 2 both, 3 the port called name) and
+  // closes what doesn't or has gone. Ports already open stay open, so call it any time.
+  void refresh(const std::vector<PortInfo>& found, int which, const std::string& name);
   void close();
-  const std::vector<PortInfo>& open_ports() const { return info_; }
-  // Fills buf from whichever port has bytes; returns how many, and from which port.
-  size_t read(uint8_t* buf, size_t len, int* port);
-  void write(std::span<const uint8_t> bytes, int skip = -1);  // to every open port but skip
-  std::vector<int> fds() const { return fds_; }
+  size_t size() const { return ports_.size(); }
+  const PortInfo& info(size_t i) const { return ports_[i].info; }
+  int fd(size_t i) const { return ports_[i].fd; }
+  size_t read(size_t i, uint8_t* buf, size_t len);
+  void write(std::span<const uint8_t> bytes);              // to every open port
+  void write(size_t i, std::span<const uint8_t> bytes);
+  void drop(size_t i);                                     // it was unplugged; refresh() finds it when it's back
   ~Ports() { close(); }
 
  private:
-  std::vector<int> fds_;
-  std::vector<PortInfo> info_;
+  struct Open { PortInfo info; int fd; };
+  std::vector<Open> ports_;
+  std::vector<std::string> failed_;  // couldn't be opened: said once in the log
 };
 
 }  // namespace chisel::midi

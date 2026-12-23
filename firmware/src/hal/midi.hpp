@@ -13,7 +13,8 @@
 namespace chisel::midi {
 
 enum class Kind : uint8_t { NoteOff, NoteOn, PolyPressure, ControlChange, ProgramChange, ChannelPressure, PitchBend, SysEx,
-                             Clock, Start, Continue, Stop };  // the last four: real-time bytes, which can arrive anywhere
+                             Clock, Start, Continue, Stop,  // real-time bytes, which can arrive anywhere
+                             QuarterFrame, SongPosition };  // system common: MTC (data1), and sixteenths (data1 low, data2 high)
 
 struct Message {
   Kind kind{};

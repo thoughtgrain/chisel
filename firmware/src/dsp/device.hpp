@@ -9,6 +9,7 @@
 
 #include "core/params.hpp"
 #include "dsp/common.hpp"
+#include "dsp/touch.hpp"
 
 namespace chisel::dsp {
 
@@ -61,9 +62,10 @@ struct Ctx {
 class Device;
 
 struct Visual {
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
+  std::array<float, 150> wave{};  // the tape's peaks
   int na = 0, nb = 0;
   std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
   int nmark = 0;
@@ -132,6 +134,21 @@ class Device {
   // Modulation offsets in knob units, written once per period by the engine.
   std::array<float, 16> mod{};
   float meter = 0;  // output level for the screen
+  // The pitch wheel, -1 to 1: 2 semitones each way, or 2 degrees on a tuned engine.
+  float bend = 0;
+  // TOUCH: how the engine answers velocity, holding and pressure (dsp/touch.hpp).
+  TouchSet touch{};
+  virtual bool has_touch() const { return false; }
+  virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
+  virtual void touch_set(int i, float x) { touch[static_cast<size_t>(i)] = std::clamp(x, 0.0f, 1.0f); }
+  virtual float* touch_more(int* n) { *n = 0; return nullptr; }  // settings beyond the six, to save (STRIKE's per-drum INTO)
+  std::string touch_label(int i) const;
+  std::string touch_text(int i) const;
+  void touch_visual(Visual& v) const;          // the picture: a tap, a hold, and the note under the finger
+  virtual std::string touch_says() const { return ""; }   // what holding does, in a few words
+  virtual void touch_curve(float* tap, float* hold, int n, float seconds) const { (void)tap; (void)hold; (void)n; (void)seconds; }
+  virtual float touch_live(float* press) const { (void)press; return -1; }  // seconds the newest held note has been down
+  virtual void kill() { all_off(); }           // silence at once, no release
 
  protected:
   int P(std::string_view label) const;  // param index by label; aborts in debug if missing

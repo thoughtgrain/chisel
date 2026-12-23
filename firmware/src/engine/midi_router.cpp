@@ -34,11 +34,56 @@ int MidiRouter::map_note(int t, int note, bool* slice) const {
   return note;
 }
 
+// Stay with the outside song. A small gap closes by running up to 2% fast or slow, which
+// skips no steps; a big one (the source jumped) moves the song.
+void MidiRouter::follow(double beat) {
+  const double gap = beat - e_.beat();
+  if (std::fabs(gap) > 0.5) { e_.locate(beat); e_.set_trim(1); return; }
+  e_.set_trim(1.0 + std::clamp(gap * 0.5, -0.02, 0.02));
+}
+
+// MTC says where the tape is. Many hosts start their songs at 01:00:00:00, so the hour is
+// left out: the top of any hour is the top of the song.
+void MidiRouter::mtc_at(double seconds, bool rolling) {
+  const double beat = seconds * static_cast<double>(e_.bpm()) / 60.0;
+  if (!rolling) { if (!e_.playing()) e_.locate(beat); return; }
+  if (!mtc_rolling_) {  // the source just started: go with it. If I press STOP, it stays stopped until the source starts again
+    mtc_rolling_ = following_ = true;
+    e_.locate(beat);
+    e_.resume();
+    return;
+  }
+  if (following_ && e_.playing()) follow(beat);
+  else following_ = false;
+}
+
+void MidiRouter::tick(double now_ms) {
+  if (mtc_rolling_ && now_ms - last_qf_ > 150) {
+    mtc_rolling_ = false;
+    qf_next_ = 0;
+    if (following_ && e_.playing()) e_.stop();
+    following_ = false;
+  }
+}
+
+namespace {
+// Seconds since the hour. rate: 0 = 24, 1 = 25, 2 = 29.97 drop-frame, 3 = 30 fps.
+double mtc_seconds(int rate, int mm, int ss, double ff) {
+  if (rate == 2) return ((mm * 60 + ss) * 30 + ff - 2 * (mm - mm / 10)) / (30000.0 / 1001.0);
+  return mm * 60 + ss + ff / (rate == 0 ? 24.0 : rate == 1 ? 25.0 : 30.0);
+}
+}  // namespace
+
 void MidiRouter::receive(const midi::Message& m, double now_ms) {
   using K = midi::Kind;
   switch (m.kind) {
     case K::Clock: {
-      if (!e_.midi.clock_in) return;
+      if (e_.midi.clock_in != Engine::kSyncClock) return;
+      if (following_) {
+        if (!e_.playing()) following_ = false;  // stopped here: the source keeps ticking, we don't
+        else follow(static_cast<double>(ticks_) / 24.0);
+      }
+      ++ticks_;
       if (last_clock_ >= 0) {
         const double d = now_ms - last_clock_;
         if (d > 0.5 && d < 200) {  // ignore a gap: the source stopped or jumped
@@ -56,9 +101,42 @@ void MidiRouter::receive(const midi::Message& m, double now_ms) {
       last_clock_ = now_ms;
       return;
     }
-    case K::Start: if (e_.midi.clock_in) { e_.stop(); e_.play(); } return;
-    case K::Continue: if (e_.midi.clock_in) e_.resume(); return;
-    case K::Stop: if (e_.midi.clock_in) e_.stop(); return;
+    case K::Start:
+      if (e_.midi.clock_in != Engine::kSyncClock) return;
+      if (e_.playing()) e_.stop();
+      e_.play();
+      ticks_ = 0; following_ = true;
+      return;
+    case K::Continue:
+      if (e_.midi.clock_in != Engine::kSyncClock) return;
+      e_.resume();
+      ticks_ = std::llround(e_.beat() * 24); following_ = true;
+      return;
+    case K::Stop:
+      if (e_.midi.clock_in == Engine::kSyncClock && e_.playing()) e_.stop();
+      following_ = false;
+      return;
+    case K::SongPosition:
+      if (e_.midi.clock_in != Engine::kSyncClock) return;
+      ticks_ = (m.data1 | m.data2 << 7) * 6;  // sixteenths, six clocks each
+      e_.locate(static_cast<double>(ticks_) / 24.0);
+      return;
+    case K::QuarterFrame: {
+      if (e_.midi.clock_in != Engine::kSyncMtc) return;
+      last_qf_ = now_ms;
+      const int piece = m.data1 >> 4;
+      if (piece != qf_next_) { qf_next_ = 0; if (piece != 0) return; }  // joined partway, or running backwards
+      qf_[static_cast<size_t>(piece)] = m.data1 & 15;
+      qf_next_ = (piece + 1) % 8;
+      if (piece != 7) return;
+      const int ff = qf_[0] | (qf_[1] & 1) << 4, ss = qf_[2] | (qf_[3] & 3) << 4, mm = qf_[4] | (qf_[5] & 3) << 4;
+      mtc_at(mtc_seconds(qf_[7] >> 1 & 3, mm, ss, ff + 1.75), true);  // the time is when piece 0 was sent, seven quarters of a frame ago
+      return;
+    }
+    case K::SysEx:  // an MTC full frame: the source moved while stopped
+      if (e_.midi.clock_in == Engine::kSyncMtc && m.sysex.size() == 8 && m.sysex[0] == 0x7F && m.sysex[2] == 1 && m.sysex[3] == 1)
+        mtc_at(mtc_seconds(m.sysex[4] >> 5 & 3, m.sysex[5] & 63, m.sysex[6] & 63, m.sysex[7] & 31), false);
+      return;
     case K::ProgramChange: if (program_change) e_.cue_scene(std::clamp<int>(m.data1, 0, kScenes - 1)); return;
     default: break;
   }
@@ -107,6 +185,11 @@ void MidiRouter::receive(const midi::Message& m, double now_ms) {
           if (!slice) e_.pressure(t, n, static_cast<float>(m.data1) / 127.0f);
         }
       return;
+    case K::PitchBend: {
+      const int raw = (m.data1 | m.data2 << 7) - 8192;
+      e_.pitch_bend(t, static_cast<float>(raw) / (raw < 0 ? 8192.0f : 8191.0f));
+      return;
+    }
     case K::ControlChange: {
       const float v = static_cast<float>(m.data2) / 127.0f;
       if (learning_ && learn_has_target() && m.data1 != 1) {  // tie this controller to the setting last turned
@@ -135,6 +218,7 @@ std::string MidiRouter::to_text() const {
   o << "midi " << port << ' ' << all_to_focus << ' ' << thru << ' ' << program_change << ' ' << e_.midi.notes_out << ' ' << e_.midi.clock_in << ' ' << e_.midi.clock_out;
   for (int ch : e_.midi.channel) o << ' ' << ch;
   o << '\n';
+  if (port == 3) o << "port " << port_name << '\n';
   for (const auto& b : bindings_) o << "learn " << b.channel << ' ' << b.cc << ' ' << b.track << ' ' << b.pos << ' ' << b.param << '\n';
   return o.str();
 }
@@ -146,9 +230,11 @@ void MidiRouter::from_text(const std::string& line) {
   if (key == "midi") {
     int a = 0, b = 0, c = 0, d = 0, no = 0, ci = 0, co = 0;
     if (!(in >> a >> b >> c >> d >> no >> ci >> co)) return;
-    port = std::clamp(a, 0, 2); all_to_focus = b; thru = c; program_change = d;
-    e_.midi.notes_out = std::clamp(no, 0, 2); e_.midi.clock_in = ci; e_.midi.clock_out = co;
+    port = std::clamp(a, 0, 3); all_to_focus = b; thru = c; program_change = d;
+    e_.midi.notes_out = std::clamp(no, 0, 2); e_.midi.clock_in = std::clamp(ci, 0, 2); e_.midi.clock_out = std::clamp(co, 0, 2);
     for (auto& ch : e_.midi.channel) { int x; if (in >> x) ch = std::clamp(x, 0, 15); }
+  } else if (key == "port") {
+    std::getline(in >> std::ws, port_name);
   } else if (key == "learn") {
     Binding bd;
     if (in >> bd.channel >> bd.cc >> bd.track >> bd.pos >> bd.param && bd.channel >= 0 && bd.channel < 16 && bd.cc >= 0 && bd.cc < 128 && bd.track >= 0 && bd.track < kTracks)

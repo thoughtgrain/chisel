@@ -95,7 +95,7 @@ CHISEL doesn't patch Akai's app, so it shouldn't care much which firmware is ins
 
 ## Build order
 
-All six milestones are built. None has run on a unit yet.
+All seven milestones are built. None has run on a unit yet.
 
 | Milestone | What works | Status |
 | --- | --- | --- |
@@ -106,6 +106,7 @@ All six milestones are built. None has run on a unit yet.
 | **M4 · Instruments** | STRIKE, LATTICE, APX, Keys, Step | built |
 | **M5 · The rest** | 23 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo | built |
 | **M6 · Stock parity** | The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths | built |
+| **M7 · Hands and songs** | TOUCH (force, hold and pressure on STRIKE and the synths), TAPE, scenes that hold steps and tapes, SONG with bars and an end, scenes and song saved with the project, undo for takes, MTC and position-locked sync | built |
 
 What's simplified or still to come is listed in [`firmware/README.md`](../firmware/README.md#not-in-this-version).
 
@@ -129,6 +130,8 @@ A side path worth doing: firmware 1.4 lets the stock app load effects built with
 - CHISEL never ships Akai firmware, binaries or factory content.
 
 ## Still unknown
+
+*Checked December 22, 2026: Akai's updater still offers 1.4.0.8, the version CHISEL is built for, and Developer Mode's `autorun.sh` works as described here. The MPC Plugin Builder SDK builds effects that run inside the stock app, so it doesn't change how CHISEL runs. It could carry CHISEL's effects to people who stay on stock.*
 
 - Whether turning on Developer Mode is recorded permanently on the unit (SampleBoot's README says so; Akai hasn't confirmed).
 - SampleBoot has an open black-screen issue on real 1.4 hardware.

@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "dsp/sources.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
 #include "hal/display.hpp"
@@ -389,6 +390,8 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::EncoderPush));
   feed(pad(1, 110)); run(0.3); feed(pad(5, 90)); run(0.3); feed(pad(3, 100)); calm();
   shot("lattice");
+  feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
+  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); feed(press(Button::B2)); run(1.0);
   feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
   for (int i = 0; i < 3; ++i) feed(cw);
   feed(press(Button::B3)); run(0.3); shot("echo-on");
@@ -409,7 +412,10 @@ int run_guide(const std::filesystem::path& out) {
   run(1.5); shot("steps");                                            // four steps, no pads
   feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
+  feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
+  feed(press(Button::SampleRecord)); calm(); shot("tape");
   feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
+  feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
   feed(shifted(press(Button::EncoderPush))); shot("menu");
   feed(press(Button::EncoderPush)); feed(cc(17, 64)); shot("help");   // HELP: what K2 does here
@@ -419,9 +425,234 @@ int run_guide(const std::filesystem::path& out) {
   return 0;
 }
 
+// TOUCH and TAPE, to hear and to see: WAVs and screens from real panel input, pressure
+// included. Prints where in each file every example starts.
+int run_touch(const std::filesystem::path& out) {
+  namespace E = chisel::engine;
+  namespace D = chisel::dsp;
+  std::filesystem::create_directories(out / "sd/CHISEL/samples");
+  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  D::enable_flush_to_zero();
+  struct Session {
+    E::Engine e;
+    chisel::surface::LoopbackPort port;
+    chisel::App app{e, port};
+    int64_t t_ms = 0, samples = 0;
+    std::vector<float> wl, wr;
+    chisel::midi::Parser parser{[this](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
+    Session() { app.start(); }
+    void feed(const std::vector<uint8_t>& b) { parser.feed(b); }
+    void run(double secs, const std::function<void(double)>& each = {}) {
+      float l[D::kBlock], r[D::kBlock];
+      const int n = static_cast<int>(secs * D::kSr / D::kBlock);
+      for (int k = 0; k < n; ++k) {
+        if (each && k % 4 == 0) each(static_cast<double>(k) / n);
+        e.render(l, r, nullptr, nullptr, D::kBlock);
+        wl.insert(wl.end(), l, l + D::kBlock); wr.insert(wr.end(), r, r + D::kBlock);
+        samples += D::kBlock; t_ms = samples * 1000 / 44100;
+        if (k % 17 == 0) app.tick(t_ms);
+      }
+    }
+    void down(int p, int vel) { feed({0x99, chisel::surface::kPadNotes[p - 1], static_cast<uint8_t>(vel)}); }
+    void press(int p, double x) { feed({0xA9, chisel::surface::kPadNotes[p - 1], static_cast<uint8_t>(std::clamp(x, 0.0, 1.0) * 127)}); }
+    void up(int p) { feed({0x89, chisel::surface::kPadNotes[p - 1], 0}); }
+    D::Device& src(int t) { return *e.track(t).source(); }
+  };
+  auto save = [&](Session& s, const char* name) { std::string err; chisel::files::save_wav((out / name).string(), s.wl, s.wr, &err); };
+  auto mark = [&](Session& s, const char* what) { std::printf("  %5.1f s  %s\n", static_cast<double>(s.samples) / 44100, what); };
+  int shots = 0;
+  auto shot = [&](Session& s, const char* id) {
+    s.app.tick(s.t_ms);
+    chisel::display::Canvas c;
+    chisel::screen::render(c, s.app.model());
+    char n[64]; std::snprintf(n, sizeof n, "touch-%02d-%s.png", ++shots, id);
+    c.save_png((out / n).string());
+  };
+  auto set_drum = [](Session& s, int voice, int model, int count, float decay_ms) {
+    auto& d = static_cast<D::Strike&>(s.src(0));
+    d.select(voice);
+    d.set(1, count > 1 ? static_cast<float>(model) / static_cast<float>(count - 1) : 0);
+    const int di = chisel::params::param_index(d.spec(), "DECAY");
+    d.set(di, chisel::params::to_norm(d.spec().params[di], decay_ms));
+  };
+  {
+    std::printf("1-drums.wav\n");
+    Session s;
+    { auto g = s.e.lock(); set_drum(s, 7, 1, 4, 900); set_drum(s, 0, 2, 4, 700); set_drum(s, 2, 2, 3, 500); set_drum(s, 5, 0, 3, 900); set_drum(s, 1, 0, 4, 220); }
+    auto hit = [&](int p, int vel, double hold, double rest, const std::function<double(double)>& lean = {}) {
+      s.down(p, vel);
+      s.run(hold, [&](double x) { s.press(p, lean ? lean(x) : 0.3); });
+      s.up(p); s.run(rest);
+    };
+    s.feed(press(Button::B1));  // TOUCH
+    mark(s, "cowbell: tapped twice, it rings"); hit(8, 100, 0.03, 0.9); hit(8, 100, 0.03, 0.9);
+    mark(s, "cowbell: held twice, a hand stops it");
+    s.down(8, 100); s.run(0.3); shot(s, "cowbell"); s.run(0.4); s.up(8); s.run(0.2); hit(8, 100, 0.7, 0.4);
+    mark(s, "808 kick: tapped, then held (beater stays on the head)"); hit(1, 110, 0.03, 1.2); hit(1, 110, 0.8, 0.5);
+    mark(s, "snare: soft tap, hard tap"); hit(2, 30, 0.03, 0.6); hit(2, 127, 0.03, 0.8);
+    mark(s, "snare: held and leaned on, a press roll that swells");
+    s.down(2, 80); s.run(1.2, [&](double x) { s.press(2, 0.15 + 0.4 * x); }); shot(s, "snare-roll"); s.run(1.2, [&](double x) { s.press(2, 0.55 + 0.45 * x); }); s.up(2); s.run(0.6);
+    { auto g = s.e.lock(); set_drum(s, 1, 3, 4, 300); }
+    mark(s, "snare, BRUSH: held, the brush circles the head"); hit(2, 70, 2.6, 0.5, [](double x) { return 0.3 + 0.5 * x; });
+    mark(s, "conga: tapped, then leaned on (shorter, and it bends up)"); hit(3, 100, 0.03, 0.8); hit(3, 100, 0.7, 0.4, [](double x) { return x * 1.4; });
+    mark(s, "rim: held, the stick bounces"); hit(4, 100, 1.5, 0.4, [](double) { return 0.0; });
+    mark(s, "open hat: tapped, then grabbed"); hit(6, 100, 0.03, 1.2); hit(6, 100, 0.5, 0.5);
+    mark(s, "clap: held, more hands join in"); hit(7, 100, 1.6, 0.8, [](double x) { return 0.3 + 0.7 * x; });
+    save(s, "1-drums.wav");
+  }
+  const auto phrase = [&](Session& s) {  // the same playing each time: three taps, then a held chord
+    for (int p : {1, 7, 12}) { s.down(p, 100); s.run(0.09); s.up(p); s.run(0.36); }
+    for (int p : {1, 7, 12}) s.down(p, 90);
+    s.run(3.6);
+    for (int p : {1, 7, 12}) s.up(p);
+    s.run(1.6);
+  };
+  auto synth = [&](const char* id) { auto s = std::make_unique<Session>(); { auto g = s->e.lock(); s->e.replace(0, 0, id); } return s; };
+  auto touch = [](Session& s, int k, float x) { auto g = s.e.lock(); s.src(0).touch_set(k, x); };
+  {
+    std::printf("2-before-and-after.wav  (LATTICE FM: three taps, then a chord held 3.6 s)\n");
+    auto s = synth("lattice");
+    { auto g = s->e.lock(); s->src(0).touch.fill(0); }
+    mark(*s, "before: every setting of TOUCH at 0"); phrase(*s);
+    { auto g = s->e.lock(); s->src(0).touch = D::make_device("lattice")->touch; }
+    mark(*s, "after: the same playing, INTO PAD"); phrase(*s);
+    save(*s, "2-before-and-after.wav");
+  }
+  {
+    std::printf("3-lattice-into.wav  (one held note a time, each INTO something else)\n");
+    auto s = synth("lattice");
+    s->feed(press(Button::B1));
+    touch(*s, D::kHold, 0.9f); touch(*s, D::kTime, 0.55f);
+    for (int k = 0; k < D::kIntoCount; ++k) {
+      touch(*s, D::kInto, D::pick_at(k, D::kIntoCount));
+      mark(*s, D::kIntoNames[k]);
+      s->down(1, 100); s->down(8, 90); s->run(1.4);
+      if (k == D::kIntoPad || k == D::kIntoSwell || k == D::kIntoGrowl) shot(*s, D::kIntoNames[k]);
+      s->run(1.6); s->up(1); s->up(8); s->run(0.9);
+    }
+    save(*s, "3-lattice-into.wav");
+  }
+  {
+    std::printf("4-force-and-pressure.wav\n");
+    auto s = synth("wavetable");
+    mark(*s, "WAVETABLE: four taps, soft to hard");
+    for (int v : {25, 60, 95, 127}) { s->down(5, v); s->run(0.12); s->up(5); s->run(0.45); }
+    mark(*s, "WAVETABLE INTO BRIGHT: one note, leaned on twice (pressure alone, HOLD at 0)");
+    touch(*s, D::kHold, 0);
+    s->down(1, 80); s->run(4.0, [&](double x) { s->press(1, 0.5 - 0.5 * std::cos(x * 4 * 3.14159)); }); s->up(1); s->run(1.0);
+    { auto g = s->e.lock(); s->e.replace(0, 0, "swarm"); }
+    mark(*s, "SWARM: a tap is one voice, holding gathers the swarm");
+    s->down(8, 100); s->run(0.09); s->up(8); s->run(0.9);
+    s->down(8, 100); s->run(3.2); s->up(8); s->run(1.4);
+    save(*s, "4-force-and-pressure.wav");
+  }
+  {
+    std::printf("5-tape.wav  (one track, 92 BPM)\n");
+    Session s;
+    s.feed(press(Button::Play));
+    mark(s, "STRIKE plays its steps"); s.run(5.217);
+    s.feed(press(Button::Loop)); mark(s, "LOOP: pressed. The tape plays, STRIKE is free"); shot(s, "pressed"); s.run(1.2);
+    s.feed(press(Button::SampleRecord)); s.run(1.0); shot(s, "tape");
+    { auto g = s.e.lock(); s.e.replace(0, 0, "lattice"); s.src(0).touch_set(D::kTime, 0.35f); }
+    s.feed(press(Button::Sample)); s.run(0.41);
+    { double bar; { auto g = s.e.lock(); bar = 4 - std::fmod(s.e.beat(), 4.0); } s.run(bar * 60 / 92); }
+    mark(s, "LATTICE on the same track: played by hand over the tape");
+    s.down(1, 100); s.down(8, 80); s.run(2.3); s.up(1); s.up(8); s.run(0.31);
+    s.down(4, 100); s.down(12, 80); s.run(1.5); s.up(4); s.up(12); s.run(0.2); s.down(9, 90); s.run(0.6); s.up(9); s.run(0.28);
+    s.feed(press(Button::Loop)); mark(s, "LOOP again: a second layer"); s.run(1.0);
+    s.feed(press(Button::SampleRecord)); s.run(0.8); shot(s, "tape-two");
+    s.run(8.6);
+    s.feed(press(Button::B2)); mark(s, "LIFT: the second layer comes off"); s.run(5.2);
+    save(s, "5-tape.wav");
+  }
+  return 0;
+}
+
+// Making a song from a cold start with nothing but the panel, printing what each press
+// did: for finding the places where the flow stops making sense.
+int run_song(const std::filesystem::path& out) {
+  namespace E = chisel::engine;
+  std::filesystem::create_directories(out / "sd/CHISEL/samples");
+  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  E::Engine e;
+  chisel::surface::LoopbackPort port;
+  chisel::App app{e, port};
+  int64_t t_ms = 0, samples = 0;
+  chisel::midi::Parser parser{[&](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
+  app.start();
+  auto run = [&](double secs) {
+    float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
+    for (int k = 0; k < secs * 44100 / chisel::dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, chisel::dsp::kBlock); samples += chisel::dsp::kBlock; t_ms = samples * 1000 / 44100; if (k % 17 == 0) app.tick(t_ms); }
+  };
+  int presses = 0;
+  auto steps = [&](int t) { int n = 0; auto g = e.lock(); for (auto& row : e.track(t).pattern.rows) for (auto& s : row) n += s.on; return n; };
+  auto act = [&](const char* what, const std::vector<uint8_t>& b, int cost, double wait = 0.15) {
+    parser.feed(b); presses += cost; run(wait);
+    const auto m = app.model();
+    std::string tr;
+    for (int t = 0; t < 4; ++t) { int n = steps(t); auto g = e.lock(); tr += std::string(" ") + e.track(t).source()->spec().name + (n ? ":" + std::to_string(n) : "") + (e.track(t).tape.empty() ? "" : "+tape" + std::to_string(e.track(t).tape.layers)); }
+    std::printf("%-34s| %-26s| %-52s|%s\n", what, (m.view + " " + m.device).substr(0, 26).c_str(), app.overlay().substr(0, 60).c_str(), tr.c_str());
+  };
+  auto sh = [&](std::vector<uint8_t> v) { return cat({btn(Button::Shift, true), v, btn(Button::Shift, false)}); };
+  auto er = [&](std::vector<uint8_t> v) { return cat({btn(Button::Erase, true), v, btn(Button::Erase, false)}); };
+  auto to_bar = [&] { double b; { auto g = e.lock(); b = 4 - std::fmod(e.beat(), 4.0); } run(b * 60 / 92 - 0.01); };
+  const auto cw = cc(100, 0x01);
+  act("(power on)", {}, 0);
+  act("ERASE + SEQ (clear the steps?)", er(press(Button::Seq)), 2);
+  act("SEQ RECORD", press(Button::SeqRecord), 1);
+  act("PLAY", press(Button::Play), 1);
+  for (int p : {1, 5, 2, 5}) act("  pad", pad(p, 100), 1, 0.65);
+  act("SHIFT + - (undo the take)", sh(press(Button::Minus)), 2);
+  for (int p : {1, 5, 2, 5}) act("  pad", pad(p, 100), 1, 0.65);
+  act("SEQ RECORD (off)", press(Button::SeqRecord), 1, 2.7);
+  act("LOOP (press to tape)", press(Button::Loop), 1);
+  act("PAD BANK", press(Button::PadBank), 1);
+  act("pad 1 (add a sound)", pad(1, 100), 1);
+  for (int i = 0; i < 5; ++i) parser.feed(cw);
+  act("ENCODER x5, push", press(Button::EncoderPush), 2);
+  act("B1 (TOUCH)", press(Button::B1), 1);
+  to_bar();
+  for (int p : {1, 6, 10, 8}) { parser.feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[p - 1], 100}); run(1.1); parser.feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[p - 1], 0}); ++presses; run(0.2); }
+  act("(played four long notes)", {}, 0, 0);
+  act("LOOP (press)", press(Button::Loop), 1);
+  act("B3 (another engine, same track)", press(Button::B3), 1);
+  for (int i = 0; i < 2; ++i) parser.feed(cw);
+  act("ENCODER, push", press(Button::EncoderPush), 2);
+  act("KNOB FX", press(Button::KnobFx), 1);
+  for (int i = 0; i < 3; ++i) parser.feed(cw);
+  act("ENCODER to ECHO", {}, 1);
+  act("B3 (ECHO on)", press(Button::B3), 1);
+  act("SEQ", press(Button::Seq), 1);
+  parser.feed(cw);
+  act("ENCODER, push (store scene 2)", press(Button::EncoderPush), 2);
+  act("MUTE", press(Button::Mute), 1);
+  act("pad 1 (mute drums)", pad(1, 100), 1);
+  act("SEQ", press(Button::Seq), 1);
+  act("pad 3 (store: no drums)", pad(3, 100), 1);
+  act("B1 (SONG)", press(Button::B1), 1);
+  act("pad 3", pad(3, 100), 1); act("pad 2", pad(2, 100), 1); act("pad 3", pad(3, 100), 1);
+  act("B1 (DONE)", press(Button::B1), 1);
+  run(3);
+  act("(3 s later, stopped or not?)", {}, 0);
+  { auto g = e.lock(); std::printf("  playing scene %d, drums muted %d, chain?\n", e.playing_scene() + 1, e.track(0).mix.mute); }
+  act("STOP", press(Button::Stop), 1);
+  act("SHIFT + SEQ RECORD (record main)", sh(press(Button::SeqRecord)), 2);
+  act("PLAY (the song)", press(Button::Play), 1, 3);
+  run(28);
+  act("(28 s later)", {}, 0);
+  run(8);
+  act("(the song has ended)", {}, 0);
+  act("SHIFT + pad 16", sh(pad(16)), 2);
+  act("push (save)", press(Button::EncoderPush), 1);
+  std::printf("%d presses\n", presses);
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc > 2 && std::string(argv[1]) == "--tour") return run_tour(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--seq") return run_seq(argv[2]);
+  if (argc > 2 && std::string(argv[1]) == "--song") return run_song(argv[2]);
+  if (argc > 2 && std::string(argv[1]) == "--touch") return run_touch(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--guide") return run_guide(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--title") {  // the SampleBoot menu image
     chisel::screen::Model m;

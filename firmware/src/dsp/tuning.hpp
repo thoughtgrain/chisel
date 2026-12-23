@@ -20,6 +20,8 @@ struct Tuning {
 const Tuning& tuning(int index);          // index into params::kTuningNames; 11 = USER .SCL
 bool load_scl(const std::string& path, std::string* error);  // replaces the USER tuning
 int degrees_per_period(int index);
+// How far the pitch wheel moves a degree: 2 degrees of its own tuning at full bend.
+float bend_ratio(int index, int degree, float bend);
 
 // APX, per voice: 0-100 crosses four stages (docs/08-instruments.md).
 //   0-25 TUNING  notes drift off the table, up to +-35 cents

@@ -13,8 +13,8 @@
 - [ ] **APX buffers.** Is ~0.5 s per voice of glitch buffer affordable across 32 voices?
 - [ ] **MIX grid.** MIX uses columns for tracks while every other view uses rows. Is that mismatch comfortable in the hand?
 - [ ] **Pad brightness.** The pads take 7-bit RGB per pad, so three tiers are easy to send. Whether they stay distinct in daylight still needs a unit.
-- [ ] **MIDI port names.** Which ALSA rawmidi name is the TRS jacks and which is USB, on a real unit? CHISEL guesses USB from names with gadget, usb or f_midi in them; the log lists every port it opens.
-- [ ] **SYNC OUT.** Is the 5 V clock pulse reachable from Linux (a GPIO, or the panel's microcontroller)?
+- [ ] **MIDI port names.** Which ALSA rawmidi name is the TRS jacks and which is USB, on a real unit? It no longer blocks anything: MIDI CONFIG's PORT lists every port by name. `launch.log` will show the names, and which ones the stock app opens, so the guess can be fixed for good.
+- [ ] **SYNC OUT.** Is the 5 V clock pulse reachable from Linux (a GPIO, or the panel's microcontroller)? `launch.log` now lists the candidates.
 - [ ] **Companion app.** Is streaming UI state over USB MIDI feasible for a screen-reader companion? Likely: USB-C already carries a MIDI gadget port. Needs a test.
 - [x] **Firmware target.** Both 1.3.0.12 and 1.4.0.8, from one SD zip: 1.4 runs `autorun.sh` at the card's root under Developer Mode, 1.3 runs `autorun/autorun.sh` when `autorun.check` matches.
 - [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?

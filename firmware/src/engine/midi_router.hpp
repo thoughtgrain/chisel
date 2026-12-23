@@ -9,7 +9,9 @@
 //   mod wheel     CC 1 rides the selected macro
 //   other CCs     MIDI LEARN ties a controller to the last setting turned
 //   program       program change cues scenes 1-128 (RECEIVE PROG)
-//   clock         CLOCK IN follows an outside tempo and start, stop and continue
+//   pitch wheel   2 semitones each way, or 2 degrees on a tuned engine
+//   sync          SYNC IN follows MIDI clock (tempo, transport, song position) or MTC
+//                 (transport and position; the tempo stays CHISEL's own)
 //
 // The caller holds the engine lock for receive(). Thru and MIDI out are the MIDI
 // thread's job (main.cpp): this only decides what incoming messages do.
@@ -29,7 +31,9 @@ class MidiRouter {
   explicit MidiRouter(Engine& e) : e_(e) {}
 
   // MIDI CONFIG's settings that aren't the engine's own (Engine::midi has those)
-  int port = 2;               // 0 the TRS jacks, 1 USB, 2 both
+  int port = 2;               // 0 the TRS jacks, 1 USB, 2 both, 3 the one called port_name
+  std::string port_name;
+  std::vector<std::string> port_names;  // every port the unit has, kept up to date by the MIDI thread
   bool all_to_focus = false;  // IN CHANNEL ALL: every channel plays the focused track
   bool thru = false;
   bool program_change = true;
@@ -39,6 +43,7 @@ class MidiRouter {
   int chop_n = 16;
 
   void receive(const midi::Message& m, double now_ms);
+  void tick(double now_ms);   // every few ms: MTC has no stop message, its frames just end
 
   // MIDI LEARN: arm it, turn a knob (the app calls learn_target), move a controller
   struct Binding { int channel = -1, cc = -1, track = 0, pos = 0, param = 0; };
@@ -63,6 +68,14 @@ class MidiRouter {
   Binding target_{};
   std::vector<Binding> bindings_;
   std::array<std::array<int, 128>, kTracks> held_{};  // notes held per track, for channel pressure
+  void follow(double beat);   // the outside song is at this beat right now
+  void mtc_at(double seconds, bool rolling);
+  bool following_ = false;    // the outside clock started this playback, so its position counts
+  int64_t ticks_ = 0;         // clocks since the top of the song
+  double last_qf_ = -1;       // when MTC last arrived
+  bool mtc_rolling_ = false;
+  int qf_next_ = 0;
+  std::array<uint8_t, 8> qf_{};
   double last_clock_ = -1;
   std::array<double, 24> intervals_{};
   int n_intervals_ = 0, next_interval_ = 0;

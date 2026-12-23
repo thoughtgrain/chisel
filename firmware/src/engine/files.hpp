@@ -24,6 +24,8 @@ Loaded prepare_sample(const std::string& path, bool stream_engine, size_t free_b
 
 // 16/24/32-bit PCM or 32-bit float, mono or stereo, any rate (converted to 44.1 kHz).
 dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_seconds = 0);  // 0: the whole file
+// dir/prefixN + suffix, the first N that isn't there yet: nothing ever writes over an earlier take.
+std::string free_name(const std::string& dir, const std::string& prefix, const std::string& suffix);
 bool save_wav(const std::string& path, const std::vector<float>& l, const std::vector<float>& r, std::string* error);
 
 // Lists .wav files (and folders) in a directory, sorted, folders first with a trailing '/'.

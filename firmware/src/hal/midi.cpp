@@ -3,6 +3,8 @@
 namespace chisel::midi {
 
 int data_length(uint8_t status) {
+  if (status == 0xF1) return 1;
+  if (status == 0xF2) return 2;
   switch (status & 0xF0) {
     case 0x80: case 0x90: case 0xA0: case 0xB0: case 0xE0: return 2;
     case 0xC0: case 0xD0: return 1;
@@ -42,7 +44,7 @@ void Parser::feed(std::span<const uint8_t> bytes) {
     }
     if (b & 0x80) {  // any other status byte ends a SysEx and starts a message
       in_sysex_ = false;
-      if (b >= 0xF1) { status_ = 0; continue; }  // system common: not used here
+      if (b >= 0xF3) { status_ = 0; continue; }  // the rest of system common: not used here
       status_ = b;
       have_ = 0;
       continue;
@@ -56,7 +58,8 @@ void Parser::feed(std::span<const uint8_t> bytes) {
     data_[have_++] = b;
     if (have_ == data_length(status_)) {
       dispatch();
-      have_ = 0;  // keep status_: running status
+      have_ = 0;  // keep status_: running status, which system common messages never have
+      if (status_ >= 0xF0) status_ = 0;
     }
   }
 }
@@ -66,6 +69,12 @@ void Parser::dispatch() {
   m.channel = status_ & 0x0F;
   m.data1 = data_[0];
   m.data2 = data_length(status_) == 2 ? data_[1] : 0;
+  if (status_ >= 0xF0) {
+    m.channel = 0;
+    m.kind = status_ == 0xF1 ? Kind::QuarterFrame : Kind::SongPosition;
+    sink_(m);
+    return;
+  }
   switch (status_ & 0xF0) {
     case 0x80: m.kind = Kind::NoteOff; break;
     case 0x90: m.kind = m.data2 ? Kind::NoteOn : Kind::NoteOff; break;  // velocity 0 = note off

@@ -6,6 +6,7 @@
 #include "dsp/sources.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include "dsp/tuning.hpp"
 
 namespace chisel::dsp {
@@ -218,7 +219,7 @@ SamplePtr Stream::sample() const {
 // the reader, FREEZE from the last two seconds played.
 void Stream::process_disk(float* l, float* r, int n, const Ctx& c) {
   const double frames = static_cast<double>(disk_->frames());
-  const double rate = std::clamp(static_cast<double>(v(speed_) * semis(v(pitch_))), 0.0, 4.0);
+  const double rate = std::clamp(static_cast<double>(v(speed_) * semis(v(pitch_) + 2 * bend)), 0.0, 4.0);
   double region_start = static_cast<double>(v(start_)) * frames;
   double region = frames - region_start;
   if (vi(tempo_) == 0) region = std::min(region, static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat()) * std::max(rate, 1e-3));
@@ -272,7 +273,7 @@ void Stream::process(float* l, float* r, int n, const Ctx& c) {
   if (disk_) { process_disk(l, r, n, c); return; }
   if (buf_l_.empty()) return;
   const double frames = static_cast<double>(buf_l_.size());
-  double rate = static_cast<double>(v(speed_) * semis(v(pitch_))) * (reverse_ ? -1.0 : 1.0);
+  double rate = static_cast<double>(v(speed_) * semis(v(pitch_) + 2 * bend)) * (reverse_ ? -1.0 : 1.0);
   double region_start = static_cast<double>(v(start_)) * frames;
   double region = frames - region_start;
   if (vi(tempo_) == 0) {  // SYNC: the region lasts LENGTH beats at this speed
@@ -421,7 +422,7 @@ void Sampler::process(float* l, float* r, int n, const Ctx&) {
   const int shape = vi(flt_shp_);
   for (auto& vc : voices_) {
     if (!vc.env.active()) continue;
-    double rate = static_cast<double>(semis(static_cast<float>(vc.note - 60) + v(pitch_)));
+    double rate = static_cast<double>(semis(static_cast<float>(vc.note - 60) + v(pitch_) + 2 * bend));
     float vg = lerp(1.0f, vc.vel, velsens) * gain;
     for (int s = 0; s < n; ++s) {
       if (vc.pos >= end) { if (loop) vc.pos = st + std::fmod(vc.pos - st, std::max(1.0, end - st)); else { vc.env = Env{}; break; } }
@@ -465,7 +466,7 @@ void Stretch::process(float* l, float* r, int n, const Ctx& c) {
   else advance = 1.0 / static_cast<double>(v(stretch_));
   if (freeze_) advance = 0;
   if (reverse_) advance = -advance;
-  const float pr = semis(v(pitch_) + v(formant_) * 0.0f);  // FORMANT is reserved: kept in the map, not modelled yet
+  const float pr = semis(v(pitch_) + 2 * bend + v(formant_) * 0.0f);  // FORMANT is reserved: kept in the map, not modelled yet
   const int glen = static_cast<int>(ms_samples(lerp(20.0f, 250.0f, pct(grain_))));
   const float gain = params::db_to_gain(v(level_)), width = pct(stereo_), smear = pct(smear_), rnd = pct(random_);
   const bool loop = vi(loop_) == 1;
@@ -504,6 +505,8 @@ Strike::Strike() : Device(*params::find("strike")) {
   voice_ = P("VOICE"); model_ = P("MODEL"); tune_ = P("TUNE"); decay_ = P("DECAY"); tone_ = P("TONE"); snap_ = P("SNAP");
   level_ = P("LEVEL"); apx_ = P("APX"); accent_ = P("ACCENT"); apx_all_ = P("APX ALL"); swing_ = P("SWING");
   ratchet_ = P("RATCHET"); choke_ = P("CHOKE"); drive_ = P("DRIVE"); comp_ = P("COMP"); kit_ = P("KIT LVL");
+  touch = {0, 0.75f, 0.45f, 0.5f, 0.8f, 0.2f};
+  into_.fill(pick_at(kNatural, kDrumIntoCount));
   // per-voice defaults: the map's page shows voice 1; other voices start from voice-appropriate values
   for (int vx = 0; vx < 8; ++vx) {
     for (int k = 0; k < 8; ++k) per_[vx][k] = norm_[static_cast<size_t>(k)];
@@ -566,6 +569,7 @@ void Strike::note_on(int note, float vel) {
   vc.t = 0; vc.on = true;
   vc.vel = std::min(1.0f, vel * (accent ? 1.0f + pct(accent_) : 1.0f));
   vc.ph1 = vc.ph2 = 0; vc.held = 0;
+  vc.down = true; vc.down_t = 0; vc.grab = 0; vc.et = 0; vc.stroke = 1; vc.gap = 0; vc.next = 0; vc.press = 0; vc.p = 0;
   vc.apx.amount = clampf(pv(vx, apx_) + v(apx_all_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(false, 0);
   if (vi(choke_) == 1 && vx == 4) voices_[5].on = false;  // closed hat chokes open hat
@@ -574,20 +578,99 @@ void Strike::note_on(int note, float vel) {
   norm_[static_cast<size_t>(voice_)] = static_cast<float>(vx) / 7.0f;
 }
 
+void Strike::note_off(int note) { voices_[((note % 8) + 8) % 8].down = false; }
+
+// What holding the pad means on each drum, from what the player's hand would do.
+Strike::Held Strike::natural(int vx, int m) {
+  switch (vx) {
+    case 0: return Held::Damp;                        // the beater stays against the head
+    case 1: return m == 3 ? Held::Stir : Held::Roll;  // a press roll; the brush stirs
+    case 2: return Held::Bend;                        // a hand leans on the head: shorter, and higher the harder it leans
+    case 3: return Held::Bounce;                      // the stick is let bounce
+    case 6: return Held::Hands;                       // more hands join in
+    case 7: return m == 0 ? Held::Roll : m == 3 ? Held::Freeze : Held::Damp;  // ZAP repeats, GLITCH sticks, COWBEL and BELL are held
+    default: return Held::Damp;                       // hats: closed by the foot, or grabbed
+  }
+}
+Strike::Held Strike::held_kind(int vx, int m) const {
+  switch (pick(into_[static_cast<size_t>(vx)], kDrumIntoCount)) {
+    case kDrumDamp: return Held::Damp;
+    case kDrumRoll: return vx == 6 ? Held::Hands : Held::Roll;
+    case kDrumBounce: return Held::Bounce;
+    case kDrumStir: return Held::Stir;
+    case kDrumBend: return Held::Bend;
+    case kDrumFreeze: return Held::Freeze;
+    default: return natural(vx, m);
+  }
+}
+
+std::string Strike::touch_says() const {
+  static constexpr const char* kDampSays[] = {"BEATER STAYS ON THE HEAD", "HAND ON THE HEAD", "HAND ON THE HEAD", "HAND ON THE SHELL", "FOOT PRESSES THE HATS SHUT", "HAND CLOSES THE HATS", "HAND STOPS IT", "HAND HOLDS THE METAL"};
+  if (touch[kHold] <= 0.01f) return "HOLD: NOTHING, IT RINGS AS HIT";
+  switch (held_kind(sel_, model_of(sel_))) {
+    case Held::Bend: return "HOLD: HAND LEANS ON THE HEAD";
+    case Held::Roll: return sel_ == 1 ? "HOLD: STICKS BUZZ, A PRESS ROLL" : "HOLD: IT ROLLS";
+    case Held::Bounce: return "HOLD: THE STICK BOUNCES";
+    case Held::Stir: return "HOLD: A BRUSH STIRS THE HEAD";
+    case Held::Hands: return "HOLD: MORE HANDS JOIN IN";
+    case Held::Freeze: return "HOLD: THE SOUND STICKS";
+    default: return std::string("HOLD: ") + kDampSays[sel_];
+  }
+}
+
 void Strike::pressure(int note, float p) { voices_[((note % 8) + 8) % 8].press = p; }
 
 void Strike::action(int i, bool down, float p) {
   if (i == 0 && down) { sel_ = (sel_ + 1) % 8; norm_[static_cast<size_t>(voice_)] = static_cast<float>(sel_) / 7.0f; }
   if (i == 2 && down) fill_ = !fill_;
-  if (i == 3 && down) note_on(sel_, 0.6f + 0.4f * p);
+  if (i == 3) { if (down) note_on(sel_, 0.6f + 0.4f * p); else note_off(sel_); }
 }
 
 float Strike::voice_sample(int vx, Voice& vc) {
-  const float t = vc.t / kSr;
-  const float dec = pv(vx, decay_) * 0.001f;
-  const float f = kStrikeHz[vx] * semis(pv(vx, tune_)) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
-  const float tone = pv(vx, tone_) * 0.01f, snap = pv(vx, snap_) * 0.01f;
   const int m = model_of(vx);
+  // VEL: a harder hit is brighter, snappier and rings a little longer, not only louder
+  const float hard = touch[kHit] * (vc.vel - 0.7f);
+  const float dec = pv(vx, decay_) * 0.001f * (1.0f + hard * 0.6f);
+  const float tone = clampf(pv(vx, tone_) * 0.01f + hard * 0.6f, 0, 1), snap = clampf(pv(vx, snap_) * 0.01f * (1.0f + hard * 1.4f), 0, 1);
+  // HOLD: once the pad has been down longer than a tap, the hand or stick stays on the drum.
+  // et is the drum's own time: a damped drum lives through its decay faster, a frozen one stops.
+  const Held kind = held_kind(vx, m);
+  if (vc.down) vc.down_t += 1.0f / kSr;
+  const bool holding = vc.down && vc.down_t * 1000.0f > hold_after_ms(touch[kTail]);
+  vc.p += (vc.press - vc.p) * 0.002f;
+  const float lean = vc.p * touch[kPress];
+  float speed = 1.0f;
+  if (kind == Held::Damp || kind == Held::Bend) {
+    const float grip = holding ? touch[kHold] * clampf(0.55f + lean, 0, 1) : 0.0f;
+    vc.grab += (grip - vc.grab) * 0.0015f;  // about 15 ms for the hand to land
+    const float shortest = kind == Held::Bend ? 0.06f : 0.022f;
+    speed = lerp(1.0f, std::max(1.0f, dec / shortest), vc.grab * vc.grab);
+  } else if (holding && touch[kHold] > 0) {
+    if (kind == Held::Freeze) speed = lerp(1.0f, 0.02f, touch[kHold]);
+    else if (kind != Held::Stir && (vc.next -= 1.0f / kSr) <= 0) {  // the next stroke
+      const float hz = roll_hz(touch[kTime]) * (1.0f + 0.9f * lean);
+      const bool first = vc.gap == 0;
+      if (kind == Held::Bounce) {  // each bounce sooner and softer, as gravity has it; pressing keeps it going
+        vc.gap = first ? 2.2f / hz : std::max(0.02f, vc.gap * 0.84f);
+        vc.stroke = first ? 0.7f : vc.stroke * lerp(0.8f, 1.0f, clampf(lean * 1.5f, 0, 1));
+      } else {
+        vc.gap = (1.0f + vc.rng.bi() * (kind == Held::Hands ? 0.45f : 0.12f)) / hz;
+        // no weight on the sticks and the roll dies away; lean and it follows the hand, softer or louder
+        const float weight = touch[kHold] * (0.15f + 1.0f * lean);
+        vc.stroke = first ? 0.45f * touch[kHold] : lean > 0.04f ? vc.stroke + (weight - vc.stroke) * 0.35f : vc.stroke * 0.93f;
+      }
+      vc.next = vc.gap;
+      vc.et = 0;
+      vc.held = 0;
+      if (kind == Held::Bounce) vc.stroke = std::max(vc.stroke, touch[kHold] * lean * 0.9f);
+      if (vc.stroke < 0.02f) vc.down = false;
+    }
+  }
+  vc.et += speed;
+  const float strokes = vc.gap > 0 ? lerp(1.0f, vc.stroke * (0.85f + 0.15f * vc.rng.uni()), 1.0f) : 1.0f;
+  const float t = vc.et / kSr;
+  const float stretch = kind == Held::Bend ? vc.grab * (1.0f + 6.0f * lean) : vc.grab * 0.7f;  // a leaned-on head is tighter: semitones
+  const float f = kStrikeHz[vx] * semis(pv(vx, tune_) + 2 * bend + stretch) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
   const float amp = std::exp(-t / std::max(0.005f, dec));
   float y = 0;
   auto osc = [&](float& ph, float hz) { ph += hz / kSr; ph -= std::floor(ph); return std::sin(kTwoPi * ph); };
@@ -614,7 +697,7 @@ float Strike::voice_sample(int vx, Voice& vc) {
       break;
     }
     case 3: {  // RIM: CLICK WOOD CLAVE
-      float hz = m == 2 ? 2500.0f * semis(pv(vx, tune_)) : f;
+      float hz = m == 2 ? 2500.0f * semis(pv(vx, tune_) + 2 * bend) : f;
       y = osc(vc.ph1, hz) * std::exp(-t / std::max(0.003f, dec * 0.3f));
       if (m == 1) y += 0.6f * osc(vc.ph2, hz * 2.3f) * std::exp(-t * 80.0f);
       y += (m == 0 ? snap : 0.2f) * vc.rng.bi() * std::exp(-t * 900.0f);
@@ -624,7 +707,7 @@ float Strike::voice_sample(int vx, Voice& vc) {
       float metal = 0;
       if (m == 0) {
         static constexpr float r[6] = {1.0f, 1.342f, 1.2312f, 1.6532f, 1.9523f, 2.1523f};
-        for (int k = 0; k < 6; ++k) { vc.mph[k] += 410.0f * r[k] * semis(pv(vx, tune_)) / kSr; vc.mph[k] -= std::floor(vc.mph[k]); metal += vc.mph[k] < 0.5f ? 1.0f : -1.0f; }
+        for (int k = 0; k < 6; ++k) { vc.mph[k] += 410.0f * r[k] * semis(pv(vx, tune_) + 2 * bend) / kSr; vc.mph[k] -= std::floor(vc.mph[k]); metal += vc.mph[k] < 0.5f ? 1.0f : -1.0f; }
         metal /= 6.0f;
       } else if (m == 1) metal = vc.rng.bi();
       else { float mm = osc(vc.ph2, f * 1.41f); vc.ph1 += f * (1.0f + mm * 2.0f) / kSr; vc.ph1 -= std::floor(vc.ph1); metal = std::sin(kTwoPi * vc.ph1); }
@@ -647,15 +730,27 @@ float Strike::voice_sample(int vx, Voice& vc) {
     }
     default: {  // PERC: ZAP COWBEL BELL GLITCH
       if (m == 0) y = osc(vc.ph1, f * (1.0f + 6.0f * std::exp(-t * (30.0f + 100.0f * snap)))) * amp;
-      else if (m == 1) { vc.svf.set(800.0f + tone * 1200.0f, 2.0f); float sq = (osc(vc.ph1, 540.0f * semis(pv(vx, tune_))) > 0 ? 1.0f : -1.0f) + (osc(vc.ph2, 800.0f * semis(pv(vx, tune_))) > 0 ? 1.0f : -1.0f); vc.svf.tick(sq * 0.5f); y = vc.svf.bp * amp * 2.0f; }
+      else if (m == 1) { vc.svf.set(800.0f + tone * 1200.0f, 2.0f); float sq = (osc(vc.ph1, 540.0f * semis(pv(vx, tune_) + 2 * bend)) > 0 ? 1.0f : -1.0f) + (osc(vc.ph2, 800.0f * semis(pv(vx, tune_) + 2 * bend)) > 0 ? 1.0f : -1.0f); vc.svf.tick(sq * 0.5f); y = vc.svf.bp * amp * 2.0f; }
       else if (m == 2) { float mm = osc(vc.ph2, f * 3.5f) * (2.0f + tone * 4.0f) * amp; vc.ph1 += f * (1.0f + mm) / kSr; vc.ph1 -= std::floor(vc.ph1); y = std::sin(kTwoPi * vc.ph1) * amp; }
       else { if (vc.t % (16 + static_cast<int>(tone * 400.0f)) == 0) vc.held = vc.rng.bi(); y = vc.held * amp; }
       break;
     }
   }
+  if (kind == Held::Stir && holding) {  // the brush circles: wire noise that swells round each turn, louder the harder it's pushed
+    vc.swirl += roll_hz(touch[kTime]) * 0.16f / kSr; vc.swirl -= std::floor(vc.swirl);
+    vc.gap += (1.0f - vc.gap) * 0.0002f;
+    if (vx != 1) { vc.svf.set(3000.0f, 0.8f); vc.svf.tick(vc.rng.bi()); }  // drums without wires of their own
+    y += vc.svf.bp * touch[kHold] * vc.gap * (0.35f + 0.9f * lean) * (0.55f + 0.45f * std::sin(kTwoPi * vc.swirl));
+  }
+  if (vc.grab > 0.001f) {  // a hand on it takes the top off as well as the ring
+    vc.dull.set_hz(lerp(16000.0f, vx >= 4 ? 5200.0f : 1400.0f, clampf(vc.grab * 1.2f, 0, 1)));
+    y = lerp(y, vc.dull.lp(y), clampf(vc.grab * 1.2f, 0, 1));
+  } else vc.dull.z = y;
+  if (kind != Held::Stir) y *= strokes;
   ++vc.t;
-  if (t > 0.05f && amp < 0.0005f && vx != 0 && vx != 6) vc.on = false;
-  if (t > 6.0f) vc.on = false;
+  const bool working = holding && kind != Held::Damp && kind != Held::Bend && touch[kHold] > 0;  // a roll isn't over while it's rolling
+  if (!working && t > 0.05f && amp < 0.0005f && vx != 0 && vx != 6) vc.on = false;
+  if (!working && t > 6.0f) vc.on = false;
   return vc.apx.process(y * vc.vel * params::db_to_gain(pv(vx, level_)));
 }
 
@@ -671,6 +766,39 @@ void Strike::process(float* l, float* r, int n, const Ctx&) {
     y *= g * kit;
     l[s] += y; r[s] += y;
   }
+}
+
+void Strike::touch_curve(float* tap, float* hold, int n, float seconds) const {
+  const int m = model_of(sel_);
+  const Held kind = held_kind(sel_, m);
+  const float dec = pv(sel_, decay_) * 0.001f, after = hold_after_ms(touch[kTail]) * 0.001f, dt = seconds / static_cast<float>(n);
+  float et = 0, gap = 0, next = after, stroke = 1;
+  for (int k = 0; k < n; ++k) {
+    const float t = static_cast<float>(k) * dt;
+    tap[k] = std::exp(-t / dec);
+    if (t < after) { et = t; hold[k] = tap[k]; continue; }
+    if (kind == Held::Damp || kind == Held::Bend) {
+      const float g = touch[kHold] * 0.75f;
+      et += dt * lerp(1.0f, std::max(1.0f, dec / (kind == Held::Bend ? 0.06f : 0.022f)), g * g);
+      hold[k] = std::exp(-et / dec);
+    } else if (kind == Held::Freeze) { et += dt * lerp(1.0f, 0.02f, touch[kHold]); hold[k] = std::exp(-et / dec); }
+    else if (kind == Held::Stir) hold[k] = std::max(tap[k], touch[kHold] * 0.4f * (0.6f + 0.4f * std::sin(t * roll_hz(touch[kTime]))));
+    else {
+      et += dt;
+      if (touch[kHold] > 0 && t >= next) {
+        const float hz = roll_hz(touch[kTime]);
+        if (kind == Held::Bounce) { stroke = gap == 0 ? 0.7f : stroke * 0.86f; gap = gap == 0 ? 2.2f / hz : std::max(0.03f, gap * 0.84f); }
+        else { stroke = gap == 0 ? 0.55f + 0.3f * touch[kHold] : stroke * 0.98f; gap = 1.0f / hz; }
+        next += gap; et = 0;
+      }
+      hold[k] = (gap > 0 ? stroke : 1.0f) * std::exp(-et / std::min(dec, 0.12f));
+    }
+  }
+}
+float Strike::touch_live(float* press) const {
+  const auto& vc = voices_[static_cast<size_t>(sel_)];
+  *press = vc.p;
+  return vc.down ? vc.down_t : -1.0f;
 }
 
 void Strike::visual(Visual& v) const {
@@ -766,12 +894,71 @@ float animate(int mode, float phase, float note_age_beats, float held, Rng& rng,
 }
 }  // namespace
 
+/* ---------------------------------------------------------------- TOUCH */
+
+std::string Device::touch_label(int i) const {
+  static constexpr const char* kLabels[] = {"INTO", "HOLD", "TIME", "HIT", "PRESS", "TAIL"};
+  if (id() == "strike" && i == kTime) return "RATE";
+  if (id() == "strike" && i == kTail) return "AFTER";
+  return kLabels[i];
+}
+std::string Device::touch_text(int i) const {
+  const float x = touch_get(i);
+  const bool drum = id() == "strike";
+  char b[16];
+  if (i == kInto) return drum ? kDrumIntoNames[pick(x, kDrumIntoCount)] : kIntoNames[pick(x, kIntoCount)];
+  if (i == kTime) { const float v = drum ? roll_hz(x) : hold_seconds(x); std::snprintf(b, sizeof b, drum ? "%.0f/S" : v < 1 ? "%.2fS" : "%.1fS", static_cast<double>(v)); return b; }
+  if (i == kTail && drum) { std::snprintf(b, sizeof b, "%.0fMS", static_cast<double>(hold_after_ms(x))); return b; }
+  return std::to_string(static_cast<int>(std::lround(x * 100)));
+}
+void Device::touch_visual(Visual& v) const {
+  v.kind = Visual::Kind::Touch;
+  const bool drum = id() == "strike";
+  const float secs = drum ? 0.9f : std::max(1.2f, hold_seconds(touch[kTime]) * 1.6f);
+  v.na = v.nb = 64;
+  touch_curve(v.b.data(), v.a.data(), 64, secs);
+  float press = 0;
+  const float live = touch_live(&press);
+  v.mark[0] = live < 0 ? -1.0f : std::min(1.0f, live / secs);
+  v.mark[1] = press;
+  v.mark[2] = secs;
+  v.nmark = 3;
+  v.effect = touch_says();
+}
+std::string synth_says(const Device& d) {
+  if (d.touch[kHold] <= 0.01f && d.touch[kPress] <= 0.01f) return "HOLDING ONLY SUSTAINS";
+  return std::string(d.touch[kHold] > 0.01f ? "HOLD" : "PRESS") + (d.touch[kHold] > 0.01f && d.touch[kPress] > 0.01f ? " OR PRESS: " : ": ") + kIntoSays[pick(d.touch[kInto], kIntoCount)];
+}
+namespace {
+// The shape of a note, for the picture: a tap let go at once, and one held.
+void synth_curves(const TouchSet& t, float a_ms, float d_ms, float sus, float r_ms, float* tap, float* hold, int n, float seconds) {
+  const float s = sus * under(t), dt = seconds / static_cast<float>(n);
+  Hand h; h.held = 0.1f;
+  const float rel = h.release_ms(r_ms, t) * 0.001f;
+  auto env = [&](float x) { const float at = a_ms * 0.001f; return x < at ? x / at : s + (1 - s) * std::exp(-(x - at) / (d_ms * 0.001f)); };
+  for (int k = 0; k < n; ++k) {
+    const float x = static_cast<float>(k) * dt, e = env(x);
+    const int into = pick(t[kInto], kIntoCount);
+    const float b = t[kHold] * Hand::grown(x, t);
+    hold[k] = (e + 0.8f * (1 - e) * b) * (into == kIntoSwell ? 1.0f - 0.85f * t[kHold] * (1.0f - b) : 1.0f);
+    if (into == kIntoVibrato) hold[k] *= 1.0f - 0.15f * b * (1.0f + std::sin(x * 34.0f));
+    tap[k] = x < 0.1f ? e : env(0.1f) * std::exp(-(x - 0.1f) / std::max(0.01f, rel));
+  }
+}
+template <class V> float newest_held(const V& voices, float* press) {
+  float best = -1;
+  for (const auto& vc : voices) if (vc.on && (best < 0 || vc.hand.held < best)) { best = vc.hand.held; *press = vc.hand.press; }
+  return best;
+}
+}  // namespace
+
 /* ---------------------------------------------------------------- LATTICE */
 
 Lattice::Lattice() : Device(*params::find("lattice")) {
   model_ = P("MODEL"); timbre_ = P("TIMBRE"); color_ = P("COLOR"); morph_ = P("MORPH"); attack_ = P("ATTACK"); decay_ = P("DECAY");
   release_ = P("RELEASE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); drift_ = P("DRIFT"); detune_ = P("DETUNE");
   glide_ = P("GLIDE"); voices_n_ = P("VOICES"); velocity_ = P("VELOCITY"); level_ = P("LEVEL");
+  touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); vc.ks.init(4096); }
 }
 
@@ -781,9 +968,10 @@ void Lattice::note_on(int degree, float vel) {
   float hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)));
   vc.from_hz = vc.on ? vc.hz : hz;
   vc.target_hz = hz; vc.hz = v(glide_) > 0.5f ? vc.from_hz : hz;
-  vc.degree = degree; vc.on = true; vc.vel = lerp(1.0f, vel, pct(velocity_));
+  vc.degree = degree; vc.on = true; vc.vel = lerp(1.0f, vel, pct(velocity_)); vc.hit = vel;
   int m = vi(model_);
-  float sus = (m == 2 || m == 3) ? 0.0f : 0.6f;
+  float sus = ((m == 2 || m == 3) ? 0.0f : 0.6f) * under(touch);  // TOUCH: going INTO a pad, it starts as a pluck
+  vc.press = 0; vc.hand.on();
   vc.env.set(v(attack_), v(decay_), sus, v(release_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
@@ -791,16 +979,24 @@ void Lattice::note_on(int degree, float vel) {
   if (m == 3) {  // PLUCK: fill the string with filtered noise
     float len = kSr / std::max(20.0f, hz);
     vc.ks.clear();
-    OnePole lp; lp.set_hz(lerp(800.0f, 12000.0f, pct(color_)));
+    OnePole lp; lp.set_hz(lerp(800.0f, 12000.0f, clampf(pct(color_) + touch[kHit] * (vel - 0.65f), 0, 1)));
     for (int k = 0; k < static_cast<int>(len) + 2; ++k) vc.ks.push(lp.lp(vc.rng.bi()));
   }
 }
 
 void Lattice::note_off(int degree) {
   if (hold_) return;
-  for (auto& vc : voices_) if (vc.on && vc.degree == degree) { vc.env.gate(false); vc.on = false; }
+  for (auto& vc : voices_) if (vc.on && vc.degree == degree) let_go(vc);
 }
-void Lattice::all_off() { for (auto& vc : voices_) { vc.env.gate(false); vc.on = false; } }
+void Lattice::let_go(Voice& vc) {
+  if (touched(touch)) {
+    vc.env.r = coef_ms(vc.hand.release_ms(v(release_), touch));
+    vc.hand.off(vc.env, vc.now);
+  }
+  vc.env.gate(false);
+  vc.on = false;
+}
+void Lattice::all_off() { for (auto& vc : voices_) if (vc.on) let_go(vc); }
 void Lattice::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
 
 void Lattice::action(int i, bool down, float p) {
@@ -813,23 +1009,29 @@ void Lattice::action(int i, bool down, float p) {
 
 void Lattice::process(float* l, float* r, int n, const Ctx&) {
   const int m = vi(model_);
-  const float timbre = v(timbre_), color = pct(color_), morph = pct(morph_), drift = pct(drift_), det = pct(detune_) * 30.0f;
+  const float timbre = v(timbre_), base_color = pct(color_), morph = pct(morph_), drift = pct(drift_), det = pct(detune_) * 30.0f;
   const float gain = params::db_to_gain(v(level_)) * 0.35f;
   const float gc = coef_ms(v(glide_) * 10.0f);
+  for (auto& vc : voices_) vc.wheel = bend_ratio(vi(tuning_), vc.degree, bend);  // the pitch wheel
   for (auto& vc : voices_) {
     if (!vc.env.active()) continue;
+    vc.hand.begin(touch, vc.on, vc.hit, vc.press, n);
+    vc.apx.amount = clampf(v(apx_) + vc.hand.apx, 0, 100);  // live: pressing harder pushes further while it sounds
+    const float color = clampf(base_color + vc.hand.bright, 0, 1);
     vc.filt.set(lerp(400.0f, 14000.0f, color * color), 0.7f);
     for (int s = 0; s < n; ++s) {
       vc.hz = vc.target_hz + (vc.hz - vc.target_hz) * gc;
       vc.drift_v += (vc.rng.bi() * 0.002f - vc.drift_v * 0.0005f);
-      float cents = vc.apx.pitch_cents() + vc.drift_v * 400.0f * drift;
-      float hz = vc.hz * std::exp2(cents / 1200.0f);
-      float e = vc.env.tick();
+      float cents = vc.apx.pitch_cents() + vc.drift_v * 400.0f * drift + vc.hand.cents;
+      float hz = vc.hz * vc.wheel * std::exp2(cents / 1200.0f);
+      const float pluck = vc.env.tick();
+      float e = vc.hand.next(pluck, vc.on, touch);
+      vc.now = e;
       float y = 0;
       switch (m) {
         case 0: {  // FM: ratio TIMBRE, index from COLOR, MORPH feeds back
           vc.p2 += hz * timbre / kSr; vc.p2 -= std::floor(vc.p2);
-          float modv = std::sin(kTwoPi * vc.p2 + vc.fb * morph * 2.0f) * color * 6.0f * (0.3f + 0.7f * e);
+          float modv = std::sin(kTwoPi * vc.p2 + vc.fb * morph * 2.0f) * color * 6.0f * (0.3f + 0.7f * pluck);
           vc.fb = modv;
           vc.p1 += hz / kSr; vc.p1 -= std::floor(vc.p1);
           y = std::sin(kTwoPi * vc.p1 + modv);
@@ -846,7 +1048,7 @@ void Lattice::process(float* l, float* r, int n, const Ctx&) {
         case 2: {  // KEYS: tine FM, a quick bright attack that settles into a bell
           vc.p2 += hz * 14.0f * timbre / 2.0f / kSr; vc.p2 -= std::floor(vc.p2);
           vc.p3 += hz / kSr; vc.p3 -= std::floor(vc.p3);
-          float tine = std::sin(kTwoPi * vc.p2) * (0.2f + color * 3.0f) * e * e;
+          float tine = std::sin(kTwoPi * vc.p2) * (0.2f + color * 3.0f) * pluck * pluck;
           vc.p1 += hz / kSr; vc.p1 -= std::floor(vc.p1);
           y = std::sin(kTwoPi * vc.p1 + tine) * 0.8f + std::sin(kTwoPi * vc.p3 * 2.0f) * 0.15f * morph;
           break;
@@ -856,19 +1058,28 @@ void Lattice::process(float* l, float* r, int n, const Ctx&) {
           float a = vc.ks.read(len), b = vc.ks.read(len + 1.0f);
           float damp = lerp(0.35f, 0.5f, color);
           float fb = (a * (1 - damp) + b * damp) * (0.990f + 0.0099f * std::min(1.0f, v(decay_) / 4000.0f));
+          if (vc.on && vc.hand.along > 0) fb += (a - fb) * 0.9f * vc.hand.along;  // still held: the string is kept ringing
           vc.ks.push(fb);
           y = a;
-          if (vc.env.st == Env::Release) y *= vc.env.v * 4.0f;
+          if (vc.env.st == Env::Release) y *= vc.hand.from < 1 ? vc.hand.gone : vc.env.v * 4.0f;
           e = 1.0f;
-          if (std::fabs(a) < 1e-5f && vc.env.st != Env::Attack) vc.env = Env{};
+          vc.now = std::max(0.25f, vc.now);
+          if (std::fabs(a) < 1e-5f && vc.env.st != Env::Attack && vc.hand.along * vc.hand.gone < 1e-3f && !(vc.on && touched(touch))) vc.env = Env{};
           break;
         }
       }
-      y = vc.apx.process(y * e * vc.vel * gain);
-      l[s] += y; r[s] += y;
+      y = vc.apx.process(vc.hand.shape(y * e) * vc.hand.gain * vc.vel * gain);
+      float pl = 0, pr = 0;
+      if (vc.hand.layered()) vc.hand.layer(hz, color, pl, pr);
+      const float pg = 0.42f * vc.vel * gain;
+      l[s] += y + pl * pg; r[s] += y + pr * pg;
     }
   }
 }
+void Lattice::touch_curve(float* tap, float* hold, int n, float seconds) const {
+  synth_curves(touch, v(attack_), v(decay_), vi(model_) >= 2 ? 0.0f : 0.6f, v(release_), tap, hold, n, seconds);
+}
+float Lattice::touch_live(float* press) const { return newest_held(voices_, press); }
 
 void Lattice::visual(Visual& v) const {
   v.kind = Visual::Kind::Tuning;
@@ -890,6 +1101,7 @@ Wavetable::Wavetable() : Device(*params::find("wavetable")) {
   animate_ = P("ANIMATE"); arate_ = P("A.RATE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); detune_ = P("DETUNE");
   octave_ = P("OCTAVE"); attack_ = P("ATTACK"); decay_ = P("DECAY"); release_ = P("RELEASE"); level_ = P("LEVEL");
   bank();
+  touch = {pick_at(kIntoBright, kIntoCount), 0.6f, 0.45f, 0.6f, 0.8f, 0.8f};
   for (auto& vc : voices_) vc.apx.init();
 }
 
@@ -897,16 +1109,25 @@ void Wavetable::note_on(int degree, float vel) {
   auto& vc = voices_[next_++ % voices_.size()];
   vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
-  vc.env.set(v(attack_), v(decay_), 0.65f, v(release_));
+  vc.press = 0; vc.hand.on();
+  vc.env.set(v(attack_), v(decay_), 0.65f * under(touch), v(release_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(hold_, 7u + static_cast<uint32_t>(degree));
 }
 void Wavetable::note_off(int degree) {
   if (hold_) return;
-  for (auto& vc : voices_) if (vc.on && vc.degree == degree) { vc.env.gate(false); vc.on = false; }
+  for (auto& vc : voices_) if (vc.on && vc.degree == degree) let_go(vc);
 }
-void Wavetable::all_off() { for (auto& vc : voices_) { vc.env.gate(false); vc.on = false; } }
+void Wavetable::let_go(Voice& vc) {
+  if (touched(touch)) {
+    vc.env.r = coef_ms(vc.hand.release_ms(v(release_), touch));
+    vc.hand.off(vc.env, vc.now);
+  }
+  vc.env.gate(false);
+  vc.on = false;
+}
+void Wavetable::all_off() { for (auto& vc : voices_) if (vc.on) let_go(vc); }
 void Wavetable::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
 void Wavetable::action(int i, bool down, float p) {
   if (!down) { if (i == 3) note_off(0); return; }
@@ -924,7 +1145,9 @@ void Wavetable::process(float* l, float* r, int n, const Ctx& c) {
   const int mode = vi(animate_);
   const float beats = params::div_beats(name_at(arate_));
   const float rate = 1.0f / std::max(0.01f, beats * c.samples_per_beat());
+  for (auto& vc : voices_) vc.wheel = bend_ratio(vi(tuning_), vc.degree, bend);  // the pitch wheel
   const float gain = params::db_to_gain(v(level_)) * 0.3f;
+  for (auto& vc : voices_) if (vc.env.active()) { vc.hand.begin(touch, vc.on, vc.vel, vc.press, n); vc.apx.amount = clampf(v(apx_) + vc.hand.apx, 0, 100); }
   for (int s = 0; s < n; ++s) {
     anim_phase_ += rate;
     if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = rng_.uni(); }
@@ -932,16 +1155,31 @@ void Wavetable::process(float* l, float* r, int n, const Ctx& c) {
       if (!vc.env.active()) continue;
       float age_beats = static_cast<float>(vc.age++) / c.samples_per_beat();
       float off = animate(mode, anim_phase_, age_beats, anim_held_, rng_, anim_state_);
+      off += vc.hand.bright * 0.6f;  // harder, or pressed: further into the table
       vc.pa = clampf(pa + off, 0, 1); vc.pb = clampf(pb - off * 0.5f, 0, 1);
-      float hz = vc.hz * std::exp2(vc.apx.pitch_cents() / 1200.0f);
+      float hz = vc.hz * vc.wheel * std::exp2((vc.apx.pitch_cents() + vc.hand.cents) / 1200.0f);
       vc.p1 += hz / kSr; vc.p2 += hz * std::exp2(det / 1200.0f) / kSr;
       vc.p1 -= std::floor(vc.p1); vc.p2 -= std::floor(vc.p2);
       float y = lerp(b.read(ta, vc.pa, vc.p1), b.read(tb, vc.pb, vc.p2), blend);
-      y = vc.apx.process(y * vc.env.tick() * vc.vel * gain);
-      l[s] += y; r[s] += y;
+      vc.now = vc.hand.next(vc.env.tick(), vc.on, touch);
+      y = vc.apx.process(vc.hand.shape(y * vc.now) * vc.hand.gain * vc.vel * gain);
+      float pl = 0, pr = 0;
+      if (vc.hand.layered()) {
+        vc.hand.layer(vc.hand.into == kIntoPad ? hz * 0.5f : hz, 0.2f, pl, pr);
+        if (vc.hand.into == kIntoPad) {  // both tables again, spread to the sides, over a warm body
+          vc.p3 += hz * 0.9947f / kSr; vc.p3 -= std::floor(vc.p3);
+          vc.p4 += hz * 1.0053f / kSr; vc.p4 -= std::floor(vc.p4);
+          const float g = vc.hand.along * vc.hand.gone;
+          pl = pl * 0.35f + b.read(ta, vc.pa * 0.6f, vc.p3) * g; pr = pr * 0.35f + b.read(tb, vc.pb * 0.6f, vc.p4) * g;
+        }
+      }
+      const float pg = 0.55f * vc.vel * gain;
+      l[s] += y + pl * pg; r[s] += y + pr * pg;
     }
   }
 }
+void Wavetable::touch_curve(float* tap, float* hold, int n, float seconds) const { synth_curves(touch, v(attack_), v(decay_), 0.65f, v(release_), tap, hold, n, seconds); }
+float Wavetable::touch_live(float* press) const { return newest_held(voices_, press); }
 
 void Wavetable::visual(Visual& v) const {
   v.kind = Visual::Kind::Table;
@@ -964,6 +1202,7 @@ Swarm::Swarm() : Device(*params::find("swarm")) {
   noise_ = P("NOISE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); octave_ = P("OCTAVE"); blend_ = P("BLEND");
   phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); release_ = P("RELEASE"); level_ = P("LEVEL");
   bank();
+  touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); for (auto& p : vc.ph) p = rng_.uni(); }
 }
 
@@ -972,16 +1211,25 @@ void Swarm::note_on(int degree, float vel) {
   vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
   if (vi(retrig_) == 1) for (auto& p : vc.ph) p = 0;
-  vc.env.set(10, 400, 0.8f, v(release_));
+  vc.press = 0; vc.hand.on();
+  vc.env.set(touched(touch) ? 4 : 10, 400, 0.8f * under(touch), v(release_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(hold_, 3u + static_cast<uint32_t>(degree));
 }
 void Swarm::note_off(int degree) {
   if (hold_) return;
-  for (auto& vc : voices_) if (vc.on && vc.degree == degree) { vc.env.gate(false); vc.on = false; }
+  for (auto& vc : voices_) if (vc.on && vc.degree == degree) let_go(vc);
 }
-void Swarm::all_off() { for (auto& vc : voices_) { vc.env.gate(false); vc.on = false; } }
+void Swarm::let_go(Voice& vc) {
+  if (touched(touch)) {
+    vc.env.r = coef_ms(vc.hand.release_ms(v(release_), touch));
+    vc.hand.off(vc.env, vc.now);
+  }
+  vc.env.gate(false);
+  vc.on = false;
+}
+void Swarm::all_off() { for (auto& vc : voices_) if (vc.on) let_go(vc); }
 void Swarm::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
 void Swarm::action(int i, bool down, float p) {
   if (!down) { if (i == 3) note_off(0); return; }
@@ -1001,20 +1249,22 @@ void Swarm::process(float* l, float* r, int n, const Ctx& c) {
   const float rate = 1.0f / std::max(0.01f, params::div_beats(name_at(arate_)) * c.samples_per_beat());
   const float gain = params::db_to_gain(v(level_)) * 0.3f;
   noise_lp_.set_hz(2500.0f);
+  for (auto& vc : voices_) vc.wheel = bend_ratio(vi(tuning_), vc.degree, bend);  // the pitch wheel
   std::array<float, kCopies> ratio{};  // each copy's detune, worked out once per period
   for (int k = 0; k < count; ++k) {
     float off = count > 1 ? (static_cast<float>(k) / static_cast<float>(count - 1) - 0.5f) * 2.0f : 0.0f;
     ratio[static_cast<size_t>(k)] = std::exp2(off * spread / 1200.0f);
   }
+  for (auto& vc : voices_) if (vc.env.active()) { vc.hand.begin(touch, vc.on, vc.vel, vc.press, n); vc.apx.amount = clampf(v(apx_) + vc.hand.apx, 0, 100); }
   for (int s = 0; s < n; ++s) {
     anim_phase_ += rate;
     if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = rng_.uni(); }
     for (auto& vc : voices_) {
       if (!vc.env.active()) continue;
-      float pos = clampf(base_pos + animate(mode, anim_phase_, static_cast<float>(vc.age++) / c.samples_per_beat(), anim_held_, rng_, anim_state_), 0, 1);
+      float pos = clampf(base_pos + vc.hand.bright * 0.6f + animate(mode, anim_phase_, static_cast<float>(vc.age++) / c.samples_per_beat(), anim_held_, rng_, anim_state_), 0, 1);
       vc.pos = pos;
-      float hz = vc.hz * std::exp2(vc.apx.pitch_cents() / 1200.0f);
-      float main = 0, swarm = 0;
+      float hz = vc.hz * vc.wheel * std::exp2((vc.apx.pitch_cents() + vc.hand.cents) / 1200.0f);
+      float main = 0, swarm = 0, side = 0;
       const float inc = hz / kSr;
       for (int k = 0; k < count; ++k) {
         float jit = pm > 0 ? rng_.bi() * pm * 0.002f : 0.0f;
@@ -1023,15 +1273,27 @@ void Swarm::process(float* l, float* r, int n, const Ctx& c) {
         float x = b.read(t, pos, vc.ph[k]);
         if (k == count / 2) main = x;
         swarm += x;
+        side += k & 1 ? x : -x;
       }
       swarm /= std::sqrt(static_cast<float>(count));
       float grit = nz > 0 ? noise_lp_.lp(rng_.bi()) * nz * (0.5f + std::fabs(swarm)) : 0.0f;
-      float y = lerp(main, swarm, blend) + grit;
-      y = vc.apx.process(y * vc.env.tick() * vc.vel * gain);
-      l[s] += y; r[s] += y;
+      vc.now = vc.hand.next(vc.env.tick(), vc.on, touch);
+      const bool pad = vc.hand.into == kIntoPad;
+      const float bl = pad ? vc.hand.along : 0.0f;
+      // INTO a pad: a tap is mostly the one oscillator in the middle; holding lets the swarm gather and spread
+      float y = lerp(main, swarm, lerp(blend * (pad ? 1.0f - 0.8f * touch[kHold] : 1.0f), std::max(blend, 0.9f), bl)) + grit;
+      const float amp = vc.now * vc.vel * gain;
+      y = vc.apx.process(vc.hand.shape(y * vc.now) * vc.hand.gain * vc.vel * gain);
+      float pl = 0, pr = 0;
+      if (vc.hand.into == kIntoOctave && vc.hand.layered()) vc.hand.layer(hz, 0, pl, pr);
+      const float pg = 0.4f * vc.vel * gain;
+      side *= bl * 0.6f * amp / std::sqrt(static_cast<float>(count));
+      l[s] += y + side + pl * pg; r[s] += y - side + pr * pg;
     }
   }
 }
+void Swarm::touch_curve(float* tap, float* hold, int n, float seconds) const { synth_curves(touch, 6, 400, 0.8f, v(release_), tap, hold, n, seconds); }
+float Swarm::touch_live(float* press) const { return newest_held(voices_, press); }
 
 void Swarm::visual(Visual& v) const {
   v.kind = Visual::Kind::Swarm;

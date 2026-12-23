@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "dsp/device.hpp"
+#include "engine/tape.hpp"
 #include "engine/arp.hpp"
 #include "engine/gen.hpp"
 
@@ -132,7 +133,15 @@ struct Mix {
   std::array<float, kTracks> send{};         // ROUTE: to other tracks' lanes, one period later
 };
 
+// What PRESS took off the engine, so LIFT can put it back.
+struct Lift { std::shared_ptr<Pattern> pattern; int gen_mode = 0; std::string engine; };
+
 struct Track {
+  Tape tape;      // a loop beside the engine (engine/tape.hpp)
+  Heard heard;
+  Lift lift;
+  float tape_gain = 1.0f;
+  int hush = 0;   // samples left of fading the engine out after a PRESS
   std::vector<std::unique_ptr<dsp::Device>> lane;  // [0] is the source
   std::vector<bool> bypass;
   Mix mix;
@@ -159,7 +168,15 @@ struct Scene {
   // per track: each lane device's id and its 16 knob positions, plus mix
   std::array<std::vector<std::pair<std::string, std::array<float, 16>>>, kTracks> devices;
   std::array<Mix, kTracks> mix;
+  // What each track plays there: its steps, GEN and tape. Made when the scene is stored,
+  // so the audio thread can swap them in and out without allocating.
+  std::array<std::shared_ptr<Pattern>, kTracks> steps;
+  std::array<Gen, kTracks> gen;
+  std::array<Tape, kTracks> tape;
 };
+// SONG: scenes in order, each for so many bars.
+struct SongPart { int scene = 0, bars = 4; };
+inline constexpr int kSongMax = 64;
 
 class Engine {
  public:
@@ -219,6 +236,20 @@ class Engine {
   void recall_scene(int i);                // applies at once
   void cue_scene(int i);                   // applies at the next bar (launch quantize)
   void clear_scene(int i) { scenes_[static_cast<size_t>(i)] = Scene{}; }
+  // You're always in a scene, and what changes belongs to it: leaving it for another one
+  // keeps its sounds, steps and tape as they are now. (Not while TEMP or MORPH have hold
+  // of the settings: those are meant to go away again.)
+  void keep_scene();
+  const Scene& scene(int i) const { return scenes_[static_cast<size_t>(i)]; }
+  Scene& scene(int i) { return scenes_[static_cast<size_t>(i)]; }  // for files
+  void set_playing_scene(int i) { playing_scene_ = i; }
+  std::vector<SongPart> song;            // at most kSongMax; plays when song_on
+  bool song_on = false;
+  int song_pos() const { return song_pos_; }
+  int song_left() const { return song_left_; }  // bars left of this part
+  std::array<dsp::SamplePtr, 32> sweep();  // tapes let go of on the audio thread, to be freed on another
+  // Record the main output from the next PLAY; STOP, or the song's end, finishes it.
+  bool main_armed = false;
   void morph(float t);                     // 0 = playing scene, 1 = cued scene; at 1 the cue takes over
   bool scene_stored(int i) const { return scenes_[static_cast<size_t>(i)].stored; }
   int playing_scene() const { return playing_scene_; }
@@ -236,6 +267,7 @@ class Engine {
   // so the audio thread only ever appends without allocating.
   void start_main_record(size_t max_frames);
   void stop_main_record(std::vector<float>& l, std::vector<float>& r);
+  void stop_main_hold() { main_rec_ = false; main_armed = true; }  // ready, waiting for PLAY
   bool main_recording() const { return main_rec_; }
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
@@ -260,16 +292,43 @@ class Engine {
 
   // MIDI out: what the engine plays, queued for the MIDI thread. Written with the engine
   // lock held (UI and audio threads take turns), read by the MIDI thread without it.
+  enum Sync { kSyncOff = 0, kSyncClock, kSyncMtc };
+  static constexpr int kMtcFps = 30;  // what MTC out runs at (30, non-drop)
   struct MidiCfg {
     std::array<int, kTracks> channel{{0, 1, 2, 3}};  // each track's channel, 0-15
     int notes_out = 0;     // 0 off, 1 notes you play, 2 those and the sequencer's
-    bool clock_out = false;
-    bool clock_in = false;  // follow an incoming clock: the tempo and transport come from outside
+    int clock_out = kSyncOff;
+    int clock_in = kSyncOff;  // CLOCK: tempo, transport and position come from outside; MTC: transport and position
   } midi;
-  struct MidiOut { uint8_t b[3]{}; uint8_t n = 0; };
+  struct MidiOut { uint8_t b[10]{}; uint8_t n = 0; };  // 10: an MTC full frame, the longest thing sent
   bool pop_midi(MidiOut& m);
+  void pitch_bend(int t, float x);       // -1 to 1
+  void locate(double beat);              // move the song to a position, playing or not
+  // Following an outside clock: how much faster (or slower) than its own tempo the song
+  // runs, to close a small gap without skipping steps. 1 when following nothing.
+  void set_trim(double x) { trim_ = x; }
   int midi_note(int t, int note) const;  // a track's note as a MIDI note number
   float main_meter() const { return main_meter_; }
+
+  // TAPE. press() does it in one go; the App does the slow middle part without the lock,
+  // so the music doesn't stop: take (locked), make (not), done (locked).
+  struct Pressing {
+    int t = 0;
+    double beats = 0, end = 0, bpm = 120, old_beats = 0, made_beats = 0;
+    int64_t from = 0, last = 0;
+    float level = 1;
+    const Heard* heard = nullptr;
+    dsp::SamplePtr old, made;
+  };
+  int press_bars = 0;                    // 0: worked out from the steps, or the tape already there
+  double press_beats(int t, double* end = nullptr) const;
+  bool press_take(int t, Pressing& p);   // false: nothing kept yet
+  static bool press_make(Pressing& p);   // false: only silence
+  void press_done(Pressing& p);
+  bool press(int t);
+  bool lift(int t, bool* steps_back = nullptr);
+  void load_tape(int t, dsp::SamplePtr s, int bars);
+  void clear_tape(int t);
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
  private:
@@ -280,7 +339,7 @@ class Engine {
 
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
-  std::array<Scene, kScenes> scenes_;
+  std::vector<Scene> scenes_{static_cast<size_t>(kScenes)};  // on the heap: 128 of them are megabytes
   std::array<float, dsp::kBlock> main_prev_l_{}, main_prev_r_{};  // last period's main output (RESAMPLE from MAIN)
   Scene temp_, temp_from_;
   bool temp_fading_ = false;
@@ -290,6 +349,12 @@ class Engine {
   std::vector<float> rec_l_, rec_r_;
   std::array<Macro, kMacros> macros_{};
   int playing_scene_ = 0, cued_scene_ = -1;
+  bool morphed_ = false;
+  int song_pos_ = 0, song_left_ = 0;
+  void song_start();
+  void song_bar();
+  std::array<dsp::SamplePtr, 32> trash_;
+  void drop(dsp::SamplePtr& s);
   struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; };
   std::array<RecNote, 16> rec_open_{};   // notes being held while recording
   std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)
@@ -310,8 +375,15 @@ class Engine {
   float main_meter_ = 0;
   std::atomic<float> load_{0};
   std::array<float, dsp::kBlock> zeros_{};
+  static void play_tape(Track& tr, float* l, float* r, int n, double beat, double beats);
   void emit(int t, int note, float vel, bool on, bool by_hand);
   void emit_raw(uint8_t a, uint8_t b = 0, uint8_t c = 0, uint8_t n = 1);
+  void emit_bytes(const uint8_t* b, uint8_t n);
+  void out_off(int t);                   // note off for everything this track still holds on outside gear
+  void settle();                         // let go of what the clock left sounding, before it jumps
+  void sync_start(uint8_t transport);    // tell what follows us that the song runs from here
+  std::array<std::array<uint8_t, 128>, kTracks> out_held_{};  // the channel (+1) each sounding note went out on
+  double trim_ = 1, mtc_s_ = 0;
   std::array<MidiOut, 2048> midi_q_{};
   std::atomic<uint32_t> midi_w_{0}, midi_r_{0};
   bool by_hand_ = false;

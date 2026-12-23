@@ -57,6 +57,12 @@ const Tuning& tuning(int index) {
 }
 
 int degrees_per_period(int index) { return tuning(index).size(); }
+float bend_ratio(int index, int degree, float bend) {
+  if (bend == 0) return 1.0f;
+  const auto& t = tuning(index);
+  const float full = t.hz(degree + (bend > 0 ? 2 : -2), 60) / t.hz(degree, 60);
+  return std::pow(full, std::fabs(bend));
+}
 
 bool load_scl(const std::string& path, std::string* error) {
   // Scala format: '!' comments, a description line, a count, then one pitch per

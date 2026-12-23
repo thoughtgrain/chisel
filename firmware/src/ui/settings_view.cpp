@@ -26,7 +26,7 @@ std::string settings_path() { return files::sd_root() + "/CHISEL/settings.txt"; 
 struct MenuItem { const char* label; const char* how; int code; };  // code: 1-16 a SHIFT pad, 100+ the rest
 constexpr MenuItem kMenu[] = {
     {"HELP", "S+PUSH", 100},       {"MIDI CONFIG", "S+PAD 8", 101},   {"INPUT CONFIG", "S+SAMPLE", 102},
-    {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"RECALL", "S+SMP REC", 105},
+    {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"PRESS TO TAPE", "LOOP", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
     {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"FULL LEVEL", "S+PAD 1", 1},
     {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
@@ -47,15 +47,22 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
   const std::vector<std::string> takeover = {"CATCH", "SCALED", "INSTANT"};
   switch (p) {
     case Page::Midi: {
-      choice("PORT", {"TRS JACKS", "USB", "BOTH"}, [this] { return midi_.port; }, [this](int v) { midi_.port = v; });
+      {  // the three groups, then every port by its own name: which name is which jack isn't documented
+        std::vector<std::string> names = {"TRS JACKS", "USB", "BOTH"};
+        for (const auto& n : midi_.port_names) names.push_back(n);
+        if (midi_.port == 3 && std::find(names.begin() + 3, names.end(), midi_.port_name) == names.end()) names.push_back(midi_.port_name);  // chosen, not plugged in
+        choice("PORT", names,
+               [this, names] { return midi_.port < 3 ? midi_.port : static_cast<int>(std::find(names.begin() + 3, names.end(), midi_.port_name) - names.begin()); },
+               [this, names](int v) { midi_.port = std::min(v, 3); midi_.port_name = v >= 3 ? names[static_cast<size_t>(v)] : ""; });
+      }
       choice("MIDI IN", {"PER TRACK", "ALL → FOCUS"}, [this] { return midi_.all_to_focus ? 1 : 0; }, [this](int v) { midi_.all_to_focus = v; });
       std::vector<std::string> chans;
       for (int c = 1; c <= 16; ++c) chans.push_back("CH " + std::to_string(c));
       for (int t = 0; t < engine::kTracks; ++t)
         choice("TRACK " + std::to_string(t + 1), chans, [this, t] { return e_.midi.channel[static_cast<size_t>(t)]; }, [this, t](int v) { e_.midi.channel[static_cast<size_t>(t)] = v; });
       choice("NOTES OUT", {"OFF", "PLAYED", "ALL"}, [this] { return e_.midi.notes_out; }, [this](int v) { e_.midi.notes_out = v; });
-      choice("CLOCK IN", {"OFF", "FOLLOW"}, [this] { return e_.midi.clock_in ? 1 : 0; }, [this](int v) { e_.midi.clock_in = v; });
-      choice("CLOCK OUT", {"OFF", "SEND"}, [this] { return e_.midi.clock_out ? 1 : 0; }, [this](int v) { e_.midi.clock_out = v; });
+      choice("SYNC IN", {"OFF", "MIDI CLOCK", "MTC"}, [this] { return e_.midi.clock_in; }, [this](int v) { e_.midi.clock_in = v; });
+      choice("SYNC OUT", {"OFF", "MIDI CLOCK", "MTC"}, [this] { return e_.midi.clock_out; }, [this](int v) { e_.midi.clock_out = v; });
       choice("MIDI THRU", {"OFF", "ON"}, [this] { return midi_.thru ? 1 : 0; }, [this](int v) { midi_.thru = v; });
       choice("PROGRAM CHANGE", {"OFF", "SCENES"}, [this] { return midi_.program_change ? 1 : 0; }, [this](int v) { midi_.program_change = v; });
       action("MIDI LEARN", [this](int) { return midi_.learning() ? std::string("TURN A KNOB") : std::to_string(midi_.bindings().size()) + " LEARNED"; },
@@ -159,6 +166,9 @@ void App::menu_select(int i) {
     case 105: recall_take(); break;
     case 106: { auto g = e_.lock(); e_.resume(); say("CONTINUE", 700); break; }
     case 107: { auto g = e_.lock(); for (int t = 0; t < engine::kTracks; ++t) { e_.track(t).mix.mute = false; e_.track(t).mix.solo = false; } say("UNMUTE ALL"); break; }
+    case 108: open_touch(); break;
+    case 109: press_tape(); break;
+    case 110: lift_tape(); break;
     default: break;
   }
 }
@@ -177,7 +187,7 @@ void App::recall_take() {
   }
   const int t = t_;
   g.unlock();
-  std::string err, path = files::samples_dir() + "/RECALL-T" + std::to_string(t + 1) + "-" + std::to_string(now_ / 1000) + ".wav";
+  std::string err, path = files::samples_dir() + "/" + files::free_name(files::samples_dir(), "RECALL-T" + std::to_string(t + 1) + "-", ".wav");
   const bool saved = files::save_wav(path, l, r, &err);
   auto smp = std::make_shared<dsp::Sample>();
   smp->l = std::move(l); smp->r = std::move(r);
@@ -231,7 +241,7 @@ void App::load_settings() {
     std::istringstream ls(line);
     std::string key;
     ls >> key;
-    if (key == "midi" || key == "learn") midi_.from_text(line);
+    if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
     else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; } }
     else if (key == "input") { int m = 0; float gdb = 0; if (ls >> m >> gdb) { e_.input_mode = std::clamp(m, 0, 3); e_.input_gain_db = std::clamp(gdb, -12.0f, 24.0f); } }
