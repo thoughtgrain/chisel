@@ -79,9 +79,10 @@ inline constexpr const char* kJoinByNames[] = {"HOLD", "LEAN", "EITHER"};
 inline float join_seconds(float x) { return 0.15f * std::pow(20.0f, x); }  // 0.15 to 3 s
 
 struct Visual {
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Module } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Module } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
+  std::array<float, 150> under{};  // ENVELOPE: the lower half of the sound behind it (wave is the upper)
   std::array<float, 150> wave{};  // the tape's peaks
   int na = 0, nb = 0;
   std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
@@ -167,6 +168,10 @@ class Device {
   float bend = 0;
   // TOUCH: how the engine answers velocity, holding and pressure (dsp/touch.hpp).
   TouchSet touch{};
+  // The ENVELOPE page: its shape, and how loud the loudest note's envelope is now (-1: nothing playing).
+  struct Shape { int kind = 0; float a = 5, d = 400, s = 0.6f, r = 500, curve = 0, now = -1; };
+  virtual bool envelope(Shape*) const { return false; }
+  void envelope_visual(Visual& v) const;
   virtual bool has_touch() const { return false; }
   virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
   virtual void touch_set(int i, float x) { touch[static_cast<size_t>(i)] = std::clamp(x, 0.0f, 1.0f); }

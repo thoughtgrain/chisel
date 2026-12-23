@@ -3,7 +3,8 @@ CHISEL for the Akai MPC Sample
 
 Unofficial. It can void your warranty. Back up your SD card first.
 CHISEL never writes to the unit's flash: it runs from RAM, and the stock app
-comes back when you leave it (hold SHIFT + STOP for a second) or switch off.
+comes back when you leave it (hold SHIFT + STOP for a second, or MENU,
+BACK TO AKAI'S OS) or switch off.
 
 Firmware 1.4
 1. Turn on Developer Mode: SHIFT + pad 8 (MIDI CONFIG), scroll to the bottom,
@@ -27,7 +28,13 @@ To stop CHISEL starting, remove the card, or rename the autorun folder to
 autorun-off. If it ever hangs, hold POWER until the unit switches off.
 
 Your samples: .wav files in CHISEL/samples/. Projects save to CHISEL/projects/
-(SHIFT + pad 16). autorun/launch.log says how the last start went, step by step,
+(SHIFT + pad 16). When you leave, what you were doing is kept there as
+LAST-SESSION. autorun/launch.log says how the last start went, step by step,
 and autorun/last-run.log is what CHISEL itself said.
+
+Make your own: a .syn (synth) or .efx (effect) text file in CHISEL/modules/ shows
+up in the lists. There are examples there to open and change, and a tutorial at
+https://thoughtgrain.github.io/chisel/spec/14-tutorial-synth/
+Presets you save go to CHISEL/presets/.
 
 More: https://thoughtgrain.github.io/chisel/spec/11-building/

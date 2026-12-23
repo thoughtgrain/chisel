@@ -56,6 +56,7 @@ ENUMS = {
     "SHAPE": ["TANH", "CLIP", "FOLD", "SINE"],
     "RATIO": ["1.5:1", "2:1", "4:1", "8:1", "20:1"],
     "ROOT": NOTES,
+    "ENVELOPE": ["ADSR", "ASR", "SWELL", "LOOP", "PLUCK", "DRUM", "BELL", "1 SHOT"],
 }
 
 # Unit specs: (unit, lo, hi). Label rules first, then device overrides.
@@ -107,10 +108,12 @@ DEVICE_RULES = {
 # Labels whose list depends on the device's own data.
 DEVICE_ENUMS = {"MODEL": "models", "TUNING": "tunings", "TABLE A": "tables", "TABLE B": "tables", "TABLE": "tables", "ANIMATE": "animations"}
 
-# A setting added later goes at the end of the map, so older projects still find the rest by number.
-# This is where it appears on the screen instead.
-SCREEN_AFTER = {("swarm", "ATTACK"): "RETRIG", ("swarm", "DECAY"): "ATTACK", ("swarm", "SUSTAIN"): "DECAY",
-                ("lattice", "SUSTAIN"): "DECAY", ("wavetable", "SUSTAIN"): "DECAY", ("sampler", "RELEASE"): "SUSTAIN"}
+# A setting added later goes at the end of the map, so older projects still find the rest by number;
+# the slot is where it appears on the screen. From 100 on is the ENVELOPE page: a page of its own,
+# the same on every engine that plays notes, with one more setting to fill it.
+ENV_PAGE = 100
+ENVELOPE = ["ENVELOPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"]
+ENV_SIXTH = {"sampler": "CURVE", "lattice": "VELOCITY", "wavetable": "LEVEL", "swarm": "LEVEL"}
 
 UNITS = ["pct", "bip", "int", "st", "db", "hz", "ms", "sec", "x", "dec1", "dec2", "div", "enum"]
 
@@ -187,13 +190,10 @@ def emit():
                 for ci, cell in enumerate(row):
                     if not cell:
                         continue
-                    after = SCREEN_AFTER.get((d["id"], cell[0]))
-                    if after:
-                        at = slots[after] + 1
-                        slots = {k: v + (v >= at) for k, v in slots.items()}
-                        slots[cell[0]] = at
-                    else:
-                        slots[cell[0]] = pi * 8 + ri * 4 + ci
+                    slots[cell[0]] = pi * 8 + ri * 4 + ci
+        if "ENVELOPE" in slots:
+            for i, label in enumerate(ENVELOPE + [ENV_SIXTH[d["id"]]]):
+                slots[label] = ENV_PAGE + i
         for pi, page in enumerate(d["pages"]):
             for ri, row in enumerate(page):
                 for ci, cell in enumerate(row):

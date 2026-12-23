@@ -14,6 +14,7 @@
 //
 // The language is described for people in docs/13-modules.md.
 #pragma once
+#include <array>
 #include <deque>
 #include <memory>
 #include <string>
@@ -66,6 +67,9 @@ struct Module {
   int out = -1, left = -1, right = -1;
   bool stereo = false, shaped = false;            // shaped: it calls envelope()
   int tuning = -1, root = -1, level = -1, mix = -1;
+  int envelope = -1;                              // the ENVELOPE setting's number: which kind every envelope is
+  std::array<int, 4> adsr{-1, -1, -1, -1};        // the ones CHISEL adds to a synth that has no envelope() of its own
+  std::array<int, 4> shape{-1, -1, -1, -1};       // the slots its first envelope() reads, for the picture
 };
 
 // Compiles a file. Null, with the first problem, when it can't.

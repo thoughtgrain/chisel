@@ -390,13 +390,24 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::EncoderPush));
   feed(pad(1, 110)); run(0.3); feed(pad(5, 90)); run(0.3); feed(pad(3, 100)); calm();
   shot("lattice");
+  feed(shifted(press(Button::B3))); for (int k = 0; k < 4; ++k) feed(cw); feed(pad(5, 100)); calm(); shot("presets");  // each one plays as it's passed
+  feed(press(Button::B1)); calm();
   feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
   feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); run(0.6);
   feed(press(Button::B1)); for (int v : {0, 127, 52}) feed(cc(16, static_cast<uint8_t>(v)));  // 2ND: a glitchy pad joins a held note
   calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(0.9); shot("second");
   feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); run(0.6);
   for (int v : {52, 0}) feed(cc(16, static_cast<uint8_t>(v)));
-  feed(press(Button::B2)); feed(press(Button::B2)); run(1.0);
+  auto lean = [&](int v) { feed({0xA9, chisel::surface::kPadNotes[4], static_cast<uint8_t>(v)}); };
+  feed(press(Button::B1)); for (int v = 0; v <= 112; v += 8) feed(cc(16, static_cast<uint8_t>(v)));  // LEAN: leaning opens the filter
+  calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[4], 100}); for (int v = 0; v <= 90; v += 10) { lean(v); run(0.05); } run(0.4); shot("lean");
+  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[4], 0}); run(0.4); feed(shifted(press(Button::Minus))); calm();
+  feed(press(Button::B1)); for (int v = 112; v >= 0; v -= 8) feed(cc(16, static_cast<uint8_t>(v)));
+  for (int v : {40, 80, 109}) feed(cc(16, static_cast<uint8_t>(v)));  // ENVELOPE: a bell
+  feed(pad(5, 100)); calm(); feed(pad(5, 100)); run(0.05); shot("envelope");
+  for (int v : {80, 40, 0}) feed(cc(16, static_cast<uint8_t>(v)));
+  for (int k = 0; k < 4; ++k) feed(press(Button::B2));
+  run(1.0);
   feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
   for (int i = 0; i < 3; ++i) feed(cw);
   feed(press(Button::B3)); run(0.3); shot("echo-on");

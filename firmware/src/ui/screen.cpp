@@ -157,6 +157,40 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       text::draw(c, x, base + 2, fit(v.effect, 42), P::kDim, Font::Label);
       break;
     }
+    case K::Envelope: {  // the sound, faint; what the envelope leaves of it; and the envelope round it
+      const int base = y + h - 15, top = y + 1, gw = w - 22, mid = (base - 2 + top) / 2;
+      const auto half = static_cast<float>(mid - top);
+      auto env = [&](int i) {
+        const float fi = static_cast<float>(i) / static_cast<float>(gw - 1) * static_cast<float>(v.na - 1);
+        const auto k = static_cast<size_t>(fi);
+        const size_t k1 = std::min(k + 1, static_cast<size_t>(v.na - 1));
+        return std::clamp(v.a[k] + (v.a[k1] - v.a[k]) * (fi - static_cast<float>(k)), 0.0f, 1.0f);
+      };
+      auto px = [&](float a) { return static_cast<int>(std::lround(a * half)); };
+      const int off = v.mark[0] >= 0 ? static_cast<int>(v.mark[0] * static_cast<float>(gw - 1)) : gw;
+      int was = 0;
+      for (int i = 0; i < gw; ++i) {
+        const auto b = static_cast<size_t>(i) * v.wave.size() / static_cast<size_t>(gw);
+        const float up = v.wave[b], dn = -v.under[b], e = env(i);
+        if (up + dn > 0) {
+          c.fill({x + i, mid - px(up), 1, px(up) + px(dn) + 1}, P::kFaint);
+          c.fill({x + i, mid - px(up * e), 1, px(up * e) + px(dn * e) + 1}, P::kDim);
+        }
+        const int at = px(e);
+        c.fill({x + i, mid - std::max(at, was), 1, std::abs(at - was) + 2}, P::kInk);  // the line you're turning
+        c.fill({x + i, mid + std::min(at, was), 1, std::abs(at - was) + 1}, P::kDim);
+        was = at;
+      }
+      if (off < gw) for (int yy = top; yy < base - 2; yy += 4) c.fill({x + off, yy, 1, 2}, P::kInk);  // let go
+      rect_outline(c, {x + w - 12, top, 12, base - top - 1}, P::kDim);  // how loud the note is now
+      const int ph = static_cast<int>(std::clamp(v.mark[2], 0.0f, 1.0f) * static_cast<float>(base - top - 5));
+      c.fill({x + w - 10, base - 4 - ph, 8, ph}, P::kInk);
+      char secs[16];
+      std::snprintf(secs, sizeof secs, v.mark[1] < 1 ? "%.2f S" : "%.1f S", static_cast<double>(v.mark[1]));
+      text::draw(c, x, base + 2, fit(v.effect, 34), P::kDim, Font::Label);
+      text::draw(c, x + gw - text::width(Font::Label, secs), base + 2, secs, P::kDim, Font::Label);
+      break;
+    }
     case K::Tuning: {
       int base = y + h - 16;
       c.fill({x, base, w, 1}, P::kDim);

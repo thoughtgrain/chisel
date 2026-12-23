@@ -151,7 +151,7 @@ void App::open_presets() {  // engine lock held
   if (d->id() == "empty") { say("PICK AN ENGINE FIRST"); return; }
   list_ = ListState{};
   list_.mode = ListState::Mode::Presets;
-  list_.title = std::string(d->spec().name) + " PRESETS";
+  list_.title = "PRESETS";
   auto line = [&](std::string name, std::string id, std::string note) { list_.items.push_back(std::move(name)); list_.ids.push_back(std::move(id)); list_.notes.push_back(std::move(note)); list_.flags.push_back(0); };
   line("SAVE THIS SOUND", "+", "");
   for (const auto* p : modules::Library::get().presets(d->id())) line(p->name, p->name, p->yours ? "YOURS" : "");

@@ -70,9 +70,52 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 | STRETCH | Slices with CHOP |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
-Pressure does what TOUCH says (below). ENCODER PUSH on a sample engine **zooms** its picture: x2, x4, x8, x16, then the whole sample again. LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is **INPUT CONFIG** (below).
+Pressure does what TOUCH says (below). ENCODER PUSH opens the engine list, as it does on a slot in EFFECTS. On a sample engine it **zooms** the picture instead: x2, x4, x8, x16, then the whole sample again (B3 has the list). LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is **INPUT CONFIG** (below).
+
+The last pages are the same on every engine that plays notes, so they're always the same number of presses back from the first: **B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE**. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.
+
+**Presets.** SHIFT + B3 lists this engine's sounds: twenty of mine, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `CHISEL/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
 
 Three buttons light up and change what the pads play; press the lit one again to turn it off. They're under Pad modes, after TOUCH.
+
+#### ENVELOPE
+
+LATTICE, WAVETABLE, SWARM, SAMPLER and every synth made from a file have this page, with the same settings in the same places.
+
+| | K1 | K2 | K3 |
+| --- | --- | --- | --- |
+| | ENVELOPE | ATTACK | DECAY |
+| SHIFT | SUSTAIN | RELEASE | One more: VELOCITY, LEVEL or CURVE |
+
+ENVELOPE picks the kind, and the rest set it:
+
+| Kind | What it does | Doesn't use |
+| --- | --- | --- |
+| ADSR | Rises, settles to the sustain, stays there while it's held | |
+| ASR | Rises and stays at full while it's held. Organs, and samples I want left alone | DECAY, SUSTAIN |
+| SWELL | ADSR that rises slowly at first, like a bow | |
+| LOOP | Rises and falls again and again while it's held | |
+| PLUCK | Dies away, held or not. Letting go cuts it short | SUSTAIN |
+| DRUM | Stays at full for a moment, the punch, then drops. Letting go changes nothing | SUSTAIN, RELEASE |
+| BELL | A strike that dies in DECAY over a ring that dies in RELEASE. SUSTAIN is how much is ring | |
+| 1 SHOT | A tap plays the whole shape, however short | |
+
+A setting the kind doesn't use shows a dash, so I'm never turning a knob that does nothing. STRIKE isn't here because each drum has its own DECAY, and STREAM, LOOPER and STRETCH play all the time. On SAMPLER the sixth knob is CURVE: left, the attack jumps up and eases in; right, it creeps up.
+
+**The sound is behind the line.** Faint is the sound with no envelope, bright is what the envelope leaves of it, and the dotted line is where I let go. On SAMPLER it's the sample from START on the envelope's own clock, so I can see exactly which hit a decay cuts off. A synth's waves are far too quick to draw at that scale, so that one is close up: the shape is real, and it changes with the engine's settings, but its width isn't time. The bar on the right is how loud the note is now.
+
+#### LEAN
+
+Leaning on the pads moves other things on the track.
+
+| | K1 | K2 | K3 |
+| --- | --- | --- | --- |
+| | FILTER | ECHO | REVERB |
+| SHIFT | DRIVE | GRAINS | TO the next track |
+
+Each goes both ways from the middle. **Right**, it's only there while I lean: the filter is shut and opens, the echo is silent and lets the note in. **Left**, it's there already and leaning takes it away. Turning one up switches its effect on, and back to the middle switches it off again. The echo is fed, not faded, so a note I lean on keeps repeating after I let go, like a send on a mixer.
+
+For anything else, pressure is also a fifth modulator, **LEAN**, after △ □ ⬡ ○. Hold **B2** in EFFECTS or MIX, turn the ENCODER to LEAN, and turn the knob it should move. Its page in MODS has BY (PRESS, HOLD or EITHER), TIME, AMOUNT, CURVE and SMOOTH, so HOLD makes it work from how long a pad is down, for anyone who can't or would rather not press hard. It works from the pads, from MIDI aftertouch, and from pressure recorded in steps.
 
 #### TOUCH
 
@@ -132,7 +175,8 @@ In the sequencer it follows the step: a short one is a tap, and a long or leaned
 
 #### Pad modes
 
-- **16 LEVELS** lays the pads out as a scale with ROOT, OCTAVE, VELOCITY and APX on the knobs, B1/B2 for octaves and B3 for the next tuning. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
+- **16 LEVELS** on **LOOPER and STREAM** moves the loop, because it's already playing: **SCALE** and **TUNE** put it at sixteen pitches (speed and pitch together, like tape) with pad 8 as it was, and **VELOCITY** at sixteen levels with pad 16 as it was. It stays where the last pad put it, and turning 16 LEVELS off puts it back.
+- **16 LEVELS** on everything else lays the pads out as a scale with ROOT, OCTAVE, VELOCITY and APX on the knobs, B1/B2 for octaves and B3 for the next tuning. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
 - **CHOP** puts 4, 8 or 16 slices of a SAMPLER or STRETCH sample on the pads (B1–B3 pick how many; K2/K3 are START and LENGTH). **SHIFT + CHOP is NOTE ON**: slices play while held, or play out to their end.
 - **NOTE REPEAT** is the focused track's arp. Press it to latch the arp, or hold it to play it only while held.
 
@@ -160,7 +204,9 @@ The track's chain. Pads 1–12 are the slots (pad 1 is the engine), pads 13–16
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 bypasses it. Core effects (FILTER, MANGLE, DELAY, REVERB, TONE) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: CHISEL replaces that app, so it can't host them.
+B1 turns the slot's page, B3 bypasses it. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: CHISEL replaces that app, so it can't host them.
+
+Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
 
 **Modulators.** WAVE, RANDOM, FOLLOW, ADSR or SEQ, with RATE, AMOUNT, SHAPE and GLIDE on the knobs. B1 is UNMAP (on a SEQ it's STEPS: its sixteen values on pads 1–12, hit harder for more; ERASE + B1 unmaps it), B2 goes back to the chain, B3 switches bipolar and unipolar. A SEQ runs on its own clock, so a 5-step SEQ over a 16-step pattern drifts against it on purpose.
 
@@ -260,7 +306,7 @@ Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH
 
 ### MIX · MUTE
 
-The ENCODER picks the track. **B1 MUTE** and **B2 SOLO** act on it, **B3** switches between the track's strip and MAIN. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks; MAIN has the main level, the compressor and the DSP load. The pads are shortcuts: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track. A solo silences every track that isn't soloed. SHIFT + MUTE is UNMUTE ALL.
+The ENCODER picks the track. **B1 MUTE** and **B2 SOLO** act on it (SOLO when I let go, because holding B2 and turning a knob maps a modulator to the level, pan, filter or a send), **B3** switches between the track's strip and MAIN. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks; MAIN has the main level, the compressor and the DSP load. The pads are shortcuts: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track. A solo silences every track that isn't soloed. SHIFT + MUTE is UNMUTE ALL.
 
 ### RECORD and TAPE · SAMPLE RECORD
 
@@ -294,7 +340,7 @@ The tape runs with the song, and like tape, changing the tempo changes its pitch
 
 ### BROWSE · SAMPLE SELECT
 
-SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. SHIFT + SAMPLE SELECT saves the track's sample.
+SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps my place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
 
 **Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything CHISEL does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
 
@@ -310,7 +356,7 @@ SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit,
 
 ## Settings pages
 
-Three pages hold the stock firmware's settings. Each is a list: the ENCODER or −/+ pick a line, K1 sets it directly, push or B3 steps it on, B2 steps it back, B1 closes. Every change is saved to `CHISEL/settings.txt` on the card straight away and read back at start.
+Three pages hold the stock firmware's settings. Each is a list: the ENCODER or −/+ pick a line, K1 sets it directly, push or B3 steps it on, B2 steps it back, and B1, or the same buttons again, closes it. Every change is saved to `CHISEL/settings.txt` on the card straight away and read back at start.
 
 | Page | Opens with | Lines |
 | --- | --- | --- |
@@ -373,4 +419,7 @@ One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse
 | Undo / redo | SHIFT + − / + |
 | Copy / paste | SHIFT + ERASE, then SHIFT + ERASE on the target |
 | Clear or reset | Hold ERASE + a pad, a knob or the ENCODER's push |
-| Quit to the stock app | Hold SHIFT + STOP for a second |
+| All sound off | STOP when it's already stopped |
+| Quit to the stock app | Hold SHIFT + STOP for a second, or MENU → BACK TO AKAI'S OS |
+
+**Leaving never loses anything.** Holding SHIFT + STOP says what's about to happen, and CHISEL keeps what I was doing as **LAST-SESSION** in PROJECT (and the time before that as LAST-SESSION-2) before Akai's app starts again. If I only looked around, it leaves those as they were. A tap of SHIFT + STOP does nothing. If CHISEL ever stops answering for a minute, it leaves by itself, so the unit is never stuck. Nothing about the stock app is changed: its own buttons, settings and projects are as I left them.

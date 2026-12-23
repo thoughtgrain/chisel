@@ -334,6 +334,7 @@ void App::step_model(screen::Model& m) {
     m.right = std::to_string(locks) + "/8 LOCKS";
     std::vector<screen::Cell> cells;
     for (int idx : plist(d)) {
+      if (idx < 0) { cells.push_back(screen::Cell{}); continue; }
       const auto* l = pat.find_lock(held_step_, pos_, idx, lock_voice(d, idx));
       cells.push_back(l ? cell(d->label(idx) + "*", params::format(d->spec().params[idx], l->value), l->value) : cell(d->label(idx), d->text(idx), d->get(idx)));
     }

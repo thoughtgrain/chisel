@@ -54,6 +54,9 @@ struct Machine {
   const Module& m;
   std::vector<Slot> slot;
   bool loops;
+  int kind = 0;       // which kind of envelope they all are
+  bool cut = false;   // everything off: even one that plays its whole shape
+  float loud = -1;    // the loudest note's envelope
   explicit Machine(const Module& mod) : m(mod), slot(static_cast<size_t>(mod.slots)), loops(!mod.loops.empty()) {
     for (auto& s : slot) s.fill(0);
     for (const auto& [i, v] : m.constants) slot[static_cast<size_t>(i)].fill(v);
@@ -119,9 +122,11 @@ struct Machine {
       case Op::Random: if (!s->set && !m.synth) { s->b = s->rng.uni(); } s->set = true; each([&](int) { return s->b; }); break;
       case Op::Envelope: {
         const float* r = in(3);
-        s->env.set(a[from], std::max(1.0f, b[from]), std::clamp(c[from] * 0.01f, 0.0f, 1.0f), std::max(2.0f, r[from]));
-        if (!held && s->env.st != dsp::Env::Release && s->env.st != dsp::Env::Idle) s->env.gate(false);
+        s->env.set(a[from], std::max(1.0f, b[from]), std::clamp(c[from] * 0.01f, 0.0f, 1.0f), std::max(2.0f, r[from]), kind);
+        if (cut) s->env.stop();
+        else if (!held && s->env.st != dsp::Env::Release && s->env.st != dsp::Env::Idle) s->env.gate(false);
         each([&](int) { return s->env.tick(); });
+        if (n.in[0] == m.shape[0] && n.in[1] == m.shape[1] && n.in[3] == m.shape[3]) loud = std::max(loud, s->env.v);
         break;
       }
       case Op::Lowpass: case Op::Highpass: case Op::Bandpass: each([&](int i) {
@@ -208,12 +213,24 @@ class ModuleSynth final : public Base {
       if (vc.born < to->born) to = &vc;
     }
     to->mem.note();
-    to->degree = degree; to->vel = vel; to->press = to->want = 0; to->held = to->sounding = true; to->age = 0; to->quiet = 0; to->fade = 0;
+    to->degree = degree; to->vel = vel; to->press = to->want = 0; to->held = to->sounding = true; to->age = 0; to->quiet = 0; to->fade = 0; to->cut = false; to->env = dsp::Env{}; to->env.gate(true);
     to->born = ++count_;
   }
   void note_off(int degree) override { for (auto& vc : voices_) if (vc.held && vc.degree == degree) vc.held = false; }
   void pressure(int degree, float p) override { for (auto& vc : voices_) if (vc.held && vc.degree == degree) vc.want = p; }
-  void all_off() override { for (auto& vc : voices_) vc.held = false; }
+  void all_off() override { for (auto& vc : voices_) { vc.held = false; vc.cut = true; } }
+  bool envelope(Shape* s) const override {
+    if (m_.envelope < 0) return false;
+    s->kind = vi(m_.envelope);
+    float* to[] = {&s->a, &s->d, &s->s, &s->r};
+    for (size_t k = 0; k < 4; ++k) *to[k] = m_.adsr[k] >= 0 ? v(m_.adsr[k]) : vm_.slot[static_cast<size_t>(m_.shape[k])][0];
+    s->a = std::clamp(std::isfinite(s->a) ? s->a : 0.0f, 0.0f, 20000.0f);
+    s->d = std::clamp(std::isfinite(s->d) ? s->d : 1.0f, 1.0f, 20000.0f);
+    s->r = std::clamp(std::isfinite(s->r) ? s->r : 2.0f, 2.0f, 20000.0f);
+    s->s = std::clamp(std::isfinite(s->s) ? s->s * 0.01f : 0.0f, 0.0f, 1.0f);
+    s->now = loud_;
+    return true;
+  }
   void kill() override { for (auto& vc : voices_) vc.held = vc.sounding = false; }
   void action(int i, bool down, float p) override { if (i == 3) { if (down) note_on(0, 0.6f + 0.4f * p); else note_off(0); } }
   void process(float* l, float* r, int n, const dsp::Ctx& c) override {
@@ -222,8 +239,12 @@ class ModuleSynth final : public Base {
     const float root = 48.0f + (m_.root >= 0 ? static_cast<float>(vi(m_.root)) : 0.0f);
     std::array<float, kBlock> seen{};
     bool settled = false;
+    vm_.kind = m_.envelope >= 0 ? vi(m_.envelope) : 0;
+    vm_.loud = -1;
+    if (m_.shaped && ++looked_ % 32 == 0) { vm_.settle(n); settled = m_.given.hit < 0; }  // the picture follows the knobs with nothing playing
     for (auto& vc : voices_) {
       if (!vc.sounding) continue;
+      vm_.cut = vc.cut;
       vm_.give(m_.given.note, dsp::tuning(tuning()).hz(vc.degree, root) * dsp::bend_ratio(tuning(), vc.degree, bend));
       vm_.give(m_.given.hit, vc.vel);
       vm_.give(m_.given.held, vc.held ? 1.0f : 0.0f);
@@ -238,22 +259,33 @@ class ModuleSynth final : public Base {
       const float* a = m_.left >= 0 ? vm_.slot[static_cast<size_t>(m_.left)].data() : vm_.slot[static_cast<size_t>(m_.out)].data();
       const float* b = m_.right >= 0 ? vm_.slot[static_cast<size_t>(m_.right)].data() : a;
       float peak = 0;
+      const bool own = m_.adsr[0] >= 0;
+      if (own) {
+        vc.env.set(v(m_.adsr[0]), v(m_.adsr[1]), pct(m_.adsr[2]), v(m_.adsr[3]), vm_.kind);
+        if (vc.cut) vc.env.stop();
+        else if (!vc.held && vc.env.st != dsp::Env::Release && vc.env.active()) vc.env.gate(false);
+      }
       for (int i = 0; i < n; ++i) {
         // without an envelope of its own a note still starts and stops cleanly
         const float want = m_.shaped || vc.held ? 1.0f : 0.0f;
         vc.fade += (want - vc.fade) * (want > vc.fade ? 0.02f : 0.0012f);
-        const float x = safe(a[i]) * vc.fade * gain, y = safe(b[i]) * vc.fade * gain;
+        const float g = (own ? vc.env.tick() : vc.fade) * gain;  // or with the one it was given
+        const float x = safe(a[i]) * g, y = safe(b[i]) * g;
         l[i] += x; r[i] += y; seen[static_cast<size_t>(i)] += x;
         peak = std::max(peak, std::max(std::fabs(x), std::fabs(y)));
       }
+      if (own) vm_.loud = std::max(vm_.loud, vc.env.v);
       vc.quiet = !vc.held && peak < 1e-4f ? vc.quiet + n : 0;
       if (vc.quiet > static_cast<int>(kSr * 0.3f) || (!vc.held && vc.age > 60)) vc.sounding = false;  // it has died away
     }
     look(seen.data(), n);
+    loud_ = vm_.loud;
   }
 
  private:
-  struct Voice { Memory mem; int degree = 0; float vel = 0, press = 0, want = 0, age = 0, fade = 0; bool held = false, sounding = false; int quiet = 0; uint32_t born = 0; };
+  float loud_ = -1;
+  uint32_t looked_ = 0;
+  struct Voice { Memory mem; dsp::Env env; bool cut = false; int degree = 0; float vel = 0, press = 0, want = 0, age = 0, fade = 0; bool held = false, sounding = false; int quiet = 0; uint32_t born = 0; };
   std::vector<Voice> voices_;
   uint32_t count_ = 0;
 };

@@ -42,6 +42,42 @@ int App::keys_note(int p) const {
   return 60 + keys_oct_ * 12 + kMinor[(p - 1) % 7] + 12 * ((p - 1) / 7);
 }
 
+// 16 LEVELS on LOOPER and STREAM. They play all the time, so a pad doesn't start a note: it
+// moves the loop to that pitch (or that loudness), and it stays there until the next pad.
+// Speed and pitch move together, as on tape. Pad 8 is as it was; turning 16 LEVELS off is too.
+void App::loop_level(int p) {
+  auto* s = e_.track(t_).source();
+  auto& was = loop_was_[static_cast<size_t>(t_)];
+  const int sp = params::param_index(s->spec(), "SPEED"), lv = params::param_index(s->spec(), "LEVEL");
+  if (sp < 0 || lv < 0) return;
+  if (was.d != s) was = LoopWas{s, s->get(sp), s->get(lv), 0};
+  was.pad = p;
+  char b[32];
+  if (levels_type_ == 1) {
+    const float db = params::to_real(s->spec().params[lv], was.level) + 20.0f * std::log10(static_cast<float>(p) / 16.0f);
+    s->set(lv, params::to_norm(s->spec().params[lv], db));
+    std::snprintf(b, sizeof b, "LEVEL %d/16", p);
+  } else {
+    const int from = p - 8, octave = from >= 0 ? from / 7 : -1;
+    const int semis = levels_type_ == 2 ? from : 12 * (octave + keys_oct_) + kMinor[from - octave * 7];
+    const float speed = params::to_real(s->spec().params[sp], was.speed) * std::exp2(static_cast<float>(semis) / 12.0f);
+    s->set(sp, params::to_norm(s->spec().params[sp], speed));
+    std::snprintf(b, sizeof b, semis ? "%+d SEMITONES" : "AS IT WAS", semis);
+  }
+  last_key_text_ = b;
+}
+void App::end_loop_levels() {  // engine lock held
+  for (int t = 0; t < engine::kTracks; ++t) {
+    auto& was = loop_was_[static_cast<size_t>(t)];
+    auto* s = e_.track(t).source();
+    if (was.d && was.d == s) {
+      s->set(params::param_index(s->spec(), "SPEED"), was.speed);
+      s->set(params::param_index(s->spec(), "LEVEL"), was.level);
+    }
+    was = LoopWas{};
+  }
+}
+
 // SOUND: the pads play the focused track. STRIKE: voices 1-8, accented on 9-16.
 // Synths: degrees of their tuning. SAMPLER: a minor scale, or slices when CHOP is lit.
 // STREAM and LOOPER: 16 slices, each a jump of the playhead.
@@ -52,6 +88,7 @@ void App::sound_pad(int p, bool down, float vel) {
   if (s->id() == "empty") { if (down) { pos_ = 0; open_list(ListState::Mode::Source); } return; }  // an empty track: a pad picks its sound
   const auto i = static_cast<size_t>(p - 1);
   const bool chopped = chop_ && (s->id() == "sampler" || s->id() == "stretch");
+  if (!down && runs_free(s) && levels_) { held_notes_[i] = -9999; return; }
   const bool jumps = runs_free(s) || (chopped && (s->id() == "stretch" || !chop_gate_));  // nothing to release
   if (!down) {
     if (held_notes_[i] != -9999 && !jumps) { e_.note_off(t_, held_notes_[i]); e_.record_release(t_, held_notes_[i]); }
@@ -59,6 +96,7 @@ void App::sound_pad(int p, bool down, float vel) {
     held_notes_[i] = -9999;
     return;
   }
+  if (runs_free(s) && levels_) { loop_level(p); held_notes_[i] = p - 1; held_vel_[i] = vel; return; }
   if (runs_free(s) || chopped) {
     const int n = runs_free(s) ? 16 : chop_n_;
     if (p > n) return;
@@ -299,11 +337,12 @@ void App::sound_model(screen::Model& m) {
   if (auto it = zoom_.find(std::to_string(t_) + std::string(d->id())); it != zoom_.end()) m.dv.zoom = it->second;
   d->visual(m.dv);
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
+  if (on_envelope(d)) { m.view = "ENVELOPE"; envelope_picture(m); }
   if (on_touch(d)) { m.view = "TOUCH"; m.dv = dsp::Visual{}; d->touch_visual(m.dv); }
   if (on_lean(d)) { m.view = "LEAN"; m.dv = dsp::Visual{}; lean_picture(m); }
   if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
-  std::string pads = runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(d->spec().name);
+  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
   m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
 }
@@ -332,8 +371,8 @@ void App::panel_model(screen::Model& m) {
   m.b = {"OCT −", "OCT +", is_tuned(s) ? "TUNING" : "—"};
   m.vis = screen::Model::Vis::Text;
   m.visual_big = last_key_text_.empty() ? "PLAY THE PADS" : last_key_text_;
-  m.visual_lines = {is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "A minor scale across the pads.",
-                    "Pressure adds APX."};
+  m.visual_lines = {runs_free(s) ? std::string(levels_type_ == 1 ? "Pad 16 is as loud as it was." : "Pad 8 is as it was. Speed and pitch move together.") : is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "A minor scale across the pads.",
+                    runs_free(s) ? "The loop stays where the last pad put it." : "Pressure adds APX."};
   fill_six(m, {ri >= 0 ? cell("ROOT", s->text(ri), s->get(ri)) : cell("ROOT", "C", -1),
                cell("OCTAVE", (keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), static_cast<float>(keys_oct_ + 2) / 6),
                cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f),
@@ -424,7 +463,7 @@ void App::effects_model(screen::Model& m) {
     m.acts_wide = "TAP A SLOT TO MOVE " + std::string(d->spec().name) + " THERE";
   } else {
     m.vis = screen::Model::Vis::Device;
-    if (on_touch(d)) d->touch_visual(m.dv); else d->visual(m.dv);
+    if (on_touch(d)) d->touch_visual(m.dv); else if (on_envelope(d)) envelope_picture(m); else d->visual(m.dv);
   }
 }
 
@@ -675,6 +714,7 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
           else if (is_tuned(s)) { const int note = keys_note(p); root = ((note % per) + per) % per == 0; }
           else root = (p - 1) % 7 == 0;
         }
+        if (runs_free(s) && levels_) { set(p, tc, p == loop_was_[static_cast<size_t>(t_)].pad ? 3 : p == (levels_type_ == 1 ? 16 : 8) ? 2 : 1); continue; }
         set(p, held && e_.seq_rec && e_.playing() ? palette::kRecPad : tc, held ? 3 : root ? 2 : 1);  // red: being recorded
       }
       break;

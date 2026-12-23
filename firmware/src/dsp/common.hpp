@@ -96,20 +96,57 @@ struct Delay {
   float at(uint32_t ago) const { return buf[(w - ago) & mask]; }
 };
 
-// Attack-decay-sustain-release, exponential segments, gate driven.
+// Attack-decay-sustain-release, exponential segments, gate driven, in eight kinds:
+//   ADSR    rises, falls to the sustain, stays while it's held
+//   ASR     rises and stays at full while it's held: no decay
+//   SWELL   ADSR, rising slowly at first
+//   LOOP    rises and falls again and again while it's held
+//   PLUCK   falls all the way, held or not; letting go cuts it short
+//   DRUM    stays at full for a moment, the punch, then falls all the way; letting go changes nothing
+//   BELL    a strike that dies in DECAY over a ring that dies in RELEASE, SUSTAIN between the two; the same
+//   1 SHOT  plays its whole shape, however short the tap
 struct Env {
+  enum Kind { Adsr, Asr, Swell, Loop, Pluck, Drum, Bell, OneShot, kKinds };
+  static constexpr float kPunch = 0.15f;  // DRUM: how much of DECAY it stays at full for
+  static bool rings(int k) { return k >= Drum; }  // letting go doesn't end it
   enum Stage { Idle, Attack, Decay, Sustain, Release } st = Idle;
   float v = 0, a = 0.001f, d = 0.999f, s = 0.7f, r = 0.999f;
-  void set(float a_ms, float d_ms, float sus, float r_ms) {
+  int kind = Adsr;
+  float punch = 0, strike = 0, ring = 0;  // DRUM: samples left at full. BELL: its two parts
+  int hold = 0;
+  float p = 0, bend = 1;  // a bent attack: how far along it is, and the power it's bent by (1: straight)
+  // curve, -1 to 1: the attack starts fast, or slow
+  void set(float a_ms, float d_ms, float sus, float r_ms, int k = Adsr, float curve = 0) {
+    kind = k;
+    if (k == Loop) a_ms = std::max(a_ms, 2.0f);  // going round, a jump would click
+    if (k == Swell) { a_ms = std::max(a_ms, 30.0f); curve = std::max(curve, 0.75f); }
     a = a_ms <= 0.5f ? 1.0f : 1.0f / ms_samples(a_ms);
-    d = coef_ms(d_ms); s = clampf(sus, 0.0f, 1.0f); r = coef_ms(r_ms);
+    d = coef_ms(d_ms); s = k == Pluck || k == Drum ? 0.0f : k == Asr ? 1.0f : clampf(sus, 0.0f, 1.0f); r = coef_ms(r_ms);
+    punch = ms_samples(d_ms) * kPunch;
+    bend = curve == 0 ? 1.0f : std::exp2(curve * 2.0f);
   }
-  void gate(bool on) { st = on ? Attack : (st == Idle ? Idle : Release); }
+  void gate(bool on) {
+    if (on) { st = Attack; p = bend == 1.0f ? 0.0f : std::pow(clampf(v, 0.0f, 1.0f), 1.0f / bend); }
+    else if (!rings(kind) || st == Sustain) stop();
+  }
+  void jump(float to) { if (v > 1e-6f) { strike *= to / v; ring *= to / v; } v = to; }
+  void stop() { if (st != Idle) st = Release; }  // let go of it whatever the kind
   float tick() {
     switch (st) {
       case Idle: return 0;
-      case Attack: v += a; if (v >= 1) { v = 1; st = Decay; } break;
-      case Decay: v = s + (v - s) * d; if (v - s < 1e-4f) st = Sustain; break;
+      case Attack:
+        if (bend == 1.0f) v += a; else { p += a; v = p < 1 ? std::pow(p, bend) : 1.0f; }
+        if (v >= 1) { v = 1; st = Decay; hold = static_cast<int>(punch); strike = 1 - s; ring = s; }
+        break;
+      case Decay:
+        if (kind == Bell) { strike *= d; ring *= r; v = strike + ring; if (v < 1e-5f) { v = 0; st = Idle; } break; }
+        if (kind == Drum && hold > 0) { --hold; break; }
+        v = s + (v - s) * d;
+        if (kind == Loop) { if (v - s < 0.05f * (1 - s) && s < 0.99f) gate(true); }
+        else if (kind == OneShot) { if (v - s < 0.02f) st = Release; }
+        else if (kind == Drum) { if (v < 1e-5f) { v = 0; st = Idle; } }
+        else if (v - s < 1e-4f) st = Sustain;
+        break;
       case Sustain: v = s; break;
       case Release: v *= r; if (v < 1e-5f) { v = 0; st = Idle; } break;
     }
@@ -117,6 +154,49 @@ struct Env {
   }
   bool active() const { return st != Idle; }
 };
+
+// How loud a held note is x seconds in, for the pictures that go by the clock.
+inline float env_at(int kind, float x, float a_ms, float d_ms, float s, float r_ms) {
+  const float at = (kind == Env::Swell ? std::max(a_ms, 30.0f) : std::max(a_ms, 0.1f)) * 0.001f, d = std::max(d_ms, 1.0f) * 0.001f, r = std::max(r_ms, 1.0f) * 0.001f;
+  if (kind == Env::Loop && s < 0.99f) x = std::fmod(x, at + 3 * d);
+  if (x < at) return kind == Env::Swell ? std::pow(x / at, std::exp2(1.5f)) : x / at;
+  x -= at;
+  switch (kind) {
+    case Env::Asr: return 1;
+    case Env::Pluck: return std::exp(-x / d);
+    case Env::Drum: return x < d * Env::kPunch ? 1.0f : std::exp(-(x - d * Env::kPunch) / d);
+    case Env::Bell: return (1 - s) * std::exp(-x / d) + s * std::exp(-x / r);
+    case Env::OneShot: if (x > 4 * d) return s * std::exp(-(x - 4 * d) / r); break;
+    default: break;
+  }
+  return s + (1 - s) * std::exp(-x / d);
+}
+
+// A note's shape as the picture shows it: held, then let go at let_go (0-1 across). Returns the seconds it covers.
+inline float env_curve(int kind, float a, float d, float s, float r, float curve, float* out, int n, float* let_go) {
+  const float up = std::max(a, kind == Env::Swell ? 30.0f : 2.0f);
+  const bool alone = Env::rings(kind);
+  const float held = kind == Env::Loop ? (up + 3 * d) * 2.4f : alone ? 0.0f : kind == Env::Asr ? up + std::max(up, r) : up + std::max(2.5f * d, 40.0f);
+  const float total = kind == Env::OneShot ? up + 4 * d + 3 * r : kind == Env::Drum ? up + (Env::kPunch + 4) * d : kind == Env::Bell ? up + 3 * std::max(d, s > 0.02f ? r : d) : held + 3 * r;
+  constexpr int kEach = 32;
+  const float scale = static_cast<float>(n * kEach) / ms_samples(total);  // the same envelope, run faster
+  Env e;
+  e.set(std::max(a * scale, 0.0f), d * scale, s, r * scale, kind, curve);
+  if (kind == Env::Swell) e.a = 1.0f / std::max(1.0f, ms_samples(up * scale));
+  if (kind == Env::Loop) e.a = 1.0f / std::max(1.0f, ms_samples(up * scale));
+  e.d = std::exp(-1.0f / std::max(0.5f, ms_samples(d * scale)));
+  e.r = std::exp(-1.0f / std::max(0.5f, ms_samples(r * scale)));
+  e.punch = ms_samples(d * scale) * Env::kPunch;
+  e.gate(true);
+  const int off = static_cast<int>(held / total * static_cast<float>(n * kEach));
+  for (int i = 0; i < n * kEach; ++i) {
+    if (i == off && !alone) e.gate(false);
+    const float v = e.tick();
+    if (i % kEach == kEach / 2) out[i / kEach] = v;
+  }
+  *let_go = alone ? -1.0f : held / total;
+  return total * 0.001f;
+}
 
 // Smooths parameter changes over ~10 ms so knob moves don't click.
 struct Smooth {

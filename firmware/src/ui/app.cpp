@@ -41,6 +41,7 @@ void App::shutdown() {
   auto g = e_.lock();
   e_.stop();
   std::string err;  // leaving mustn't lose anything: it's in PROJECT next time, and so is the one before
+#if !defined(__wasm__)  // the browser has no card
   if (touched_) {
     std::error_code ec;
     const std::filesystem::path dir = files::projects_dir();
@@ -49,6 +50,7 @@ void App::shutdown() {
       std::filesystem::rename(dir / "LAST-SESSION", dir / "LAST-SESSION-2", ec);
     }
   }
+#endif
   if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "chisel: last session not saved: %s\n", err.c_str());
   for (int t = 0; t < engine::kTracks; ++t) {
     auto* s = e_.track(t).source();
@@ -102,6 +104,7 @@ void App::tick(int64_t now) {
       } else main_stop_ = -1;
     }
   }
+  draw_wave();
   {
     auto g = e_.lock();
     midi_.focus = t_; midi_.macro = macro_sel_; midi_.chop = chop_; midi_.chop_n = chop_n_;
@@ -445,7 +448,7 @@ void App::toggle_panel(Panel p) {
   auto g = e_.lock();
   auto* s = e_.track(t_).source();
   bool& on = p == Panel::Chop ? chop_ : levels_;
-  if (p == Panel::Levels && !levels_ && !engine::Engine::sequenced(s)) { say(s && s->id() == "empty" ? "16 LEVELS: PICK A SOUND FIRST" : "16 LEVELS: NOT ON STREAM OR LOOPER"); return; }  // their pads are slices
+  if (p == Panel::Levels && !levels_ && (!s || s->id() == "empty")) { say("16 LEVELS: PICK A SOUND FIRST"); return; }
   if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say("CHOP: SAMPLER AND STRETCH"); return; }
   if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }
   if (on && panel_ != p) { panel_ = p; for (auto& k : knob_) k = Pickup{}; return; }  // on already: show its settings
@@ -454,7 +457,8 @@ void App::toggle_panel(Panel p) {
   panel_page_ = 0;
   for (auto& k : knob_) k = Pickup{};
   if (p == Panel::Chop) say(on ? std::to_string(chop_n_) + " SLICES ON THE PADS" : "CHOP OFF", 900);
-  else say(on ? "16 LEVELS · THE PADS PLAY A SCALE" : "16 LEVELS OFF", 900);
+  else if (!on) { end_loop_levels(); say("16 LEVELS OFF", 900); }
+  else say(s && (s->id() == "looper" || s->id() == "stream") ? "16 LEVELS · THE PADS PLAY THE LOOP AT 16 PITCHES" : "16 LEVELS · THE PADS PLAY A SCALE", 900);
 }
 
 void App::b_button(int i) {
@@ -703,7 +707,10 @@ std::vector<int> App::plist(const dsp::Device* d) const {
   for (int i = 0; i < d->count(); ++i) if (d->spec().params[i].slot >= 0) by_slot.push_back({d->spec().params[i].slot, i});
   std::sort(by_slot.begin(), by_slot.end());
   std::vector<int> out;
-  for (auto& p : by_slot) out.push_back(p.second);
+  for (auto& p : by_slot) {
+    if (p.first == params::kEnvelopePage) while (out.size() % kPerPage) out.push_back(-1);  // the ENVELOPE page starts on a fresh one
+    out.push_back(p.second);
+  }
   return out;
 }
 int App::dev_pages(const dsp::Device* d) const {
@@ -715,7 +722,16 @@ bool App::on_touch(const dsp::Device* d) const {
 }
 std::vector<screen::Cell> App::device_cells(const dsp::Device* d) const {
   std::vector<screen::Cell> cells;
-  for (int idx : plist(d)) cells.push_back(screen::Cell{d->label(idx), d->text(idx), d->get(idx)});
+  dsp::Device::Shape shape;
+  // the times each kind has no use for: bits for ATTACK, DECAY, SUSTAIN, RELEASE
+  static constexpr int kUnused[dsp::Env::kKinds] = {0, 0b0110, 0, 0, 0b0100, 0b1100, 0, 0};
+  const int unused = d->envelope(&shape) ? kUnused[std::clamp(shape.kind, 0, dsp::Env::kKinds - 1)] : 0;
+  for (int idx : plist(d)) {
+    if (idx < 0) { cells.push_back(screen::Cell{}); continue; }
+    cells.push_back(screen::Cell{d->label(idx), d->text(idx), d->get(idx)});
+    const int which = d->spec().params[idx].slot - params::kEnvelopePage - 1;
+    if (which >= 0 && which < 4 && (unused >> which & 1)) cells.back().value = "—";
+  }
   const bool touch = d->has_touch() && (view_ == View::Sound || view_ == View::Effects), second = has_second_page(d), lean = has_lean_page(d);
   if (touch || second || lean) cells.resize(static_cast<size_t>((dev_pages(d) - touch - second - lean) * kPerPage));  // those pages start on a fresh one
   if (lean) { for (auto& c : lean_cells()) cells.push_back(c); }
@@ -741,6 +757,7 @@ void App::turn_param(dsp::Device* d, int idx, float pos01) {
   if (!d || idx < 0) return;
   if (edit_target_ != d) begin_edit(d);
   d->set(idx, pos01);
+  if (loop_was_[static_cast<size_t>(t_)].d == d) loop_was_[static_cast<size_t>(t_)] = LoopWas{};  // set by hand: that's where it starts from now
   if (midi_.learning()) {  // MIDI LEARN: this is the setting the next controller moves
     midi_.learn_target(t_, pos_, idx);
     say("LEARN " + d->label(idx) + " · NOW MOVE A CONTROLLER", 1500);

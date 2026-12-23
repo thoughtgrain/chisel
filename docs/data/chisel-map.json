@@ -639,7 +639,11 @@
               "400",
               0.5
             ],
-            null,
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ],
             null,
             null
           ],
@@ -1053,7 +1057,11 @@
               "60",
               0.6
             ],
-            null,
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ],
             null,
             null
           ],
@@ -1234,7 +1242,11 @@
               "65",
               0.65
             ],
-            null,
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ],
             null,
             null
           ],
@@ -1397,7 +1409,11 @@
               "80",
               0.8
             ],
-            null
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ]
           ],
           [
             null,

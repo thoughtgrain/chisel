@@ -187,6 +187,19 @@ class App {
   };
   std::vector<Setting> settings(Page p);
   void open_settings(Page p);
+  int envelope_page(const dsp::Device* d) const;  // -1: it has none
+  bool on_envelope(const dsp::Device* d) const;
+  void open_envelope();
+  void draw_wave();
+  void envelope_picture(screen::Model& m);
+  std::array<float, 150> behind_lo_{}, behind_hi_{};  // what's behind the envelope, and what it was made from
+  std::vector<float> behind_key_;
+  std::string behind_id_;
+  const void* behind_of_ = nullptr;
+  struct LoopWas { const dsp::Device* d = nullptr; float speed = 0, level = 0; int pad = 0; };  // a loop before 16 LEVELS moved it
+  std::array<LoopWas, engine::kTracks> loop_was_{};
+  void loop_level(int p);
+  void end_loop_levels();
   void toggle_settings(Page p);  // the same button closes it
   void refresh_settings();               // the list's values, after a change
   void settings_step(int dir);           // B2/B3 and push: the selected setting's next value

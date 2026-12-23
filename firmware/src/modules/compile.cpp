@@ -270,7 +270,7 @@ class Compiler {
         break;
       default: break;
     }
-    if (op == Op::Envelope) { if (!m_.synth) return bad("ENVELOPE IS FOR SYNTHS: AN EFFECT HAS NO NOTES"); m_.shaped = true; }
+    if (op == Op::Envelope) { if (!m_.synth) return bad("ENVELOPE IS FOR SYNTHS: AN EFFECT HAS NO NOTES"); if (!m_.shaped) for (size_t k = 0; k < 4; ++k) m_.shape[k] = n.in[k]; m_.shaped = true; }
     m_.nodes.push_back(std::move(n));
     return m_.nodes.back().out;
   }
@@ -432,6 +432,7 @@ class Compiler {
     }
   }
 
+  static constexpr const char* kEnvelope[] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
   void spec() {
     auto has = [&](const char* l) { for (const auto& p : m_.params) if (std::string_view(p.label) == l) return true; return false; };
     auto add = [&](params::ParamSpec p) { p.slot = static_cast<int>(m_.params.size()); m_.params.push_back(p); return static_cast<int>(m_.params.size()) - 1; };
@@ -440,6 +441,22 @@ class Compiler {
       if (!has("TUNING")) { auto p = l.params[params::param_index(l, "TUNING")]; p.def = 0; m_.tuning = add(p); }
       if (!has("ROOT")) m_.root = add(l.params[params::param_index(l, "ROOT")]);
       if (!has("LEVEL")) m_.level = add(l.params[params::param_index(l, "LEVEL")]);
+      // The envelope: a kind to pick, and the rest too if the file doesn't shape its own notes
+      if (!has("ENVELOPE")) {
+        const auto& e = l.params[params::param_index(l, "ENVELOPE")];
+        bool any = m_.shaped;
+        for (const char* k : kEnvelope) any |= has(k);
+        if (any) { if (m_.shaped) m_.envelope = add(e); }
+        else if (m_.params.size() + 5 <= static_cast<size_t>(params::kMaxParams)) {
+          static constexpr float kStart[] = {3, 400, 100, 60};
+          for (size_t k = 0; k < 4; ++k) { auto p = l.params[params::param_index(l, kEnvelope[k])]; p.def = kStart[k]; m_.adsr[k] = add(p); }
+          m_.envelope = add(e);
+        }
+      }
+      if (m_.envelope >= 0) {  // they share the page every engine has for it
+        m_.params[static_cast<size_t>(m_.envelope)].slot = params::kEnvelopePage;
+        for (auto& p : m_.params) for (int k = 0; k < 4; ++k) if (std::string_view(p.label) == kEnvelope[k]) p.slot = params::kEnvelopePage + 1 + k;
+      }
     } else if (!has("MIX")) {
       m_.mix = add({"MIX", params::Unit::Pct, 0, 100, 100, nullptr, 0, 0});
     }

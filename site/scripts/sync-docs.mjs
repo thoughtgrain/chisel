@@ -42,6 +42,9 @@ function slugOf(file) {
   return file === 'README.md' ? '' : basename(file, '.md');
 }
 
+// No highlighter knows CHISEL's own language, so its files are shown as plain text.
+const plainModules = (md) => md.replace(/^```(syn|efx)$/gm, '```text');
+
 function rewriteLinks(md) {
   // Leave absolute URLs, in-page anchors and mailto alone.
   return md.replace(/\]\((?!https?:|#|mailto:)([^)\s]+)\)/g, (all, target) => {
@@ -103,7 +106,7 @@ for (const file of files) {
   const title = num ? full.replace(/^\d\d · /, '') : full;
   const slug = slugOf(file);
   let body = raw.slice(m[0].length);
-  body = renderMermaid(rewriteLinks(body), slug);
+  body = renderMermaid(rewriteLinks(plainModules(body)), slug);
   const order = slug === '' ? -1 : num ? Number(num) : 99;  // the overview first, then 00 onward
   const fm = ['---', `title: ${JSON.stringify(slug === '' ? 'CHISEL spec' : title)}`, `sidebar:`, `  order: ${order}`];
   if (num) fm.push(`  label: ${JSON.stringify(num + ' ' + title)}`);
