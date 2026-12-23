@@ -549,10 +549,24 @@ void render(Canvas& c, const Model& m) {
   if (m.vis == Model::Vis::Help) help(c, m);
   else params(c, m);
   if (!m.overlay.empty()) {  // a message strip over the visual zone, or over its bottom edge
-    std::string o = fit(m.overlay, 42);
-    int w = text::width(Font::Label, o) + 12, y = m.overlay_low ? kParamsY - 22 : kVisualY + 30;
-    c.fill({(display::kWidth - w) / 2, y, w, 20}, P::kInk);
-    text::draw(c, (display::kWidth - w) / 2 + 6, y + 2, o, P::kBg, Font::Label);
+    // up to four lines, broken at a space, so the end of a long one is never lost
+    std::vector<std::string> lines;
+    std::string rest = m.overlay;
+    while (!rest.empty() && lines.size() < 4) {
+      std::string l = fit(rest, 42);
+      if (l.size() < rest.size() && rest[l.size()] != ' ')
+        if (const auto sp = l.rfind(' '); sp != std::string::npos && sp > 0) l.resize(sp);
+      rest.erase(0, l.size());
+      rest.erase(0, std::min(rest.find_first_not_of(' '), rest.size()));
+      if (rest.rfind("· ", 0) == 0) rest.erase(0, std::string("· ").size());  // a separator isn't needed where the line breaks
+      lines.push_back(l);
+    }
+    int w = 0;
+    for (const auto& l : lines) w = std::max(w, text::width(Font::Label, l) + 12);
+    const int h = 4 + 16 * static_cast<int>(lines.size());
+    int y = m.overlay_low ? kParamsY - 2 - h : kVisualY + 40 - h / 2;
+    c.fill({(display::kWidth - w) / 2, y, w, h}, P::kInk);
+    for (const auto& l : lines) { text::draw(c, (display::kWidth - text::width(Font::Label, l)) / 2, y + 2, l, P::kBg, Font::Label); y += 16; }
   }
   acts(c, m);
 }

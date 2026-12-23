@@ -1892,6 +1892,13 @@ void test_song() {
     b.cue_scene(1); b.cue_scene(0);
     CHECK(std::fabs(b.track(0).source()->get(3) - was) < 1e-4f);
   }
+  {  // a long message wraps: its last word is on the screen, not lost off the edge
+    chisel::screen::Model m;
+    chisel::display::Canvas a, b;
+    m.overlay = "NOTHING TO PRESS YET · PRESS PLAY AND PLAY SOMETHING"; chisel::screen::render(a, m);
+    m.overlay = "NOTHING TO PRESS YET · PRESS PLAY AND PLAY SOMETHINK"; chisel::screen::render(b, m);
+    CHECK(!chisel::display::diff(a, b).empty());
+  }
   {  // the song: from the top, each part its bars, and it ends
     engine::Engine e;
     { auto g = e.lock(); e.store_scene(1); e.song = {{0, 2}, {1, 1}}; e.song_on = true; e.play(); CHECK(e.playing_scene() == 0); }
