@@ -1,4 +1,5 @@
 #include "engine/files.hpp"
+#include "modules/module.hpp"
 
 #include "engine/disk.hpp"
 #include "dsp/sources.hpp"
@@ -191,6 +192,12 @@ std::string sd_root() {
   return "/tmp";
 }
 std::string projects_dir() { return sd_root() + "/CHISEL/projects"; }
+std::string modules_dir() { return sd_root() + "/CHISEL/modules"; }
+std::string presets_dir() { return sd_root() + "/CHISEL/presets"; }
+bool save_text(const std::string& path, const std::string& text) {
+  if (const auto slash = path.rfind('/'); slash != std::string::npos && slash > 0) mkdirs(path.substr(0, slash));
+  return write_all(path, text.data(), text.size());
+}
 std::string samples_dir() {
   std::string s = sd_root() + "/CHISEL/samples";
   struct stat st {};
@@ -232,9 +239,10 @@ void write_mods(std::ostream& o, const std::array<engine::Modulator, engine::kMo
     for (const auto& tg : md.targets) o << " " << tg.pos << " " << tg.param << " " << tg.amount;
     o << " seq " << md.seq_len << " " << md.glide;
     for (float v : md.steps) o << " " << v;
-    o << "\n";
+    o << " curve " << md.curve << "\n";
   }
 }
+void write_leans(std::ostream& o, const engine::LeanSet& l) { o << "leans"; for (float x : l) o << " " << x; o << "\n"; }
 // The settings a plain list of knobs doesn't hold: TOUCH, and STRIKE's eight drums.
 void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Settings& s, bool second) {
   if (second) { o << "join"; for (float x : s.join) o << " " << x; o << "\n"; }
@@ -285,7 +293,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     return true;
   };
   std::ostringstream o;
-  o << "chisel 2\nbpm " << e.bpm() << "\nmain " << e.main_db << " " << e.main_comp << "\n";
+  o << "chisel 3\nbpm " << e.bpm() << "\nmain " << e.main_db << " " << e.main_comp << "\n";
   for (int t = 0; t < engine::kTracks; ++t) {
     auto& tr = e.track(t);
     o << "track " << t << "\n";
@@ -314,6 +322,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     if (!tape_line(o, tr.tape)) return false;
     write_steps(o, tr.pattern);
     write_mods(o, tr.mods);
+    write_leans(o, tr.lean);
   }
   for (size_t m = 0; m < e.macros().size(); ++m) {
     o << "macro " << m << " " << e.macros()[m].value;
@@ -336,6 +345,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
         if (!sample_line(o, d.sample, d.disk)) return false;
       }
       write_mods(o, sc.mods[t]);
+      write_leans(o, sc.lean[t]);
       write_arp(o, sc.arp[t]);
       const auto& m = sc.mix[t];
       o << "mix " << m.level_db << " " << m.filter << " " << m.pan << " " << m.mute << " " << m.monitor;
@@ -348,6 +358,12 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   }
   o << "playing " << e.playing_scene() << "\n";
   if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }
+  {  // the synths and effects from files that it uses go with it, so it opens on another card
+    std::set<std::string> used;
+    for (int t = 0; t < engine::kTracks; ++t) for (const auto& d : e.track(t).lane) used.insert(std::string(d->id()));
+    for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) used.insert(d.id);
+    for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) save_text(dir + "/modules/" + m->file, m->text);
+  }
   const std::string text = o.str();
   if (!write_all(dir + "/project.txt", text.data(), text.size())) { if (error) *error = "can't write the project"; return false; }
   return true;
@@ -356,10 +372,22 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
 bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
   std::vector<uint8_t> raw;
   if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
+  {  // synths and effects that came with it and aren't on this card
+    auto& lib = modules::Library::get();
+    const std::string dir = projects_dir() + "/" + name + "/modules";
+    for (const char* end : {".syn", ".efx"})
+      for (const auto& n : list_dir(dir, end)) {
+        std::vector<uint8_t> text;
+        if (n.back() == '/' || lib.find(n) || !read_all(dir + "/" + n, text)) continue;
+        lib.add(n, std::string(text.begin(), text.end()));
+      }
+  }
+  std::string missing;
   std::istringstream f(std::string(raw.begin(), raw.end()));
   std::string line;
   std::getline(f, line);
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
+  const size_t scene_params = line == "chisel 1" || line == "chisel 2" ? 16 : static_cast<size_t>(params::kMaxParams);  // devices used to stop at 16 settings
   const bool own_sounds = line != "chisel 1";  // since 2, each scene has engines and effects of its own
   int t = -1, playing = 0;
   bool lane_reset = false, scenes_saved = false;
@@ -378,7 +406,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     return a;
   };
   e.song.clear(); e.song_on = false;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -414,9 +442,20 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     else if (key == "sdev" && sc) {
       engine::SceneDevice d;
       in >> d.id;
-      if (!params::find(d.id)) { scene_skip = true; continue; }  // a device this firmware doesn't know
+      if (!params::find(d.id)) {  // a device this firmware or this card doesn't have
+        missing = d.id;
+        scene_skip = true;
+        if (sc->devices[static_cast<size_t>(t)].empty()) { d.id = "empty"; sc->devices[static_cast<size_t>(t)].push_back(std::move(d)); }
+        continue;
+      }
       scene_skip = false;
-      for (float& x : d.s.v) in >> x;
+      const auto& spec = *params::find(d.id);
+      for (int k = 0; k < spec.count; ++k) d.s.v[static_cast<size_t>(k)] = params::default_norm(spec.params[k]);
+      for (size_t k = 0; k < scene_params; ++k) in >> d.s.v[k];
+      if (scene_params == 16) {  // settings that came later start as they were when they couldn't be changed
+        for (int k = 16; k < spec.count; ++k) d.s.v[static_cast<size_t>(k)] = params::default_norm(spec.params[k]);
+        if (d.id == "sampler") d.s.v[13] = d.s.v[7];
+      }
       in >> d.bypass;
       if (sc->devices[static_cast<size_t>(t)].size() < static_cast<size_t>(params::kLaneMax) + 1) sc->devices[static_cast<size_t>(t)].push_back(std::move(d));
     }
@@ -439,8 +478,12 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       std::string id; int bypass;
       in >> id >> bypass;
       auto dev = dsp::make_device(id);
-      if (!dev) continue;  // a device this firmware doesn't know: skip it rather than fail the project
-      for (int k = 0; k < dev->count(); ++k) { float v; if (in >> v) dev->set(k, v); }
+      if (!dev) {  // a device this firmware or this card doesn't have: go on without it rather than fail the project
+        missing = id;
+        if (lane_reset) continue;
+        dev = dsp::make_device("empty");
+      }
+      for (int k = 0; k < dev->count(); ++k) { float v; if (in >> v) dev->set(k, v); else if (id == "sampler" && k == 13) dev->set(k, dev->get(7)); }  // its RELEASE was its DECAY, before it had one
       dev->touch.fill(0);  // projects from before TOUCH sound as they did; newer ones say on the next line
       auto& tr = e.track(t);
       if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
@@ -523,19 +566,22 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       int s; engine::Lock l;
       if (in >> s >> l.pos >> l.param >> l.voice >> l.value && s >= 0 && s < engine::kSteps)
         (sc ? *sc->steps[static_cast<size_t>(t)] : e.track(t).pattern).set_lock(s, l.pos, l.param, l.voice, std::clamp(l.value, 0.0f, 1.0f));
+    } else if (key == "leans") {
+      for (float& x : sc ? sc->lean[static_cast<size_t>(t)] : e.track(t).lean) { float v = 0; if (in >> v) x = std::clamp(v, -1.0f, 1.0f); }
     } else if (key == "mod") {
       int m, type;
       in >> m;
       if (m < 0 || m >= engine::kMods) continue;
       auto& md = (sc ? sc->mods[static_cast<size_t>(t)] : e.track(t).mods)[static_cast<size_t>(m)];
       in >> type >> md.shape >> md.rate >> md.depth >> md.bipolar;
-      md.type = static_cast<engine::Modulator::Type>(std::clamp(type, 0, engine::Modulator::kTypes - 1));
+      md.type = static_cast<engine::Modulator::Type>(m == engine::kLeanMod ? static_cast<int>(engine::Modulator::Lean) : std::clamp(type, 0, engine::Modulator::kTypes - 1));
       for (auto& tg : md.targets) in >> tg.pos >> tg.param >> tg.amount;
       std::string tag;
       if (in >> tag && tag == "seq") {
         in >> md.seq_len >> md.glide;
         for (float& v : md.steps) in >> v;
         md.seq_len = std::clamp(md.seq_len, 1, engine::kSeqSteps);
+        if (in >> tag >> md.curve) md.curve = std::clamp(md.curve, 0, 2); else md.curve = 1;
       }
     }
   }
@@ -566,6 +612,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
           devs.push_back(std::move(sd));
         }
         e.scene(i).mods[static_cast<size_t>(k)] = tr.mods;
+        e.scene(i).lean[static_cast<size_t>(k)] = tr.lean;
         e.scene(i).arp[static_cast<size_t>(k)] = tr.arp;
       }
     }
@@ -573,6 +620,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   if (scenes_saved) e.set_playing_scene(playing);
   else { for (int k = 0; k < engine::kScenes; ++k) e.clear_scene(k); e.set_playing_scene(0); e.store_scene(0); }  // projects from before scenes were saved
   e.stock();
+  if (!missing.empty() && error) *error = "WITHOUT " + missing + ": IT ISN'T ON THE CARD";
   return true;
 }
 

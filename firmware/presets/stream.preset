@@ -1,0 +1,119 @@
+# STREAM: ways to run a long file. The file and START stay yours.
+from STREAM
+
+name STRAIGHT
+set SPEED 1
+set PITCH 0
+set TEMPO SYNC
+set LENGTH 1/1
+set DENSITY 100
+set SOS 0
+
+name OFF THE GRID
+set SPEED 1
+set TEMPO FREE
+set LENGTH 4/1
+set DENSITY 100
+
+name HALF SPEED
+set SPEED 0.5
+set TEMPO FREE
+set LENGTH 2/1
+set XFADE 12
+
+name DOUBLE SPEED
+set SPEED 2
+set TEMPO FREE
+set LENGTH 1/1
+set XFADE 6
+
+name SLOW MOTION
+set SPEED 0.25
+set TEMPO FREE
+set LENGTH 4/1
+set XFADE 25
+set GLIDE 40
+
+name TAPE FAST
+set SPEED 4
+set TEMPO FREE
+set LENGTH 1/2
+set XFADE 4
+
+name TWO BAR LOOP
+set TEMPO SYNC
+set LENGTH 2/1
+set XFADE 8
+
+name HALF BAR LOOP
+set TEMPO SYNC
+set LENGTH 1/2
+set XFADE 6
+
+name BEAT REPEAT
+set TEMPO SYNC
+set LENGTH 1/4
+set XFADE 4
+
+name STUTTER
+set TEMPO SYNC
+set LENGTH 1/16
+set XFADE 2
+
+name TRIPLET ROLL
+set TEMPO SYNC
+set LENGTH 1/8T
+set XFADE 3
+
+name DOTTED
+set TEMPO SYNC
+set LENGTH 3/16
+set XFADE 4
+
+name TONE FROM IT
+set TEMPO SYNC
+set LENGTH 1/64
+set XFADE 20
+set GLIDE 30
+
+name A FOURTH UNDER
+set PITCH -5
+set TEMPO SYNC
+set LENGTH 1/1
+set XFADE 14
+
+name A FIFTH OVER
+set PITCH 7
+set TEMPO SYNC
+set LENGTH 1/1
+set XFADE 8
+
+name GAPS
+set TEMPO SYNC
+set LENGTH 1/1
+set DENSITY 45
+
+name MORSE
+set TEMPO SYNC
+set LENGTH 1/8
+set DENSITY 30
+set XFADE 2
+
+name LAYER ON TOP
+set TEMPO SYNC
+set LENGTH 1/1
+set SOS 100
+set XFADE 10
+
+name FADING MEMORY
+set TEMPO SYNC
+set LENGTH 2/1
+set SOS -40
+set XFADE 20
+
+name SLIDING
+set SPEED 0.75
+set TEMPO FREE
+set LENGTH 1/1
+set GLIDE 90
+set XFADE 18

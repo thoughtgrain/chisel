@@ -124,6 +124,13 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       for (int k = 0; k < 4; ++k) c.fill({x + w - 60 + k * 14, y + h - 8, 12, 6}, k < steps ? P::kInk : P::kFaint);
       break;
     }
+    case K::Module: {  // a synth or effect from a file: its sound, live, and what it says about itself
+      const bool words = !v.effect.empty();
+      polyline(c, v.a.data(), v.na, x, y, w, words ? h - 18 : h, P::kInk);
+      c.fill({x, y + (words ? h - 18 : h) / 2, w, 1}, P::kFaint);
+      if (words) text::draw(c, x, y + h - 14, fit(v.effect, 42), P::kDim, Font::Label);
+      break;
+    }
     case K::Touch: {  // the life of a note: let go at once (dim), and held (bright), with the finger on it
       const int base = y + h - 15, top = y + 3;
       auto at = [&](float a) { return base - static_cast<int>(std::lround(std::clamp(a, 0.0f, 1.0f) * static_cast<float>(base - top))); };
@@ -148,6 +155,40 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       const int ph = static_cast<int>(std::clamp(v.mark[1], 0.0f, 1.0f) * static_cast<float>(base - top - 3));
       c.fill({x + w - 10, base - 1 - ph, 8, ph}, P::kInk);
       text::draw(c, x, base + 2, fit(v.effect, 42), P::kDim, Font::Label);
+      break;
+    }
+    case K::Envelope: {  // the sound, faint; what the envelope leaves of it; and the envelope round it
+      const int base = y + h - 15, top = y + 1, gw = w - 22, mid = (base - 2 + top) / 2;
+      const auto half = static_cast<float>(mid - top);
+      auto env = [&](int i) {
+        const float fi = static_cast<float>(i) / static_cast<float>(gw - 1) * static_cast<float>(v.na - 1);
+        const auto k = static_cast<size_t>(fi);
+        const size_t k1 = std::min(k + 1, static_cast<size_t>(v.na - 1));
+        return std::clamp(v.a[k] + (v.a[k1] - v.a[k]) * (fi - static_cast<float>(k)), 0.0f, 1.0f);
+      };
+      auto px = [&](float a) { return static_cast<int>(std::lround(a * half)); };
+      const int off = v.mark[0] >= 0 ? static_cast<int>(v.mark[0] * static_cast<float>(gw - 1)) : gw;
+      int was = 0;
+      for (int i = 0; i < gw; ++i) {
+        const auto b = static_cast<size_t>(i) * v.wave.size() / static_cast<size_t>(gw);
+        const float up = v.wave[b], dn = -v.under[b], e = env(i);
+        if (up + dn > 0) {
+          c.fill({x + i, mid - px(up), 1, px(up) + px(dn) + 1}, P::kFaint);
+          c.fill({x + i, mid - px(up * e), 1, px(up * e) + px(dn * e) + 1}, P::kDim);
+        }
+        const int at = px(e);
+        c.fill({x + i, mid - std::max(at, was), 1, std::abs(at - was) + 2}, P::kInk);  // the line you're turning
+        c.fill({x + i, mid + std::min(at, was), 1, std::abs(at - was) + 1}, P::kDim);
+        was = at;
+      }
+      if (off < gw) for (int yy = top; yy < base - 2; yy += 4) c.fill({x + off, yy, 1, 2}, P::kInk);  // let go
+      rect_outline(c, {x + w - 12, top, 12, base - top - 1}, P::kDim);  // how loud the note is now
+      const int ph = static_cast<int>(std::clamp(v.mark[2], 0.0f, 1.0f) * static_cast<float>(base - top - 5));
+      c.fill({x + w - 10, base - 4 - ph, 8, ph}, P::kInk);
+      char secs[16];
+      std::snprintf(secs, sizeof secs, v.mark[1] < 1 ? "%.2f S" : "%.1f S", static_cast<double>(v.mark[1]));
+      text::draw(c, x, base + 2, fit(v.effect, 34), P::kDim, Font::Label);
+      text::draw(c, x + gw - text::width(Font::Label, secs), base + 2, secs, P::kDim, Font::Label);
       break;
     }
     case K::Tuning: {
@@ -464,6 +505,21 @@ void visual(Canvas& c, const Model& m) {
           if (st & 8) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
         }
         for (size_t k = 0; k < m.items.size() && k < 5; ++k) text::draw(c, kVx + kVw / 2 + 10, kVy + static_cast<int>(k) * 16, fit(m.items[k], 20), k == 0 ? P::kInk : P::kDim, Font::Label);
+        return;
+      }
+      if (m.index == 5) {  // LEAN: from the finger to the setting, and where the finger is
+        const int w = kVw / 2 - 14, h = kVh - 14, x0 = kVx, y0 = kVy + 6;
+        const float at = std::clamp(m.vals[0], 0.0f, 1.0f);
+        for (int i = 0; i < w; ++i) {
+          const float p = static_cast<float>(i) / static_cast<float>(w - 1), v = m.dv.a[static_cast<size_t>(p * 63)];
+          const int hh = static_cast<int>(v * static_cast<float>(h));
+          if (p <= at && at > 0.005f && hh > 0) c.fill({x0 + i, y0 + h - hh, 1, hh}, P::kFaint);
+        }
+        polyline(c, m.dv.a.data(), 64, x0, y0, w, h, P::kInk, 0, 1);
+        c.fill({x0, y0 + h, w, 1}, P::kDim);
+        const int px = x0 + static_cast<int>(at * static_cast<float>(w - 1)), py = y0 + h - static_cast<int>(m.dv.a[static_cast<size_t>(at * 63)] * static_cast<float>(h));
+        c.fill({px - 3, py - 3, 7, 7}, P::kInk);
+        for (size_t k = 0; k < m.items.size() && k < 5; ++k) text::draw(c, kVx + kVw / 2 + 4, kVy + static_cast<int>(k) * 17, fit(m.items[k], 21), P::kInk, Font::Label);
         return;
       }
       std::array<float, 64> pts{};

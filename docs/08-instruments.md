@@ -11,6 +11,8 @@ CHISEL has four instruments in the source slot, alongside STREAM, LOOPER and SAM
 
 Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
 
+Each also has twenty presets (SHIFT + B3), and the synths share an [ENVELOPE page](04-navigation.md#envelope). If none of them is the instrument you want, [write one](13-modules.md): a text file on the card joins this list.
+
 All four share one idea: **APX**, a single parameter that walks a sound from clean to broken. LATTICE, WAVETABLE and SWARM also share one tuning engine, so every melodic instrument can play in 19-EDO or a gamelan scale.
 
 ## APX
@@ -90,12 +92,11 @@ Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers 
 
 ### Pages
 
-| Page | Row | K1 | K2 | K3 | ENCODER |
-| --- | --- | --- | --- | --- | --- |
-| 1 sound | 1 | MODEL | TIMBRE | COLOR | MORPH |
-| 1 sound | 2 | ATTACK | DECAY | RELEASE | **APX** |
-| 2 tuning | 1 | TUNING | ROOT | DRIFT | DETUNE |
-| 2 tuning | 2 | GLIDE | VOICES | VELOCITY | LEVEL |
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | MODEL | TIMBRE | COLOR | MORPH | **APX** | TUNING |
+| 2 | ROOT | DRIFT | DETUNE | GLIDE | VOICES | LEVEL |
+| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | VELOCITY |
 
 ### Tuning tables
 
@@ -110,7 +111,7 @@ Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers 
 | HARMONIC 16 | Partials 1–16 of the harmonic series |
 | USER .SCL | Any Scala file loaded from the microSD card |
 
-The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with K1 on page 2, SHIFT + 16 LEVELS (TYPE), or the □ TUNING action pad, which also opens the .scl browser.
+The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad, which also opens the .scl browser.
 
 **DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. It's the controlled version of APX's first stage. **DETUNE** spreads unison voices.
 
@@ -127,12 +128,11 @@ An 8-voice synth with two wavetable oscillators. Each oscillator reads a table a
 
 ### Pages
 
-| Page | Row | K1 | K2 | K3 | ENCODER |
-| --- | --- | --- | --- | --- | --- |
-| 1 motion | 1 | TABLE A | POS A | TABLE B | POS B |
-| 1 motion | 2 | BLEND | ANIMATE | A.RATE | **APX** |
-| 2 tuning | 1 | TUNING | ROOT | DETUNE | OCTAVE |
-| 2 tuning | 2 | ATTACK | DECAY | RELEASE | LEVEL |
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | TABLE A | POS A | TABLE B | POS B | BLEND | ANIMATE |
+| 2 | A.RATE | **APX** | TUNING | ROOT | DETUNE | OCTAVE |
+| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | LEVEL |
 
 ### Tables and animations
 
@@ -158,12 +158,12 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 
 ### Pages
 
-| Page | Row | K1 | K2 | K3 | ENCODER |
-| --- | --- | --- | --- | --- | --- |
-| 1 swarm | 1 | TABLE | POS | ANIMATE | A.RATE |
-| 1 swarm | 2 | SWARM | DETUNE | NOISE | **APX** |
-| 2 tone | 1 | TUNING | ROOT | OCTAVE | BLEND |
-| 2 tone | 2 | PHASE M | RETRIG | RELEASE | LEVEL |
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | TABLE | POS | ANIMATE | A.RATE | SWARM | DETUNE |
+| 2 | NOISE | **APX** | TUNING | ROOT | OCTAVE | BLEND |
+| 3 | PHASE M | RETRIG |  |  |  |  |
+| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | LEVEL |
 
 BLEND balances the main oscillator against the swarm. PHASE M is phase modulation between them, for an edge without a filter. RETRIG restarts the oscillators' phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.
 

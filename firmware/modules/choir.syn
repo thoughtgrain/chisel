@@ -1,0 +1,15 @@
+name   GHOSTS
+about  Three detuned waves. Lean on it to open them
+voices 5
+knob   WIDTH 0 to 100    start 35
+knob   AIR   0 to 100    start 20
+knob   SLOW  5 to 4000   start 600 ms
+apart  = semitones(width / 200)
+one    = saw(note)
+two    = saw(note * apart)
+three  = saw(note / apart)
+breath = noise() * air / 300
+loud   = envelope(slow, 2000, 80, slow * 2)
+filter = 300 + 900 * loud + 5000 * press
+left   = lowpass(one + two + breath, filter, 20) * loud * 0.5
+right  = lowpass(one + three + breath, filter, 20) * loud * 0.5

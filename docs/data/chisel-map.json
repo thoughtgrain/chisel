@@ -631,6 +631,28 @@
             ],
             null
           ]
+        ],
+        [
+          [
+            [
+              "RELEASE",
+              "400",
+              0.5
+            ],
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ],
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
         ]
       ],
       "actions": [
@@ -1027,6 +1049,28 @@
               0.8
             ]
           ]
+        ],
+        [
+          [
+            [
+              "SUSTAIN",
+              "60",
+              0.6
+            ],
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ],
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
         ]
       ],
       "actions": [
@@ -1190,6 +1234,28 @@
               0.8
             ]
           ]
+        ],
+        [
+          [
+            [
+              "SUSTAIN",
+              "65",
+              0.65
+            ],
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ],
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
         ]
       ],
       "actions": [
@@ -1324,6 +1390,36 @@
               "0.0",
               0.8
             ]
+          ]
+        ],
+        [
+          [
+            [
+              "ATTACK",
+              "10",
+              0.1
+            ],
+            [
+              "DECAY",
+              "400",
+              0.5
+            ],
+            [
+              "SUSTAIN",
+              "80",
+              0.8
+            ],
+            [
+              "ENVELOPE",
+              "ADSR",
+              0
+            ]
+          ],
+          [
+            null,
+            null,
+            null,
+            null
           ]
         ]
       ],

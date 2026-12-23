@@ -1,0 +1,1201 @@
+# STRIKE: kits. Settings before the first drum are for all eight, or for the whole kit.
+from STRIKE
+
+name 808 STATE
+set APX 0
+set DRIVE 15
+set COMP 20
+drum 1
+set MODEL 808
+set TUNE -2
+set DECAY 1400
+set TONE 30
+set SNAP 40
+set LEVEL 3
+drum 2
+set MODEL NOISE
+set TUNE 0
+set DECAY 220
+set TONE 50
+set SNAP 60
+drum 3
+set MODEL MODAL
+set TUNE -3
+set DECAY 600
+set TONE 40
+set SNAP 30
+drum 4
+set MODEL CLAVE
+set TUNE 4
+set DECAY 60
+set TONE 60
+set SNAP 50
+drum 5
+set MODEL METAL
+set TUNE 2
+set DECAY 45
+set TONE 60
+set SNAP 40
+drum 6
+set MODEL METAL
+set TUNE 2
+set DECAY 480
+set TONE 60
+set SNAP 40
+drum 7
+set MODEL BURST
+set TUNE 0
+set DECAY 260
+set TONE 50
+set SNAP 60
+drum 8
+set MODEL COWBEL
+set TUNE 0
+set DECAY 320
+set TONE 50
+set SNAP 40
+
+name 909 CLUB
+set APX 0
+set DRIVE 28
+set COMP 40
+drum 1
+set MODEL ANALOG
+set TUNE 2
+set DECAY 320
+set TONE 55
+set SNAP 80
+set LEVEL 3
+drum 2
+set MODEL 909
+set TUNE 1
+set DECAY 200
+set TONE 55
+set SNAP 70
+drum 3
+set MODEL MODAL
+set TUNE 0
+set DECAY 420
+set TONE 50
+set SNAP 50
+drum 4
+set MODEL CLICK
+set TUNE 3
+set DECAY 50
+set TONE 70
+set SNAP 70
+drum 5
+set MODEL METAL
+set TUNE 0
+set DECAY 50
+set TONE 70
+set SNAP 60
+drum 6
+set MODEL METAL
+set TUNE 0
+set DECAY 360
+set TONE 70
+set SNAP 60
+drum 7
+set MODEL ROOM
+set TUNE 0
+set DECAY 320
+set TONE 55
+set SNAP 60
+drum 8
+set MODEL BELL
+set TUNE 5
+set DECAY 260
+set TONE 60
+set SNAP 50
+
+name DUSTY BREAK
+set APX 0
+set DRIVE 45
+set COMP 60
+set SWING 60
+drum 1
+set MODEL ANALOG
+set TUNE 4
+set DECAY 180
+set TONE 30
+set SNAP 70
+set LEVEL 2
+set APX 26
+drum 2
+set MODEL 909
+set TUNE -3
+set DECAY 160
+set TONE 35
+set SNAP 80
+set LEVEL 1
+set APX 30
+drum 3
+set MODEL CONGA
+set TUNE -4
+set DECAY 260
+set TONE 40
+set SNAP 40
+set LEVEL 0
+set APX 20
+drum 4
+set MODEL WOOD
+set TUNE -2
+set DECAY 60
+set TONE 40
+set SNAP 60
+drum 5
+set MODEL NOISE
+set TUNE -4
+set DECAY 40
+set TONE 35
+set SNAP 40
+set LEVEL -3
+set APX 28
+drum 6
+set MODEL NOISE
+set TUNE -4
+set DECAY 240
+set TONE 35
+set SNAP 40
+set LEVEL -4
+set APX 28
+drum 7
+set MODEL SNAP
+set TUNE -3
+set DECAY 120
+set TONE 40
+set SNAP 50
+drum 8
+set MODEL COWBEL
+set TUNE -5
+set DECAY 160
+set TONE 35
+set SNAP 40
+
+name BRUSH TRIO
+set APX 0
+set DRIVE 4
+set COMP 12
+set SWING 62
+drum 1
+set MODEL SUB
+set TUNE 3
+set DECAY 260
+set TONE 25
+set SNAP 30
+set LEVEL 0
+drum 2
+set MODEL BRUSH
+set TUNE 0
+set DECAY 420
+set TONE 45
+set SNAP 30
+drum 3
+set MODEL MODAL
+set TUNE -2
+set DECAY 700
+set TONE 35
+set SNAP 20
+drum 4
+set MODEL WOOD
+set TUNE 0
+set DECAY 90
+set TONE 50
+set SNAP 40
+drum 5
+set MODEL METAL
+set TUNE 5
+set DECAY 60
+set TONE 80
+set SNAP 20
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 5
+set DECAY 1100
+set TONE 80
+set SNAP 20
+set LEVEL -6
+drum 7
+set MODEL SNAP
+set TUNE 2
+set DECAY 80
+set TONE 60
+set SNAP 30
+set LEVEL -3
+drum 8
+set MODEL BELL
+set TUNE 7
+set DECAY 900
+set TONE 70
+set SNAP 20
+set LEVEL -6
+
+name TINY TOYS
+set APX 0
+set DRIVE 8
+set COMP 10
+drum 1
+set MODEL FM
+set TUNE 14
+set DECAY 90
+set TONE 60
+set SNAP 60
+drum 2
+set MODEL MODAL
+set TUNE 12
+set DECAY 90
+set TONE 70
+set SNAP 60
+drum 3
+set MODEL FM
+set TUNE 14
+set DECAY 140
+set TONE 60
+set SNAP 40
+drum 4
+set MODEL CLAVE
+set TUNE 10
+set DECAY 40
+set TONE 80
+set SNAP 60
+drum 5
+set MODEL FM
+set TUNE 9
+set DECAY 25
+set TONE 80
+set SNAP 50
+drum 6
+set MODEL FM
+set TUNE 9
+set DECAY 120
+set TONE 80
+set SNAP 50
+drum 7
+set MODEL SNAP
+set TUNE 9
+set DECAY 60
+set TONE 70
+set SNAP 60
+drum 8
+set MODEL BELL
+set TUNE 14
+set DECAY 260
+set TONE 70
+set SNAP 40
+
+name SUB PRESSURE
+set APX 0
+set DRIVE 34
+set COMP 45
+drum 1
+set MODEL SUB
+set TUNE -5
+set DECAY 2200
+set TONE 20
+set SNAP 45
+set LEVEL 4
+drum 2
+set MODEL 909
+set TUNE -4
+set DECAY 260
+set TONE 40
+set SNAP 70
+drum 3
+set MODEL FM
+set TUNE -10
+set DECAY 900
+set TONE 25
+set SNAP 30
+set LEVEL 2
+drum 4
+set MODEL CLICK
+set TUNE -4
+set DECAY 50
+set TONE 50
+set SNAP 60
+drum 5
+set MODEL METAL
+set TUNE -3
+set DECAY 35
+set TONE 50
+set SNAP 50
+set LEVEL -2
+drum 6
+set MODEL METAL
+set TUNE -3
+set DECAY 300
+set TONE 50
+set SNAP 50
+set LEVEL -3
+drum 7
+set MODEL ROOM
+set TUNE -4
+set DECAY 420
+set TONE 45
+set SNAP 60
+drum 8
+set MODEL ZAP
+set TUNE -9
+set DECAY 300
+set TONE 40
+set SNAP 50
+
+name TIN FACTORY
+set APX 0
+set DRIVE 60
+set COMP 50
+drum 1
+set MODEL FM
+set TUNE -2
+set DECAY 240
+set TONE 70
+set SNAP 80
+set LEVEL 2
+set APX 40
+drum 2
+set MODEL MODAL
+set TUNE 3
+set DECAY 300
+set TONE 80
+set SNAP 90
+set LEVEL 0
+set APX 45
+drum 3
+set MODEL FM
+set TUNE 2
+set DECAY 380
+set TONE 80
+set SNAP 60
+set LEVEL 0
+set APX 40
+drum 4
+set MODEL CLICK
+set TUNE 7
+set DECAY 30
+set TONE 90
+set SNAP 90
+drum 5
+set MODEL FM
+set TUNE 4
+set DECAY 40
+set TONE 90
+set SNAP 70
+set LEVEL -2
+set APX 40
+drum 6
+set MODEL FM
+set TUNE 4
+set DECAY 420
+set TONE 90
+set SNAP 70
+set LEVEL -3
+set APX 40
+drum 7
+set MODEL BURST
+set TUNE 5
+set DECAY 180
+set TONE 80
+set SNAP 80
+set LEVEL 0
+set APX 40
+drum 8
+set MODEL GLITCH
+set TUNE 0
+set DECAY 260
+set TONE 80
+set SNAP 70
+set LEVEL 0
+set APX 60
+
+name HAND DRUMS
+set APX 0
+set DRIVE 6
+set COMP 18
+set CHOKE OFF
+drum 1
+set MODEL SUB
+set TUNE 7
+set DECAY 340
+set TONE 35
+set SNAP 20
+set LEVEL 0
+drum 2
+set MODEL MODAL
+set TUNE -5
+set DECAY 180
+set TONE 40
+set SNAP 45
+drum 3
+set MODEL CONGA
+set TUNE 0
+set DECAY 320
+set TONE 50
+set SNAP 50
+drum 4
+set MODEL CLAVE
+set TUNE 0
+set DECAY 70
+set TONE 60
+set SNAP 40
+drum 5
+set MODEL NOISE
+set TUNE 3
+set DECAY 70
+set TONE 60
+set SNAP 20
+set LEVEL -4
+drum 6
+set MODEL NOISE
+set TUNE 3
+set DECAY 200
+set TONE 60
+set SNAP 20
+set LEVEL -5
+drum 7
+set MODEL SNAP
+set TUNE 0
+set DECAY 90
+set TONE 50
+set SNAP 60
+drum 8
+set MODEL COWBEL
+set TUNE 3
+set DECAY 420
+set TONE 55
+set SNAP 40
+
+name DEEP HOUSE
+set APX 0
+set DRIVE 18
+set COMP 32
+set SWING 56
+drum 1
+set MODEL ANALOG
+set TUNE 0
+set DECAY 420
+set TONE 35
+set SNAP 45
+set LEVEL 3
+drum 2
+set MODEL 909
+set TUNE 2
+set DECAY 150
+set TONE 45
+set SNAP 50
+set LEVEL -2
+drum 3
+set MODEL CONGA
+set TUNE 3
+set DECAY 240
+set TONE 45
+set SNAP 40
+drum 4
+set MODEL WOOD
+set TUNE 5
+set DECAY 45
+set TONE 65
+set SNAP 60
+drum 5
+set MODEL METAL
+set TUNE 1
+set DECAY 38
+set TONE 65
+set SNAP 45
+set LEVEL -2
+drum 6
+set MODEL METAL
+set TUNE 1
+set DECAY 260
+set TONE 65
+set SNAP 45
+set LEVEL -2
+drum 7
+set MODEL ROOM
+set TUNE 1
+set DECAY 360
+set TONE 60
+set SNAP 50
+drum 8
+set MODEL COWBEL
+set TUNE 7
+set DECAY 140
+set TONE 50
+set SNAP 40
+set LEVEL -3
+
+name TRAP SHINE
+set APX 0
+set DRIVE 24
+set COMP 38
+drum 1
+set MODEL 808
+set TUNE -4
+set DECAY 2600
+set TONE 40
+set SNAP 55
+set LEVEL 4
+drum 2
+set MODEL 909
+set TUNE 4
+set DECAY 170
+set TONE 65
+set SNAP 85
+drum 3
+set MODEL FM
+set TUNE -5
+set DECAY 500
+set TONE 40
+set SNAP 40
+drum 4
+set MODEL CLICK
+set TUNE 9
+set DECAY 25
+set TONE 85
+set SNAP 80
+drum 5
+set MODEL METAL
+set TUNE 7
+set DECAY 22
+set TONE 85
+set SNAP 60
+drum 6
+set MODEL METAL
+set TUNE 7
+set DECAY 200
+set TONE 85
+set SNAP 60
+drum 7
+set MODEL BURST
+set TUNE 3
+set DECAY 200
+set TONE 65
+set SNAP 75
+set LEVEL 2
+drum 8
+set MODEL ZAP
+set TUNE 5
+set DECAY 160
+set TONE 60
+set SNAP 60
+
+name LO-FI ROOM
+set APX 0
+set DRIVE 40
+set COMP 55
+set SWING 58
+drum 1
+set MODEL SUB
+set TUNE 5
+set DECAY 200
+set TONE 20
+set SNAP 50
+set LEVEL 2
+set APX 32
+drum 2
+set MODEL BRUSH
+set TUNE -4
+set DECAY 220
+set TONE 30
+set SNAP 50
+set LEVEL 1
+set APX 34
+drum 3
+set MODEL MODAL
+set TUNE -5
+set DECAY 340
+set TONE 25
+set SNAP 30
+set LEVEL 0
+set APX 30
+drum 4
+set MODEL WOOD
+set TUNE -5
+set DECAY 60
+set TONE 30
+set SNAP 50
+set LEVEL 0
+set APX 30
+drum 5
+set MODEL NOISE
+set TUNE -7
+set DECAY 45
+set TONE 20
+set SNAP 30
+set LEVEL -4
+set APX 36
+drum 6
+set MODEL NOISE
+set TUNE -7
+set DECAY 280
+set TONE 20
+set SNAP 30
+set LEVEL -5
+set APX 36
+drum 7
+set MODEL ROOM
+set TUNE -5
+set DECAY 260
+set TONE 25
+set SNAP 50
+set LEVEL 0
+set APX 32
+drum 8
+set MODEL BELL
+set TUNE -7
+set DECAY 300
+set TONE 25
+set SNAP 30
+set LEVEL -3
+set APX 34
+
+name ELECTRO
+set APX 0
+set DRIVE 22
+set COMP 30
+drum 1
+set MODEL 808
+set TUNE 3
+set DECAY 500
+set TONE 50
+set SNAP 70
+set LEVEL 2
+drum 2
+set MODEL NOISE
+set TUNE 4
+set DECAY 260
+set TONE 70
+set SNAP 80
+drum 3
+set MODEL FM
+set TUNE 4
+set DECAY 300
+set TONE 60
+set SNAP 60
+drum 4
+set MODEL CLICK
+set TUNE 5
+set DECAY 40
+set TONE 75
+set SNAP 70
+drum 5
+set MODEL FM
+set TUNE 0
+set DECAY 35
+set TONE 75
+set SNAP 60
+drum 6
+set MODEL FM
+set TUNE 0
+set DECAY 260
+set TONE 75
+set SNAP 60
+drum 7
+set MODEL BURST
+set TUNE 4
+set DECAY 300
+set TONE 70
+set SNAP 70
+drum 8
+set MODEL ZAP
+set TUNE 0
+set DECAY 340
+set TONE 65
+set SNAP 60
+
+name GLITCH BOX
+set DRIVE 30
+set COMP 35
+set APX ALL +20
+drum 1
+set MODEL FM
+set TUNE 0
+set DECAY 160
+set TONE 50
+set SNAP 70
+set LEVEL 1
+set APX 70
+drum 2
+set MODEL NOISE
+set TUNE 2
+set DECAY 120
+set TONE 60
+set SNAP 80
+set LEVEL 0
+set APX 80
+drum 3
+set MODEL FM
+set TUNE 7
+set DECAY 200
+set TONE 60
+set SNAP 60
+set LEVEL 0
+set APX 85
+drum 4
+set MODEL CLICK
+set TUNE 0
+set DECAY 25
+set TONE 80
+set SNAP 90
+set LEVEL 0
+set APX 60
+drum 5
+set MODEL NOISE
+set TUNE 5
+set DECAY 20
+set TONE 80
+set SNAP 70
+set LEVEL 0
+set APX 80
+drum 6
+set MODEL FM
+set TUNE 5
+set DECAY 180
+set TONE 80
+set SNAP 70
+set LEVEL -2
+set APX 85
+drum 7
+set MODEL BURST
+set TUNE 2
+set DECAY 120
+set TONE 70
+set SNAP 80
+set LEVEL 0
+set APX 75
+drum 8
+set MODEL GLITCH
+set TUNE 0
+set DECAY 400
+set TONE 60
+set SNAP 70
+set LEVEL 0
+set APX 95
+
+name CATHEDRAL
+set APX 0
+set DRIVE 6
+set COMP 15
+set CHOKE OFF
+drum 1
+set MODEL SUB
+set TUNE -3
+set DECAY 1800
+set TONE 30
+set SNAP 30
+set LEVEL 2
+drum 2
+set MODEL MODAL
+set TUNE -2
+set DECAY 900
+set TONE 50
+set SNAP 40
+drum 3
+set MODEL MODAL
+set TUNE -7
+set DECAY 2200
+set TONE 35
+set SNAP 30
+drum 4
+set MODEL CLAVE
+set TUNE 2
+set DECAY 400
+set TONE 60
+set SNAP 30
+drum 5
+set MODEL METAL
+set TUNE 8
+set DECAY 200
+set TONE 75
+set SNAP 20
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 8
+set DECAY 2600
+set TONE 75
+set SNAP 20
+set LEVEL -6
+drum 7
+set MODEL ROOM
+set TUNE -2
+set DECAY 1200
+set TONE 50
+set SNAP 40
+drum 8
+set MODEL BELL
+set TUNE 0
+set DECAY 3200
+set TONE 60
+set SNAP 20
+
+name PUNK GARAGE
+set APX 0
+set DRIVE 72
+set COMP 70
+drum 1
+set MODEL ANALOG
+set TUNE 5
+set DECAY 220
+set TONE 65
+set SNAP 90
+set LEVEL 2
+set APX 20
+drum 2
+set MODEL 909
+set TUNE 0
+set DECAY 280
+set TONE 70
+set SNAP 95
+set LEVEL 2
+set APX 24
+drum 3
+set MODEL MODAL
+set TUNE 2
+set DECAY 380
+set TONE 60
+set SNAP 80
+set LEVEL 1
+set APX 20
+drum 4
+set MODEL WOOD
+set TUNE 3
+set DECAY 50
+set TONE 70
+set SNAP 80
+drum 5
+set MODEL METAL
+set TUNE -2
+set DECAY 70
+set TONE 75
+set SNAP 70
+set LEVEL 0
+set APX 18
+drum 6
+set MODEL METAL
+set TUNE -2
+set DECAY 700
+set TONE 75
+set SNAP 70
+set LEVEL 0
+set APX 18
+drum 7
+set MODEL SNAP
+set TUNE 0
+set DECAY 140
+set TONE 60
+set SNAP 80
+drum 8
+set MODEL COWBEL
+set TUNE 0
+set DECAY 260
+set TONE 65
+set SNAP 70
+
+name MINIMAL
+set APX 0
+set DRIVE 5
+set COMP 10
+drum 1
+set MODEL SUB
+set TUNE 0
+set DECAY 180
+set TONE 30
+set SNAP 60
+set LEVEL 1
+drum 2
+set MODEL MODAL
+set TUNE 9
+set DECAY 50
+set TONE 60
+set SNAP 70
+set LEVEL -3
+drum 3
+set MODEL FM
+set TUNE 10
+set DECAY 80
+set TONE 50
+set SNAP 40
+set LEVEL -3
+drum 4
+set MODEL CLICK
+set TUNE 12
+set DECAY 15
+set TONE 80
+set SNAP 70
+set LEVEL -2
+drum 5
+set MODEL NOISE
+set TUNE 9
+set DECAY 15
+set TONE 80
+set SNAP 40
+set LEVEL -5
+drum 6
+set MODEL NOISE
+set TUNE 9
+set DECAY 70
+set TONE 80
+set SNAP 40
+set LEVEL -6
+drum 7
+set MODEL SNAP
+set TUNE 7
+set DECAY 40
+set TONE 70
+set SNAP 60
+set LEVEL -3
+drum 8
+set MODEL ZAP
+set TUNE 12
+set DECAY 60
+set TONE 60
+set SNAP 50
+set LEVEL -4
+
+name SPACE LAB
+set APX 0
+set DRIVE 14
+set COMP 20
+drum 1
+set MODEL FM
+set TUNE -7
+set DECAY 900
+set TONE 40
+set SNAP 40
+set LEVEL 2
+set APX 20
+drum 2
+set MODEL NOISE
+set TUNE -6
+set DECAY 700
+set TONE 40
+set SNAP 40
+set LEVEL 0
+set APX 34
+drum 3
+set MODEL FM
+set TUNE -3
+set DECAY 1400
+set TONE 60
+set SNAP 30
+set LEVEL 0
+set APX 26
+drum 4
+set MODEL CLAVE
+set TUNE 14
+set DECAY 160
+set TONE 70
+set SNAP 40
+drum 5
+set MODEL FM
+set TUNE 12
+set DECAY 90
+set TONE 70
+set SNAP 40
+set LEVEL -3
+set APX 30
+drum 6
+set MODEL FM
+set TUNE 12
+set DECAY 1500
+set TONE 70
+set SNAP 40
+set LEVEL -4
+set APX 30
+drum 7
+set MODEL ROOM
+set TUNE 6
+set DECAY 900
+set TONE 60
+set SNAP 40
+set LEVEL 0
+set APX 30
+drum 8
+set MODEL ZAP
+set TUNE -4
+set DECAY 1800
+set TONE 50
+set SNAP 40
+set LEVEL 0
+set APX 40
+
+name MARCHING
+set APX 0
+set DRIVE 16
+set COMP 48
+set CHOKE OFF
+drum 1
+set MODEL ANALOG
+set TUNE -5
+set DECAY 520
+set TONE 45
+set SNAP 60
+set LEVEL 3
+drum 2
+set MODEL MODAL
+set TUNE 6
+set DECAY 140
+set TONE 75
+set SNAP 95
+set LEVEL 1
+drum 3
+set MODEL MODAL
+set TUNE 4
+set DECAY 300
+set TONE 60
+set SNAP 70
+set LEVEL 1
+drum 4
+set MODEL WOOD
+set TUNE 7
+set DECAY 35
+set TONE 80
+set SNAP 90
+drum 5
+set MODEL METAL
+set TUNE 3
+set DECAY 80
+set TONE 80
+set SNAP 50
+set LEVEL -3
+drum 6
+set MODEL METAL
+set TUNE 3
+set DECAY 1600
+set TONE 80
+set SNAP 60
+set LEVEL -2
+drum 7
+set MODEL BURST
+set TUNE 1
+set DECAY 90
+set TONE 65
+set SNAP 70
+set LEVEL -2
+drum 8
+set MODEL BELL
+set TUNE 9
+set DECAY 600
+set TONE 75
+set SNAP 50
+set LEVEL -4
+
+name RUBBER BAND
+set APX 0
+set DRIVE 26
+set COMP 25
+drum 1
+set MODEL 808
+set TUNE 7
+set DECAY 700
+set TONE 30
+set SNAP 20
+set LEVEL 2
+drum 2
+set MODEL BRUSH
+set TUNE 7
+set DECAY 120
+set TONE 55
+set SNAP 70
+drum 3
+set MODEL CONGA
+set TUNE 9
+set DECAY 420
+set TONE 55
+set SNAP 60
+set LEVEL 1
+drum 4
+set MODEL WOOD
+set TUNE 11
+set DECAY 80
+set TONE 60
+set SNAP 50
+drum 5
+set MODEL NOISE
+set TUNE 0
+set DECAY 30
+set TONE 45
+set SNAP 60
+set LEVEL -2
+drum 6
+set MODEL NOISE
+set TUNE 0
+set DECAY 160
+set TONE 45
+set SNAP 60
+set LEVEL -2
+drum 7
+set MODEL SNAP
+set TUNE -7
+set DECAY 200
+set TONE 45
+set SNAP 60
+drum 8
+set MODEL ZAP
+set TUNE 9
+set DECAY 420
+set TONE 55
+set SNAP 50
+set LEVEL 1
+
+name NIGHT MARKET
+set APX 0
+set DRIVE 20
+set COMP 34
+set SWING 57
+drum 1
+set MODEL FM
+set TUNE 1
+set DECAY 300
+set TONE 40
+set SNAP 55
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE -1
+set DECAY 190
+set TONE 50
+set SNAP 60
+set LEVEL 0
+set APX 14
+drum 3
+set MODEL CONGA
+set TUNE -2
+set DECAY 380
+set TONE 45
+set SNAP 50
+drum 4
+set MODEL CLAVE
+set TUNE -3
+set DECAY 90
+set TONE 55
+set SNAP 60
+drum 5
+set MODEL FM
+set TUNE -4
+set DECAY 45
+set TONE 60
+set SNAP 40
+set LEVEL -2
+drum 6
+set MODEL METAL
+set TUNE -5
+set DECAY 420
+set TONE 55
+set SNAP 40
+set LEVEL -3
+drum 7
+set MODEL BURST
+set TUNE -2
+set DECAY 240
+set TONE 50
+set SNAP 55
+drum 8
+set MODEL BELL
+set TUNE 3
+set DECAY 1100
+set TONE 60
+set SNAP 40
+set LEVEL -1

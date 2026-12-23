@@ -1,0 +1,333 @@
+// Playing a compiled file: ModuleSynth and ModuleEffect.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+
+#include "modules/module.hpp"
+
+namespace chisel::modules {
+
+using dsp::kBlock;
+using dsp::kSr;
+
+namespace {
+
+using Slot = std::array<float, kBlock>;
+
+struct State { float a = 0, b = 0; dsp::Svf f; dsp::Rng rng; dsp::Env env; bool set = false; };
+
+// Everything one voice, or one side of an effect, remembers.
+struct Memory {
+  std::vector<State> st;
+  std::vector<dsp::Delay> dl;
+  std::vector<dsp::Apx> apx;
+  std::vector<dsp::Fdn> hall;
+  std::vector<float> was;
+  void init(const Module& m, uint32_t seed) {
+    st.resize(static_cast<size_t>(m.states));
+    for (auto& s : st) s.rng = dsp::Rng(seed = seed * 1664525u + 1013904223u);
+    dl.resize(static_cast<size_t>(m.delays));
+    for (auto& d : dl) d.init(static_cast<int>(kSr * (m.synth ? 0.25f : 2.0f)));
+    apx.resize(static_cast<size_t>(m.apxs));
+    for (auto& a : apx) { a.init(); a.rng = dsp::Rng(seed += 77); }
+    hall.resize(static_cast<size_t>(m.halls));
+    for (auto& h : hall) h.init();
+    was.assign(m.loops.size(), 0.0f);
+  }
+  void note() {  // a new note starts clean
+    for (auto& s : st) { const auto keep = s.rng; s = State{}; s.rng = keep; s.b = s.rng.uni(); s.env.gate(true); }
+    for (auto& d : dl) d.clear();
+    std::fill(was.begin(), was.end(), 0.0f);
+  }
+};
+
+// The step a saw or a square makes, rounded off enough not to alias badly.
+float blep(float t, float dt) {
+  if (dt <= 0) return 0;
+  if (t < dt) { t /= dt; return t + t - t * t - 1; }
+  if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
+  return 0;
+}
+
+struct Machine {
+  const Module& m;
+  std::vector<Slot> slot;
+  bool loops;
+  int kind = 0;       // which kind of envelope they all are
+  bool cut = false;   // everything off: even one that plays its whole shape
+  float loud = -1;    // the loudest note's envelope
+  explicit Machine(const Module& mod) : m(mod), slot(static_cast<size_t>(mod.slots)), loops(!mod.loops.empty()) {
+    for (auto& s : slot) s.fill(0);
+    for (const auto& [i, v] : m.constants) slot[static_cast<size_t>(i)].fill(v);
+  }
+  void give(int s, float v) { if (s >= 0) slot[static_cast<size_t>(s)].fill(v); }
+
+  // The parts that hold still, once a period.
+  void settle(int) { for (const auto& n : m.nodes) if (n.steady) { run(n, nullptr, 0, 1, true); slot[static_cast<size_t>(n.out)].fill(slot[static_cast<size_t>(n.out)][0]); } }
+  void play(Memory& mem, int n, bool held) {
+    if (!loops) { for (const auto& x : m.nodes) if (!x.steady) run(x, &mem, 0, n, held); return; }
+    for (int i = 0; i < n; ++i) {
+      for (size_t k = 0; k < m.loops.size(); ++k) slot[static_cast<size_t>(m.loops[k].read)][static_cast<size_t>(i)] = mem.was[k];
+      for (const auto& x : m.nodes) if (!x.steady) run(x, &mem, i, i + 1, held);
+      for (size_t k = 0; k < m.loops.size(); ++k) { const float v = slot[static_cast<size_t>(m.loops[k].write)][static_cast<size_t>(i)]; mem.was[k] = std::isfinite(v) ? std::clamp(v, -100000.0f, 100000.0f) : 0.0f; }
+    }
+  }
+
+  void run(const Node& n, Memory* mem, int from, int to, bool held) {
+    float* o = slot[static_cast<size_t>(n.out)].data();
+    auto in = [&](size_t i) { return slot[static_cast<size_t>(n.in[i])].data(); };
+    const float* a = n.in.empty() ? o : in(0);
+    const float* b = n.in.size() > 1 ? in(1) : o;
+    const float* c = n.in.size() > 2 ? in(2) : o;
+    State* s = n.state >= 0 && mem ? &mem->st[static_cast<size_t>(n.state)] : nullptr;
+    auto each = [&](auto f) { for (int i = from; i < to; ++i) o[i] = f(i); };
+    switch (n.op) {
+      case Op::Add: each([&](int i) { return a[i] + b[i]; }); break;
+      case Op::Sub: each([&](int i) { return a[i] - b[i]; }); break;
+      case Op::Mul: each([&](int i) { return a[i] * b[i]; }); break;
+      case Op::Div: each([&](int i) { return std::fabs(b[i]) < 1e-9f ? 0.0f : a[i] / b[i]; }); break;
+      case Op::Pow: each([&](int i) { return std::pow(std::max(0.0f, a[i]), std::clamp(b[i], -40.0f, 40.0f)); }); break;
+      case Op::Neg: each([&](int i) { return -a[i]; }); break;
+      case Op::Less: each([&](int i) { return a[i] < b[i] ? 1.0f : 0.0f; }); break;
+      case Op::More: each([&](int i) { return a[i] > b[i] ? 1.0f : 0.0f; }); break;
+      case Op::Same: each([&](int i) { return std::fabs(a[i] - b[i]) < 1e-4f ? 1.0f : 0.0f; }); break;
+      case Op::And: each([&](int i) { return a[i] != 0 && b[i] != 0 ? 1.0f : 0.0f; }); break;
+      case Op::Or: each([&](int i) { return a[i] != 0 || b[i] != 0 ? 1.0f : 0.0f; }); break;
+      case Op::Not: each([&](int i) { return a[i] != 0 ? 0.0f : 1.0f; }); break;
+      case Op::If: each([&](int i) { return a[i] != 0 ? b[i] : c[i]; }); break;
+      case Op::Abs: each([&](int i) { return std::fabs(a[i]); }); break;
+      case Op::Sqrt: each([&](int i) { return std::sqrt(std::max(0.0f, a[i])); }); break;
+      case Op::Floor: each([&](int i) { return std::floor(a[i]); }); break;
+      case Op::Round: each([&](int i) { return std::round(a[i]); }); break;
+      case Op::Min: each([&](int i) { return std::min(a[i], b[i]); }); break;
+      case Op::Max: each([&](int i) { return std::max(a[i], b[i]); }); break;
+      case Op::Limit: each([&](int i) { return std::min(std::max(a[i], b[i]), std::max(b[i], c[i])); }); break;
+      case Op::SinOf: each([&](int i) { return std::sin(a[i]); }); break;
+      case Op::Semitones: each([&](int i) { return std::exp2(std::clamp(a[i], -120.0f, 120.0f) / 12.0f); }); break;
+      case Op::Decibels: each([&](int i) { return std::pow(10.0f, std::clamp(a[i], -120.0f, 40.0f) / 20.0f); }); break;
+      case Op::Mix: each([&](int i) { return dsp::lerp(a[i], b[i], std::clamp(c[i] * 0.01f, 0.0f, 1.0f)); }); break;
+      case Op::Pick: each([&](int i) { return in(1 + static_cast<size_t>(std::clamp(static_cast<int>(std::lround(std::clamp(a[i], 0.0f, 100.0f))), 0, static_cast<int>(n.in.size()) - 2)))[i]; }); break;
+      case Op::Sine: each([&](int i) { const float y = std::sin(dsp::kTwoPi * s->a); turn(*s, a[i]); return y; }); break;
+      case Op::Saw: each([&](int i) { const float dt = step(a[i]), y = 2 * s->a - 1 - blep(s->a, dt); turn(*s, a[i]); return y; }); break;
+      case Op::Square: each([&](int i) {
+        const float dt = step(a[i]), w = std::clamp(b[i] * 0.01f, 0.02f, 0.98f);
+        float t2 = s->a + 1 - w; t2 -= std::floor(t2);
+        const float y = (s->a < w ? 1.0f : -1.0f) + blep(s->a, dt) - blep(t2, dt);
+        turn(*s, a[i]);
+        return y;
+      }); break;
+      case Op::Triangle: each([&](int i) { const float y = 1 - 4 * std::fabs(s->a - 0.5f); turn(*s, a[i]); return -y; }); break;
+      case Op::Noise: each([&](int) { return s->rng.bi(); }); break;
+      case Op::Random: if (!s->set && !m.synth) { s->b = s->rng.uni(); } s->set = true; each([&](int) { return s->b; }); break;
+      case Op::Envelope: {
+        const float* r = in(3);
+        s->env.set(a[from], std::max(1.0f, b[from]), std::clamp(c[from] * 0.01f, 0.0f, 1.0f), std::max(2.0f, r[from]), kind);
+        if (cut) s->env.stop();
+        else if (!held && s->env.st != dsp::Env::Release && s->env.st != dsp::Env::Idle) s->env.gate(false);
+        each([&](int) { return s->env.tick(); });
+        if (n.in[0] == m.shape[0] && n.in[1] == m.shape[1] && n.in[3] == m.shape[3]) loud = std::max(loud, s->env.v);
+        break;
+      }
+      case Op::Lowpass: case Op::Highpass: case Op::Bandpass: each([&](int i) {
+        if (!s->set || std::fabs(b[i] - s->a) > std::fabs(s->a) * 0.002f || c[i] != s->b) {
+          s->a = b[i]; s->b = c[i]; s->set = true;
+          const float q = std::clamp(c[i] * 0.01f, 0.0f, 1.0f);
+          s->f.set(std::isfinite(b[i]) ? b[i] : 1000.0f, 0.7f + q * q * 18.0f);
+        }
+        s->f.tick(std::clamp(a[i], -20.0f, 20.0f));
+        return n.op == Op::Lowpass ? s->f.lp : n.op == Op::Highpass ? s->f.hp : s->f.bp * s->f.k;
+      }); break;
+      case Op::Delay: {
+        auto& d = mem->dl[static_cast<size_t>(n.delay)];
+        each([&](int i) {
+          const float y = d.read(std::isfinite(b[i]) ? b[i] * kSr : 1.0f);
+          const float x = a[i] + y * std::clamp(c[i] * 0.01f, 0.0f, 0.99f);
+          d.push(std::isfinite(x) ? std::clamp(x, -8.0f, 8.0f) : 0.0f);
+          return y;
+        });
+        break;
+      }
+      case Op::Smooth: each([&](int i) { if (!s->set) { s->a = a[i]; s->set = true; } if (b[i] != s->b || s->f.a1 == 0) { s->b = b[i]; s->f.a1 = 1 - dsp::coef_ms(std::max(0.02f, b[i])); } s->a += (a[i] - s->a) * s->f.a1; if (!std::isfinite(s->a)) s->a = 0; return s->a; }); break;
+      case Op::Hold: each([&](int i) { s->a += std::clamp(b[i], 0.0f, kSr) / kSr; if (!s->set || s->a >= 1) { s->a -= std::floor(s->a); s->b = a[i]; s->set = true; } return s->b; }); break;
+      case Op::Soft: each([&](int i) { return dsp::softclip(a[i]); }); break;
+      case Op::Hard: each([&](int i) { return std::clamp(a[i], -1.0f, 1.0f); }); break;
+      case Op::Fold: each([&](int i) { const float x = std::clamp(a[i], -50.0f, 50.0f) * 0.25f + 0.25f; return 4 * std::fabs(x - std::floor(x + 0.5f)) - 1; }); break;
+      case Op::Crush: each([&](int i) { const float k = std::exp2(std::clamp(b[i], 1.0f, 16.0f) - 1); return std::round(a[i] * k) / k; }); break;
+      case Op::Glitch: { auto& x = mem->apx[static_cast<size_t>(n.apx)]; each([&](int i) { x.amount = std::clamp(b[i], 0.0f, 100.0f); const float y = x.process(a[i]); return y; }); break; }
+      case Op::Reverb: {
+        std::array<float, kBlock> l{}, r{};
+        for (int i = from; i < to; ++i) l[static_cast<size_t>(i - from)] = r[static_cast<size_t>(i - from)] = std::isfinite(a[i]) ? std::clamp(a[i], -4.0f, 4.0f) : 0.0f;
+        mem->hall[static_cast<size_t>(n.hall)].process(l.data(), r.data(), to - from, 0.6f, std::clamp(b[from], 0.1f, 30.0f), 0.3f, 0, 0.3f, 1, 1);
+        for (int i = from; i < to; ++i) o[i] = l[static_cast<size_t>(i - from)];
+        break;
+      }
+    }
+  }
+  static float step(float hz) { return std::isfinite(hz) ? std::clamp(std::fabs(hz) / kSr, 0.0f, 0.5f) : 0.0f; }
+  static void turn(State& s, float hz) { s.a += std::isfinite(hz) ? std::clamp(hz / kSr, -0.5f, 0.5f) : 0.0f; s.a -= std::floor(s.a); }
+};
+
+float safe(float x) { return std::isfinite(x) ? std::clamp(x, -4.0f, 4.0f) : 0.0f; }
+
+// What both kinds share: the knobs, the clock and the picture.
+class Base : public dsp::Device {
+ public:
+  explicit Base(const Module& m) : Device(m.spec), m_(m), vm_(m) {}
+  void visual(dsp::Visual& v) const override {
+    v.kind = dsp::Visual::Kind::Module;
+    v.na = 64;
+    for (size_t i = 0; i < 64; ++i) v.a[i] = scope_[(at_ + i) % 64];
+    v.effect = m_.about;
+  }
+
+ protected:
+  const Module& m_;
+  Machine vm_;
+  std::array<float, 64> scope_{};
+  size_t at_ = 0;
+  double time_ = 0;
+  void begin(int n, const dsp::Ctx& c) {
+    for (size_t k = 0; k < m_.knob_slot.size(); ++k) vm_.give(m_.knob_slot[k], v(static_cast<int>(k)));
+    vm_.give(m_.given.tempo, c.bpm);
+    vm_.give(m_.given.beat, 60.0f / c.bpm);
+    if (m_.given.time >= 0) for (int i = 0; i < n; ++i) vm_.slot[static_cast<size_t>(m_.given.time)][static_cast<size_t>(i)] = static_cast<float>(time_ + static_cast<double>(i) / static_cast<double>(kSr));
+    time_ += static_cast<double>(n) / static_cast<double>(kSr);
+  }
+  void look(const float* l, int n) {  // four points a period: about 40 ms across the screen
+    for (int i = 0; i < n; i += 32) { scope_[at_] = std::clamp(l[i], -1.0f, 1.0f); at_ = (at_ + 1) % 64; }
+  }
+};
+
+class ModuleSynth final : public Base {
+ public:
+  explicit ModuleSynth(const Module& m) : Base(m), voices_(static_cast<size_t>(m.voices)) {
+    uint32_t seed = 11;
+    for (auto& vc : voices_) vc.mem.init(m, seed += 101);
+  }
+  int tuning() const override { return m_.tuning >= 0 ? vi(m_.tuning) : 0; }
+  void note_on(int degree, float vel) override {
+    Voice* to = &voices_[0];
+    for (auto& vc : voices_) {  // a free one, or the oldest
+      if (!vc.sounding) { to = &vc; break; }
+      if (vc.born < to->born) to = &vc;
+    }
+    to->mem.note();
+    to->degree = degree; to->vel = vel; to->press = to->want = 0; to->held = to->sounding = true; to->age = 0; to->quiet = 0; to->fade = 0; to->cut = false; to->env = dsp::Env{}; to->env.gate(true);
+    to->born = ++count_;
+  }
+  void note_off(int degree) override { for (auto& vc : voices_) if (vc.held && vc.degree == degree) vc.held = false; }
+  void pressure(int degree, float p) override { for (auto& vc : voices_) if (vc.held && vc.degree == degree) vc.want = p; }
+  void all_off() override { for (auto& vc : voices_) { vc.held = false; vc.cut = true; } }
+  bool envelope(Shape* s) const override {
+    if (m_.envelope < 0) return false;
+    s->kind = vi(m_.envelope);
+    float* to[] = {&s->a, &s->d, &s->s, &s->r};
+    for (size_t k = 0; k < 4; ++k) *to[k] = m_.adsr[k] >= 0 ? v(m_.adsr[k]) : vm_.slot[static_cast<size_t>(m_.shape[k])][0];
+    s->a = std::clamp(std::isfinite(s->a) ? s->a : 0.0f, 0.0f, 20000.0f);
+    s->d = std::clamp(std::isfinite(s->d) ? s->d : 1.0f, 1.0f, 20000.0f);
+    s->r = std::clamp(std::isfinite(s->r) ? s->r : 2.0f, 2.0f, 20000.0f);
+    s->s = std::clamp(std::isfinite(s->s) ? s->s * 0.01f : 0.0f, 0.0f, 1.0f);
+    s->now = loud_;
+    return true;
+  }
+  void kill() override { for (auto& vc : voices_) vc.held = vc.sounding = false; }
+  void action(int i, bool down, float p) override { if (i == 3) { if (down) note_on(0, 0.6f + 0.4f * p); else note_off(0); } }
+  void process(float* l, float* r, int n, const dsp::Ctx& c) override {
+    begin(n, c);
+    const float gain = (m_.level >= 0 ? params::db_to_gain(v(m_.level)) : 1.0f) * 0.35f;
+    const float root = 48.0f + (m_.root >= 0 ? static_cast<float>(vi(m_.root)) : 0.0f);
+    std::array<float, kBlock> seen{};
+    bool settled = false;
+    vm_.kind = m_.envelope >= 0 ? vi(m_.envelope) : 0;
+    vm_.loud = -1;
+    if (m_.shaped && ++looked_ % 32 == 0) { vm_.settle(n); settled = m_.given.hit < 0; }  // the picture follows the knobs with nothing playing
+    for (auto& vc : voices_) {
+      if (!vc.sounding) continue;
+      vm_.cut = vc.cut;
+      vm_.give(m_.given.note, dsp::tuning(tuning()).hz(vc.degree, root) * dsp::bend_ratio(tuning(), vc.degree, bend));
+      vm_.give(m_.given.hit, vc.vel);
+      vm_.give(m_.given.held, vc.held ? 1.0f : 0.0f);
+      auto ramp = [&](int s, float from, float by) { if (s >= 0) for (int i = 0; i < n; ++i) vm_.slot[static_cast<size_t>(s)][static_cast<size_t>(i)] = from + by * static_cast<float>(i); };
+      const float to = vc.press + (vc.want - vc.press) * 0.12f;
+      ramp(m_.given.press, vc.press, (to - vc.press) / static_cast<float>(n));
+      vc.press = to;
+      ramp(m_.given.age, vc.age, 1.0f / kSr);
+      vc.age += static_cast<float>(n) / kSr;
+      if (!settled || m_.given.hit >= 0) { vm_.settle(n); settled = true; }
+      vm_.play(vc.mem, n, vc.held);
+      const float* a = m_.left >= 0 ? vm_.slot[static_cast<size_t>(m_.left)].data() : vm_.slot[static_cast<size_t>(m_.out)].data();
+      const float* b = m_.right >= 0 ? vm_.slot[static_cast<size_t>(m_.right)].data() : a;
+      float peak = 0;
+      const bool own = m_.adsr[0] >= 0;
+      if (own) {
+        vc.env.set(v(m_.adsr[0]), v(m_.adsr[1]), pct(m_.adsr[2]), v(m_.adsr[3]), vm_.kind);
+        if (vc.cut) vc.env.stop();
+        else if (!vc.held && vc.env.st != dsp::Env::Release && vc.env.active()) vc.env.gate(false);
+      }
+      for (int i = 0; i < n; ++i) {
+        // without an envelope of its own a note still starts and stops cleanly
+        const float want = m_.shaped || vc.held ? 1.0f : 0.0f;
+        vc.fade += (want - vc.fade) * (want > vc.fade ? 0.02f : 0.0012f);
+        const float g = (own ? vc.env.tick() : vc.fade) * gain;  // or with the one it was given
+        const float x = safe(a[i]) * g, y = safe(b[i]) * g;
+        l[i] += x; r[i] += y; seen[static_cast<size_t>(i)] += x;
+        peak = std::max(peak, std::max(std::fabs(x), std::fabs(y)));
+      }
+      if (own) vm_.loud = std::max(vm_.loud, vc.env.v);
+      vc.quiet = !vc.held && peak < 1e-4f ? vc.quiet + n : 0;
+      if (vc.quiet > static_cast<int>(kSr * 0.3f) || (!vc.held && vc.age > 60)) vc.sounding = false;  // it has died away
+    }
+    look(seen.data(), n);
+    loud_ = vm_.loud;
+  }
+
+ private:
+  float loud_ = -1;
+  uint32_t looked_ = 0;
+  struct Voice { Memory mem; dsp::Env env; bool cut = false; int degree = 0; float vel = 0, press = 0, want = 0, age = 0, fade = 0; bool held = false, sounding = false; int quiet = 0; uint32_t born = 0; };
+  std::vector<Voice> voices_;
+  uint32_t count_ = 0;
+};
+
+class ModuleEffect final : public Base {
+ public:
+  explicit ModuleEffect(const Module& m) : Base(m) { side_[0].init(m, 7); if (!m.stereo) side_[1].init(m, 9); }
+  void process(float* l, float* r, int n, const dsp::Ctx& c) override {
+    begin(n, c);
+    vm_.settle(n);
+    const float wet = m_.mix >= 0 ? pct(m_.mix) : 1.0f;
+    auto put = [&](int s, auto f) { if (s >= 0) for (int i = 0; i < n; ++i) vm_.slot[static_cast<size_t>(s)][static_cast<size_t>(i)] = f(i); };
+    auto out = [&](float* to, int s) { const float* x = vm_.slot[static_cast<size_t>(s)].data(); for (int i = 0; i < n; ++i) to[i] = dsp::lerp(to[i], safe(x[i]), wet); };
+    if (m_.stereo) {
+      put(m_.given.in, [&](int i) { return (l[i] + r[i]) * 0.5f; });
+      put(m_.given.left, [&](int i) { return l[i]; });
+      put(m_.given.right, [&](int i) { return r[i]; });
+      vm_.play(side_[0], n, true);
+      out(l, m_.left >= 0 ? m_.left : m_.out);
+      out(r, m_.right >= 0 ? m_.right : m_.out);
+    } else {  // the same thing done to each side
+      int k = 0;
+      for (float* x : {l, r}) {
+        put(m_.given.in, [&](int i) { return x[i]; });
+        vm_.play(side_[k++], n, true);
+        out(x, m_.out);
+      }
+    }
+    look(l, n);
+  }
+
+ private:
+  std::array<Memory, 2> side_;
+};
+
+}  // namespace
+
+std::unique_ptr<dsp::Device> Library::make(std::string_view id) const {
+  const auto* m = find(id);
+  if (!m) return nullptr;
+  if (m->synth) return std::make_unique<ModuleSynth>(*m);
+  return std::make_unique<ModuleEffect>(*m);
+}
+
+}  // namespace chisel::modules

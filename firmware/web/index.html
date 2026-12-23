@@ -72,6 +72,19 @@ aside kbd{font:700 12px "JetBrains Mono",monospace;background:#2d2e33;border-rad
 aside p{color:var(--mute);margin:6px 0}
 .note{border-top:1px solid #333;margin-top:18px;padding-top:12px;font-size:14px}
 #msg{font:14px "JetBrains Mono",monospace;color:var(--mute);min-height:1.5em;margin-top:10px}
+.own{margin-top:26px}
+.own h2{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:0}
+.own p{color:var(--mute);max-width:66ch;margin:6px 0 12px}
+.ownbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:10px;font-size:14px}
+.ownbar select,.ownbar input{font:14px "JetBrains Mono",monospace;background:#232428;color:var(--ink);border:1px solid #74757b;border-radius:6px;padding:8px 10px;min-height:44px;max-width:100%}
+.ownbar input{width:15ch}
+.ownbar button{font:700 14px/1 "JetBrains Mono",monospace;background:#2d2e33;color:var(--ink);border:1px solid #74757b;border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer}
+.ownbar #ownrun{background:var(--lit);color:#111;border-color:var(--lit)}
+#owntext{width:100%;font:15px/1.6 "JetBrains Mono",monospace;background:#0e0f11;color:var(--ink);border:1px solid #74757b;border-radius:8px;padding:14px;resize:vertical;white-space:pre;overflow:auto;tab-size:4}
+#ownmsg{font:15px "JetBrains Mono",monospace;margin-top:8px;min-height:1.6em}
+#ownmsg.bad::before{content:"✕ "}#ownmsg.good::before{content:"✓ "}
+#ownmsg.bad{border-left:4px solid var(--ink);padding-left:10px}
+.own :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 @media(max-width:760px){.upper,.lower{grid-template-columns:minmax(0,1fr)}.lower .pads{order:-1}.knob{max-width:52px}}
 @media(prefers-reduced-motion:reduce){.btn,.pad{transition:none}}
 </style>
@@ -112,16 +125,28 @@ aside p{color:var(--mute);margin:6px 0}
         </div>
       </div>
       <div id="msg" role="status">Loading CHISEL…</div>
+      <section class="own" aria-labelledby="ownh">
+        <h2 id="ownh">Write your own</h2>
+        <p>A synth (<b>.syn</b>) or an effect (<b>.efx</b>) is a small text file. Change it here, press Play it, and it goes onto the track you're on. When you like it, save the file and put it in <b>CHISEL/modules</b> on the card.</p>
+        <div class="ownbar">
+          <label for="ownpick">Start from</label><select id="ownpick"></select>
+          <label for="ownname">File name</label><input id="ownname" value="first.syn" spellcheck="false" autocapitalize="off">
+          <button type="button" id="ownrun">Play it</button><button type="button" id="ownsave">Save the file</button>
+        </div>
+        <textarea id="owntext" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The file" rows="16"></textarea>
+        <div id="ownmsg" role="status" aria-live="polite">Play the pads after you press Play it.</div>
+      </section>
     </div>
     <aside>
       <h2>Walk the four jobs</h2>
       <p>Press <b>Start sound</b> first. Pads are on <kbd>Z X C V</kbd> (1–4), <kbd>A S D F</kbd>, <kbd>Q W E R</kbd>, <kbd>1 2 3 4</kbd> (13–16). <kbd>Shift</kbd> is SHIFT, <kbd>Space</kbd> plays and stops.</p>
       <h3>Shape a sound</h3>
-      <ol><li>PAD BANK to track B: it's empty. Tap any pad, turn to LATTICE, B3 loads it.</li><li>Play the pads; turn K1–K3, hold <kbd>Shift</kbd> for the next three.</li><li>B1 is TOUCH: tap a pad, then hold one. K1 picks what holding turns it INTO.</li><li>KNOB FX: pad 2 picks GRAINS, B3 switches it on. Every effect starts off.</li><li>Tap the pad after the chain to add an effect.</li></ol>
+      <ol><li>PAD BANK to track B: it's empty. Tap any pad, turn to LATTICE, B3 loads it.</li><li>Play the pads; turn K1–K3, hold <kbd>Shift</kbd> for the next three.</li><li>B1 is TOUCH: tap a pad, then hold one. K1 picks what holding turns it INTO.</li>
+        <li>B1 again is 2ND: K1 picks a sound that joins a held note.</li><li>KNOB FX: pad 2 picks GRAINS, B3 switches it on. Every effect starts off.</li><li>Tap the pad after the chain to add an effect.</li></ol>
       <h3>Make a pattern</h3>
       <ol><li>PLAY starts a beat on track 1; SHIFT + SEQ opens STEPS.</li><li>Tap pads to set steps; −/+ change the drum voice.</li><li>Right-click a step to hold it, turn a knob to lock it.</li><li>B2 opens GEN; K1 sets its MODE.</li><li>No pads needed: turn the encoder to a step, push to toggle it.</li></ol>
       <h3>Perform live</h3>
-      <ol><li>SEQ: tap an empty pad to store a scene. Each keeps its own steps, tape and mutes.</li><li>B1 SONG: tap scenes in order, K1 sets bars, B1 again, PLAY.</li><li>SHIFT + pad 9 until the fader says SCENE MORPH.</li><li>PAD FX: pads 1–12 are macros. MUTE: pads 1–4 mute.</li><li>SHIFT + PAD FX: Flex Beat. Hold pads 1–8.</li><li>SHIFT + encoder push: the MENU, every SHIFT job by name.</li></ol>
+      <ol><li>SEQ: tap an empty pad to store a scene. Each keeps its own engines, effects, steps and tape.</li><li>B1 SONG: tap scenes in order, K1 sets bars, B1 again, PLAY.</li><li>SHIFT + pad 9 until the fader says SCENE MORPH.</li><li>PAD FX: pads 1–12 are macros. MUTE: pads 1–4 mute.</li><li>SHIFT + PAD FX: Flex Beat. Hold pads 1–8.</li><li>SHIFT + encoder push: the MENU, every SHIFT job by name.</li></ol>
       <h3>Record and resample</h3>
       <ol><li>PLAY, then LOOP: the beat goes onto the track's tape and the engine is free. Play over it, LOOP again.</li><li>SAMPLE RECORD shows the tape: B3 presses, B2 lifts. Turn K1 to TRACK 1 to resample.</li><li>Tap pad 4 to record the beat into track 4, again to stop. An empty track becomes a LOOPER.</li><li>SAMPLE, then PAD BANK to D: play the slices.</li></ol>
       <p class="note">There's no SD card in the browser, so BROWSE, PROJECT and card takes say so. Recording from the input records silence. Everything else is the firmware as it runs on the unit.</p>
@@ -151,6 +176,43 @@ $('bank').innerHTML = 'ABCDEFGH'.split('').map(c => `<b>${c}</b>`).join('');
 // pads: 13-16 on top, 1-4 at the bottom, as on the unit
 const order = [13,14,15,16,9,10,11,12,5,6,7,8,1,2,3,4];
 $('pads').innerHTML = order.map(p => `<button class="pad" data-p="${p}" aria-label="Pad ${p}, SHIFT ${PADSUB[p - 1]}"><span class="n">${p}</span><span class="s">${PADSUB[p - 1]}</span></button>`).join('');
+
+// The files that come on the card, to start from (firmware/modules; written in by tools/web_modules.py).
+/*MODULES*/const MODULES = [{"file": "first.syn", "label": "First synth", "text": "name   FIRST SYNTH\nabout  The one from the tutorial\nvoices 6\n\nknob   TONE   100 to 8000  start 1200  hz\nknob   WOBBLE 0 to 100     start 20\nknob   FADE   20 to 4000   start 500   ms\n\nshake  = sine(5) * wobble / 100\npitch  = note * semitones(shake)\nwave   = saw(pitch)\nsofter = lowpass(wave, tone + press * 4000, 25)\nout    = softer * envelope(5, 400, 60, fade) * hit\n"}, {"file": "first.efx", "label": "First fx (effect)", "text": "name   FIRST FX\nabout  Tremolo and echo, from the tutorial\n\nknob   SPEED  0.1 to 20    start 4     hz\nknob   DEPTH  0 to 100     start 60\nknob   ECHO   0.05 to 1    start 0.3   seconds\nknob   REPEAT 0 to 90      start 40\n\nwave   = (sine(speed) + 1) / 2\nvolume = 1 - wave * depth / 100\nshaky  = in * volume\nout    = shaky + delay(shaky, echo, repeat) * 0.5\n"}, {"file": "marimba.syn", "label": "Marimba", "text": "name   MARIMBA\nabout  Two sine waves and a knock\nknob   WOOD  0 to 100   start 40\nknob   RING  40 to 3000 start 350 ms\nbar    = sine(note) * envelope(0, ring, 0, ring)\ntop    = sine(note * 3.9) * envelope(0, ring / 5, 0, 60) * wood / 100\nknock  = lowpass(noise(), 1800) * envelope(0, 12, 0, 10) * hit\nout    = soft((bar + top + knock * 0.6) * (0.4 + hit * 0.6))\n"}, {"file": "choir.syn", "label": "Ghosts", "text": "name   GHOSTS\nabout  Three detuned waves. Lean on it to open them\nvoices 5\nknob   WIDTH 0 to 100    start 35\nknob   AIR   0 to 100    start 20\nknob   SLOW  5 to 4000   start 600 ms\napart  = semitones(width / 200)\none    = saw(note)\ntwo    = saw(note * apart)\nthree  = saw(note / apart)\nbreath = noise() * air / 300\nloud   = envelope(slow, 2000, 80, slow * 2)\nfilter = 300 + 900 * loud + 5000 * press\nleft   = lowpass(one + two + breath, filter, 20) * loud * 0.5\nright  = lowpass(one + three + breath, filter, 20) * loud * 0.5\n"}, {"file": "bigroom.efx", "label": "Big room (effect)", "text": "name   BIG ROOM\nabout  A reverb with the lows taken out\nknob   SIZE  0.3 to 20  start 4   seconds\nknob   LOWS  20 to 1000 start 250 hz\nwet    = highpass(reverb(in, size), lows)\nout    = in * 0.7 + wet * 0.6\n"}, {"file": "telephone.efx", "label": "Telephone (effect)", "text": "name   TELEPHONE\nabout  A small, bad speaker\nknob   PLACE 300 to 4000 start 1400 hz\nknob   DIRT  0 to 100    start 35\nsmall  = bandpass(in, place, 30) * 2\ndirty  = crush(soft(small * (1 + dirt / 10)), 12 - dirt / 12)\nout    = lowpass(highpass(dirty, 300), 3400)\n"}, {"file": "kalimba.syn", "label": "My kalimba", "text": "# A sound made from a built-in engine: FROM, then what to set.\nfrom LATTICE\nname MY KALIMBA\nset MODEL PLUCK\nset COLOR 22\nset DECAY 900\nset APX 0\ntouch HOLD 0\ntouch PRESS 0\nsecond GLITCH\n"}];/*END*/
+{
+  const pick = $('ownpick'), text = $('owntext'), name = $('ownname'), say = $('ownmsg');
+  pick.innerHTML = MODULES.map((m, i) => `<option value="${i}">${m.label}</option>`).join('');
+  const open = i => { text.value = MODULES[i].text; name.value = MODULES[i].file; say.className = ''; say.textContent = "Play the pads after you press Play it."; };
+  if (MODULES.length) open(0);
+  pick.addEventListener('change', () => open(+pick.value));
+  $('ownrun').addEventListener('click', () => {
+    if (!x) return;
+    let n = name.value.trim();
+    if (!/\.(syn|efx)$/i.test(n)) { n += /\bin\b/.test(text.value) && !/\bnote\b/.test(text.value) ? '.efx' : '.syn'; name.value = n; }
+    const bytes = new TextEncoder().encode(n + '\n' + text.value);
+    if (bytes.length > 40000) { say.className = 'bad'; say.textContent = 'That file is too long.'; return; }
+    const at = x.chisel_typed();
+    new Uint8Array(mem.buffer, at, bytes.length).set(bytes);
+    const back = x.chisel_module(bytes.length), m = new Uint8Array(mem.buffer);
+    let e = back; while (m[e]) e++;
+    const reply = new TextDecoder().decode(m.subarray(back, e));
+    if (!reply) { say.className = 'good'; say.textContent = audio && audio.state === 'running' ? `${n} is on the track. Play the pads.` : `${n} is on the track. Press Start sound, then play the pads.`; return; }
+    const [line, ...rest] = reply.split(' · ');
+    say.className = 'bad';
+    say.textContent = (+line ? `Line ${line}: ` : '') + rest.join(' · ').toLowerCase().replace(/^./, c => c.toUpperCase());
+    if (+line) {  // go to the line
+      const L = text.value.split('\n'), from = L.slice(0, +line - 1).join('\n').length + (+line > 1 ? 1 : 0);
+      text.focus(); text.setSelectionRange(from, from + L[+line - 1].length);
+    }
+  });
+  $('ownsave').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text.value], {type: 'text/plain'}));
+    a.download = name.value.trim() || 'mine.syn';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
 
 let x = null, mem = null, audio = null, proc = null, t0 = performance.now();
 const now = () => performance.now() - t0;
@@ -222,7 +284,7 @@ $('fdr').addEventListener('input', e => send(5, 4, +e.target.value));
 const held = new Set();
 let playing = false;
 addEventListener('keydown', e => {
-  if (e.target.closest && e.target.closest('input,.knob')) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,.knob')) return;
   if (e.key === 'Shift' && !e.repeat) { send(3, B.SHIFT); return; }
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase(), p = PADKEYS.indexOf(k) + 1;

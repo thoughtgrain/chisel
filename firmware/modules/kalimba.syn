@@ -1,0 +1,10 @@
+# A sound made from a built-in engine: FROM, then what to set.
+from LATTICE
+name MY KALIMBA
+set MODEL PLUCK
+set COLOR 22
+set DECAY 900
+set APX 0
+touch HOLD 0
+touch PRESS 0
+second GLITCH

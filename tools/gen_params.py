@@ -56,6 +56,7 @@ ENUMS = {
     "SHAPE": ["TANH", "CLIP", "FOLD", "SINE"],
     "RATIO": ["1.5:1", "2:1", "4:1", "8:1", "20:1"],
     "ROOT": NOTES,
+    "ENVELOPE": ["ADSR", "ASR", "SWELL", "LOOP", "PLUCK", "DRUM", "BELL", "1 SHOT"],
 }
 
 # Unit specs: (unit, lo, hi). Label rules first, then device overrides.
@@ -106,6 +107,13 @@ DEVICE_RULES = {
 }
 # Labels whose list depends on the device's own data.
 DEVICE_ENUMS = {"MODEL": "models", "TUNING": "tunings", "TABLE A": "tables", "TABLE B": "tables", "TABLE": "tables", "ANIMATE": "animations"}
+
+# A setting added later goes at the end of the map, so older projects still find the rest by number;
+# the slot is where it appears on the screen. From 100 on is the ENVELOPE page: a page of its own,
+# the same on every engine that plays notes, with one more setting to fill it.
+ENV_PAGE = 100
+ENVELOPE = ["ENVELOPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"]
+ENV_SIXTH = {"sampler": "CURVE", "lattice": "VELOCITY", "wavetable": "LEVEL", "swarm": "LEVEL"}
 
 UNITS = ["pct", "bip", "int", "st", "db", "hz", "ms", "sec", "x", "dec1", "dec2", "div", "enum"]
 
@@ -176,6 +184,16 @@ def emit():
     dev_lines = []
     for d in devices:
         params = []
+        slots = {}
+        for pi, page in enumerate(d["pages"]):
+            for ri, row in enumerate(page):
+                for ci, cell in enumerate(row):
+                    if not cell:
+                        continue
+                    slots[cell[0]] = pi * 8 + ri * 4 + ci
+        if "ENVELOPE" in slots:
+            for i, label in enumerate(ENVELOPE + [ENV_SIXTH[d["id"]]]):
+                slots[label] = ENV_PAGE + i
         for pi, page in enumerate(d["pages"]):
             for ri, row in enumerate(page):
                 for ci, cell in enumerate(row):
@@ -183,7 +201,7 @@ def emit():
                         continue
                     label, value = cell[0], cell[1]
                     spec = spec_for(d, label, value, lists)
-                    slot = pi * 8 + ri * 4 + ci
+                    slot = slots[label]
                     if spec[0] == "enum":
                         names = spec[1]
                         if value not in names:

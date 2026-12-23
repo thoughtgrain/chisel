@@ -67,7 +67,12 @@ void App::step_pad(int p, bool down) {
   auto g = e_.lock();
   auto& tr = e_.track(t_);
   auto* src = tr.source();
-  if (!step_sequenced()) { if (down) say(src && src->id() == "empty" ? std::string("EMPTY TRACK: PICK A SOUND FIRST") : std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS"); return; }
+  if (!step_sequenced()) {
+    if (!down) return;
+    if (src && src->id() == "empty") { pos_ = 0; open_list(ListState::Mode::Source); }  // as on SOUND: an empty track asks for a sound
+    else say(std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS");
+    return;
+  }
   auto& pat = tr.pattern;
   const bool strike = src->id() == "strike";
   const int idx = step_page_ * engine::kPageSteps + p - 1;
@@ -236,6 +241,7 @@ void App::step_encoder(int delta) {
 void App::step_b(int i) {
   auto* src = e_.track(t_).source();
   const bool sh = shift();
+  if (src && src->id() == "empty") { if (i == 2) { pos_ = 0; open_list(ListState::Mode::Source); } return; }
   if (held_step_ >= 0) {
     if (i < 2 && !gen_page_) { auto* d = dev(); const int n = dev_pages(d); page_[d] = ((page(d) + (i == 0 ? -1 : 1)) % n + n) % n; for (auto& k : knob_) k = Pickup{}; }
     return;
@@ -304,9 +310,9 @@ void App::step_model(screen::Model& m) {
     m.vis = screen::Model::Vis::Text;
     const bool empty = src && src->id() == "empty";
     m.visual_big = empty ? "NO SOUND YET" : "RUNS FREE";
-    m.visual_lines = empty ? std::vector<std::string>{"This track is empty.", "SAMPLE, then tap a pad", "to pick a sound for it."}
+    m.visual_lines = empty ? std::vector<std::string>{"This track is empty.", "Push the ENCODER, B3 or a", "pad to pick a sound for it."}
                            : std::vector<std::string>{name + " plays on its own clock,", "so it takes no steps or locks.", "SAMPLE RECORD captures into it."};
-    m.b = {"—", "—", "—"};
+    m.b = {"—", "—", empty ? "ENGINE" : "—"};
     m.acts = {"—", "—", "—", "—"};
     return;
   }
@@ -328,6 +334,7 @@ void App::step_model(screen::Model& m) {
     m.right = std::to_string(locks) + "/8 LOCKS";
     std::vector<screen::Cell> cells;
     for (int idx : plist(d)) {
+      if (idx < 0) { cells.push_back(screen::Cell{}); continue; }
       const auto* l = pat.find_lock(held_step_, pos_, idx, lock_voice(d, idx));
       cells.push_back(l ? cell(d->label(idx) + "*", params::format(d->spec().params[idx], l->value), l->value) : cell(d->label(idx), d->text(idx), d->get(idx)));
     }

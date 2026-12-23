@@ -1,0 +1,6 @@
+name   BIG ROOM
+about  A reverb with the lows taken out
+knob   SIZE  0.3 to 20  start 4   seconds
+knob   LOWS  20 to 1000 start 250 hz
+wet    = highpass(reverb(in, size), lows)
+out    = in * 0.7 + wet * 0.6

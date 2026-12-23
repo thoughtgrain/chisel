@@ -23,6 +23,7 @@
 #include "engine/engine.hpp"
 #include "engine/midi_router.hpp"
 #include "hal/surface.hpp"
+#include "modules/module.hpp"
 #include "ui/screen.hpp"
 
 namespace chisel {
@@ -42,6 +43,9 @@ class App {
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
   bool quit_requested() const { return quit_; }
+  // A .syn or .efx as text, straight onto the focused track: for the browser. "" when it's
+  // playing, or what's wrong with it ("4 · I DON'T KNOW NITE", the line first).
+  std::string try_module(const std::string& file, const std::string& text);
 
   // for tests and the simulator
   View view() const { return view_; }
@@ -71,7 +75,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -82,6 +86,8 @@ class App {
   struct Edit {
     int t = 0, pos = 0; std::string id; dsp::Settings before;
     std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
+    std::shared_ptr<engine::SceneSound> sound;  // LEAN: the track's whole sound, since a knob can switch an effect on
+    std::array<float, engine::kTracks> sends{};
     std::shared_ptr<std::vector<engine::SceneSound>> sounds;  // EVERYWHERE: what the other scenes had
     const char* what = "PRINT";  // what the pattern undo undoes
     bool lift = false;           // a press to tape
@@ -181,6 +187,20 @@ class App {
   };
   std::vector<Setting> settings(Page p);
   void open_settings(Page p);
+  int envelope_page(const dsp::Device* d) const;  // -1: it has none
+  bool on_envelope(const dsp::Device* d) const;
+  void open_envelope();
+  void draw_wave();
+  void envelope_picture(screen::Model& m);
+  std::array<float, 150> behind_lo_{}, behind_hi_{};  // what's behind the envelope, and what it was made from
+  std::vector<float> behind_key_;
+  std::string behind_id_;
+  const void* behind_of_ = nullptr;
+  struct LoopWas { const dsp::Device* d = nullptr; float speed = 0, level = 0; int pad = 0; };  // a loop before 16 LEVELS moved it
+  std::array<LoopWas, engine::kTracks> loop_was_{};
+  void loop_level(int p);
+  void end_loop_levels();
+  void toggle_settings(Page p);  // the same button closes it
   void refresh_settings();               // the list's values, after a change
   void settings_step(int dir);           // B2/B3 and push: the selected setting's next value
   void settings_knob(float pos01);       // K1: the selected setting, directly
@@ -200,6 +220,27 @@ class App {
   void second_knob(int k, float pos01);
   void second_visual(dsp::Visual& v);
   void open_second();
+  // LEAN: what pressure moves (lean_view.cpp)
+  bool has_lean_page(const dsp::Device* d) const;
+  bool on_lean(const dsp::Device* d) const;
+  std::vector<screen::Cell> lean_cells() const;
+  void lean_knob(int k, float pos01);
+  void lean_picture(screen::Model& m);
+  void open_lean();
+  std::string target_text(const engine::ModTarget& tg) const;
+  void map_mix(int k, float delta);      // MIX, B2 held: the selected modulator moves this strip's setting
+  void choose_second(int kind);
+  // Presets (preset_view.cpp): the list plays each one as it's turned to.
+  void open_presets();
+  void hear_preset();
+  void keep_preset();                   // whatever's playing stays, with one undo back to what was there
+  void apply_preset(const modules::Preset& p, int pos);
+  void save_preset();
+  void set_view_quietly();
+  void scan_modules();                  // reads CHISEL/modules and CHISEL/presets
+  int preset_pos_ = 0;
+  std::shared_ptr<engine::SceneSound> preset_was_;
+  std::array<float, engine::kTracks> preset_sends_{};
   void open_slot_list();                // what can go in the selected slot
   void press_tape();
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
@@ -233,6 +274,7 @@ class App {
   std::string overlay_;
   int64_t overlay_until_ = 0, now_ = 0, quit_since_ = -1, repeat_down_ = -1;
   bool quit_ = false, repeat_was_off_ = false;
+  bool touched_ = false;  // anything played or changed since the start: worth keeping on the way out
   // per-screen state
   int scene_bank_ = 0, macro_sel_ = 0, mod_sel_ = 0, mix_page_ = 0, keys_oct_ = 0, step_sel_ = 0, strike_row_ = 0;
   bool chain_ = false, latch_ = false;
@@ -245,7 +287,7 @@ class App {
   std::array<float, 16> held_vel_{};
   std::vector<Edit> undo_, redo_;
   const void* edit_target_ = nullptr;
-  struct Clip { std::string id; std::array<float, 16> v{}; bool full = false; } clip_;
+  struct Clip { std::string id; std::array<float, params::kMaxParams> v{}; bool full = false; } clip_;
   std::array<PadLook, 16> sent_pads_{};
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
@@ -284,7 +326,8 @@ class App {
   int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
   bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
   bool push_held_ = false, push_used_ = false;  // ENCODER PUSH held: a turn while held is a move or a lock
-  bool b2_held_ = false, b2_used_ = false;      // EFFECTS: B2 held maps the selected modulator
+  int64_t b2_down_ = 0;
+  bool b2_held_ = false, b2_used_ = false;      // EFFECTS and MIX: B2 held maps the selected modulator
 };
 
 }  // namespace chisel

@@ -18,7 +18,7 @@
 namespace chisel::dsp { class SampleSource; }
 namespace chisel::engine {
 
-inline constexpr int kTracks = 4, kSteps = 128, kPageSteps = 16, kScenes = 128, kMods = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
+inline constexpr int kTracks = 4, kSteps = 128, kPageSteps = 16, kScenes = 128, kMods = 5, kLeanMod = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
 inline constexpr int kLocks = 8;      // parameter locks per step
 inline constexpr int kChord = 4;      // notes per step (the step's note + 3 more)
 inline constexpr int kSeqSteps = 16;  // SEQ modulator values
@@ -110,13 +110,29 @@ struct Pattern {
   float step_beats() const { return 0.25f / kSpeeds[std::clamp(speed, 0, kSpeedCount - 1)]; }
 };
 
+// A modulator can move the track's mixer strip too: this place in the "lane", and these settings.
+inline constexpr int kMixPos = 2000;
+enum MixParam { kMixLevel = 0, kMixPan, kMixFilter, kMixSend };  // kMixSend + n: to track n
+// LEAN: how hard the pads are leaned on, moving things. Six have a knob of their own.
+// FILTER to the right: closed by that much at rest, and leaning opens it to where its own knob
+// is; to the left, leaning closes it. The effects and the send, to the right: only there while
+// I lean, and the amount is how much; to the left: always there, and leaning takes them away.
+enum LeanTo { kLeanFilter = 0, kLeanEcho, kLeanReverb, kLeanDrive, kLeanGrains, kLeanSend, kLeanTargets };
+using LeanSet = std::array<float, kLeanTargets>;  // -1 to 1
+inline float held_back(float amount, float lean) { return amount > 0 ? amount * (1 - lean) : -amount * lean; }
+inline float let_in(float amount, float lean) { return amount == 0 ? 1.0f : amount > 0 ? amount * lean : 1 + amount * lean; }
+enum LeanBy { kLeanPress = 0, kLeanHold, kLeanEither, kLeanByCount };
+inline constexpr const char* kLeanByNames[] = {"PRESS", "HOLD", "EITHER"};
+inline constexpr const char* kLeanCurves[] = {"SOFT", "EVEN", "HARD"};
+
 struct ModTarget { int pos = -1; int param = -1; float amount = 0; };  // pos = lane position
 
 struct Modulator {
-  enum Type { Wave, Random, Follow, Adsr, Seq } type = Wave;
-  static constexpr int kTypes = 5;
-  int shape = 0;          // WAVE: sine, triangle, saw, square
+  enum Type { Wave, Random, Follow, Adsr, Seq, Lean } type = Wave;
+  static constexpr int kTypes = 5;  // the ones to choose from: LEAN is always the fifth modulator, and only it
+  int shape = 0;          // WAVE: sine, triangle, saw, square. LEAN: what counts, see LeanBy
   int rate = 7;           // index into the division list (1/4)
+  int curve = 1;          // LEAN: index into kLeanCurves
   float depth = 1.0f;
   bool bipolar = true;
   std::array<ModTarget, kModTargets> targets{};
@@ -129,6 +145,13 @@ struct Modulator {
   float phase = 0, out = 0, held = 0, env = 0;
   bool gate = false;
 };
+
+inline std::array<Modulator, kMods> fresh_mods() {
+  std::array<Modulator, kMods> m;
+  m[kLeanMod].type = Modulator::Lean;
+  m[kLeanMod].bipolar = false;
+  return m;
+}
 
 struct MacroTarget { std::string device; int param = -1; float amount = 0; int track = -1; };  // track -1 = every track
 struct Macro {
@@ -174,7 +197,13 @@ struct Track {
   std::vector<bool> bypass;
   Mix mix;
   Pattern pattern;
-  std::array<Modulator, kMods> mods{};
+  std::array<Modulator, kMods> mods = fresh_mods();
+  LeanSet lean{};
+  std::array<float, kLeanTargets> lean_put{};  // what set_lean turned up to have something to let in, to put back at 0
+  float lean_now = 0;                        // how hard this track is leaned on, 0-1, smoothed
+  std::array<float, kMixSend + kTracks> mix_mod{};
+  float gain_was = 1, lean_filter = 0;       // the mixer moves smoothly inside a period
+  std::array<float, kTracks> send_was{};
   dsp::Svf dj_l, dj_r;
   float meter = 0;
   std::array<float, dsp::kBlock> out_l{}, out_r{}, mono{};
@@ -189,7 +218,7 @@ struct Track {
   int64_t lock_k = -1;   // the step (absolute) whose locks are applied now
   bool locked = false;   // any lane device has locks applied
   // The second sound, always in place 1, and the notes the hand is holding down for it.
-  struct Joining { bool on = false, in = false; int note = 0, as = 0; float vel = 0, press = 0, age = 0; };
+  struct Joining { bool on = false, in = false, loose = false; int note = 0, as = 0; float vel = 0, press = 0, age = 0; };
   std::array<Joining, 16> joining{};
   float join_gain = 0, first_gain = 1;
   dsp::Device* second() const { return lane.size() > 1 && lane[1]->spec().kind == params::DeviceKind::Source ? lane[1].get() : nullptr; }
@@ -207,7 +236,8 @@ struct Scene {
   bool stored = false;
   // per track: the engine and its effects with everything they're set to, what moves them, and the mix
   std::array<std::vector<SceneDevice>, kTracks> devices;
-  std::array<std::array<Modulator, kMods>, kTracks> mods;
+  std::array<std::array<Modulator, kMods>, kTracks> mods{fresh_mods(), fresh_mods(), fresh_mods(), fresh_mods()};
+  std::array<LeanSet, kTracks> lean{};
   std::array<ArpSettings, kTracks> arp;
   std::array<Mix, kTracks> mix;
   // What each track plays there: its steps, GEN and tape. Made when the scene is stored,
@@ -222,6 +252,7 @@ struct SceneSound {
   int scene = 0, track = 0;
   std::vector<SceneDevice> devices;
   std::array<Modulator, kMods> mods;
+  LeanSet lean{};
   ArpSettings arp;
   std::shared_ptr<Pattern> steps;
 };
@@ -248,7 +279,7 @@ class Engine {
   bool move(int t, int pos, int dir);                // never into or out of position 0
   void toggle_bypass(int t, int pos);
   // A second sound on the track: an engine that takes notes. "" takes it away again.
-  static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler"; }
+  static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler" || id.ends_with(".syn"); }
   bool set_second(int t, std::string_view id);
   float join_age(int t, float* press) const;  // the newest held note, for the picture; -1: none
   int insert_count(int t) const;
@@ -258,6 +289,7 @@ class Engine {
   void note_on(int t, int note, float vel, bool from_midi = false);
   void note_off(int t, int note, bool from_midi = false);
   void pressure(int t, int note, float p);
+  void finger_up(int t, int note);  // the pad is up, though the sound plays on (slices): nothing leans on it now
 
   void play(int count_in_beats = 0);  // count-in: the metronome counts that many beats first
   void resume();                      // CONTINUE: play from where it stopped
@@ -301,6 +333,10 @@ class Engine {
   // scenes took it; over: how many had no DSP left for it.
   int everywhere(int t, std::vector<SceneSound>* before, int* over);
   void put_back(const std::vector<SceneSound>& was);
+  SceneSound sound_of(int t);              // the focused scene's sound on a track, for undo
+  void restore(const SceneSound& s);
+  // LEAN's own six. Turning one up switches its effect on if it was off; false: no DSP for it.
+  bool set_lean(int t, int to, float amount);
   // Housekeeping for the UI thread: recordings that need a copy, spares that need clearing.
   dsp::SampleSource* to_settle();
   bool stale_spare(int* t, std::string* id) const;
@@ -411,6 +447,7 @@ class Engine {
   void src_off(Track& tr, int note);
   void src_all_off(Track& tr);
   void run_second(Track& tr, int n);
+  void run_lean(Track& tr, int n);
   void set_lane(Track& tr, const std::vector<SceneDevice>& want);
   void change_scene(int i, double at);
   void song_at(double beat);

@@ -1,0 +1,231 @@
+// Presets: SHIFT + B3 on SOUND (or on an engine's slot in EFFECTS).
+//
+//   turn     hear each one, on the pads or in the pattern that's playing
+//   push     keep it (SHIFT + − goes back)        B1  back to the sound I had
+//   the first line saves what's there as a new one, into CHISEL/presets
+//
+// TUNING and ROOT stay as they are unless a preset says otherwise: they belong to the song.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <sstream>
+
+#include "dsp/sources.hpp"
+#include "engine/files.hpp"
+#include "ui/app.hpp"
+
+namespace chisel {
+
+namespace {
+std::string caps(std::string s) { for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); return s; }
+
+// "900", "PLUCK" or "1/16" as a knob position. Below 0: it isn't one of them.
+float position(const params::ParamSpec& p, const std::string& v) {
+  if (p.names) {
+    for (int i = 0; i < p.count; ++i) if (caps(p.names[i]) == v) return p.count > 1 ? static_cast<float>(i) / static_cast<float>(p.count - 1) : 0.0f;
+    return -1;
+  }
+  char* end = nullptr;
+  const float x = std::strtof(v.c_str(), &end);
+  return end == v.c_str() ? -1.0f : params::to_norm(p, x);
+}
+std::string written(const params::ParamSpec& p, float n) {
+  if (p.names) return p.names[params::to_index(p, n)];
+  char b[24];
+  std::snprintf(b, sizeof b, "%.4g", static_cast<double>(params::to_real(p, n)));
+  return b;
+}
+const dsp::Settings& as_new(std::string_view id) {
+  static std::map<std::string, dsp::Settings, std::less<>> kept;
+  auto it = kept.find(id);
+  if (it == kept.end()) { it = kept.emplace(std::string(id), dsp::Settings{}).first; if (auto d = dsp::make_device(id)) d->read(it->second); }
+  return it->second;
+}
+constexpr const char* kTouch[] = {"INTO", "HOLD", "TIME", "HIT", "PRESS", "TAIL"};
+constexpr const char* kJoin[] = {"BY", "AFTER", "LEVEL", "FIRST"};
+constexpr const char* kLean[] = {"FILTER", "ECHO", "REVERB", "DRIVE", "GRAINS", "SEND"};
+constexpr const char* kSeconds[] = {"OFF", "PAD", "GLITCH", "GLASS", "DRONE", "SAMPLE"};
+template <size_t N> int which(const char* const (&names)[N], const std::string& s) { for (size_t i = 0; i < N; ++i) if (s == names[i]) return static_cast<int>(i); return -1; }
+}  // namespace
+
+void App::scan_modules() {
+  auto g = e_.lock();
+  auto& lib = modules::Library::get();
+  lib.scan(files::modules_dir());
+  lib.scan_presets(files::presets_dir());
+}
+
+std::string App::try_module(const std::string& file, const std::string& text) {
+  auto g = e_.lock();
+  const auto en = modules::Library::get().add(file, text);
+  if (!en.module && !en.preset) return std::to_string(en.problem.line) + " · " + en.problem.text;
+  set_view_quietly();
+  auto& tr = e_.track(t_);
+  if (en.preset) { pos_ = 0; apply_preset(*en.preset, 0); return ""; }
+  const std::string id = en.module->spec.id;
+  if (en.module->synth) { pos_ = 0; if (!e_.replace(t_, 0, id)) return "0 · NOT ENOUGH DSP LEFT"; }
+  else {
+    int at = -1;
+    for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) at = static_cast<int>(i);
+    if (at < 0 && !e_.has_room(t_)) for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->spec().kind == params::DeviceKind::Insert) at = static_cast<int>(i);  // full: in place of the last one added
+    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS TWO ADDED EFFECTS ALREADY: REMOVE ONE";
+    for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) pos_ = static_cast<int>(i);
+    view_ = View::Effects;
+  }
+  if (en.module->synth) view_ = View::Sound;
+  say("LOADED " + std::string(en.module->spec.name));
+  return "";
+}
+
+void App::set_view_quietly() {  // engine lock held: whatever was open closes
+  if (preset_was_) keep_preset();
+  list_ = ListState{};
+  panel_ = Panel::None;
+  help_ = false; mod_edit_ = false; mod_steps_ = false; fx_add_ = false;
+  slot_held_ = mod_held_ = held_step_ = -1;
+  lock_latched_ = false;
+  for (auto& k : knob_) k = Pickup{};
+}
+
+void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
+  auto& tr = e_.track(t_);
+  if (pos >= static_cast<int>(tr.lane.size())) return;
+  if (tr.lane[static_cast<size_t>(pos)]->id() != p.engine && !e_.replace(t_, pos, p.engine)) { say("NOT ENOUGH DSP"); return; }
+  auto* d = tr.lane[static_cast<size_t>(pos)].get();
+  dsp::Settings now, s = as_new(p.engine);
+  d->read(now);
+  s.join = now.join;
+  const auto& spec = d->spec();
+  for (const char* k : {"TUNING", "ROOT"}) if (const int i = params::param_index(spec, k); i >= 0) s.v[static_cast<size_t>(i)] = now.v[static_cast<size_t>(i)];
+  const bool drums = p.engine == "strike";
+  for (const auto& x : p.settings) {
+    if (x.part >= 0 && x.part <= 8) {
+      const int i = params::param_index(spec, x.label);
+      if (i < 0) continue;
+      const auto k = static_cast<size_t>(i);
+      if (x.part > 0 && x.label == "MODEL") {
+        const auto& vm = params::kStrikeVoices[x.part - 1];
+        for (int m = 0; m < vm.count; ++m) if (x.value == vm.models[m]) s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = vm.count > 1 ? static_cast<float>(m) / static_cast<float>(vm.count - 1) : 0;
+        continue;
+      }
+      const float n = position(spec.params[i], x.value);
+      if (n < 0) continue;
+      if (x.part > 0 && i <= 7) s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = n;
+      else if (drums && i >= 1 && i <= 7) { for (size_t v = 0; v < 8; ++v) s.drums[v * 8 + k] = n; }  // for the whole kit
+      else s.v[k] = n;
+    } else if (x.part == 9) {
+      const int i = which(kTouch, x.label);
+      if (i < 0) continue;
+      float v = std::strtof(x.value.c_str(), nullptr) * 0.01f;
+      if (i == dsp::kInto) { const int w = which(dsp::kIntoNames, x.value); v = w < 0 ? s.touch[0] : dsp::pick_at(w, dsp::kIntoCount); }
+      s.touch[static_cast<size_t>(i)] = std::clamp(v, 0.0f, 1.0f);
+    }
+  }
+  if (auto* st = dynamic_cast<dsp::Strike*>(d)) { const int sel = st->selected(); d->write(s); st->select(sel); } else d->write(s);
+  if (pos != 0) return;
+  if (!p.second.empty()) {
+    const int kind = which(kSeconds, p.second);
+    std::string id = p.second;
+    for (char& c : id) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (kind >= 0) choose_second(kind);
+    else if (engine::Engine::can_join(id) && (!tr.second() || tr.second()->id() != id)) e_.set_second(t_, id);
+    if (auto* two = tr.second()) {
+      for (const auto& x : p.settings) {
+        if (x.part == 10) { const int i = params::param_index(two->spec(), x.label); if (i >= 0) if (const float n = position(two->spec().params[i], x.value); n >= 0) two->set(i, n); }
+        if (x.part == 12) {
+          const int i = which(kJoin, x.label);
+          if (i < 0) continue;
+          const int by = which(dsp::kJoinByNames, x.value);
+          two->join[static_cast<size_t>(i)] = i == 0 && by >= 0 ? dsp::pick_at(by, dsp::kByCount) : std::clamp(std::strtof(x.value.c_str(), nullptr) * 0.01f, 0.0f, 1.0f);
+        }
+      }
+    }
+  }
+  for (const auto& x : p.settings) if (x.part == 11) if (const int i = which(kLean, x.label); i >= 0) e_.set_lean(t_, i, std::strtof(x.value.c_str(), nullptr) * 0.01f);
+}
+
+void App::open_presets() {  // engine lock held
+  auto* d = dev();
+  if (d->id() == "empty") { say("PICK AN ENGINE FIRST"); return; }
+  list_ = ListState{};
+  list_.mode = ListState::Mode::Presets;
+  list_.title = "PRESETS";
+  auto line = [&](std::string name, std::string id, std::string note) { list_.items.push_back(std::move(name)); list_.ids.push_back(std::move(id)); list_.notes.push_back(std::move(note)); list_.flags.push_back(0); };
+  line("SAVE THIS SOUND", "+", "");
+  for (const auto* p : modules::Library::get().presets(d->id())) line(p->name, p->name, p->yours ? "YOURS" : "");
+  preset_pos_ = pos_;
+  preset_was_ = std::make_shared<engine::SceneSound>(e_.sound_of(t_));
+  preset_sends_ = e_.track(t_).mix.send;
+  if (list_.items.size() > 1) say("TURN TO HEAR THEM · PUSH KEEPS · B1 BACK", 1500);
+}
+
+void App::hear_preset() {  // engine lock held: the list moved
+  if (list_.mode != ListState::Mode::Presets || !preset_was_) return;
+  e_.restore(*preset_was_);
+  e_.track(t_).mix.send = preset_sends_;
+  if (list_.index <= 0) return;  // the first line is the sound I came with
+  const auto all = modules::Library::get().presets(e_.track(t_).lane[static_cast<size_t>(preset_pos_)]->id());
+  if (static_cast<size_t>(list_.index - 1) < all.size()) apply_preset(*all[static_cast<size_t>(list_.index - 1)], preset_pos_);
+  overlay_.clear();
+}
+
+void App::keep_preset() {  // engine lock held
+  if (!preset_was_) return;
+  Edit u;
+  u.t = preset_was_->track;
+  u.sound = preset_was_;
+  u.sends = preset_sends_;
+  u.what = "PRESET";
+  undo_.push_back(std::move(u));
+  if (undo_.size() > 64) undo_.erase(undo_.begin());
+  redo_.clear();
+  edit_target_ = nullptr;
+  preset_was_.reset();
+  for (auto& k : knob_) k = Pickup{};
+}
+
+void App::save_preset() {  // engine lock held
+  auto& tr = e_.track(t_);
+  const auto pos = static_cast<size_t>(preset_pos_);
+  if (pos >= tr.lane.size()) return;
+  auto settings = [&](std::ostream& o, dsp::Device& d) {
+    const auto& spec = d.spec();
+    for (int i = 0; i < spec.count; ++i) if (!d.per_drum(i)) o << "set " << spec.params[i].label << " " << written(spec.params[i], d.get(i)) << "\n";
+    int n = 0;
+    if (const float* m = d.drums(&n))
+      for (int v = 0; v < 8; ++v) {
+        o << "drum " << v + 1 << "\n";
+        for (int i = 1; i < 8; ++i) {
+          const float x = m[v * 8 + i];
+          const auto& vm = params::kStrikeVoices[v];
+          o << "set " << spec.params[i].label << " " << (i == 1 ? std::string(vm.models[std::clamp(static_cast<int>(std::lround(x * static_cast<float>(vm.count - 1))), 0, vm.count - 1)]) : written(spec.params[i], x)) << "\n";
+        }
+      }
+  };
+  auto& d = *tr.lane[pos];
+  std::string stem = caps(std::string(d.id()));
+  stem = stem.substr(0, stem.find('.'));
+  const std::string file = files::free_name(files::presets_dir(), stem + "-", ".preset"), name = file.substr(0, file.rfind('.'));
+  std::ostringstream o;
+  o << "# A sound saved on the unit. Change the name to anything up to 20 letters.\nfrom " << d.id() << "\nname " << name << "\n";
+  settings(o, d);
+  if (d.has_touch()) for (int i = 0; i < dsp::kTouchParams; ++i) { if (i == dsp::kInto && d.id() == "strike") continue; o << "touch " << kTouch[i] << " " << (i == dsp::kInto ? dsp::kIntoNames[dsp::pick(d.touch[0], dsp::kIntoCount)] : std::to_string(static_cast<int>(std::lround(d.touch[static_cast<size_t>(i)] * 100)))) << "\n"; }
+  if (pos == 0) {
+    if (auto* two = tr.second()) {
+      o << "second " << two->id() << "\n";
+      settings(o, *two);
+      o << "join BY " << dsp::kJoinByNames[dsp::pick(two->join[0], dsp::kByCount)] << "\n";
+      for (int i = 1; i < 4; ++i) o << "join " << kJoin[i] << " " << static_cast<int>(std::lround(two->join[static_cast<size_t>(i)] * 100)) << "\n";
+    }
+    for (int i = 0; i < engine::kLeanTargets; ++i) if (tr.lean[static_cast<size_t>(i)] != 0) o << "lean " << kLean[i] << " " << static_cast<int>(std::lround(tr.lean[static_cast<size_t>(i)] * 100)) << "\n";
+  }
+  const bool ok = files::save_text(files::presets_dir() + "/" + file, o.str());
+  modules::Library::get().scan_presets(files::presets_dir());
+  preset_was_.reset();
+  list_ = ListState{};
+  say(ok ? "SAVED " + name + " · RENAME IT IN THE FILE" : "CAN'T WRITE TO THE CARD", 2200);
+}
+
+}  // namespace chisel

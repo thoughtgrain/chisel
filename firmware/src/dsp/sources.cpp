@@ -392,17 +392,25 @@ void Looper::process(float* l, float* r, int n, const Ctx& c) {
 
 /* ---------------------------------------------------------------- SAMPLER */
 
+namespace {
+template <class V> float loudest(const V& voices) {
+  float best = -1;
+  for (const auto& vc : voices) if (vc.env.active()) best = std::max(best, vc.env.v);
+  return best;
+}
+}  // namespace
+
 Sampler::Sampler() : SampleSource(*params::find("sampler")) {
   pitch_ = P("PITCH"); start_ = P("START"); length_ = P("LENGTH"); level_ = P("LEVEL"); loop_ = P("LOOP"); xfade_ = P("XFADE");
-  attack_ = P("ATTACK"); decay_ = P("DECAY"); sustain_ = P("SUSTAIN"); curve_ = P("CURVE"); velocity_ = P("VELOCITY");
-  flt_amt_ = P("FLT AMT"); flt_shp_ = P("FLT SHP");
+  attack_ = P("ATTACK"); decay_ = P("DECAY"); sustain_ = P("SUSTAIN"); release_ = P("RELEASE"); curve_ = P("CURVE"); velocity_ = P("VELOCITY");
+  flt_amt_ = P("FLT AMT"); flt_shp_ = P("FLT SHP"); envelope_ = P("ENVELOPE");
 }
 
 void Sampler::note_on(int note, float vel) {
   auto& vc = voices_[next_++ % voices_.size()];
   vc.on = true; vc.note = note; vc.vel = vel;
   vc.pos = static_cast<double>(v(start_)) * static_cast<double>(buf_l_.size());
-  vc.env.set(v(attack_), v(decay_), pct(sustain_), v(decay_));
+  vc.env.set(v(attack_), v(decay_), pct(sustain_), v(release_), vi(envelope_), v(curve_) * 0.01f);
   vc.env.gate(true);
   vc.fenv.set(1, v(decay_) * 0.5f, 0, 50);
   vc.fenv.gate(true);
@@ -412,6 +420,10 @@ void Sampler::note_off(int note) {
   for (auto& vc : voices_) if (vc.on && vc.note == note) { vc.env.gate(false); vc.fenv.gate(false); vc.on = false; }
 }
 
+bool Sampler::envelope(Shape* s) const {
+  *s = {vi(envelope_), v(attack_), v(decay_), pct(sustain_), v(release_), v(curve_) * 0.01f, loudest(voices_)};
+  return true;
+}
 void Sampler::all_off() { for (auto& vc : voices_) { vc.env = Env{}; vc.on = false; } }
 
 void Sampler::action(int i, bool down, float p) {
@@ -918,6 +930,17 @@ std::string Device::touch_text(int i) const {
   if (i == kTail && drum) { std::snprintf(b, sizeof b, "%.0fMS", static_cast<double>(hold_after_ms(x))); return b; }
   return std::to_string(static_cast<int>(std::lround(x * 100)));
 }
+void Device::envelope_visual(Visual& v) const {
+  Shape s;
+  if (!envelope(&s)) return;
+  v.kind = Visual::Kind::Envelope;
+  v.na = 64;
+  v.mark[1] = env_curve(s.kind, s.a, s.d, s.s, s.r, s.curve, v.a.data(), 64, &v.mark[0]);
+  v.mark[2] = s.now;
+  v.nmark = 3;
+  static constexpr const char* kSays[] = {"STAYS WHILE IT'S HELD", "FULL WHILE IT'S HELD", "RISES SLOWLY AT FIRST", "GOES ROUND WHILE IT'S HELD", "DIES AWAY, HELD OR NOT", "A PUNCH, THEN GONE", "A STRIKE, THEN A RING", "A TAP PLAYS ALL OF IT"};
+  v.effect = kSays[std::clamp(s.kind, 0, Env::kKinds - 1)];
+}
 void Device::touch_visual(Visual& v) const {
   v.kind = Visual::Kind::Touch;
   const bool drum = id() == "strike";
@@ -938,18 +961,18 @@ std::string synth_says(const Device& d) {
 }
 namespace {
 // The shape of a note, for the picture: a tap let go at once, and one held.
-void synth_curves(const TouchSet& t, float a_ms, float d_ms, float sus, float r_ms, float* tap, float* hold, int n, float seconds) {
+void synth_curves(const TouchSet& t, float a_ms, float d_ms, float sus, float r_ms, int kind, float* tap, float* hold, int n, float seconds) {
   const float s = sus * under(t), dt = seconds / static_cast<float>(n);
   Hand h; h.held = 0.1f;
   const float rel = h.release_ms(r_ms, t) * 0.001f;
-  auto env = [&](float x) { const float at = a_ms * 0.001f; return x < at ? x / at : s + (1 - s) * std::exp(-(x - at) / (d_ms * 0.001f)); };
+  auto env = [&](float x) { return env_at(kind, x, a_ms, d_ms, s, r_ms); };
   for (int k = 0; k < n; ++k) {
     const float x = static_cast<float>(k) * dt, e = env(x);
     const int into = pick(t[kInto], kIntoCount);
     const float b = t[kHold] * Hand::grown(x, t);
     hold[k] = (e + 0.8f * (1 - e) * b) * (into == kIntoSwell ? 1.0f - 0.85f * t[kHold] * (1.0f - b) : 1.0f);
     if (into == kIntoVibrato) hold[k] *= 1.0f - 0.15f * b * (1.0f + std::sin(x * 34.0f));
-    tap[k] = x < 0.1f ? e : env(0.1f) * std::exp(-(x - 0.1f) / std::max(0.01f, rel));
+    tap[k] = x < 0.1f || Env::rings(kind) ? e : env(0.1f) * std::exp(-(x - 0.1f) / std::max(0.01f, rel));
   }
 }
 template <class V> float newest_held(const V& voices, float* press) {
@@ -964,9 +987,16 @@ template <class V> float newest_held(const V& voices, float* press) {
 Lattice::Lattice() : Device(*params::find("lattice")) {
   model_ = P("MODEL"); timbre_ = P("TIMBRE"); color_ = P("COLOR"); morph_ = P("MORPH"); attack_ = P("ATTACK"); decay_ = P("DECAY");
   release_ = P("RELEASE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); drift_ = P("DRIFT"); detune_ = P("DETUNE");
-  glide_ = P("GLIDE"); voices_n_ = P("VOICES"); velocity_ = P("VELOCITY"); level_ = P("LEVEL");
+  sustain_ = P("SUSTAIN"); glide_ = P("GLIDE"); voices_n_ = P("VOICES"); velocity_ = P("VELOCITY"); level_ = P("LEVEL"); envelope_ = P("ENVELOPE");
   touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); vc.ks.init(4096); }
+}
+
+// KEYS and PLUCK die away by nature, so SUSTAIN only holds them up once it's turned above
+// where it starts; FM and SOFT take it as it is.
+float Lattice::sustain_of(int model) const {
+  const float s = pct(sustain_);
+  return model == 2 || model == 3 ? std::max(0.0f, (s - 0.6f) / 0.4f) : s;
 }
 
 void Lattice::note_on(int degree, float vel) {
@@ -977,9 +1007,9 @@ void Lattice::note_on(int degree, float vel) {
   vc.target_hz = hz; vc.hz = v(glide_) > 0.5f ? vc.from_hz : hz;
   vc.degree = degree; vc.on = true; vc.vel = lerp(1.0f, vel, pct(velocity_)); vc.hit = vel;
   int m = vi(model_);
-  float sus = ((m == 2 || m == 3) ? 0.0f : 0.6f) * under(touch);  // TOUCH: going INTO a pad, it starts as a pluck
+  float sus = sustain_of(m) * under(touch);  // TOUCH: going INTO a pad, it starts as a pluck
   vc.press = 0; vc.hand.on();
-  vc.env.set(v(attack_), v(decay_), sus, v(release_));
+  vc.env.set(v(attack_), v(decay_), sus, v(release_), vi(envelope_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(hold_, 99u + static_cast<uint32_t>(degree));
@@ -1003,7 +1033,7 @@ void Lattice::let_go(Voice& vc) {
   vc.env.gate(false);
   vc.on = false;
 }
-void Lattice::all_off() { for (auto& vc : voices_) if (vc.on) let_go(vc); }
+void Lattice::all_off() { for (auto& vc : voices_) { if (vc.on) let_go(vc); vc.env.stop(); } }
 void Lattice::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
 
 void Lattice::action(int i, bool down, float p) {
@@ -1015,7 +1045,7 @@ void Lattice::action(int i, bool down, float p) {
 }
 
 void Lattice::process(float* l, float* r, int n, const Ctx&) {
-  const int m = vi(model_);
+  const int m = vi(model_), kind = vi(envelope_);
   const float timbre = v(timbre_), base_color = pct(color_), morph = pct(morph_), drift = pct(drift_), det = pct(detune_) * 30.0f;
   const float gain = params::db_to_gain(v(level_)) * 0.35f;
   const float gc = coef_ms(v(glide_) * 10.0f);
@@ -1069,8 +1099,7 @@ void Lattice::process(float* l, float* r, int n, const Ctx&) {
           vc.ks.push(fb);
           y = a;
           if (vc.env.st == Env::Release) y *= vc.hand.from < 1 ? vc.hand.gone : vc.env.v * 4.0f;
-          e = 1.0f;
-          vc.now = std::max(0.25f, vc.now);
+          if (kind == Env::Adsr) { e = 1.0f; vc.now = std::max(0.25f, vc.now); }  // the string dies away by itself; any other kind shapes it too
           if (std::fabs(a) < 1e-5f && vc.env.st != Env::Attack && vc.hand.along * vc.hand.gone < 1e-3f && !(vc.on && touched(touch))) vc.env = Env{};
           break;
         }
@@ -1083,8 +1112,12 @@ void Lattice::process(float* l, float* r, int n, const Ctx&) {
     }
   }
 }
+bool Lattice::envelope(Shape* s) const {
+  *s = {vi(envelope_), v(attack_), v(decay_), sustain_of(vi(model_)), v(release_), 0, loudest(voices_)};
+  return true;
+}
 void Lattice::touch_curve(float* tap, float* hold, int n, float seconds) const {
-  synth_curves(touch, v(attack_), v(decay_), vi(model_) >= 2 ? 0.0f : 0.6f, v(release_), tap, hold, n, seconds);
+  synth_curves(touch, v(attack_), v(decay_), sustain_of(vi(model_)), v(release_), vi(envelope_), tap, hold, n, seconds);
 }
 float Lattice::touch_live(float* press) const { return newest_held(voices_, press); }
 
@@ -1106,7 +1139,7 @@ void Lattice::visual(Visual& v) const {
 Wavetable::Wavetable() : Device(*params::find("wavetable")) {
   table_a_ = P("TABLE A"); pos_a_ = P("POS A"); table_b_ = P("TABLE B"); pos_b_ = P("POS B"); blend_ = P("BLEND");
   animate_ = P("ANIMATE"); arate_ = P("A.RATE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); detune_ = P("DETUNE");
-  octave_ = P("OCTAVE"); attack_ = P("ATTACK"); decay_ = P("DECAY"); release_ = P("RELEASE"); level_ = P("LEVEL");
+  octave_ = P("OCTAVE"); attack_ = P("ATTACK"); decay_ = P("DECAY"); sustain_ = P("SUSTAIN"); release_ = P("RELEASE"); level_ = P("LEVEL"); envelope_ = P("ENVELOPE");
   bank();
   touch = {pick_at(kIntoBright, kIntoCount), 0.6f, 0.45f, 0.6f, 0.8f, 0.8f};
   for (auto& vc : voices_) vc.apx.init();
@@ -1117,7 +1150,7 @@ void Wavetable::note_on(int degree, float vel) {
   vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
   vc.press = 0; vc.hand.on();
-  vc.env.set(v(attack_), v(decay_), 0.65f * under(touch), v(release_));
+  vc.env.set(v(attack_), v(decay_), pct(sustain_) * under(touch), v(release_), vi(envelope_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(hold_, 7u + static_cast<uint32_t>(degree));
@@ -1134,7 +1167,7 @@ void Wavetable::let_go(Voice& vc) {
   vc.env.gate(false);
   vc.on = false;
 }
-void Wavetable::all_off() { for (auto& vc : voices_) if (vc.on) let_go(vc); }
+void Wavetable::all_off() { for (auto& vc : voices_) { if (vc.on) let_go(vc); vc.env.stop(); } }
 void Wavetable::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
 void Wavetable::action(int i, bool down, float p) {
   if (!down) { if (i == 3) note_off(0); return; }
@@ -1185,7 +1218,11 @@ void Wavetable::process(float* l, float* r, int n, const Ctx& c) {
     }
   }
 }
-void Wavetable::touch_curve(float* tap, float* hold, int n, float seconds) const { synth_curves(touch, v(attack_), v(decay_), 0.65f, v(release_), tap, hold, n, seconds); }
+bool Wavetable::envelope(Shape* s) const {
+  *s = {vi(envelope_), v(attack_), v(decay_), pct(sustain_), v(release_), 0, loudest(voices_)};
+  return true;
+}
+void Wavetable::touch_curve(float* tap, float* hold, int n, float seconds) const { synth_curves(touch, v(attack_), v(decay_), pct(sustain_), v(release_), vi(envelope_), tap, hold, n, seconds); }
 float Wavetable::touch_live(float* press) const { return newest_held(voices_, press); }
 
 void Wavetable::visual(Visual& v) const {
@@ -1207,7 +1244,7 @@ void Wavetable::visual(Visual& v) const {
 Swarm::Swarm() : Device(*params::find("swarm")) {
   table_ = P("TABLE"); pos_ = P("POS"); animate_ = P("ANIMATE"); arate_ = P("A.RATE"); swarm_ = P("SWARM"); detune_ = P("DETUNE");
   noise_ = P("NOISE"); apx_ = P("APX"); tuning_ = P("TUNING"); root_ = P("ROOT"); octave_ = P("OCTAVE"); blend_ = P("BLEND");
-  phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); release_ = P("RELEASE"); level_ = P("LEVEL");
+  phase_m_ = P("PHASE M"); retrig_ = P("RETRIG"); attack_ = P("ATTACK"); decay_ = P("DECAY"); sustain_ = P("SUSTAIN"); release_ = P("RELEASE"); level_ = P("LEVEL"); envelope_ = P("ENVELOPE");
   bank();
   touch = {pick_at(kIntoPad, kIntoCount), 0.65f, 0.5f, 0.6f, 0.7f, 0.85f};
   for (auto& vc : voices_) { vc.apx.init(); for (auto& p : vc.ph) p = rng_.uni(); }
@@ -1219,7 +1256,7 @@ void Swarm::note_on(int degree, float vel) {
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
   if (vi(retrig_) == 1) for (auto& p : vc.ph) p = 0;
   vc.press = 0; vc.hand.on();
-  vc.env.set(touched(touch) ? 4 : 10, 400, 0.8f * under(touch), v(release_));
+  vc.env.set(std::max(v(attack_), 1.0f), v(decay_), pct(sustain_) * under(touch), v(release_), vi(envelope_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(hold_, 3u + static_cast<uint32_t>(degree));
@@ -1236,7 +1273,7 @@ void Swarm::let_go(Voice& vc) {
   vc.env.gate(false);
   vc.on = false;
 }
-void Swarm::all_off() { for (auto& vc : voices_) if (vc.on) let_go(vc); }
+void Swarm::all_off() { for (auto& vc : voices_) { if (vc.on) let_go(vc); vc.env.stop(); } }
 void Swarm::pressure(int degree, float p) { for (auto& vc : voices_) if (vc.on && vc.degree == degree) vc.press = p; }
 void Swarm::action(int i, bool down, float p) {
   if (!down) { if (i == 3) note_off(0); return; }
@@ -1299,7 +1336,11 @@ void Swarm::process(float* l, float* r, int n, const Ctx& c) {
     }
   }
 }
-void Swarm::touch_curve(float* tap, float* hold, int n, float seconds) const { synth_curves(touch, 6, 400, 0.8f, v(release_), tap, hold, n, seconds); }
+bool Swarm::envelope(Shape* s) const {
+  *s = {vi(envelope_), v(attack_), v(decay_), pct(sustain_), v(release_), 0, loudest(voices_)};
+  return true;
+}
+void Swarm::touch_curve(float* tap, float* hold, int n, float seconds) const { synth_curves(touch, v(attack_), v(decay_), pct(sustain_), v(release_), vi(envelope_), tap, hold, n, seconds); }
 float Swarm::touch_live(float* press) const { return newest_held(voices_, press); }
 
 void Swarm::visual(Visual& v) const {

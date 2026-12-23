@@ -18,6 +18,7 @@
 #include "dsp/tuning.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
+#include "modules/module.hpp"
 #include "engine/disk.hpp"
 #include "engine/midi_router.hpp"
 #include "hal/midi_ports.hpp"
@@ -2098,7 +2099,7 @@ void test_scene_sounds() {
     std::string text;
     { std::ifstream f(files::projects_dir() + "/older/project.txt"); std::string ln; bool in_scene = false;
       while (std::getline(f, ln)) {
-        if (ln == "chisel 2") ln = "chisel 1";
+        if (ln == "chisel 3") ln = "chisel 1";
         if (ln.rfind("scene ", 0) == 0) in_scene = true;
         if (in_scene && (ln.rfind("touch", 0) == 0 || ln.rfind("drums", 0) == 0 || ln.rfind("sample", 0) == 0 || ln.rfind("mod ", 0) == 0 || ln.rfind("arp ", 0) == 0)) continue;
         text += ln + "\n";
@@ -2326,6 +2327,563 @@ void test_second_sound() {
   CHECK(rg.app.model().b[1] == "TO: 2ND");
 }
 
+// LEAN: pressure moving the filter, the effects, a send and anything else.
+void test_lean() {
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  float bright = 0;
+  auto secs = [&](engine::Engine& e, double t) {  // loudness, and how bright it was
+    double sum = 0, diff = 0; float prev = 0; int n = 0;
+    for (int k = 0; k < t * 44100 / dsp::kBlock; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) { sum += x * x; diff += (x - prev) * (x - prev); prev = x; ++n; } }
+    bright = static_cast<float>(std::sqrt(diff / std::max(1e-12, sum)));
+    return static_cast<float>(std::sqrt(sum / std::max(1, n)));
+  };
+  std::string err;
+  auto fresh = [&](engine::Engine& e, const char* id) { e.replace(0, 0, id); e.track(0).pattern = engine::Pattern{}; e.main_comp = 0; e.track(0).source()->touch.fill(0); };
+  {  // the filter: shut at rest, open under the finger, and shut again
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); fresh(e, "wavetable"); e.note_on(0, 12, 0.9f); }
+    secs(e, 0.4); secs(e, 0.3); const float open = bright;
+    { auto g = e.lock(); CHECK(e.set_lean(0, engine::kLeanFilter, 0.8f)); }
+    secs(e, 0.4); secs(e, 0.3); const float shut = bright;
+    { auto g = e.lock(); e.pressure(0, 12, 1); }
+    secs(e, 0.4); secs(e, 0.3); const float leaned = bright;
+    { auto g = e.lock(); e.pressure(0, 12, 0); }
+    secs(e, 1.0); secs(e, 0.3);
+    CHECK(shut < open * 0.6f && leaned > open * 0.9f && bright < open * 0.6f);
+    { auto g = e.lock(); e.set_lean(0, engine::kLeanFilter, -0.8f); }
+    secs(e, 0.4); secs(e, 0.3); CHECK(bright > open * 0.9f);
+    { auto g = e.lock(); e.pressure(0, 12, 1); } secs(e, 0.4); secs(e, 0.3); CHECK(bright < open * 0.6f);
+    { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.95f); e.note_off(0, 12); } secs(e, 2); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.01f); }
+  }
+  {  // the echo: nothing in until I lean, and it rings on after I let go
+    HeapEngine h; auto& e = *h;
+    size_t p = 0;
+    { auto g = e.lock(); fresh(e, "lattice"); for (size_t i = 0; i < e.track(0).lane.size(); ++i) if (e.track(0).lane[i]->id() == "echo") p = i;
+      e.track(0).source()->set(6, 0.1f);
+      CHECK(e.track(0).bypass[p] && e.set_lean(0, engine::kLeanEcho, 1.0f) && !e.track(0).bypass[p]);
+      CHECK(e.track(0).lane[p]->get(0) > 0.5f && e.track(0).lane[p]->get(2) < 0.01f); }
+    auto stab = [&](float press) { { auto g = e.lock(); e.note_on(0, 0, 0.9f); e.pressure(0, 0, press); } secs(e, 0.25); { auto g = e.lock(); e.note_off(0, 0); } secs(e, 0.35); return secs(e, 0.8); };
+    const float dry = stab(0), wet = stab(1);
+    CHECK(wet > 0.003f && dry < wet * 0.05f);
+    { auto g = e.lock(); CHECK(e.set_lean(0, engine::kLeanReverb, 0.5f)); CHECK(e.track(0).lane[p]->get(2) > 0.5f);
+      e.set_lean(0, engine::kLeanEcho, 0); CHECK(!e.track(0).bypass[p] && e.track(0).lane[p]->get(0) < 0.01f);
+      e.set_lean(0, engine::kLeanReverb, 0.01f); CHECK(e.track(0).bypass[p] && e.track(0).lean[engine::kLeanReverb] == 0); }  // back as it was found
+  }
+  {  // drive, grains and the send
+    HeapEngine h; auto& e = *h;
+    auto g = e.lock(); fresh(e, "lattice");
+    CHECK(e.set_lean(0, engine::kLeanDrive, 1) && e.set_lean(0, engine::kLeanGrains, 1) && e.set_lean(0, engine::kLeanSend, 0.5f));
+    CHECK(e.track(0).mix.send[1] > 0.6f);
+    e.note_on(0, 0, 0.9f);
+    g.unlock(); secs(e, 0.2); g.lock();
+    CHECK(e.track(0).send_was[1] < 1e-4f);
+    for (auto& d : e.track(0).lane) if (d->id() == "drive") CHECK(d->value(params::param_index(d->spec(), "WET")) < 0.5f);
+    e.pressure(0, 0, 1);
+    g.unlock(); secs(e, 0.4); g.lock();
+    CHECK(std::fabs(e.track(0).send_was[1] - 0.35f) < 0.03f);
+    for (auto& d : e.track(0).lane) if (d->id() == "drive") CHECK(d->value(params::param_index(d->spec(), "WET")) > 90);
+    e.set_lean(0, engine::kLeanSend, 0); CHECK(e.track(0).mix.send[1] == 0);
+  }
+  {  // any setting, the mixer strip, by holding instead, from steps; saved, and each scene its own
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); fresh(e, "lattice");
+      auto& m = e.track(0).mods[engine::kLeanMod];
+      CHECK(m.type == engine::Modulator::Lean && !m.bipolar);
+      m.targets[0] = {engine::kMixPos, engine::kMixLevel, -0.5f}; m.targets[1] = {1, 2, 0.4f};
+      e.add(0, "chorus", 1); e.set_second(0, "swarm"); CHECK(m.targets[0].pos == engine::kMixPos && m.targets[1].pos == 3);
+      e.set_second(0, ""); e.remove(0, 1); CHECK(m.targets[0].pos == engine::kMixPos && m.targets[1].pos == 1);
+      m.shape = engine::kLeanHold; m.rate = 2; m.curve = 2;
+      e.set_lean(0, engine::kLeanFilter, 0.6f);
+      auto& st = e.track(0).pattern.rows[0][0]; st.on = true; st.gate = 10; st.lean = 100; st.lean_shape = 1;
+      e.note_on(0, 0, 1); e.pressure(0, 0, 1); }
+    secs(e, 0.1); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.05f); }     // held only now, and pressing doesn't count
+    secs(e, 0.6); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.9f && std::fabs(e.track(0).mix_mod[engine::kMixLevel] + 0.5f) < 0.06f); e.note_off(0, 0); }
+    secs(e, 1);
+    { auto g = e.lock(); e.track(0).mods[engine::kLeanMod].shape = engine::kLeanPress; e.play(); }
+    secs(e, 0.9); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.1f); e.stop(); }
+    secs(e, 1); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.01f);
+      e.store_scene(1); e.set_lean(0, engine::kLeanFilter, 0); e.track(0).mods[engine::kLeanMod].targets[0] = {};
+      e.cue_scene(0); CHECK(std::fabs(e.track(0).lean[engine::kLeanFilter] - 0.6f) < 1e-4f && e.track(0).mods[engine::kLeanMod].targets[0].pos == engine::kMixPos);
+      e.cue_scene(1); CHECK(e.track(0).lean[engine::kLeanFilter] == 0);
+      CHECK(files::save_project(e, "lean", &err)); }
+    HeapEngine hb; auto& b = *hb; auto g = b.lock();
+    b.track(0).lean[2] = 0.4f;
+    CHECK(files::load_project(b, "lean", &err) && b.track(0).lean[2] == 0);
+    b.cue_scene(0);
+    const auto& m = b.track(0).mods[engine::kLeanMod];
+    CHECK(std::fabs(b.track(0).lean[engine::kLeanFilter] - 0.6f) < 1e-3f && m.type == engine::Modulator::Lean && m.curve == 2 && m.rate == 2 && m.targets[0].pos == engine::kMixPos && std::fabs(m.targets[0].amount + 0.5f) < 1e-3f);
+  }
+  {  // a finger the arp plays for, and one on a slice, lean too, and let go
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); fresh(e, "lattice"); e.track(0).arp.on = true; e.track(0).arp.octaves = 3; e.track(0).arp.mode = 0; e.note_on(0, 0, 1); e.pressure(0, 0, 0.8f); }
+    secs(e, 0.6); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.6f); e.note_off(0, 0); }
+    secs(e, 1.2); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.02f); e.track(0).arp.on = false; e.replace(0, 0, "looper"); e.pressure(0, 3, 1); }
+    secs(e, 0.3); { auto g = e.lock(); CHECK(e.track(0).lean_now > 0.8f); e.finger_up(0, 3); }
+    secs(e, 1); { auto g = e.lock(); CHECK(e.track(0).lean_now < 0.02f); }
+  }
+  // on the panel
+  Rig rg;
+  auto knob = [&](int k, int v) { rg.send({0xB0, static_cast<uint8_t>(16 + k), 64}); rg.send({0xB0, static_cast<uint8_t>(16 + k), static_cast<uint8_t>(v)}); };
+  { auto g = rg.e.lock(); rg.e.replace(0, 0, "lattice"); rg.e.track(0).pattern = engine::Pattern{}; }
+  for (int i = 0; i < 3; ++i) rg.send(tap(Button::B1));
+  CHECK(rg.app.model().view == "LEAN" && rg.app.model().rows[0][1].label == "ECHO" && rg.app.model().rows[1][2].label.rfind("TO ", 0) == 0);
+  knob(1, 120);
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).lean[engine::kLeanEcho] > 0.8f); }
+  CHECK(rg.app.overlay() == "LEANING SENDS TO THE ECHO" && rg.app.model().items[0].rfind("ECHO +", 0) == 0);
+  const auto undo = join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)});
+  rg.send(undo);
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).lean[engine::kLeanEcho] == 0); for (size_t i = 0; i < rg.e.track(0).lane.size(); ++i) if (rg.e.track(0).lane[i]->id() == "echo") CHECK(rg.e.track(0).bypass[i]); }
+  rg.send(tap(Button::KnobFx));
+  rg.send(down(Button::B2));
+  rg.send({0xB0, 100, 0x7F});                           // one back from △ is LEAN
+  rg.send({0xB0, 16, 30}); rg.send({0xB0, 16, 70});
+  rg.send(up(Button::B2));
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).mods[engine::kLeanMod].targets[0].pos >= 1); }
+  rg.send(tap(Button::B2));
+  CHECK(rg.app.model().device == "MOD LEAN · PRESSURE" && rg.app.model().rows[0][0].value == "PRESS");
+  rg.send(tap(Button::B2)); rg.send(tap(Button::Mute));
+  rg.send(down(Button::B2)); rg.send({0xB0, 18, 60}); rg.send({0xB0, 18, 100}); rg.send(up(Button::B2));
+  { auto g = rg.e.lock(); bool mixed = false; for (auto& tg : rg.e.track(0).mods[engine::kLeanMod].targets) mixed |= tg.pos == engine::kMixPos && tg.param == engine::kMixFilter; CHECK(mixed && !rg.e.track(0).mix.solo); }
+  rg.send(tap(Button::B2));
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).mix.solo); }
+}
+
+// Presets: every factory one loads whole, sounds, and isn't another one again.
+void test_presets() {
+  std::filesystem::remove_all(files::presets_dir());  // from the last time this ran
+  auto& lib = chisel::modules::Library::get();
+  lib.scan_presets(files::presets_dir());
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper"}) {
+    const auto all = lib.presets(engine);
+    CHECK(all.size() == 20);
+    std::vector<std::array<float, 6>> prints;
+    std::vector<std::vector<float>> takes;
+    for (size_t i = 0; i < all.size(); ++i) {
+      Rig rg;
+      { auto g = rg.e.lock(); rg.e.replace(0, 0, engine); rg.e.track(0).pattern = engine::Pattern{}; }
+      rg.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
+      CHECK(rg.app.model().b[2] == "SAVE");
+      for (size_t k = 0; k <= i; ++k) rg.send({0xB0, 100, 0x01});
+      CHECK(rg.app.model().b[2] == "KEEP");
+      // every line of it says something this engine understands
+      { auto g = rg.e.lock();
+        auto* d = rg.e.track(0).source();
+        for (const auto& x : all[i]->settings) if (x.part == 0) {
+          const auto& ps = d->spec().params[params::param_index(d->spec(), x.label)];
+          bool ok = !ps.names;
+          for (int k = 0; k < ps.count; ++k) ok |= x.value == ps.names[k];
+          if (!ok) std::printf("%s %s: %s %s\n", engine, all[i]->name.c_str(), x.label.c_str(), x.value.c_str());
+          CHECK(ok);
+        } else if (x.part >= 1 && x.part <= 8 && x.label == "MODEL") {
+          bool ok = false;
+          const auto& vm = params::kStrikeVoices[x.part - 1];
+          for (int k = 0; k < vm.count; ++k) ok |= x.value == vm.models[k];
+          if (!ok) std::printf("%s drum %d: %s\n", all[i]->name.c_str(), x.part, x.value.c_str());
+          CHECK(ok);
+        } }
+      if (std::string_view(engine) == "looper") continue;
+      // eight drums, or a low and a high note held a while
+      std::array<float, 6> print{};
+      std::vector<float> heard;
+      float peak = 0;
+      if (std::string_view(engine) == "stream") { auto g = rg.e.lock(); rg.e.play(); }
+      for (int k = 0; k < (std::string_view(engine) == "stream" ? 1900 : 900); ++k) {
+        if (k % 100 == 0) { auto g = rg.e.lock(); const bool dr = std::string_view(engine) == "strike"; const int base = std::string_view(engine) == "sampler" ? 60 : 0; if (dr) { if (k < 800) rg.e.note_on(0, k / 100, 0.9f); } else if (k == 0) { rg.e.note_on(0, base, 0.9f); if (std::string_view(engine) == "stretch") rg.e.track(0).source()->action(3, true, 1); } else if (k == 300) rg.e.note_on(0, base + 7, 0.6f); else if (k == 600) { rg.e.note_off(0, base); rg.e.note_off(0, base + 7); } }
+        rg.e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock);
+        float prev = 0;
+        for (size_t q = 0; q < l.size(); q += 16) heard.push_back(l[q]);
+        for (float x : l) { peak = std::max(peak, std::fabs(x)); const auto part = static_cast<size_t>(k / 300 % 3); print[part] += x * x; print[part + 3] += (x - prev) * (x - prev); prev = x; }
+      }
+      const bool sound = peak > 0.01f && peak < 1.0f;
+      if (!sound) std::printf("%s %s: peak %.3f\n", engine, all[i]->name.c_str(), static_cast<double>(peak));
+      CHECK(sound);
+      bool twin = false;
+      const std::string_view kind = engine;
+      if (kind == "stream" || kind == "stretch") {  // the same file every time: only the very same audio counts as a twin
+        const bool recording_only = all[i]->name == "LAYER ON TOP" || all[i]->name == "FADING MEMORY" || all[i]->name == "TWO BAR LOOP";  // SOS is about the next take, and the test file is two bars long
+        for (const auto& h : takes) { double diff = 0, sum = 1e-9; for (size_t k = 0; k < h.size(); ++k) { diff += (h[k] - heard[k]) * (h[k] - heard[k]); sum += h[k] * h[k]; } twin |= diff < sum * 0.001 && !recording_only; }
+        takes.push_back(heard);
+      } else for (const auto& p : prints) { float d = 0; for (size_t k = 0; k < 6; ++k) d += std::fabs(std::log((print[k] + 1e-4f) / (p[k] + 1e-4f))); twin |= d < 0.08f; }
+      if (twin) std::printf("%s %s sounds like another one\n", engine, all[i]->name.c_str());
+      CHECK(!twin);
+      prints.push_back(print);
+    }
+  }
+  // back, keep, undo, and saving your own
+  Rig rg;
+  { auto g = rg.e.lock(); rg.e.replace(0, 0, "lattice"); rg.e.track(0).source()->set(8, 0.5f); rg.e.track(0).source()->set(1, 0.123f); }
+  const auto presets = join({down(Button::Shift), tap(Button::B3), up(Button::Shift)});
+  rg.send(presets); rg.send({0xB0, 100, 0x01}); rg.send({0xB0, 100, 0x01});
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).second() && std::fabs(rg.e.track(0).source()->get(8) - 0.5f) < 1e-4f); }  // KALIMBA + GLITCH, in my own tuning
+  rg.send(tap(Button::B1));
+  { auto g = rg.e.lock(); CHECK(!rg.e.track(0).second() && std::fabs(rg.e.track(0).source()->get(1) - 0.123f) < 1e-4f); }
+  rg.send(presets); rg.send({0xB0, 100, 0x01}); rg.send({0xB0, 100, 0x01}); rg.send(tap(Button::EncoderPush));
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).second()); rg.e.set_lean(0, 1, 0.8f); rg.e.track(0).source()->set(5, 0.777f); }
+  rg.send(presets); rg.send(tap(Button::EncoderPush));
+  CHECK(rg.app.overlay().rfind("SAVED LATTICE-", 0) == 0);
+  rg.send(join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)}));
+  { auto g = rg.e.lock(); CHECK(!rg.e.track(0).second() && std::fabs(rg.e.track(0).source()->get(1) - 0.123f) < 1e-4f); }
+  rg.send(presets);
+  CHECK(rg.app.model().notes[1] == "YOURS");
+  rg.send({0xB0, 100, 0x01});
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).second() && std::fabs(rg.e.track(0).lean[1] - 0.8f) < 0.01f && std::fabs(rg.e.track(0).source()->get(5) - 0.777f) < 0.005f); }
+}
+
+// The envelope every engine that plays notes has: a kind to pick, then its own times.
+float rms_of(dsp::Device& d, int periods, const dsp::Ctx& c) {
+  double sum = 0;
+  std::vector<float> l(128), r(128);
+  for (int k = 0; k < periods; ++k) {
+    std::fill(l.begin(), l.end(), 0.0f); std::fill(r.begin(), r.end(), 0.0f);
+    d.process(l.data(), r.data(), 128, c);
+    for (float x : l) sum += static_cast<double>(x) * static_cast<double>(x);
+  }
+  return static_cast<float>(std::sqrt(sum / (128.0 * periods)));
+}
+void test_envelopes() {
+  dsp::Ctx c;
+  auto put = [](dsp::Device& d, const char* label, float real) { const int i = params::param_index(d.spec(), label); CHECK(i >= 0); if (i >= 0) d.set(i, params::to_norm(d.spec().params[i], real)); };
+  modules::Library::get().add("envown.syn", "name OWN\nknob PULL 0 to 100 start 50\nout = sine(note) * envelope(5, 100, 60, 100) * (1 + pull * 0)\n");
+  modules::Library::get().add("envnone.syn", "name NONE\nout = sine(note)\n");
+  for (const std::string id : {"lattice", "wavetable", "swarm", "envnone.syn", "envown.syn", "sampler"}) {
+    auto fresh = [&](int kind) {
+      auto d = dsp::make_device(id);
+      CHECK(d != nullptr);
+      if (id == "sampler") {
+        auto smp = std::make_shared<dsp::Sample>();
+        for (int i = 0; i < 44100 * 8; ++i) { smp->l.push_back(0.5f * std::sin(static_cast<float>(i) * 0.05f)); smp->r.push_back(smp->l.back()); }
+        d->set_sample(smp);
+      }
+      d->touch = {};
+      if (id != "envown.syn") { put(*d, "ATTACK", 5); put(*d, "DECAY", 100); put(*d, "SUSTAIN", 60); put(*d, "RELEASE", 100); }
+      if (id == "lattice") put(*d, "APX", 0);  // no repeats to measure
+      put(*d, "ENVELOPE", static_cast<float>(kind));
+      d->note_on(id == "sampler" ? 60 : 12, 1.0f);
+      return d;
+    };
+    const int note = id == "sampler" ? 60 : 12;
+    dsp::Device::Shape s;
+    CHECK(fresh(3)->envelope(&s)); CHECK(s.kind == 3);  // LOOP
+    {  // ADSR stays while it's held, and goes when it isn't
+      auto d = fresh(dsp::Env::Adsr); rms_of(*d, 340, c);
+      const float held = rms_of(*d, 100, c); d->note_off(note); rms_of(*d, 500, c);
+      CHECK(held > 0.01f); CHECK(rms_of(*d, 50, c) < held * 0.02f);
+    }
+    {  // PLUCK dies away though it's held
+      auto d = fresh(dsp::Env::Pluck); const float start = rms_of(*d, 20, c); rms_of(*d, 600, c);
+      const float left = rms_of(*d, 50, c); CHECK(left < start * 0.02f); if (left >= start * 0.02f) std::printf("%s: %f of %f\n", id.c_str(), static_cast<double>(left), static_cast<double>(start));
+    }
+    {  // 1 SHOT: let go at once or held, it plays the same
+      auto a = fresh(dsp::Env::OneShot), b = fresh(dsp::Env::OneShot);
+      a->process(std::vector<float>(128).data(), std::vector<float>(128).data(), 128, c); b->process(std::vector<float>(128).data(), std::vector<float>(128).data(), 128, c);
+      a->note_off(note);
+      const float tap = rms_of(*a, 60, c), hold = rms_of(*b, 60, c);
+      CHECK(tap > 0.01f); CHECK(std::fabs(tap - hold) < 0.15f * hold);
+      rms_of(*b, 900, c); CHECK(rms_of(*b, 50, c) < hold * 0.02f);  // and ends by itself
+      auto k = fresh(dsp::Env::OneShot); rms_of(*k, 5, c); k->all_off(); rms_of(*k, 500, c); CHECK(rms_of(*k, 20, c) < hold * 0.02f);  // STOP twice still stops it
+    }
+    {  // ASR stays at full; DRUM and BELL end by themselves, and letting go changes nothing
+      auto d = fresh(dsp::Env::Asr); rms_of(*d, 340, c); dsp::Device::Shape n; d->envelope(&n); CHECK(n.now > 0.99f);
+      d->note_off(note); rms_of(*d, 500, c); CHECK(rms_of(*d, 20, c) < 0.002f);
+      for (int k : {dsp::Env::Drum, dsp::Env::Bell}) {
+        auto a = fresh(k), b = fresh(k);
+        const float start = rms_of(*a, 5, c); rms_of(*b, 5, c); a->note_off(note);
+        const float x = rms_of(*a, 60, c), y = rms_of(*b, 60, c);
+        CHECK(x > 0.005f); CHECK(std::fabs(x - y) < 0.15f * y);
+        rms_of(*b, 900, c); CHECK(rms_of(*b, 50, c) < start * 0.02f);
+      }
+    }
+    {  // SWELL starts quieter than ADSR does with the same ATTACK
+      if (id != "envown.syn") {
+        auto a = fresh(dsp::Env::Adsr), b = fresh(dsp::Env::Swell);
+        put(*a, "ATTACK", 400); put(*b, "ATTACK", 400);
+        a->all_off(); b->all_off(); rms_of(*a, 700, c); rms_of(*b, 700, c);
+        a->note_on(note, 1); b->note_on(note, 1);
+        CHECK(rms_of(*b, 50, c) < rms_of(*a, 50, c) * 0.75f);
+      }
+    }
+    {  // LOOP keeps rising again while it's held, and stops when it isn't
+      auto d = fresh(dsp::Env::Loop);
+      float lo = 1e9f, hi = 0;
+      rms_of(*d, 340, c);
+      for (int k = 0; k < 60; ++k) { rms_of(*d, 3, c); dsp::Device::Shape n; d->envelope(&n); lo = std::min(lo, n.now); hi = std::max(hi, n.now); }
+      CHECK(hi > 0.9f); CHECK(lo < 0.75f);
+      d->note_off(note); rms_of(*d, 700, c); CHECK(rms_of(*d, 20, c) < 0.002f);
+    }
+    for (int kind = 0; kind < dsp::Env::kKinds; ++kind) {  // the picture is a picture of it
+      auto d = fresh(kind); dsp::Visual v; d->envelope_visual(v);
+      CHECK(v.kind == dsp::Visual::Kind::Envelope);
+      float top = 0; for (float x : v.a) { CHECK(std::isfinite(x) && x >= 0 && x <= 1.001f); top = std::max(top, x); }
+      CHECK(top > 0.5f); CHECK(v.a[63] < 0.12f);
+    }
+  }
+  {  // extremes stay finite
+    for (int kind = 0; kind < dsp::Env::kKinds; ++kind) for (float a : {0.0f, 5000.0f}) for (float x : {1.0f, 10000.0f}) for (float su : {0.0f, 1.0f}) for (float cv : {-1.0f, 0.0f, 1.0f}) {
+      float out[64], off = 0;
+      const float secs = dsp::env_curve(kind, a, x, su, x, cv, out, 64, &off);
+      CHECK(std::isfinite(secs) && secs > 0);
+      for (float o : out) CHECK(std::isfinite(o) && o >= 0 && o <= 1.001f);
+    }
+  }
+  {  // the page: same six places on every engine, four back from the first, in the MENU too
+    Rig r;
+    for (const char* id : {"lattice", "wavetable", "swarm"}) {
+      { auto g = r.e.lock(); r.e.replace(0, 0, id); }
+      r.send(tap(Button::Sample)); r.send(tap(Button::Sample));
+      for (int i = 0; i < 4; ++i) r.send(tap(Button::B1));
+      auto m = r.app.model();
+      CHECK(m.view == "ENVELOPE"); CHECK(m.rows[0][0].label == "ENVELOPE"); CHECK(m.rows[0][1].label == "ATTACK"); CHECK(m.rows[0][2].label == "DECAY");
+      float hi = 0, lo = 0; for (float x : m.dv.wave) hi = std::max(hi, x); for (float x : m.dv.under) lo = std::min(lo, x);
+      CHECK(std::max(hi, -lo) > 0.99f && hi > 0.2f && lo < -0.2f);  // the sound is behind it
+      CHECK(m.rows[1][0].label == "SUSTAIN"); CHECK(m.rows[1][1].label == "RELEASE");
+      { auto g = r.e.lock(); auto* s = r.e.track(0).source(); s->set(params::param_index(s->spec(), "ENVELOPE"), 4.0f / 7); }
+      CHECK(r.app.model().rows[1][0].value == "—");  // PLUCK has no sustain
+      r.send(tap(Button::B2)); CHECK(r.app.model().view == "LEAN");
+      { auto g = r.e.lock(); auto* s = r.e.track(0).source(); s->set(params::param_index(s->spec(), "ENVELOPE"), 0.0f); }
+    }
+  }
+}
+
+// Every button does something, or says why not, wherever I am; and there's always a way out.
+void test_button_pass() {
+  using V = std::function<void(Rig&)>;
+  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
+  setenv("CHISEL_ROOT", "/tmp/chisel-buttons", 1);
+  std::filesystem::remove_all("/tmp/chisel-buttons"); std::filesystem::create_directories(files::projects_dir()); std::filesystem::create_directories(files::samples_dir());
+  auto sh = [](Button b) { return join({down(Button::Shift), tap(b), up(Button::Shift)}); };
+  const std::vector<V> places = {[](Rig&) {}, [&](Rig& r) { r.send(tap(Button::KnobFx)); }, [&](Rig& r) { r.send(tap(Button::PadFx)); }, [&](Rig& r) { r.send(sh(Button::PadFx)); }, [&](Rig& r) { r.send(tap(Button::Seq)); }, [&](Rig& r) { r.send(sh(Button::Seq)); },
+    [&](Rig& r) { r.send(tap(Button::Mute)); }, [&](Rig& r) { r.send(tap(Button::SampleRecord)); }, [&](Rig& r) { r.send(tap(Button::SampleSelect)); }, [&](Rig& r) { r.send(tap(Button::B3)); }, [&](Rig& r) { r.send(sh(Button::B3)); }, [&](Rig& r) { r.send(sh(Button::EncoderPush)); }, [&](Rig& r) { r.send(sh(Button::TapTempo)); },
+    [&](Rig& r) { r.send(sh(Button::EncoderPush)); r.send(tap(Button::EncoderPush)); }};  // the last is HELP
+  for (size_t i = 0; i < places.size(); ++i) {
+    Rig r; r.app.start(); places[i](r);
+    r.send(down(Button::Shift)); r.send(down(Button::Stop), 10);
+    for (int k = 0; k < 30 && !r.app.quit_requested(); ++k) { r.t += 50; r.app.tick(r.t); }
+    CHECK(r.app.quit_requested());  // held, SHIFT + STOP leaves from anywhere, HELP and lists too
+    Rig q; q.app.start(); places[i](q);
+    q.send(sh(Button::Stop)); for (int k = 0; k < 30; ++k) { q.t += 50; q.app.tick(q.t); }
+    CHECK(!q.app.quit_requested());  // a tap of it doesn't
+    if (i + 1 == places.size()) continue;
+    Rig s; s.app.start(); places[i](s); s.t += 5000; s.app.tick(s.t);
+    s.send(tap(Button::Stop)); CHECK(s.app.overlay() == "ALL SOUND OFF");
+    s.t += 5000; s.app.tick(s.t); s.send(tap(Button::TapTempo)); CHECK(!s.app.overlay().empty());
+  }
+  {  // BROWSE keeps its list when the track changes, and its own button closes it
+    Rig r; r.app.start(); r.send(tap(Button::SampleSelect));
+    r.send(tap(Button::PadBank)); CHECK(r.app.view() == View::Browser); CHECK(!r.app.model().items.empty());
+    r.send(tap(Button::SampleSelect)); CHECK(r.app.view() == View::Sound); CHECK(r.app.model().vis != screen::Model::Vis::List);
+  }
+  {  // the button that opened a page of settings closes it
+    Rig r; r.app.start(); r.send(sh(Button::TapTempo)); CHECK(r.app.model().view == "METRONOME"); r.send(sh(Button::TapTempo)); CHECK(r.app.model().view == "SOUND");
+  }
+  {  // 16 LEVELS moves a loop, and puts it back
+    for (const char* id : {"looper", "stream"}) {
+      Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, id); }
+      auto* s = r.e.track(0).source();
+      const int sp = params::param_index(s->spec(), "SPEED"), lv = params::param_index(s->spec(), "LEVEL");
+      r.send(tap(Button::Levels16));
+      r.send(pad(1)); CHECK(std::fabs(s->value(sp) - 0.5f) < 0.01f);
+      r.send(pad(8)); CHECK(std::fabs(s->value(sp) - 1.0f) < 0.01f);
+      r.send(pad(15)); CHECK(std::fabs(s->value(sp) - 2.0f) < 0.02f);
+      r.send(sh(Button::Levels16)); r.send(pad(8)); CHECK(std::fabs(s->value(lv) + 6.02f) < 0.1f);
+      r.send(tap(Button::Levels16));
+      CHECK(std::fabs(s->value(sp) - 1.0f) < 0.01f); CHECK(std::fabs(s->value(lv)) < 0.01f);
+    }
+  }
+  {  // leaving keeps what I was doing, and the time before that; looking around keeps nothing
+    namespace fs = std::filesystem;
+    const fs::path dir = files::projects_dir();
+    fs::remove_all(dir / "LAST-SESSION"); fs::remove_all(dir / "LAST-SESSION-2");
+    { Rig r; r.app.start(); r.send(tap(Button::Seq)); r.app.shutdown(); }
+    CHECK(!fs::exists(dir / "LAST-SESSION"));
+    { Rig r; r.app.start(); r.send(pad(1)); { auto g = r.e.lock(); r.e.set_bpm(99); } r.app.shutdown(); }
+    CHECK(fs::exists(dir / "LAST-SESSION")); CHECK(!fs::exists(dir / "LAST-SESSION-2"));
+    { Rig r; r.app.start(); r.send(pad(1)); { auto g = r.e.lock(); r.e.set_bpm(140); } r.app.shutdown(); }
+    CHECK(fs::exists(dir / "LAST-SESSION-2"));
+    engine::Engine e; std::string err;
+    CHECK(files::load_project(e, "LAST-SESSION", &err)); CHECK(std::fabs(e.bpm() - 140) < 0.1f);
+    CHECK(files::load_project(e, "LAST-SESSION-2", &err)); CHECK(std::fabs(e.bpm() - 99) < 0.1f);
+    fs::remove_all(dir / "LAST-SESSION"); fs::remove_all(dir / "LAST-SESSION-2");
+  }
+  {  // the example files, as the browser plays them: each loads, and the synths sound
+    int n = 0;
+    for (const auto& f : std::filesystem::directory_iterator("modules")) {
+      std::ifstream in(f.path()); std::stringstream text; text << in.rdbuf();
+      Rig r; r.app.start();
+      const std::string name = f.path().filename().string(), said = r.app.try_module(name, text.str());
+      CHECK(said.empty()); if (!said.empty()) std::printf("%s: %s\n", name.c_str(), said.c_str());
+      ++n;
+      if (!name.ends_with(".syn") || text.str().find("\nfrom ") != std::string::npos || text.str().rfind("from ", 0) == 0) continue;
+      auto* s = r.e.track(0).source();
+      CHECK(s->id() == name);
+      if (s->id() == name) { s->note_on(12, 1); CHECK(rms_of(*s, 100, dsp::Ctx{}) > 0.003f); }
+    }
+    CHECK(n >= 7);
+    int shown = 0;  // and every whole file printed in the docs, so nobody copies one that doesn't work
+    for (const char* doc : {"../docs/13-modules.md", "../docs/14-tutorial-synth.md", "../docs/15-tutorial-effect.md"}) {
+      std::ifstream in(doc);
+      std::string row, kind, text;
+      while (std::getline(in, row)) {
+        if (kind.empty() && (row == "```syn" || row == "```efx")) { kind = row.substr(3); text.clear(); continue; }
+        if (kind.empty()) continue;
+        if (row != "```") { text += row + "\n"; continue; }
+        Rig r; r.app.start();
+        const std::string said = r.app.try_module("doc." + kind, text);
+        CHECK(said.empty()); if (!said.empty()) std::printf("%s: %s\n%s", doc, said.c_str(), text.c_str());
+        kind.clear(); ++shown;
+      }
+    }
+    CHECK(shown >= 14);
+    Rig r; r.app.start();
+    CHECK(r.app.try_module("bad.syn", "out = saw(nope)\n").rfind("1", 0) == 0);
+  }
+  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+}
+
+// Synths and effects from files: what they can say, what they sound like, and every mistake
+// answered with the line it's on.
+void test_modules() {
+  using chisel::modules::Library;
+  auto& lib = Library::get();
+  std::string err;
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto wrong = [&](const char* file, const char* text, int line, const char* says) {
+    const auto& e = lib.add(file, text);
+    const bool ok = !e.module && !e.preset && e.problem.line == line && e.problem.text.find(says) != std::string::npos;
+    if (!ok) std::printf("  %s: line %d: %s (wanted %d: %s)\n", file, e.problem.line, e.problem.text.c_str(), line, says);
+    CHECK(ok);
+  };
+  wrong("bad.syn", "out = sawtooth(note)", 1, "DID YOU MEAN SAW?");
+  wrong("bad.syn", "# hello\n\nout = sine(note", 3, "HAS NO )");
+  wrong("bad.syn", "wave = sine(note)", 0, "OUT =");
+  wrong("bad.syn", "out = sine(nite)", 1, "DID YOU MEAN NOTE?");
+  wrong("bad.syn", "knob TONE 0 100\nout = sine(note)", 1, "KNOB TONE 0 TO 100");
+  wrong("bad.syn", "knob TONE 100 to 0\nout = sine(note)", 1, "BIGGER");
+  wrong("bad.syn", "knob TONE 0 to 100\nknob TONE 0 to 5\nout = sine(note)", 2, "TWO KNOBS");
+  wrong("bad.syn", "out = 2note", 1, "PUT A *");
+  wrong("bad.syn", "out = lowpass(sine(note))", 1, "LOWPASS(SOUND, HZ, RESONANCE)");
+  wrong("bad.syn", "out = sine(note) sine(note)", 1, "DIDN'T EXPECT");
+  wrong("bad.syn", "out = in", 1, "A SYNTH HAS NO INPUT");
+  wrong("bad.syn", "note = 5\nout = 1", 1, "GIVEN TO YOU");
+  wrong("bad.syn", "voises 4\nout = sine(note)", 1, "DID YOU MEAN VOICES?");
+  wrong("bad.syn", "out = 1 +", 1, "STOPS TOO SOON");
+  wrong("bad.efx", "out = in * note", 1, "AN EFFECT HAS NO NOTES");
+  wrong("bad.efx", "out = in * envelope(1,2,3,4)", 1, "ENVELOPE IS FOR SYNTHS");
+  wrong("bad.efx", "left = in", 0, "NO RIGHT");
+  wrong("averylongname1.syn", "out = sine(note)", 0, "TOO LONG");
+  wrong("bad.syn", "from PIANO\nset X 1", 1, "NO ENGINE");
+  wrong("bad.syn", "from LATTICE\nset WOBBLE 1", 2, "HAS NO WOBBLE");
+  {  // nothing a file can say breaks the audio: rubbish, and extremes
+    const char* pieces[] = {"note", "hit", "sine(", "saw(", ")", "+", "*", "/", "1e9", "0", "x", "(", ",", "delay(x,", "lowpass(", "=", "out", "\n", "-", "^", "if(", "press", "noise()", "envelope(0,0,0,0)", "glitch(x,99)", " ", "#", "knob A 0 to 1\n", "99999999999"};
+    dsp::Rng rng(5);
+    for (int k = 0; k < 4000; ++k) {
+      std::string t = "out = ";
+      for (int n = 0; n < 1 + static_cast<int>(rng.next() % 14); ++n) t += pieces[rng.next() % std::size(pieces)];
+      chisel::modules::Problem p;
+      auto m = chisel::modules::compile("fuzz.syn", t, &p);
+      CHECK(m || !p.text.empty());
+    }
+    for (const char* t : {"out = 1 / 0", "x = x * 3 + 1\nout = x", "out = 1e30 * 1e30 * sine(note)", "out = delay(noise(), -5, 500)", "out = lowpass(noise(), 0/0 - 1e30, 9999)", "out = sine(1e38) ^ 99", "out = pick(1e30, 1, 2, 3) * hold(noise(), -9)", "out = fold(1e20 * noise()) + crush(noise(), -99)", "out = smooth(1e30*1e30, 0) + envelope(-1,-1,-1,-1)"}) {
+      const auto& e = lib.add("wild.syn", t);
+      CHECK(e.module);
+      auto d = dsp::make_device("wild.syn");
+      bool fine = d != nullptr;
+      if (d) d->note_on(0, 1);
+      for (int k = 0; d && k < 400; ++k) { l.assign(l.size(), 0); r = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) fine &= std::isfinite(x) && std::fabs(x) <= 12; }
+      if (!fine) std::printf("  %s\n", t);
+      CHECK(fine);
+    }
+  }
+  auto tone = [&](dsp::Device& d, int blocks) {  // zero crossings a second, and loudness
+    int cross = 0; float prev = 0; double sum = 0;
+    for (int k = 0; k < blocks; ++k) { l.assign(l.size(), 0); r = l; dsp::Ctx c; d.process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) { cross += prev <= 0 && x > 0; prev = x; sum += x * x; } }
+    return std::pair{static_cast<double>(cross) * 44100 / (blocks * dsp::kBlock), std::sqrt(sum / (blocks * dsp::kBlock))};
+  };
+  {  // a synth: in tune, shaped, answering its knobs, and quiet when it's over
+    const auto& e = lib.add("First.syn", "name MY FIRST\nabout a soft lead\nvoices 4\nknob TONE 200 to 8000 start 1000 hz\nchoice SHAPE saw, square\nwave = pick(shape, saw(note), square(note))\nshape_of_note = envelope(5, 200, 70, 100)\nout = lowpass(wave, tone * (1 + press)) * shape_of_note * hit\n");
+    CHECK(e.module && e.file == "first.syn" && std::string(e.module->spec.name) == "MY FIRST");
+    CHECK(params::find("first.syn") && engine::Engine::can_join("first.syn"));
+    auto d = dsp::make_device("first.syn");
+    CHECK(d && d->count() == 6 && d->label(5) == "ENVELOPE" && d->label(0) == "TONE" && d->text(1) == "SAW" && d->label(2) == "TUNING" && d->tuning() == 0);
+    d->note_on(9, 1);                                    // A
+    tone(*d, 20);
+    const auto a = tone(*d, 300);
+    CHECK(std::fabs(a.first - 220) < 2 && a.second > 0.02);
+    d->set(0, 0); const auto dull = tone(*d, 200); CHECK(dull.second < a.second);
+    d->note_off(9); tone(*d, 300); CHECK(tone(*d, 50).second < 1e-5);
+    CHECK(d->id() == "first.syn");
+  }
+  {  // feedback a sample at a time: a one-pole filter written by hand is the same as one
+    lib.add("byhand.efx", "knob MIX 0 to 100 start 100\nkeep = keep + (in - keep) * 0.1\nout = keep\n");
+    auto d = dsp::make_device("byhand.efx");
+    CHECK(d);
+    dsp::Rng rng(3); float z = 0; bool same = true;
+    for (int k = 0; k < 20; ++k) { for (size_t i = 0; i < l.size(); ++i) l[i] = r[i] = rng.bi() * 0.5f; auto in = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (size_t i = 0; i < l.size(); ++i) { z += (in[i] - z) * 0.1f; same &= std::fabs(l[i] - z) < 1e-4f; } }
+    CHECK(same);
+  }
+  {  // an effect: MIX at 0 is the sound as it was; an echo comes back when it should; left and right
+    lib.add("echo1.efx", "knob TIME 0.05 to 1 start 0.1 seconds\nout = in + delay(in, time, 0)");
+    auto e2 = lib.add("echo1.efx", "knob LATER 0.05 to 1 start 0.1 seconds\nout = in + delay(in, later, 0)");
+    CHECK(e2.module);
+    auto d = dsp::make_device("echo1.efx");
+    int at = -1, n = 0;
+    for (int k = 0; k < 60; ++k) { l.assign(l.size(), 0); r = l; if (k == 0) l[0] = r[0] = 1; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) { if (n > 10 && std::fabs(x) > 0.5f && at < 0) at = n; ++n; } }
+    CHECK(std::abs(at - 4410) <= 2);
+    d->set(1, 0);
+    l.assign(l.size(), 0.3f); r = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); CHECK(std::fabs(l[50] - 0.3f) < 1e-5f);
+    CHECK(lib.add("swap.efx", "was = left\nleft = right\nright = was").module);
+    auto s = dsp::make_device("swap.efx");
+    l.assign(l.size(), 0.2f); r.assign(r.size(), -0.4f); s->process(l.data(), r.data(), dsp::kBlock, c); CHECK(std::fabs(l[5] + 0.4f) < 1e-5f && std::fabs(r[5] - 0.2f) < 1e-5f);
+  }
+  {  // on the panel, in scenes, with projects, and as a second sound
+    std::filesystem::create_directories(files::modules_dir());
+    { std::ofstream f(files::modules_dir() + "/Bubbles.SYN"); f << "knob POP 0 to 100 start 30\nout = sine(note * (1 + envelope(0, 20 + pop, 0, 50))) * envelope(0, 300, 0, 100)\n"; }
+    { std::ofstream f(files::modules_dir() + "/shaky.efx"); f << "\xEF\xBB\xBFknob SPEED 0.1 to 20 start 5 hz\r\nout = in * (1 + sine(speed)) / 2\r\n"; }
+    { std::ofstream f(files::modules_dir() + "/oops.syn"); f << "out = sine(note)\nout = out * hitt\n"; }
+    { std::ofstream f(files::modules_dir() + "/kalim.syn"); f << "from LATTICE\nname MY KALIMBA\nset MODEL PLUCK\n"; }
+    Rig rg;
+    rg.app.start();
+    auto to = [&](const char* item) { for (int k = 0; k < 60; ++k) { const auto m = rg.app.model(); if (m.index < static_cast<int>(m.items.size()) && m.items[static_cast<size_t>(m.index)] == item) return true; rg.send({0xB0, 100, 0x01}); } return false; };
+    rg.send(tap(Button::B3));
+    CHECK(to("OOPS.SYN"));
+    rg.send(tap(Button::EncoderPush));
+    CHECK(rg.app.overlay().find("LINE 2: I DON'T KNOW HITT") == 0 && rg.app.model().vis == chisel::screen::Model::Vis::List);
+    rg.send(tap(Button::B1)); rg.send(tap(Button::B3));
+    CHECK(to("MY KALIMBA")); rg.send(tap(Button::EncoderPush));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).source()->id() == "lattice" && rg.e.track(0).source()->text(0) == "PLUCK"); }
+    rg.send(tap(Button::B3)); CHECK(to("BUBBLES")); rg.send(tap(Button::EncoderPush));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).source()->id() == "bubbles.syn" && engine::Engine::sequenced(rg.e.track(0).source())); }
+    CHECK(rg.app.model().device == "BUBBLES" && rg.app.model().rows[0][0].label == "POP");
+    rg.send(pad(5));
+    { auto g = rg.e.lock();
+      CHECK(rg.e.add(0, "shaky.efx") && !rg.e.add(0, "shaky.efx"));
+      rg.e.store_scene(1); rg.e.replace(0, 0, "swarm"); CHECK(rg.e.set_second(0, "bubbles.syn"));
+      rg.e.cue_scene(0); CHECK(rg.e.track(0).source()->id() == "bubbles.syn" && rg.e.made_late == 0);
+      rg.e.track(0).source()->set(0, 0.9f);
+      CHECK(files::save_project(rg.e, "files", &err)); }
+    CHECK(std::filesystem::exists(files::projects_dir() + "/files/modules/bubbles.syn"));
+    std::filesystem::remove(files::modules_dir() + "/Bubbles.SYN");
+    lib.scan(files::modules_dir());
+    HeapEngine hb; auto& b = *hb; auto g = b.lock();
+    err.clear();
+    CHECK(files::load_project(b, "files", &err) && err.empty() && b.track(0).source()->id() == "bubbles.syn" && std::fabs(b.track(0).source()->get(0) - 0.9f) < 1e-3f);
+    b.cue_scene(1); CHECK(b.track(0).second() && b.track(0).second()->id() == "bubbles.syn");
+    // a project that uses one nobody has
+    { std::ifstream f(files::projects_dir() + "/files/project.txt"); std::stringstream t; t << f.rdbuf(); std::string x = t.str(); for (size_t i; (i = x.find("bubbles.syn")) != std::string::npos;) x.replace(i, 11, "nowhere.syn"); std::filesystem::create_directories(files::projects_dir() + "/lost"); std::ofstream o(files::projects_dir() + "/lost/project.txt"); o << x; }
+    HeapEngine hc; auto& c2 = *hc; auto g2 = c2.lock();
+    CHECK(files::load_project(c2, "lost", &err) && err.find("nowhere.syn") != std::string::npos && c2.track(0).source()->id() == "empty");
+    c2.cue_scene(1); CHECK(c2.track(0).source()->id() == "swarm" || c2.track(0).source()->id() == "empty");
+    std::filesystem::remove_all(files::modules_dir());
+    lib.scan(files::modules_dir());
+  }
+  {  // how fast they are beside a built-in one, so DSP costs mean the same thing
+    lib.add("speed.syn", "voices 8\na = sine(note + sine(note * 2) * 200)\nout = lowpass(a + saw(note * 1.01), 1200 + 800 * sine(3), 30) * envelope(5, 500, 60, 300)");
+    auto time = [&](const char* id) { auto d = dsp::make_device(id); for (int n = 0; n < 8; ++n) d->note_on(n, 1); dsp::Ctx c; const auto t0 = std::chrono::steady_clock::now(); for (int k = 0; k < 300; ++k) { l.assign(l.size(), 0); r = l; d->process(l.data(), r.data(), dsp::kBlock, c); } return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); };
+    const double a = time("lattice"), b = time("speed.syn");
+    std::printf("modules: speed.syn takes %.2fx LATTICE's time, and says %d%% to its 5%%\n", b / a, params::find("speed.syn")->cost);
+  }
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -2359,6 +2917,11 @@ int main() {
   test_song();
   test_scene_sounds();
   test_second_sound();
+  test_lean();
+  test_presets();
+  test_envelopes();
+  test_button_pass();
+  test_modules();
   test_parity();
   test_engine_lanes();
   test_engine_audio();

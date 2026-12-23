@@ -15,6 +15,9 @@ Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's prin
 10. [Open questions](10-open-questions.md)
 11. [Building it](11-building.md): the real hardware, how CHISEL runs from RAM, how it gets onto a unit, and the build order
 12. [Sources](sources.md)
+13. [Your own synths and effects](13-modules.md): the `.syn` and `.efx` files, and everything they can say
+14. [Tutorial: write a synth](14-tutorial-synth.md)
+15. [Tutorial: write an effect](15-tutorial-effect.md)
 
 ## Data
 

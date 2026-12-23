@@ -12,9 +12,11 @@ bool is_log(Unit u) { return u == Unit::Hz || u == Unit::Ratio; }
 bool is_time(Unit u) { return u == Unit::Ms || u == Unit::Sec; }
 }  // namespace
 
+const DeviceSpec* (*find_more)(std::string_view id) = nullptr;
+
 const DeviceSpec* find(std::string_view id) {
   int i = device_index(id);
-  return i < 0 ? nullptr : &kDevices[i];
+  return i >= 0 ? &kDevices[i] : find_more ? find_more(id) : nullptr;
 }
 
 int device_index(std::string_view id) {

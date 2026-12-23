@@ -106,3 +106,13 @@ EXPORT(chisel_audio) const float* chisel_audio(int frames) {
   for (int i = 0; i < frames; ++i) { out[static_cast<size_t>(2 * i)] = buf_l[static_cast<size_t>(i)]; out[static_cast<size_t>(2 * i + 1)] = buf_r[static_cast<size_t>(i)]; }
   return out.data();
 }
+
+// A synth or effect as text. The page writes "name.syn\n" and the file into this, then asks for it.
+namespace { std::array<char, 40000> typed{}; std::string answer; }
+EXPORT(chisel_typed) char* chisel_typed() { return typed.data(); }
+EXPORT(chisel_module) const char* chisel_module(int length) {
+  const std::string all(typed.data(), static_cast<size_t>(std::clamp(length, 0, static_cast<int>(typed.size()))));
+  const auto nl = std::min(all.find('\n'), all.size());
+  answer = app ? app->try_module(all.substr(0, nl), all.substr(std::min(nl + 1, all.size()))) : "";
+  return answer.c_str();
+}

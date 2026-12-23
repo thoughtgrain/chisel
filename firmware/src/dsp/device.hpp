@@ -47,7 +47,7 @@ using SinkPtr = std::shared_ptr<DiskSink>;
 
 // Everything a device is set to, for scenes, projects and undo to keep.
 struct Settings {
-  std::array<float, 16> v{};
+  std::array<float, params::kMaxParams> v{};
   TouchSet touch{};
   std::array<float, 8> into{};    // STRIKE: TOUCH's INTO, a drum each
   std::array<float, 64> drums{};  // STRIKE: its eight drums, eight settings each
@@ -79,9 +79,10 @@ inline constexpr const char* kJoinByNames[] = {"HOLD", "LEAN", "EITHER"};
 inline float join_seconds(float x) { return 0.15f * std::pow(20.0f, x); }  // 0.15 to 3 s
 
 struct Visual {
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Module } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
+  std::array<float, 150> under{};  // ENVELOPE: the lower half of the sound behind it (wave is the upper)
   std::array<float, 150> wave{};  // the tape's peaks
   int na = 0, nb = 0;
   std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
@@ -150,20 +151,27 @@ class Device {
   // step's values instead of the knobs'. The knob position (get) is untouched,
   // so the lock lifts cleanly. voice is for STRIKE's per-voice parameters.
   virtual void set_lock(int i, float n, int /*voice*/) {
-    if (i < 0 || i >= 16) return;
+    if (i < 0 || i >= params::kMaxParams) return;
     lock_[static_cast<size_t>(i)] = n;
-    lock_mask_ |= static_cast<uint16_t>(1u << i);
+    lock_mask_ |= 1u << i;
   }
   virtual void clear_locks() { lock_mask_ = 0; }
-  bool locked(int i) const { return i >= 0 && i < 16 && (lock_mask_ >> i & 1u); }
+  bool locked(int i) const { return i >= 0 && i < params::kMaxParams && (lock_mask_ >> i & 1u); }
 
   // Modulation offsets in knob units, written once per period by the engine.
-  std::array<float, 16> mod{};
+  std::array<float, params::kMaxParams> mod{};
   float meter = 0;  // output level for the screen
+  // How much of the sound gets into ECHO's delay and into its reverb, 0-1. Turned down (LEAN),
+  // nothing new goes in and what's already there rings out, like a send on a desk.
+  std::array<float, 2> feed{1, 1};
   // The pitch wheel, -1 to 1: 2 semitones each way, or 2 degrees on a tuned engine.
   float bend = 0;
   // TOUCH: how the engine answers velocity, holding and pressure (dsp/touch.hpp).
   TouchSet touch{};
+  // The ENVELOPE page: its shape, and how loud the loudest note's envelope is now (-1: nothing playing).
+  struct Shape { int kind = 0; float a = 5, d = 400, s = 0.6f, r = 500, curve = 0, now = -1; };
+  virtual bool envelope(Shape*) const { return false; }
+  void envelope_visual(Visual& v) const;
   virtual bool has_touch() const { return false; }
   virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
   virtual void touch_set(int i, float x) { touch[static_cast<size_t>(i)] = std::clamp(x, 0.0f, 1.0f); }
@@ -185,13 +193,14 @@ class Device {
   float n01(int i) const { return std::clamp(base(i) + mod[i], 0.0f, 1.0f); }  // raw position
   const char* name_at(int i) const { return spec_.params[i].names[vi(i)]; }
   float pct(int i) const { return v(i) * 0.01f; }  // Pct/Bip as -1..1 or 0..1
-  std::array<float, 16> norm_{};
-  std::array<float, 16> lock_{};
-  uint16_t lock_mask_ = 0;
+  std::array<float, params::kMaxParams> norm_{};
+  std::array<float, params::kMaxParams> lock_{};
+  uint32_t lock_mask_ = 0;
   const params::DeviceSpec& spec_;
 };
 
 // Builds a device by its map id ("grains", "strike", "plate"...). nullptr if unknown.
 std::unique_ptr<Device> make_device(std::string_view id);
+extern std::unique_ptr<Device> (*make_more)(std::string_view id);  // the ones from files
 
 }  // namespace chisel::dsp

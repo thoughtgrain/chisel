@@ -1,0 +1,344 @@
+# SWARM: many voices around one.
+from SWARM
+
+name BIG SAW
+set TABLE SAW
+set POS 40
+set SWARM 9
+set DETUNE 26
+set NOISE 2
+set APX 0
+set OCTAVE +0
+set BLEND 70
+set ATTACK 8
+set RELEASE 500
+touch INTO BRIGHT
+touch HOLD 0
+touch PRESS 70
+
+name HIVE
+set TABLE PULSE
+set POS 60
+set SWARM 16
+set DETUNE 60
+set NOISE 18
+set APX 30
+set OCTAVE -1
+set BLEND 90
+set ATTACK 120
+set RELEASE 900
+touch INTO BREAK
+touch HOLD 40
+touch PRESS 80
+
+name SUB SWARM
+set TABLE PULSE
+set POS 10
+set SWARM 5
+set DETUNE 10
+set NOISE 0
+set APX 0
+set OCTAVE -2
+set BLEND 40
+set ATTACK 4
+set RELEASE 200
+set LEVEL 3
+touch INTO GROWL
+touch HOLD 0
+touch PRESS 90
+
+name REESE
+set TABLE SAW
+set POS 20
+set SWARM 3
+set DETUNE 34
+set NOISE 0
+set APX 0
+set OCTAVE -2
+set BLEND 60
+set PHASE M 20
+set ATTACK 6
+set RELEASE 180
+touch INTO DARK
+touch HOLD 40
+touch PRESS 60
+
+name GLASS CLOUD
+set TABLE GLASS
+set POS 35
+set ANIMATE DRIFT
+set A.RATE 2/1
+set SWARM 12
+set DETUNE 42
+set NOISE 4
+set APX 0
+set OCTAVE +0
+set BLEND 85
+set ATTACK 700
+set RELEASE 3200
+touch INTO SWELL
+touch HOLD 40
+touch PRESS 70
+
+name CROWD
+set TABLE VOCAL
+set POS 50
+set ANIMATE RANDOM
+set A.RATE 1/2
+set SWARM 14
+set DETUNE 70
+set NOISE 25
+set APX 22
+set OCTAVE -1
+set BLEND 95
+set ATTACK 350
+set RELEASE 1200
+touch INTO BRIGHT
+touch HOLD 60
+touch PRESS 60
+
+name STADIUM STAB
+set TABLE SAW
+set POS 55
+set SWARM 11
+set DETUNE 32
+set NOISE 8
+set APX 0
+set OCTAVE +0
+set BLEND 75
+set RETRIG ON
+set ATTACK 0
+set DECAY 180
+set SUSTAIN 0
+set RELEASE 140
+touch INTO BRIGHT
+touch HIT 90
+touch HOLD 0
+touch PRESS 50
+touch TAIL 0
+
+name BOWED METAL
+set TABLE METAL
+set POS 30
+set ANIMATE BOUNCE
+set A.RATE 1/1
+set SWARM 6
+set DETUNE 18
+set NOISE 14
+set APX 12
+set OCTAVE -1
+set BLEND 55
+set PHASE M 45
+set ATTACK 260
+set RELEASE 1600
+touch INTO VIBRTO
+touch HOLD 50
+touch PRESS 80
+
+name SOFT STRINGS
+set TABLE SAW
+set POS 12
+set ANIMATE DRIFT
+set A.RATE 1/1
+set SWARM 7
+set DETUNE 20
+set NOISE 6
+set APX 0
+set OCTAVE +0
+set BLEND 60
+set ATTACK 420
+set RELEASE 1300
+touch INTO SWELL
+touch HOLD 30
+touch PRESS 80
+
+name BREATH
+set TABLE GLASS
+set POS 5
+set SWARM 4
+set DETUNE 14
+set NOISE 70
+set APX 35
+set OCTAVE +0
+set BLEND 35
+set ATTACK 180
+set RELEASE 700
+touch INTO BRIGHT
+touch HOLD 0
+touch PRESS 90
+
+name PHASE LEAD
+set TABLE PULSE
+set POS 45
+set ANIMATE SWEEP
+set A.RATE 1/4
+set SWARM 2
+set DETUNE 12
+set NOISE 0
+set APX 6
+set OCTAVE +0
+set BLEND 30
+set PHASE M 80
+set ATTACK 4
+set RELEASE 180
+touch INTO VIBRTO
+touch HOLD 40
+touch PRESS 80
+
+name DOOM DRONE
+set TABLE METAL
+set POS 65
+set ANIMATE SCAN
+set A.RATE 4/1
+set SWARM 10
+set DETUNE 24
+set NOISE 20
+set APX 40
+set OCTAVE -3
+set BLEND 70
+set PHASE M 30
+set ATTACK 1500
+set RELEASE 4000
+touch INTO GROWL
+touch HOLD 80
+touch TIME 80
+touch PRESS 90
+
+name HYMN
+set TABLE VOCAL
+set POS 15
+set ANIMATE DRIFT
+set A.RATE 2/1
+set SWARM 5
+set DETUNE 9
+set NOISE 3
+set APX 0
+set OCTAVE +0
+set BLEND 50
+set ATTACK 160
+set RELEASE 1800
+touch INTO OCTAVE
+touch HOLD 50
+touch PRESS 70
+lean REVERB 80
+
+name ACID BEES
+set TABLE FORMNT
+set POS 70
+set ANIMATE WOBBLE
+set A.RATE 1/16
+set SWARM 8
+set DETUNE 48
+set NOISE 5
+set APX 60
+set OCTAVE -1
+set BLEND 80
+set ATTACK 0
+set RELEASE 120
+touch INTO BREAK
+touch HOLD 0
+touch PRESS 90
+
+name TINY CHOIR
+set TABLE VOCAL
+set POS 80
+set SWARM 6
+set DETUNE 16
+set NOISE 8
+set APX 4
+set OCTAVE +1
+set BLEND 65
+set ATTACK 90
+set RELEASE 900
+touch INTO SWELL
+touch HOLD 30
+touch PRESS 60
+
+name WIDE KEYS
+set TABLE GLASS
+set POS 60
+set SWARM 5
+set DETUNE 22
+set NOISE 0
+set APX 0
+set OCTAVE +0
+set BLEND 45
+set RETRIG ON
+set ATTACK 0
+set DECAY 1200
+set SUSTAIN 20
+set RELEASE 650
+touch INTO PAD
+touch HOLD 70
+touch HIT 70
+touch PRESS 60
+
+name ENGINE ROOM
+set TABLE METAL
+set POS 10
+set ANIMATE STEP
+set A.RATE 1/8
+set SWARM 7
+set DETUNE 8
+set NOISE 35
+set APX 55
+set OCTAVE -2
+set BLEND 60
+set PHASE M 70
+set ATTACK 20
+set RELEASE 300
+touch INTO GROWL
+touch HOLD 40
+touch PRESS 80
+
+name FIREFLIES
+set TABLE GLASS
+set POS 90
+set ANIMATE CHAOS
+set A.RATE 1/16
+set SWARM 13
+set DETUNE 80
+set NOISE 0
+set APX 84
+set OCTAVE +2
+set BLEND 90
+set ATTACK 40
+set RELEASE 1500
+touch INTO BREAK
+touch HOLD 40
+touch PRESS 60
+
+name ONE THEN MANY
+set TABLE SAW
+set POS 25
+set SWARM 16
+set DETUNE 30
+set NOISE 0
+set APX 0
+set OCTAVE +0
+set BLEND 80
+set ATTACK 2
+set RELEASE 800
+touch INTO PAD
+touch HOLD 100
+touch TIME 45
+touch HIT 50
+touch PRESS 90
+
+name TAPE ORCHESTRA
+set TABLE SAW
+set POS 32
+set ANIMATE RANDOM
+set A.RATE 1/1
+set SWARM 12
+set DETUNE 52
+set NOISE 15
+set APX 18
+set OCTAVE -1
+set BLEND 75
+set PHASE M 5
+set ATTACK 520
+set RELEASE 2200
+touch INTO DARK
+touch HOLD 40
+touch PRESS 40

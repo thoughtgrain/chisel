@@ -1,0 +1,8 @@
+name   MARIMBA
+about  Two sine waves and a knock
+knob   WOOD  0 to 100   start 40
+knob   RING  40 to 3000 start 350 ms
+bar    = sine(note) * envelope(0, ring, 0, ring)
+top    = sine(note * 3.9) * envelope(0, ring / 5, 0, 60) * wood / 100
+knock  = lowpass(noise(), 1800) * envelope(0, 12, 0, 10) * hit
+out    = soft((bar + top + knock * 0.6) * (0.4 + hit * 0.6))

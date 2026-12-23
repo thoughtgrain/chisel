@@ -233,8 +233,13 @@ void Echo::process(float* l, float* r, int n, const Ctx& c) {
   const int spread = vi(spread_);  // MONO PING WIDE
   const float tone = v(tone_) * 0.01f;
   tl_.set_hz(lerp(2000.0f, 16000.0f, 0.5f + tone * 0.5f)); tr_.set_hz(lerp(2000.0f, 16000.0f, 0.5f + tone * 0.5f));
+  const float rev = pct(reverb_);
+  std::array<float, kBlock> vl{}, vr{}, dry{};
+  const float glide = 1.0f / static_cast<float>(n), f0 = fed_[0], f1 = fed_[1];
   for (int s = 0; s < n; ++s) {
-    float in_l = freeze_ ? 0.0f : l[s], in_r = freeze_ ? 0.0f : r[s];
+    const float x = static_cast<float>(s + 1) * glide, a = lerp(f0, feed[0], x), b = lerp(f1, feed[1], x);
+    dry[static_cast<size_t>(s)] = 1.0f - rev * 0.6f * b;
+    float in_l = freeze_ ? 0.0f : l[s] * a, in_r = freeze_ ? 0.0f : r[s] * a;
     float tl = spread == 2 ? t * 1.02f : t, tr = spread == 2 ? t * 0.98f : t;
     float yl = dl_.read(tl), yr = dr_.read(tr);
     float fl = tl_.lp(yl), fr = tr_.lp(yr);
@@ -245,12 +250,16 @@ void Echo::process(float* l, float* r, int n, const Ctx& c) {
       dl_.push(softclip(in_l + (spread == 0 ? (fl + fr) * 0.5f : fl) * fb));
       dr_.push(softclip(in_r + (spread == 0 ? (fl + fr) * 0.5f : fr) * fb));
     }
+    vl[static_cast<size_t>(s)] = l[s] * b + yl * dmix;  // the echoes go on into the reverb
+    vr[static_cast<size_t>(s)] = r[s] * b + yr * dmix;
     l[s] += yl * dmix;
     r[s] += yr * dmix;
   }
-  const float rev = pct(reverb_);
-  if (rev > 0.001f)
-    fdn_.process(l, r, n, pct(size_), lerp(0.3f, 12.0f, pct(decay_)), 0.3f, 10.0f, 0.3f, 1.0f, rev * 0.6f, freeze_);
+  fed_ = feed;
+  if (rev > 0.001f) {
+    fdn_.process(vl.data(), vr.data(), n, pct(size_), lerp(0.3f, 12.0f, pct(decay_)), 0.3f, 10.0f, 0.3f, 1.0f, 1.0f, freeze_);
+    for (int s = 0; s < n; ++s) { const auto i = static_cast<size_t>(s); l[s] = l[s] * dry[i] + vl[i] * rev * 0.6f; r[s] = r[s] * dry[i] + vr[i] * rev * 0.6f; }
+  }
 }
 
 void Echo::visual(Visual& v) const {

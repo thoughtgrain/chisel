@@ -36,7 +36,7 @@ void starting_point(dsp::Device& d, int kind) {
       d.touch = {pick_at(kIntoBreak, kIntoCount), 0, 0.6f, 0, 0.6f, 0}; break;
     case kGlass: put({{"TIMBRE", 5}, {"COLOR", 30}, {"MORPH", 35}, {"APX", 0}, {"DETUNE", 14}, {"ATTACK", 260}, {"DECAY", 4000}, {"RELEASE", 2600}});
       d.touch = {pick_at(kIntoOctave, kIntoCount), 0.8f, 0.4f, 0, 0.7f, 0}; break;
-    case kDrone: put({{"OCTAVE", -1}, {"LEVEL", 5}, {"POS", 12}, {"SWARM", 7}, {"DETUNE", 14}, {"NOISE", 6}, {"APX", 0}, {"BLEND", 40}, {"RELEASE", 1800}});
+    case kDrone: put({{"OCTAVE", -1}, {"LEVEL", 5}, {"POS", 12}, {"SWARM", 7}, {"DETUNE", 14}, {"NOISE", 6}, {"APX", 0}, {"BLEND", 40}, {"ATTACK", 250}, {"RELEASE", 1800}});
       d.touch = {pick_at(kIntoGrowl, kIntoCount), 0, 0.5f, 0, 0.7f, 0}; break;
     case kSample: put({{"LOOP", 1}, {"XFADE", 40}, {"ATTACK", 200}, {"DECAY", 1500}, {"SUSTAIN", 100}}); break;
     default: break;
@@ -83,30 +83,32 @@ std::optional<App::KnobTarget> App::second_target(int k) {
   return KnobTarget{&s->join, k, s->join[static_cast<size_t>(k - 1)]};
 }
 
+void App::choose_second(int kind) {
+  auto* s = e_.track(t_).second();
+  if (kind == kind_of(s)) return;
+  auto& first = *e_.track(t_).source();
+  if (kind == kOff && first.id() != "strike" && first.has_touch() && first.touch[dsp::kHold] == 0 && first.touch[dsp::kPress] == 0) {  // holding shapes the first one again
+    const auto usual = dsp::make_device(first.id())->touch;
+    first.touch[dsp::kHold] = usual[dsp::kHold]; first.touch[dsp::kPress] = usual[dsp::kPress];
+  }
+  if (kind == kOff) { e_.set_second(t_, ""); say("ONE SOUND: HOLDING CHANGES IT, AS TOUCH SAYS", 1400); return; }
+  const bool was = s != nullptr;
+  const auto join = was ? s->join : std::array<float, 5>{};
+  if (!(was && s->id() == kEngine[kind]) && !e_.set_second(t_, kEngine[kind])) { say("NOT ENOUGH DSP FOR A SECOND SOUND"); return; }
+  s = e_.track(t_).second();
+  if (was) s->join = join;
+  // The first sound stays what it is while the other comes in. TOUCH can still be turned up
+  // to have both. (A drum keeps its hand: damping and rolling are the drum.)
+  else if (first.id() != "strike") first.touch[dsp::kHold] = first.touch[dsp::kPress] = 0;
+  starting_point(*s, kind);
+  edit_target_ = nullptr;
+  say(std::string("COMES IN WHEN HELD: ") + kKindSays[kind], 1600);
+  return;
+}
+
 void App::second_knob(int k, float pos01) {
   auto* s = e_.track(t_).second();
-  if (k == 0) {
-    const int kind = dsp::pick(pos01, kKinds);
-    if (kind == kind_of(s)) return;
-    auto& first = *e_.track(t_).source();
-    if (kind == kOff && first.id() != "strike" && first.has_touch() && first.touch[dsp::kHold] == 0 && first.touch[dsp::kPress] == 0) {  // holding shapes the first one again
-      const auto usual = dsp::make_device(first.id())->touch;
-      first.touch[dsp::kHold] = usual[dsp::kHold]; first.touch[dsp::kPress] = usual[dsp::kPress];
-    }
-    if (kind == kOff) { e_.set_second(t_, ""); say("ONE SOUND: HOLDING CHANGES IT, AS TOUCH SAYS", 1400); return; }
-    const bool was = s != nullptr;
-    const auto join = was ? s->join : std::array<float, 5>{};
-    if (!(was && s->id() == kEngine[kind]) && !e_.set_second(t_, kEngine[kind])) { say("NOT ENOUGH DSP FOR A SECOND SOUND"); return; }
-    s = e_.track(t_).second();
-    if (was) s->join = join;
-    // The first sound stays what it is while the other comes in. TOUCH can still be turned up
-    // to have both. (A drum keeps its hand: damping and rolling are the drum.)
-    else if (first.id() != "strike") first.touch[dsp::kHold] = first.touch[dsp::kPress] = 0;
-    starting_point(*s, kind);
-    edit_target_ = nullptr;
-    say(std::string("COMES IN WHEN HELD: ") + kKindSays[kind], 1600);
-    return;
-  }
+  if (k == 0) { choose_second(dsp::pick(pos01, kKinds)); return; }
   if (!s) { say("K1 PICKS A SECOND SOUND FIRST"); return; }
   if (edit_target_ != s) {  // one undo for a run of turns
     edit_target_ = s;

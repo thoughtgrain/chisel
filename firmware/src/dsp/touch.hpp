@@ -104,7 +104,7 @@ struct Hand {
   }
   // Letting go: a tap stops short, a long hold leaves a long tail.
   float release_ms(float ms, const TouchSet& t) const { return ms * lerp(1.0f, lerp(0.2f, 1.8f, grown(held, t)), t[kTail]); }
-  void off(Env& env, float now) { from = std::max(now, 1e-4f); env.v = from; }
+  void off(Env& env, float now) { from = std::max(now, 1e-4f); env.jump(from); }
 };
 
 }  // namespace chisel::dsp
