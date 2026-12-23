@@ -18,6 +18,7 @@
 #include "dsp/tuning.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
+#include "modules/module.hpp"
 #include "engine/disk.hpp"
 #include "engine/midi_router.hpp"
 #include "hal/midi_ports.hpp"
@@ -2447,6 +2448,232 @@ void test_lean() {
   { auto g = rg.e.lock(); CHECK(rg.e.track(0).mix.solo); }
 }
 
+// Presets: every factory one loads whole, sounds, and isn't another one again.
+void test_presets() {
+  std::filesystem::remove_all(files::presets_dir());  // from the last time this ran
+  auto& lib = chisel::modules::Library::get();
+  lib.scan_presets(files::presets_dir());
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper"}) {
+    const auto all = lib.presets(engine);
+    CHECK(all.size() == 20);
+    std::vector<std::array<float, 6>> prints;
+    std::vector<std::vector<float>> takes;
+    for (size_t i = 0; i < all.size(); ++i) {
+      Rig rg;
+      { auto g = rg.e.lock(); rg.e.replace(0, 0, engine); rg.e.track(0).pattern = engine::Pattern{}; }
+      rg.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
+      CHECK(rg.app.model().b[2] == "SAVE");
+      for (size_t k = 0; k <= i; ++k) rg.send({0xB0, 100, 0x01});
+      CHECK(rg.app.model().b[2] == "KEEP");
+      // every line of it says something this engine understands
+      { auto g = rg.e.lock();
+        auto* d = rg.e.track(0).source();
+        for (const auto& x : all[i]->settings) if (x.part == 0) {
+          const auto& ps = d->spec().params[params::param_index(d->spec(), x.label)];
+          bool ok = !ps.names;
+          for (int k = 0; k < ps.count; ++k) ok |= x.value == ps.names[k];
+          if (!ok) std::printf("%s %s: %s %s\n", engine, all[i]->name.c_str(), x.label.c_str(), x.value.c_str());
+          CHECK(ok);
+        } else if (x.part >= 1 && x.part <= 8 && x.label == "MODEL") {
+          bool ok = false;
+          const auto& vm = params::kStrikeVoices[x.part - 1];
+          for (int k = 0; k < vm.count; ++k) ok |= x.value == vm.models[k];
+          if (!ok) std::printf("%s drum %d: %s\n", all[i]->name.c_str(), x.part, x.value.c_str());
+          CHECK(ok);
+        } }
+      if (std::string_view(engine) == "looper") continue;
+      // eight drums, or a low and a high note held a while
+      std::array<float, 6> print{};
+      std::vector<float> heard;
+      float peak = 0;
+      if (std::string_view(engine) == "stream") { auto g = rg.e.lock(); rg.e.play(); }
+      for (int k = 0; k < (std::string_view(engine) == "stream" ? 1900 : 900); ++k) {
+        if (k % 100 == 0) { auto g = rg.e.lock(); const bool dr = std::string_view(engine) == "strike"; const int base = std::string_view(engine) == "sampler" ? 60 : 0; if (dr) { if (k < 800) rg.e.note_on(0, k / 100, 0.9f); } else if (k == 0) { rg.e.note_on(0, base, 0.9f); if (std::string_view(engine) == "stretch") rg.e.track(0).source()->action(3, true, 1); } else if (k == 300) rg.e.note_on(0, base + 7, 0.6f); else if (k == 600) { rg.e.note_off(0, base); rg.e.note_off(0, base + 7); } }
+        rg.e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock);
+        float prev = 0;
+        for (size_t q = 0; q < l.size(); q += 16) heard.push_back(l[q]);
+        for (float x : l) { peak = std::max(peak, std::fabs(x)); const auto part = static_cast<size_t>(k / 300 % 3); print[part] += x * x; print[part + 3] += (x - prev) * (x - prev); prev = x; }
+      }
+      const bool sound = peak > 0.01f && peak < 1.0f;
+      if (!sound) std::printf("%s %s: peak %.3f\n", engine, all[i]->name.c_str(), static_cast<double>(peak));
+      CHECK(sound);
+      bool twin = false;
+      const std::string_view kind = engine;
+      if (kind == "stream" || kind == "stretch") {  // the same file every time: only the very same audio counts as a twin
+        const bool recording_only = all[i]->name == "LAYER ON TOP" || all[i]->name == "FADING MEMORY" || all[i]->name == "TWO BAR LOOP";  // SOS is about the next take, and the test file is two bars long
+        for (const auto& h : takes) { double diff = 0, sum = 1e-9; for (size_t k = 0; k < h.size(); ++k) { diff += (h[k] - heard[k]) * (h[k] - heard[k]); sum += h[k] * h[k]; } twin |= diff < sum * 0.001 && !recording_only; }
+        takes.push_back(heard);
+      } else for (const auto& p : prints) { float d = 0; for (size_t k = 0; k < 6; ++k) d += std::fabs(std::log((print[k] + 1e-4f) / (p[k] + 1e-4f))); twin |= d < 0.08f; }
+      if (twin) std::printf("%s %s sounds like another one\n", engine, all[i]->name.c_str());
+      CHECK(!twin);
+      prints.push_back(print);
+    }
+  }
+  // back, keep, undo, and saving your own
+  Rig rg;
+  { auto g = rg.e.lock(); rg.e.replace(0, 0, "lattice"); rg.e.track(0).source()->set(8, 0.5f); rg.e.track(0).source()->set(1, 0.123f); }
+  const auto presets = join({down(Button::Shift), tap(Button::B3), up(Button::Shift)});
+  rg.send(presets); rg.send({0xB0, 100, 0x01}); rg.send({0xB0, 100, 0x01});
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).second() && std::fabs(rg.e.track(0).source()->get(8) - 0.5f) < 1e-4f); }  // KALIMBA + GLITCH, in my own tuning
+  rg.send(tap(Button::B1));
+  { auto g = rg.e.lock(); CHECK(!rg.e.track(0).second() && std::fabs(rg.e.track(0).source()->get(1) - 0.123f) < 1e-4f); }
+  rg.send(presets); rg.send({0xB0, 100, 0x01}); rg.send({0xB0, 100, 0x01}); rg.send(tap(Button::EncoderPush));
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).second()); rg.e.set_lean(0, 1, 0.8f); rg.e.track(0).source()->set(5, 0.777f); }
+  rg.send(presets); rg.send(tap(Button::EncoderPush));
+  CHECK(rg.app.overlay().rfind("SAVED LATTICE-", 0) == 0);
+  rg.send(join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)}));
+  { auto g = rg.e.lock(); CHECK(!rg.e.track(0).second() && std::fabs(rg.e.track(0).source()->get(1) - 0.123f) < 1e-4f); }
+  rg.send(presets);
+  CHECK(rg.app.model().notes[1] == "YOURS");
+  rg.send({0xB0, 100, 0x01});
+  { auto g = rg.e.lock(); CHECK(rg.e.track(0).second() && std::fabs(rg.e.track(0).lean[1] - 0.8f) < 0.01f && std::fabs(rg.e.track(0).source()->get(5) - 0.777f) < 0.005f); }
+}
+
+// Synths and effects from files: what they can say, what they sound like, and every mistake
+// answered with the line it's on.
+void test_modules() {
+  using chisel::modules::Library;
+  auto& lib = Library::get();
+  std::string err;
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto wrong = [&](const char* file, const char* text, int line, const char* says) {
+    const auto& e = lib.add(file, text);
+    const bool ok = !e.module && !e.preset && e.problem.line == line && e.problem.text.find(says) != std::string::npos;
+    if (!ok) std::printf("  %s: line %d: %s (wanted %d: %s)\n", file, e.problem.line, e.problem.text.c_str(), line, says);
+    CHECK(ok);
+  };
+  wrong("bad.syn", "out = sawtooth(note)", 1, "DID YOU MEAN SAW?");
+  wrong("bad.syn", "# hello\n\nout = sine(note", 3, "HAS NO )");
+  wrong("bad.syn", "wave = sine(note)", 0, "OUT =");
+  wrong("bad.syn", "out = sine(nite)", 1, "DID YOU MEAN NOTE?");
+  wrong("bad.syn", "knob TONE 0 100\nout = sine(note)", 1, "KNOB TONE 0 TO 100");
+  wrong("bad.syn", "knob TONE 100 to 0\nout = sine(note)", 1, "BIGGER");
+  wrong("bad.syn", "knob TONE 0 to 100\nknob TONE 0 to 5\nout = sine(note)", 2, "TWO KNOBS");
+  wrong("bad.syn", "out = 2note", 1, "PUT A *");
+  wrong("bad.syn", "out = lowpass(sine(note))", 1, "LOWPASS(SOUND, HZ, RESONANCE)");
+  wrong("bad.syn", "out = sine(note) sine(note)", 1, "DIDN'T EXPECT");
+  wrong("bad.syn", "out = in", 1, "A SYNTH HAS NO INPUT");
+  wrong("bad.syn", "note = 5\nout = 1", 1, "GIVEN TO YOU");
+  wrong("bad.syn", "voises 4\nout = sine(note)", 1, "DID YOU MEAN VOICES?");
+  wrong("bad.syn", "out = 1 +", 1, "STOPS TOO SOON");
+  wrong("bad.efx", "out = in * note", 1, "AN EFFECT HAS NO NOTES");
+  wrong("bad.efx", "out = in * envelope(1,2,3,4)", 1, "ENVELOPE IS FOR SYNTHS");
+  wrong("bad.efx", "left = in", 0, "NO RIGHT");
+  wrong("averylongname1.syn", "out = sine(note)", 0, "TOO LONG");
+  wrong("bad.syn", "from PIANO\nset X 1", 1, "NO ENGINE");
+  wrong("bad.syn", "from LATTICE\nset WOBBLE 1", 2, "HAS NO WOBBLE");
+  {  // nothing a file can say breaks the audio: rubbish, and extremes
+    const char* pieces[] = {"note", "hit", "sine(", "saw(", ")", "+", "*", "/", "1e9", "0", "x", "(", ",", "delay(x,", "lowpass(", "=", "out", "\n", "-", "^", "if(", "press", "noise()", "envelope(0,0,0,0)", "glitch(x,99)", " ", "#", "knob A 0 to 1\n", "99999999999"};
+    dsp::Rng rng(5);
+    for (int k = 0; k < 4000; ++k) {
+      std::string t = "out = ";
+      for (int n = 0; n < 1 + static_cast<int>(rng.next() % 14); ++n) t += pieces[rng.next() % std::size(pieces)];
+      chisel::modules::Problem p;
+      auto m = chisel::modules::compile("fuzz.syn", t, &p);
+      CHECK(m || !p.text.empty());
+    }
+    for (const char* t : {"out = 1 / 0", "x = x * 3 + 1\nout = x", "out = 1e30 * 1e30 * sine(note)", "out = delay(noise(), -5, 500)", "out = lowpass(noise(), 0/0 - 1e30, 9999)", "out = sine(1e38) ^ 99", "out = pick(1e30, 1, 2, 3) * hold(noise(), -9)", "out = fold(1e20 * noise()) + crush(noise(), -99)", "out = smooth(1e30*1e30, 0) + envelope(-1,-1,-1,-1)"}) {
+      const auto& e = lib.add("wild.syn", t);
+      CHECK(e.module);
+      auto d = dsp::make_device("wild.syn");
+      bool fine = d != nullptr;
+      if (d) d->note_on(0, 1);
+      for (int k = 0; d && k < 400; ++k) { l.assign(l.size(), 0); r = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) fine &= std::isfinite(x) && std::fabs(x) <= 12; }
+      if (!fine) std::printf("  %s\n", t);
+      CHECK(fine);
+    }
+  }
+  auto tone = [&](dsp::Device& d, int blocks) {  // zero crossings a second, and loudness
+    int cross = 0; float prev = 0; double sum = 0;
+    for (int k = 0; k < blocks; ++k) { l.assign(l.size(), 0); r = l; dsp::Ctx c; d.process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) { cross += prev <= 0 && x > 0; prev = x; sum += x * x; } }
+    return std::pair{static_cast<double>(cross) * 44100 / (blocks * dsp::kBlock), std::sqrt(sum / (blocks * dsp::kBlock))};
+  };
+  {  // a synth: in tune, shaped, answering its knobs, and quiet when it's over
+    const auto& e = lib.add("First.syn", "name MY FIRST\nabout a soft lead\nvoices 4\nknob TONE 200 to 8000 start 1000 hz\nchoice SHAPE saw, square\nwave = pick(shape, saw(note), square(note))\nshape_of_note = envelope(5, 200, 70, 100)\nout = lowpass(wave, tone * (1 + press)) * shape_of_note * hit\n");
+    CHECK(e.module && e.file == "first.syn" && std::string(e.module->spec.name) == "MY FIRST");
+    CHECK(params::find("first.syn") && engine::Engine::can_join("first.syn"));
+    auto d = dsp::make_device("first.syn");
+    CHECK(d && d->count() == 5 && d->label(0) == "TONE" && d->text(1) == "SAW" && d->label(2) == "TUNING" && d->tuning() == 0);
+    d->note_on(9, 1);                                    // A
+    tone(*d, 20);
+    const auto a = tone(*d, 300);
+    CHECK(std::fabs(a.first - 220) < 2 && a.second > 0.02);
+    d->set(0, 0); const auto dull = tone(*d, 200); CHECK(dull.second < a.second);
+    d->note_off(9); tone(*d, 300); CHECK(tone(*d, 50).second < 1e-5);
+    CHECK(d->id() == "first.syn");
+  }
+  {  // feedback a sample at a time: a one-pole filter written by hand is the same as one
+    lib.add("byhand.efx", "knob MIX 0 to 100 start 100\nkeep = keep + (in - keep) * 0.1\nout = keep\n");
+    auto d = dsp::make_device("byhand.efx");
+    CHECK(d);
+    dsp::Rng rng(3); float z = 0; bool same = true;
+    for (int k = 0; k < 20; ++k) { for (size_t i = 0; i < l.size(); ++i) l[i] = r[i] = rng.bi() * 0.5f; auto in = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (size_t i = 0; i < l.size(); ++i) { z += (in[i] - z) * 0.1f; same &= std::fabs(l[i] - z) < 1e-4f; } }
+    CHECK(same);
+  }
+  {  // an effect: MIX at 0 is the sound as it was; an echo comes back when it should; left and right
+    lib.add("echo1.efx", "knob TIME 0.05 to 1 start 0.1 seconds\nout = in + delay(in, time, 0)");
+    auto e2 = lib.add("echo1.efx", "knob LATER 0.05 to 1 start 0.1 seconds\nout = in + delay(in, later, 0)");
+    CHECK(e2.module);
+    auto d = dsp::make_device("echo1.efx");
+    int at = -1, n = 0;
+    for (int k = 0; k < 60; ++k) { l.assign(l.size(), 0); r = l; if (k == 0) l[0] = r[0] = 1; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) { if (n > 10 && std::fabs(x) > 0.5f && at < 0) at = n; ++n; } }
+    CHECK(std::abs(at - 4410) <= 2);
+    d->set(1, 0);
+    l.assign(l.size(), 0.3f); r = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); CHECK(std::fabs(l[50] - 0.3f) < 1e-5f);
+    CHECK(lib.add("swap.efx", "was = left\nleft = right\nright = was").module);
+    auto s = dsp::make_device("swap.efx");
+    l.assign(l.size(), 0.2f); r.assign(r.size(), -0.4f); s->process(l.data(), r.data(), dsp::kBlock, c); CHECK(std::fabs(l[5] + 0.4f) < 1e-5f && std::fabs(r[5] - 0.2f) < 1e-5f);
+  }
+  {  // on the panel, in scenes, with projects, and as a second sound
+    std::filesystem::create_directories(files::modules_dir());
+    { std::ofstream f(files::modules_dir() + "/Bubbles.SYN"); f << "knob POP 0 to 100 start 30\nout = sine(note * (1 + envelope(0, 20 + pop, 0, 50))) * envelope(0, 300, 0, 100)\n"; }
+    { std::ofstream f(files::modules_dir() + "/shaky.efx"); f << "\xEF\xBB\xBFknob SPEED 0.1 to 20 start 5 hz\r\nout = in * (1 + sine(speed)) / 2\r\n"; }
+    { std::ofstream f(files::modules_dir() + "/oops.syn"); f << "out = sine(note)\nout = out * hitt\n"; }
+    { std::ofstream f(files::modules_dir() + "/kalim.syn"); f << "from LATTICE\nname MY KALIMBA\nset MODEL PLUCK\n"; }
+    Rig rg;
+    rg.app.start();
+    auto to = [&](const char* item) { for (int k = 0; k < 60; ++k) { const auto m = rg.app.model(); if (m.index < static_cast<int>(m.items.size()) && m.items[static_cast<size_t>(m.index)] == item) return true; rg.send({0xB0, 100, 0x01}); } return false; };
+    rg.send(tap(Button::B3));
+    CHECK(to("OOPS.SYN"));
+    rg.send(tap(Button::EncoderPush));
+    CHECK(rg.app.overlay().find("LINE 2: I DON'T KNOW HITT") == 0 && rg.app.model().vis == chisel::screen::Model::Vis::List);
+    rg.send(tap(Button::B1)); rg.send(tap(Button::B3));
+    CHECK(to("MY KALIMBA")); rg.send(tap(Button::EncoderPush));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).source()->id() == "lattice" && rg.e.track(0).source()->text(0) == "PLUCK"); }
+    rg.send(tap(Button::B3)); CHECK(to("BUBBLES")); rg.send(tap(Button::EncoderPush));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).source()->id() == "bubbles.syn" && engine::Engine::sequenced(rg.e.track(0).source())); }
+    CHECK(rg.app.model().device == "BUBBLES" && rg.app.model().rows[0][0].label == "POP");
+    rg.send(pad(5));
+    { auto g = rg.e.lock();
+      CHECK(rg.e.add(0, "shaky.efx") && !rg.e.add(0, "shaky.efx"));
+      rg.e.store_scene(1); rg.e.replace(0, 0, "swarm"); CHECK(rg.e.set_second(0, "bubbles.syn"));
+      rg.e.cue_scene(0); CHECK(rg.e.track(0).source()->id() == "bubbles.syn" && rg.e.made_late == 0);
+      rg.e.track(0).source()->set(0, 0.9f);
+      CHECK(files::save_project(rg.e, "files", &err)); }
+    CHECK(std::filesystem::exists(files::projects_dir() + "/files/modules/bubbles.syn"));
+    std::filesystem::remove(files::modules_dir() + "/Bubbles.SYN");
+    lib.scan(files::modules_dir());
+    HeapEngine hb; auto& b = *hb; auto g = b.lock();
+    err.clear();
+    CHECK(files::load_project(b, "files", &err) && err.empty() && b.track(0).source()->id() == "bubbles.syn" && std::fabs(b.track(0).source()->get(0) - 0.9f) < 1e-3f);
+    b.cue_scene(1); CHECK(b.track(0).second() && b.track(0).second()->id() == "bubbles.syn");
+    // a project that uses one nobody has
+    { std::ifstream f(files::projects_dir() + "/files/project.txt"); std::stringstream t; t << f.rdbuf(); std::string x = t.str(); for (size_t i; (i = x.find("bubbles.syn")) != std::string::npos;) x.replace(i, 11, "nowhere.syn"); std::filesystem::create_directories(files::projects_dir() + "/lost"); std::ofstream o(files::projects_dir() + "/lost/project.txt"); o << x; }
+    HeapEngine hc; auto& c2 = *hc; auto g2 = c2.lock();
+    CHECK(files::load_project(c2, "lost", &err) && err.find("nowhere.syn") != std::string::npos && c2.track(0).source()->id() == "empty");
+    c2.cue_scene(1); CHECK(c2.track(0).source()->id() == "swarm" || c2.track(0).source()->id() == "empty");
+    std::filesystem::remove_all(files::modules_dir());
+    lib.scan(files::modules_dir());
+  }
+  {  // how fast they are beside a built-in one, so DSP costs mean the same thing
+    lib.add("speed.syn", "voices 8\na = sine(note + sine(note * 2) * 200)\nout = lowpass(a + saw(note * 1.01), 1200 + 800 * sine(3), 30) * envelope(5, 500, 60, 300)");
+    auto time = [&](const char* id) { auto d = dsp::make_device(id); for (int n = 0; n < 8; ++n) d->note_on(n, 1); dsp::Ctx c; const auto t0 = std::chrono::steady_clock::now(); for (int k = 0; k < 300; ++k) { l.assign(l.size(), 0); r = l; d->process(l.data(), r.data(), dsp::kBlock, c); } return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); };
+    const double a = time("lattice"), b = time("speed.syn");
+    std::printf("modules: speed.syn takes %.2fx LATTICE's time, and says %d%% to its 5%%\n", b / a, params::find("speed.syn")->cost);
+  }
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -2481,6 +2708,8 @@ int main() {
   test_scene_sounds();
   test_second_sound();
   test_lean();
+  test_presets();
+  test_modules();
   test_parity();
   test_engine_lanes();
   test_engine_audio();

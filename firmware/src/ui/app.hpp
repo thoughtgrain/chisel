@@ -23,6 +23,7 @@
 #include "engine/engine.hpp"
 #include "engine/midi_router.hpp"
 #include "hal/surface.hpp"
+#include "modules/module.hpp"
 #include "ui/screen.hpp"
 
 namespace chisel {
@@ -71,7 +72,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -211,6 +212,17 @@ class App {
   void open_lean();
   std::string target_text(const engine::ModTarget& tg) const;
   void map_mix(int k, float delta);      // MIX, B2 held: the selected modulator moves this strip's setting
+  void choose_second(int kind);
+  // Presets (preset_view.cpp): the list plays each one as it's turned to.
+  void open_presets();
+  void hear_preset();
+  void keep_preset();                   // whatever's playing stays, with one undo back to what was there
+  void apply_preset(const modules::Preset& p, int pos);
+  void save_preset();
+  void scan_modules();                  // reads CHISEL/modules and CHISEL/presets
+  int preset_pos_ = 0;
+  std::shared_ptr<engine::SceneSound> preset_was_;
+  std::array<float, engine::kTracks> preset_sends_{};
   void open_slot_list();                // what can go in the selected slot
   void press_tape();
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −

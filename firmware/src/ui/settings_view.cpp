@@ -32,7 +32,7 @@ constexpr MenuItem kMenu[] = {
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
-    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},
+    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"READ MODULES AGAIN", "", 115},
 };
 }  // namespace
 
@@ -170,6 +170,14 @@ void App::menu_select(int i) {
     case 108: open_touch(); break;
     case 109: press_tape(); break;
     case 110: lift_tape(); break;
+    case 114: if (view_ != View::Sound) set_view(View::Sound); { auto g = e_.lock(); pos_ = 0; open_presets(); } break;
+    case 115: {
+      scan_modules();
+      int good = 0, bad = 0;
+      for (const auto& en : modules::Library::get().entries()) (en.module || en.preset ? good : bad)++;
+      say(std::to_string(good) + " SYNTHS AND EFFECTS FROM FILES" + (bad ? " · " + std::to_string(bad) + " WITH A MISTAKE: SEE THE LIST" : ""), 2000);
+      break;
+    }
     case 113: open_lean(); break;
     case 112: open_second(); break;
     case 111: { auto g = e_.lock(); sound_everywhere(); break; }

@@ -79,7 +79,7 @@ inline constexpr const char* kJoinByNames[] = {"HOLD", "LEAN", "EITHER"};
 inline float join_seconds(float x) { return 0.15f * std::pow(20.0f, x); }  // 0.15 to 3 s
 
 struct Visual {
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Module } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
   std::array<float, 150> wave{};  // the tape's peaks
@@ -196,5 +196,6 @@ class Device {
 
 // Builds a device by its map id ("grains", "strike", "plate"...). nullptr if unknown.
 std::unique_ptr<Device> make_device(std::string_view id);
+extern std::unique_ptr<Device> (*make_more)(std::string_view id);  // the ones from files
 
 }  // namespace chisel::dsp

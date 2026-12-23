@@ -279,7 +279,7 @@ class Engine {
   bool move(int t, int pos, int dir);                // never into or out of position 0
   void toggle_bypass(int t, int pos);
   // A second sound on the track: an engine that takes notes. "" takes it away again.
-  static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler"; }
+  static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler" || id.ends_with(".syn"); }
   bool set_second(int t, std::string_view id);
   float join_age(int t, float* press) const;  // the newest held note, for the picture; -1: none
   int insert_count(int t) const;

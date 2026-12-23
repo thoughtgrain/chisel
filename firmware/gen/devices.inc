@@ -38,10 +38,11 @@ inline constexpr ParamSpec kParams_sampler[] = {
   {"ATTACK", Unit::Ms, 0.0f, 5000.0f, 2.0f, nullptr, 0, 8},
   {"DECAY", Unit::Ms, 1.0f, 10000.0f, 400.0f, nullptr, 0, 9},
   {"SUSTAIN", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 10},
-  {"CURVE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 11},
-  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 12},
-  {"FLT AMT", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 13},
-  {"FLT SHP", Unit::Enum, 0, 2, 0, kEnum4, 3, 14},
+  {"CURVE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 12},
+  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 13},
+  {"FLT AMT", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 14},
+  {"FLT SHP", Unit::Enum, 0, 2, 0, kEnum4, 3, 15},
+  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 400.0f, nullptr, 0, 11},
 };
 inline constexpr const char* kEnum5[] = {"KEEP", "SMOOTH"};
 inline constexpr ParamSpec kParams_stretch[] = {
@@ -92,16 +93,17 @@ inline constexpr ParamSpec kParams_lattice[] = {
   {"MORPH", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 3},
   {"ATTACK", Unit::Ms, 0.0f, 5000.0f, 3.0f, nullptr, 0, 4},
   {"DECAY", Unit::Ms, 1.0f, 10000.0f, 600.0f, nullptr, 0, 5},
-  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 6},
-  {"APX", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 7},
-  {"TUNING", Unit::Enum, 0, 11, 3, kEnum11, 12, 8},
-  {"ROOT", Unit::Enum, 0, 11, 0, kEnum12, 12, 9},
-  {"DRIFT", Unit::Pct, 0.0f, 100.0f, 12.0f, nullptr, 0, 10},
-  {"DETUNE", Unit::Pct, 0.0f, 100.0f, 6.0f, nullptr, 0, 11},
-  {"GLIDE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 12},
-  {"VOICES", Unit::Int, 1.0f, 8.0f, 8.0f, nullptr, 0, 13},
-  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 14},
-  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 15},
+  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 7},
+  {"APX", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 8},
+  {"TUNING", Unit::Enum, 0, 11, 3, kEnum11, 12, 9},
+  {"ROOT", Unit::Enum, 0, 11, 0, kEnum12, 12, 10},
+  {"DRIFT", Unit::Pct, 0.0f, 100.0f, 12.0f, nullptr, 0, 11},
+  {"DETUNE", Unit::Pct, 0.0f, 100.0f, 6.0f, nullptr, 0, 12},
+  {"GLIDE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 13},
+  {"VOICES", Unit::Int, 1.0f, 8.0f, 8.0f, nullptr, 0, 14},
+  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 15},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 16},
+  {"SUSTAIN", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 6},
 };
 inline constexpr const char* kEnum13[] = {"GLASS", "VOCAL", "PULSE", "FORMNT", "BELL", "METAL", "ORGAN", "NOISE", "USER"};
 inline constexpr const char* kEnum14[] = {"SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"};
@@ -120,8 +122,9 @@ inline constexpr ParamSpec kParams_wavetable[] = {
   {"OCTAVE", Unit::Int, -3.0f, 3.0f, 0.0f, nullptr, 0, 11},
   {"ATTACK", Unit::Ms, 0.0f, 5000.0f, 20.0f, nullptr, 0, 12},
   {"DECAY", Unit::Ms, 1.0f, 10000.0f, 800.0f, nullptr, 0, 13},
-  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 1200.0f, nullptr, 0, 14},
-  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 15},
+  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 1200.0f, nullptr, 0, 15},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 16},
+  {"SUSTAIN", Unit::Pct, 0.0f, 100.0f, 65.0f, nullptr, 0, 14},
 };
 inline constexpr const char* kEnum15[] = {"PULSE", "SAW", "GLASS", "VOCAL", "FORMNT", "METAL", "USER"};
 inline constexpr ParamSpec kParams_swarm[] = {
@@ -139,9 +142,11 @@ inline constexpr ParamSpec kParams_swarm[] = {
   {"BLEND", Unit::Pct, 0.0f, 100.0f, 65.0f, nullptr, 0, 11},
   {"PHASE M", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 12},
   {"RETRIG", Unit::Enum, 0, 1, 0, kEnum3, 2, 13},
-  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 15},
-  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 16},
+  {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 17},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 18},
   {"ATTACK", Unit::Ms, 0.0f, 5000.0f, 10.0f, nullptr, 0, 14},
+  {"DECAY", Unit::Ms, 1.0f, 10000.0f, 400.0f, nullptr, 0, 15},
+  {"SUSTAIN", Unit::Pct, 0.0f, 100.0f, 80.0f, nullptr, 0, 16},
 };
 inline constexpr ParamSpec kParams_empty[] = {
 };
@@ -427,12 +432,12 @@ inline constexpr ParamSpec kParams_ambient[] = {
 inline constexpr DeviceSpec kDevices[] = {
   {"stream", "STREAM", DeviceKind::Source, 3, 2, kParams_stream, 11, {"LOAD", "FREEZE", "REVERSE", "RECORD"}, "wave"},
   {"looper", "LOOPER", DeviceKind::Source, 2, 1, kParams_looper, 7, {"LOAD", "REVERSE", "MONITOR", "REC/OVDB"}, "reel"},
-  {"sampler", "SAMPLER", DeviceKind::Source, 4, 2, kParams_sampler, 13, {"LOAD", "LOOPMODE", "\u2014", "TRIG"}, "wave"},
+  {"sampler", "SAMPLER", DeviceKind::Source, 4, 3, kParams_sampler, 14, {"LOAD", "LOOPMODE", "\u2014", "TRIG"}, "wave"},
   {"stretch", "STRETCH", DeviceKind::Source, 4, 2, kParams_stretch, 14, {"LOAD", "FREEZE", "REVERSE", "TRIG"}, "wave"},
   {"strike", "STRIKE", DeviceKind::Source, 4, 2, kParams_strike, 16, {"VOICE", "STEP", "FILL", "TRIG"}, "voices"},
-  {"lattice", "LATTICE", DeviceKind::Source, 5, 2, kParams_lattice, 16, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
-  {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 2, kParams_wavetable, 16, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
-  {"swarm", "SWARM", DeviceKind::Source, 7, 3, kParams_swarm, 17, {"TABLE", "TUNING", "HOLD", "TRIG"}, "swarm"},
+  {"lattice", "LATTICE", DeviceKind::Source, 5, 3, kParams_lattice, 17, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
+  {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 3, kParams_wavetable, 17, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
+  {"swarm", "SWARM", DeviceKind::Source, 7, 3, kParams_swarm, 19, {"TABLE", "TUNING", "HOLD", "TRIG"}, "swarm"},
   {"empty", "EMPTY", DeviceKind::Source, 0, 1, kParams_empty, 0, {"\u2014", "\u2014", "\u2014", "\u2014"}, "empty"},
   {"grains", "GRAINS", DeviceKind::Core, 7, 2, kParams_grains, 14, {"LOCK", "\u2014", "\u2014", "\u2014"}, "buffer"},
   {"resonator", "RESONATOR", DeviceKind::Core, 5, 2, kParams_resonator, 14, {"\u2014", "\u2014", "\u2014", "\u2014"}, "bands"},

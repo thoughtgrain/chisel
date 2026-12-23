@@ -39,6 +39,9 @@ struct VoiceModels { const char* name; const char* const* models; int count; };
 #include "../../gen/devices.inc"
 
 const DeviceSpec* find(std::string_view id);
+// Devices that aren't in the table above: the ones from files (src/modules). They answer to the
+// same names everywhere, so the rest of CHISEL doesn't know the difference.
+extern const DeviceSpec* (*find_more)(std::string_view id);
 int device_index(std::string_view id);              // into kDevices, -1 if unknown
 int param_index(const DeviceSpec& d, std::string_view label);  // -1 if absent
 int at_slot(const DeviceSpec& d, int slot);          // param index at a page slot, -1 if empty

@@ -49,6 +49,7 @@ An 8-voice sampler played from Keys or MIDI.
 | 1 | 2 | LOOP `OFF` | XFADE `8` | — | — |
 | 2 | 1 | ATTACK `2` | DECAY `400` | SUSTAIN `70` | CURVE `0` |
 | 2 | 2 | VELOCITY `50` | FLT AMT `0` | FLT SHP `LP` | — |
+| 3 | 1 | RELEASE `400` | — | — | — |
 
 **Action pads:** △ LOAD · □ LOOPMODE · ⬡ — · ○ TRIG
 
@@ -94,6 +95,7 @@ A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on micro
 | 1 | 2 | ATTACK `3` | DECAY `600` | RELEASE `900` | APX `30` |
 | 2 | 1 | TUNING `19-EDO` | ROOT `C` | DRIFT `12` | DETUNE `6` |
 | 2 | 2 | GLIDE `0` | VOICES `8` | VELOCITY `60` | LEVEL `0.0` |
+| 3 | 1 | SUSTAIN `60` | — | — | — |
 
 **Action pads:** △ MODEL · □ TUNING · ⬡ HOLD · ○ TRIG
 
@@ -109,6 +111,7 @@ An 8-voice synth with two wavetable oscillators. Each oscillator's position move
 | 1 | 2 | BLEND `40` | ANIMATE `SPIRAL` | A.RATE `1/4` | APX `15` |
 | 2 | 1 | TUNING `12-TET` | ROOT `C` | DETUNE `8` | OCTAVE `+0` |
 | 2 | 2 | ATTACK `20` | DECAY `800` | RELEASE `1.2k` | LEVEL `0.0` |
+| 3 | 1 | SUSTAIN `65` | — | — | — |
 
 **Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
 
@@ -124,7 +127,7 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 | 1 | 2 | SWARM `9` | DETUNE `28` | NOISE `12` | APX `20` |
 | 2 | 1 | TUNING `12-TET` | ROOT `C` | OCTAVE `-1` | BLEND `65` |
 | 2 | 2 | PHASE M `10` | RETRIG `OFF` | RELEASE `900` | LEVEL `0.0` |
-| 3 | 1 | ATTACK `10` | — | — | — |
+| 3 | 1 | ATTACK `10` | DECAY `400` | SUSTAIN `80` | — |
 
 **Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
 

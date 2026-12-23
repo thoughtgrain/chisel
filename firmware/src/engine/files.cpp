@@ -1,4 +1,5 @@
 #include "engine/files.hpp"
+#include "modules/module.hpp"
 
 #include "engine/disk.hpp"
 #include "dsp/sources.hpp"
@@ -191,6 +192,12 @@ std::string sd_root() {
   return "/tmp";
 }
 std::string projects_dir() { return sd_root() + "/CHISEL/projects"; }
+std::string modules_dir() { return sd_root() + "/CHISEL/modules"; }
+std::string presets_dir() { return sd_root() + "/CHISEL/presets"; }
+bool save_text(const std::string& path, const std::string& text) {
+  if (const auto slash = path.rfind('/'); slash != std::string::npos && slash > 0) mkdirs(path.substr(0, slash));
+  return write_all(path, text.data(), text.size());
+}
 std::string samples_dir() {
   std::string s = sd_root() + "/CHISEL/samples";
   struct stat st {};
@@ -351,6 +358,12 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   }
   o << "playing " << e.playing_scene() << "\n";
   if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }
+  {  // the synths and effects from files that it uses go with it, so it opens on another card
+    std::set<std::string> used;
+    for (int t = 0; t < engine::kTracks; ++t) for (const auto& d : e.track(t).lane) used.insert(std::string(d->id()));
+    for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) used.insert(d.id);
+    for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) save_text(dir + "/modules/" + m->file, m->text);
+  }
   const std::string text = o.str();
   if (!write_all(dir + "/project.txt", text.data(), text.size())) { if (error) *error = "can't write the project"; return false; }
   return true;
@@ -359,6 +372,17 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
 bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
   std::vector<uint8_t> raw;
   if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
+  {  // synths and effects that came with it and aren't on this card
+    auto& lib = modules::Library::get();
+    const std::string dir = projects_dir() + "/" + name + "/modules";
+    for (const char* end : {".syn", ".efx"})
+      for (const auto& n : list_dir(dir, end)) {
+        std::vector<uint8_t> text;
+        if (n.back() == '/' || lib.find(n) || !read_all(dir + "/" + n, text)) continue;
+        lib.add(n, std::string(text.begin(), text.end()));
+      }
+  }
+  std::string missing;
   std::istringstream f(std::string(raw.begin(), raw.end()));
   std::string line;
   std::getline(f, line);
@@ -418,12 +442,20 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     else if (key == "sdev" && sc) {
       engine::SceneDevice d;
       in >> d.id;
-      if (!params::find(d.id)) { scene_skip = true; continue; }  // a device this firmware doesn't know
+      if (!params::find(d.id)) {  // a device this firmware or this card doesn't have
+        missing = d.id;
+        scene_skip = true;
+        if (sc->devices[static_cast<size_t>(t)].empty()) { d.id = "empty"; sc->devices[static_cast<size_t>(t)].push_back(std::move(d)); }
+        continue;
+      }
       scene_skip = false;
       const auto& spec = *params::find(d.id);
       for (int k = 0; k < spec.count; ++k) d.s.v[static_cast<size_t>(k)] = params::default_norm(spec.params[k]);
       for (size_t k = 0; k < scene_params; ++k) in >> d.s.v[k];
-      if (scene_params < 17 && d.id == "swarm") d.s.v[16] = params::default_norm(spec.params[16]);
+      if (scene_params == 16) {  // settings that came later start as they were when they couldn't be changed
+        for (int k = 16; k < spec.count; ++k) d.s.v[static_cast<size_t>(k)] = params::default_norm(spec.params[k]);
+        if (d.id == "sampler") d.s.v[13] = d.s.v[7];
+      }
       in >> d.bypass;
       if (sc->devices[static_cast<size_t>(t)].size() < static_cast<size_t>(params::kLaneMax) + 1) sc->devices[static_cast<size_t>(t)].push_back(std::move(d));
     }
@@ -446,8 +478,12 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       std::string id; int bypass;
       in >> id >> bypass;
       auto dev = dsp::make_device(id);
-      if (!dev) continue;  // a device this firmware doesn't know: skip it rather than fail the project
-      for (int k = 0; k < dev->count(); ++k) { float v; if (in >> v) dev->set(k, v); }
+      if (!dev) {  // a device this firmware or this card doesn't have: go on without it rather than fail the project
+        missing = id;
+        if (lane_reset) continue;
+        dev = dsp::make_device("empty");
+      }
+      for (int k = 0; k < dev->count(); ++k) { float v; if (in >> v) dev->set(k, v); else if (id == "sampler" && k == 13) dev->set(k, dev->get(7)); }  // its RELEASE was its DECAY, before it had one
       dev->touch.fill(0);  // projects from before TOUCH sound as they did; newer ones say on the next line
       auto& tr = e.track(t);
       if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
@@ -584,6 +620,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   if (scenes_saved) e.set_playing_scene(playing);
   else { for (int k = 0; k < engine::kScenes; ++k) e.clear_scene(k); e.set_playing_scene(0); e.store_scene(0); }  // projects from before scenes were saved
   e.stock();
+  if (!missing.empty() && error) *error = "WITHOUT " + missing + ": IT ISN'T ON THE CARD";
   return true;
 }
 

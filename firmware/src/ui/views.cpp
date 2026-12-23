@@ -292,7 +292,7 @@ void App::sound_model(screen::Model& m) {
   m.device = d->spec().name;
   m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
   m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
-  m.b = {n > 1 ? "PAGE −" : "—", n > 1 ? "PAGE +" : "—", "ENGINE"};
+  m.b = {n > 1 ? "PAGE −" : "—", n > 1 ? "PAGE +" : "—", shift() ? "PRESETS" : "ENGINE"};
   const auto cells = device_cells(d);
   fill_six(m, cells, pg);
   m.vis = screen::Model::Vis::Device;
@@ -537,7 +537,7 @@ screen::Model App::view_model() {  // engine lock held
     m.items = list_.items; m.notes = list_.notes; m.flags = list_.flags; m.index = list_.index;
     m.device = list_.title;
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
-    m.b = {"BACK", "—", list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
+    m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets ? (list_.index == 0 ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC", "TO: 2ND"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
@@ -565,7 +565,7 @@ screen::Model App::view_model() {  // engine lock held
 
 std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kB = {
-    {"PAGE −", "The previous page of settings."}, {"PAGE +", "The next page of settings."}, {"ENGINE", "Choose this track's engine."},
+    {"PAGE −", "The previous page of settings."}, {"PAGE +", "The next page of settings."}, {"ENGINE", "Choose this track's engine, or a synth from a file of your own. SHIFT: PRESETS."}, {"PRESETS", "Sounds for this engine. Turn to hear each one, push keeps it, B1 goes back."}, {"KEEP", "Keep the sound that's playing."}, {"SAVE", "Save this sound as a preset, on the card."},
     {"BYPASS", "Bypass this effect; press again to bring it back."}, {"BYPASSED", "This effect is bypassed; press to bring it back."},
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
     {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},

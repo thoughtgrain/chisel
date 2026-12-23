@@ -1,0 +1,142 @@
+# STRETCH: time and pitch, apart. The sample stays yours.
+from STRETCH
+
+name IN TIME
+set TEMPO SYNC
+set STRETCH 1
+set GRAIN 40
+set SMEAR 20
+set TRANSNT KEEP
+
+name TWICE AS LONG
+set TEMPO FREE
+set STRETCH 2
+set GRAIN 45
+set SMEAR 25
+
+name HALF AS LONG
+set TEMPO FREE
+set STRETCH 0.5
+set GRAIN 35
+set SMEAR 15
+
+name ICE AGE
+set TEMPO FREE
+set STRETCH 8
+set GRAIN 85
+set SMEAR 70
+set RANDOM 20
+set XFADE 40
+
+name SMEARED CHORD
+set TEMPO FREE
+set STRETCH 4
+set GRAIN 70
+set SMEAR 90
+set XFADE 50
+
+name ROBOT GRAINS
+set TEMPO SYNC
+set STRETCH 1
+set GRAIN 5
+set SMEAR 0
+set TRANSNT KEEP
+
+name FIFTH UP
+set TEMPO SYNC
+set PITCH 7
+set GRAIN 40
+set SMEAR 25
+
+name FOURTH DOWN
+set TEMPO SYNC
+set PITCH -5
+set GRAIN 45
+set SMEAR 25
+
+name OCTAVE UNDER
+set TEMPO SYNC
+set PITCH -12
+set GRAIN 60
+set SMEAR 35
+
+name OCTAVE OVER
+set TEMPO SYNC
+set PITCH 12
+set GRAIN 30
+set SMEAR 20
+
+name LOOSE TIME
+set TEMPO SYNC
+set STRETCH 1.25
+set GRAIN 50
+set SMEAR 40
+set RANDOM 45
+
+name SHUFFLED
+set TEMPO SYNC
+set GRAIN 25
+set SMEAR 10
+set RANDOM 90
+
+name ONE BEAT LOOP
+set TEMPO SYNC
+set LENGTH 1/4
+set LOOP ON
+set GRAIN 40
+set SMEAR 20
+set XFADE 12
+
+name EIGHTH STUTTER
+set TEMPO SYNC
+set LENGTH 1/8
+set LOOP ON
+set GRAIN 20
+set SMEAR 5
+set XFADE 4
+
+name SIXTEENTH BUZZ
+set TEMPO SYNC
+set LENGTH 1/16
+set LOOP ON
+set GRAIN 10
+set SMEAR 0
+set XFADE 2
+
+name WHALE
+set TEMPO FREE
+set STRETCH 6
+set PITCH -24
+set GRAIN 90
+set SMEAR 80
+set XFADE 50
+
+name INSECT
+set TEMPO FREE
+set STRETCH 0.35
+set PITCH 24
+set GRAIN 12
+set SMEAR 10
+set RANDOM 30
+
+name MONO CORE
+set TEMPO SYNC
+set STEREO 0
+set GRAIN 40
+set SMEAR 20
+
+name CLOUD
+set TEMPO FREE
+set STRETCH 3
+set GRAIN 55
+set SMEAR 100
+set RANDOM 70
+set XFADE 60
+
+name FOUR BAR WASH
+set TEMPO SYNC
+set LENGTH 4/1
+set STRETCH 2
+set GRAIN 75
+set SMEAR 60
+set XFADE 30

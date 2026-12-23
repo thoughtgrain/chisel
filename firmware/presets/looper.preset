@@ -1,0 +1,94 @@
+# LOOPER: how the next loop is made, and how this one runs.
+from LOOPER
+
+name ONE BAR
+set LENGTH 1/1
+set SPEED 1
+set SOS 0
+
+name TWO BARS
+set LENGTH 2/1
+set SPEED 1
+set SOS 0
+
+name FOUR BARS
+set LENGTH 4/1
+set SPEED 1
+set SOS 0
+
+name EIGHT BARS
+set LENGTH 8/1
+set SPEED 1
+set TAPE 60
+
+name UNTIL I STOP
+set LENGTH FREE
+set TAPE 60
+
+name LONG TAPE
+set LENGTH FREE
+set TAPE 360
+
+name ONE BEAT
+set LENGTH 1/4
+set XFADE 4
+
+name HALF BAR
+set LENGTH 1/2
+set XFADE 6
+
+name POLY THREE
+set LENGTH 3/8
+set XFADE 5
+
+name KEEP EVERYTHING
+set LENGTH 4/1
+set SOS 100
+
+name SLOWLY FADING
+set LENGTH 4/1
+set SOS -20
+set XFADE 20
+
+name FAST FADING
+set LENGTH 2/1
+set SOS -60
+set XFADE 16
+
+name REPLACE
+set LENGTH 2/1
+set SOS -100
+
+name HALF SPEED BED
+set LENGTH 2/1
+set SPEED 0.5
+set XFADE 20
+
+name DOUBLE TIME
+set LENGTH 2/1
+set SPEED 2
+set XFADE 6
+
+name CRAWL
+set LENGTH 1/1
+set SPEED 0.25
+set XFADE 30
+
+name A BEAT LATE
+set LENGTH 1/1
+set ROTATE 4
+
+name A BEAT EARLY
+set LENGTH 1/1
+set ROTATE -4
+
+name OFF KILTER
+set LENGTH 1/1
+set ROTATE 3
+set SPEED 0.75
+set XFADE 14
+
+name MICRO LOOP
+set LENGTH 1/32
+set XFADE 10
+set TAPE 5

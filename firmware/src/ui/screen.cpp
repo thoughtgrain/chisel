@@ -124,6 +124,13 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       for (int k = 0; k < 4; ++k) c.fill({x + w - 60 + k * 14, y + h - 8, 12, 6}, k < steps ? P::kInk : P::kFaint);
       break;
     }
+    case K::Module: {  // a synth or effect from a file: its sound, live, and what it says about itself
+      const bool words = !v.effect.empty();
+      polyline(c, v.a.data(), v.na, x, y, w, words ? h - 18 : h, P::kInk);
+      c.fill({x, y + (words ? h - 18 : h) / 2, w, 1}, P::kFaint);
+      if (words) text::draw(c, x, y + h - 14, fit(v.effect, 42), P::kDim, Font::Label);
+      break;
+    }
     case K::Touch: {  // the life of a note: let go at once (dim), and held (bright), with the finger on it
       const int base = y + h - 15, top = y + 3;
       auto at = [&](float a) { return base - static_cast<int>(std::lround(std::clamp(a, 0.0f, 1.0f) * static_cast<float>(base - top))); };

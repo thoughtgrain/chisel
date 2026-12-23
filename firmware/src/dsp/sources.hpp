@@ -154,7 +154,7 @@ class Sampler final : public SampleSource {
 
  private:
   struct Voice { bool on = false; int note = 0; float vel = 1; double pos = 0; Env env, fenv; Svf fl, fr; };
-  int pitch_, start_, length_, level_, loop_, xfade_, attack_, decay_, sustain_, curve_, velocity_, flt_amt_, flt_shp_;
+  int pitch_, start_, length_, level_, loop_, xfade_, attack_, decay_, sustain_, release_, curve_, velocity_, flt_amt_, flt_shp_;
   std::array<Voice, 8> voices_{};
   size_t next_ = 0;
 };
@@ -262,7 +262,8 @@ class Lattice final : public Device {
     float p1 = 0, p2 = 0, p3 = 0, fb = 0, drift_v = 0; Env env; Svf filt; Delay ks; Rng rng; Apx apx; Hand hand; float now = 0;
   };
   void let_go(Voice& vc);
-  int model_, timbre_, color_, morph_, attack_, decay_, release_, apx_, tuning_, root_, drift_, detune_, glide_, voices_n_, velocity_, level_;
+  float sustain_of(int model) const;
+  int model_, timbre_, color_, morph_, attack_, decay_, sustain_, release_, apx_, tuning_, root_, drift_, detune_, glide_, voices_n_, velocity_, level_;
   std::array<Voice, 8> voices_{};
   size_t next_ = 0;
   bool hold_ = false;
@@ -289,7 +290,7 @@ class Wavetable final : public Device {
  private:
   struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, p1 = 0, p2 = 0, pa = 0, pb = 0; uint32_t age = 0; Env env; Apx apx; Hand hand; float now = 0; float p3 = 0, p4 = 0.4f; };
   void let_go(Voice& vc);
-  int table_a_, pos_a_, table_b_, pos_b_, blend_, animate_, arate_, apx_, tuning_, root_, detune_, octave_, attack_, decay_, release_, level_;
+  int table_a_, pos_a_, table_b_, pos_b_, blend_, animate_, arate_, apx_, tuning_, root_, detune_, octave_, attack_, decay_, sustain_, release_, level_;
   std::array<Voice, 8> voices_{};
   size_t next_ = 0;
   bool hold_ = false;
@@ -327,7 +328,7 @@ class Swarm final : public Device {
  private:
   struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; Hand hand; float now = 0; };
   void let_go(Voice& vc);
-  int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, attack_, release_, level_;
+  int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, attack_, decay_, sustain_, release_, level_;
   std::array<Voice, 4> voices_{};
   size_t next_ = 0;
   bool hold_ = false;

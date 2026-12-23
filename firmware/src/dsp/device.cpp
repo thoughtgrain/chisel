@@ -49,6 +49,8 @@ int Device::P(std::string_view label) const {
   return i;
 }
 
+std::unique_ptr<Device> (*make_more)(std::string_view id) = nullptr;
+
 std::unique_ptr<Device> make_device(std::string_view id) {
   if (id == "empty") return std::make_unique<Empty>();
   if (id == "stream") return std::make_unique<Stream>();
@@ -63,8 +65,8 @@ std::unique_ptr<Device> make_device(std::string_view id) {
   if (id == "resonator") return std::make_unique<Resonator>();
   if (id == "drive") return std::make_unique<Drive>();
   if (id == "echo") return std::make_unique<Echo>();
-  if (const auto* s = params::find(id); s && s->kind == params::DeviceKind::Insert) return std::make_unique<InsertFx>(*s);
-  return nullptr;
+  if (const auto* s = params::find(id); s && s->kind == params::DeviceKind::Insert) return params::device_index(id) >= 0 ? std::unique_ptr<Device>(std::make_unique<InsertFx>(*s)) : make_more ? make_more(id) : nullptr;
+  return make_more ? make_more(id) : nullptr;
 }
 
 void Visual::params_from(const Device& d) {

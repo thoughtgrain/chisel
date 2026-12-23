@@ -1,0 +1,104 @@
+// Synths and effects from text files on the card: CHISEL/modules/*.syn and *.efx.
+//
+//   name  WOBBLE
+//   knob  SPEED  0.1 to 10  start 2  hz
+//   knob  DEPTH  0 to 100   start 60
+//   shake = sine(speed) * depth / 100
+//   out   = lowpass(in, 2000 + shake * 1500)
+//
+// One line, one name, one sum. A file is compiled when it's loaded into a short list of
+// operations, each run over a whole period of audio at a time, so it's quick without a compiler
+// on the unit. There are no loops and no memory to get wrong: the worst a file can do is sound bad.
+// A name used before it's given a value means what it was one sample ago, which is all feedback is;
+// a file that does that runs a sample at a time, and its DSP cost says so.
+//
+// The language is described for people in docs/13-modules.md.
+#pragma once
+#include <deque>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "dsp/device.hpp"
+#include "dsp/tuning.hpp"
+
+namespace chisel::modules {
+
+inline constexpr int kOwnKnobs = 18;     // a file's own; TUNING, ROOT, LEVEL or MIX come after them
+inline constexpr int kMaxOps = 240;
+inline constexpr size_t kIdLength = 15;  // with .syn or .efx: longer ones would make the audio thread allocate
+
+struct Problem { int line = 0; std::string text; };  // text is in capitals, for the screen
+
+enum class Op : uint8_t {
+  Add, Sub, Mul, Div, Pow, Neg, Less, More, Same, And, Or, Not, If,
+  Abs, Sqrt, Floor, Round, Min, Max, Limit, SinOf, Semitones, Decibels, Pick, Mix,
+  Sine, Saw, Square, Triangle, Noise, Random, Envelope,
+  Lowpass, Highpass, Bandpass, Delay, Smooth, Hold,
+  Soft, Hard, Fold, Crush, Glitch, Reverb,
+};
+
+struct Node {
+  Op op{};
+  int out = 0;
+  std::vector<int> in;
+  int state = -1, delay = -1, apx = -1, hall = -1;
+  bool steady = false;   // the same for a whole period: worked out once
+  int line = 0;
+};
+
+struct Module {
+  params::DeviceSpec spec{};
+  std::vector<params::ParamSpec> params;
+  std::deque<std::string> words;               // what the spec's pointers point at
+  std::deque<std::vector<const char*>> lists;  // choices' names
+  std::string file, text, about, author;
+  bool synth = false;
+  int voices = 6;
+  // the program
+  std::vector<Node> nodes;
+  int slots = 0, states = 0, delays = 0, apxs = 0, halls = 0;
+  std::vector<std::pair<int, float>> constants;   // slot, value
+  std::vector<int> knob_slot;                     // for each of its own knobs
+  struct Given { int note = -1, hit = -1, press = -1, held = -1, age = -1, time = -1, tempo = -1, beat = -1, in = -1, left = -1, right = -1; } given;
+  struct Loop { int read = 0, write = 0; };       // read: last sample's value of write
+  std::vector<Loop> loops;
+  int out = -1, left = -1, right = -1;
+  bool stereo = false, shaped = false;            // shaped: it calls envelope()
+  int tuning = -1, root = -1, level = -1, mix = -1;
+};
+
+// Compiles a file. Null, with the first problem, when it can't.
+std::shared_ptr<Module> compile(const std::string& file, const std::string& text, Problem* problem);
+
+/* ---------------------------------------------------------------- presets */
+
+// Settings for an engine, or a .syn that begins "from LATTICE": a list of what to set.
+struct Setting { int part = 0; std::string label, value; int line = 0; };  // part: 0 the engine, 1-8 a drum, 9 TOUCH, 10 the second sound, 11 LEAN
+struct Preset { std::string name, engine, second, file; std::vector<Setting> settings; bool yours = false; };
+bool parse_presets(const std::string& file, const std::string& text, std::vector<Preset>& out, Problem* problem);
+
+/* ---------------------------------------------------------------- what's on the card */
+
+struct Entry { std::string file; std::shared_ptr<Module> module; std::shared_ptr<Preset> preset; Problem problem; };
+
+class Library {
+ public:
+  static Library& get();
+  // Reads the folder again (nothing here is ever freed while a device might use it).
+  void scan(const std::string& dir);
+  void scan_presets(const std::string& dir);
+  const Entry& add(const std::string& file, const std::string& text);  // replaces one of the same name
+  const std::vector<Entry>& entries() const { return entries_; }
+  const Module* find(std::string_view id) const;
+  std::vector<const Preset*> presets(std::string_view engine) const;   // the factory's, then yours
+  std::unique_ptr<dsp::Device> make(std::string_view id) const;
+
+ private:
+  Library();
+  std::vector<Entry> entries_;
+  std::vector<std::shared_ptr<Module>> kept_;
+  std::vector<Preset> factory_, yours_;
+};
+
+}  // namespace chisel::modules

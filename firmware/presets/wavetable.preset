@@ -1,0 +1,351 @@
+# WAVETABLE: two tables, moving.
+from WAVETABLE
+
+name SLOW BLOOM
+set TABLE A GLASS
+set POS A 10
+set TABLE B ORGAN
+set POS B 50
+set BLEND 45
+set ANIMATE DRIFT
+set A.RATE 4/1
+set APX 0
+set DETUNE 18
+set ATTACK 900
+set DECAY 4000
+set RELEASE 3000
+touch INTO BRIGHT
+touch HOLD 40
+touch PRESS 70
+
+name VOWEL PAD
+set TABLE A VOCAL
+set POS A 20
+set TABLE B FORMNT
+set POS B 60
+set BLEND 50
+set ANIMATE SCAN
+set A.RATE 2/1
+set APX 6
+set DETUNE 22
+set ATTACK 400
+set DECAY 3000
+set RELEASE 1800
+touch INTO SWELL
+touch HOLD 40
+touch PRESS 60
+
+name SQUARE BASS
+set TABLE A PULSE
+set POS A 50
+set TABLE B PULSE
+set POS B 20
+set BLEND 20
+set ANIMATE STEP
+set A.RATE 1/1
+set APX 0
+set DETUNE 3
+set OCTAVE -1
+set ATTACK 0
+set DECAY 350
+set RELEASE 90
+touch INTO GROWL
+touch HOLD 0
+touch PRESS 80
+
+name WOBBLE BASS
+set TABLE A FORMNT
+set POS A 30
+set TABLE B PULSE
+set POS B 70
+set BLEND 35
+set ANIMATE WOBBLE
+set A.RATE 1/8
+set APX 10
+set DETUNE 10
+set OCTAVE -1
+set ATTACK 4
+set DECAY 2000
+set RELEASE 160
+touch INTO GROWL
+touch HOLD 40
+touch PRESS 90
+
+name BELL TREE
+set TABLE A BELL
+set POS A 35
+set TABLE B GLASS
+set POS B 80
+set BLEND 40
+set ANIMATE BOUNCE
+set A.RATE 1/2
+set APX 0
+set DETUNE 12
+set OCTAVE +1
+set ATTACK 0
+set DECAY 1600
+set RELEASE 2600
+touch HOLD 0
+touch PRESS 0
+
+name METAL LEAD
+set TABLE A METAL
+set POS A 45
+set TABLE B PULSE
+set POS B 40
+set BLEND 30
+set ANIMATE SWEEP
+set A.RATE 1/4
+set APX 12
+set DETUNE 14
+set ATTACK 6
+set DECAY 1200
+set RELEASE 240
+touch INTO VIBRTO
+touch HOLD 40
+touch PRESS 80
+
+name CHURCH
+set TABLE A ORGAN
+set POS A 60
+set TABLE B ORGAN
+set POS B 25
+set BLEND 50
+set ANIMATE DRIFT
+set A.RATE 4/1
+set APX 0
+set DETUNE 9
+set ATTACK 60
+set DECAY 9000
+set RELEASE 700
+touch INTO OCTAVE
+touch HOLD 0
+touch PRESS 90
+lean REVERB 60
+
+name DUST CHOIR
+set TABLE A VOCAL
+set POS A 55
+set TABLE B NOISE
+set POS B 20
+set BLEND 22
+set ANIMATE RANDOM
+set A.RATE 1/2
+set APX 38
+set DETUNE 30
+set ATTACK 650
+set DECAY 3000
+set RELEASE 2400
+touch INTO DARK
+touch HOLD 30
+touch PRESS 50
+
+name TICK TOCK
+set TABLE A PULSE
+set POS A 15
+set TABLE B BELL
+set POS B 60
+set BLEND 60
+set ANIMATE STEP
+set A.RATE 1/16
+set APX 0
+set DETUNE 0
+set ATTACK 0
+set DECAY 90
+set RELEASE 60
+touch HOLD 0
+touch PRESS 0
+
+name GLITCH PAD
+set TABLE A GLASS
+set POS A 12
+set TABLE B ORGAN
+set POS B 20
+set BLEND 55
+set ANIMATE CHAOS
+set A.RATE 1/8
+set APX 90
+set DETUNE 26
+set ATTACK 180
+set DECAY 5000
+set RELEASE 1500
+touch INTO BREAK
+touch HOLD 0
+touch PRESS 60
+
+name SOFT PLUCK
+set TABLE A ORGAN
+set POS A 15
+set TABLE B GLASS
+set POS B 25
+set BLEND 40
+set ANIMATE FALL
+set A.RATE 1/2
+set APX 0
+set DETUNE 8
+set ATTACK 0
+set DECAY 260
+set RELEASE 420
+touch INTO PAD
+touch HOLD 60
+touch PRESS 60
+
+name RISER
+set TABLE A METAL
+set POS A 5
+set TABLE B NOISE
+set POS B 40
+set BLEND 30
+set ANIMATE RISE
+set A.RATE 4/1
+set APX 26
+set DETUNE 45
+set ATTACK 4000
+set DECAY 5000
+set RELEASE 400
+touch INTO BRIGHT
+touch HOLD 100
+touch TIME 80
+touch PRESS 0
+
+name HOLLOW FLUTE
+set TABLE A ORGAN
+set POS A 5
+set TABLE B NOISE
+set POS B 10
+set BLEND 12
+set ANIMATE DRIFT
+set A.RATE 1/1
+set APX 20
+set DETUNE 4
+set ATTACK 45
+set DECAY 3000
+set RELEASE 220
+touch INTO VIBRTO
+touch HOLD 50
+touch PRESS 70
+
+name 80S BRASS
+set TABLE A PULSE
+set POS A 40
+set TABLE B FORMNT
+set POS B 25
+set BLEND 30
+set ANIMATE RISE
+set A.RATE 1/2
+set APX 0
+set DETUNE 26
+set ATTACK 35
+set DECAY 1400
+set RELEASE 260
+touch INTO BRIGHT
+touch HOLD 0
+touch HIT 90
+touch PRESS 90
+
+name ICE ARP
+set TABLE A GLASS
+set POS A 70
+set TABLE B BELL
+set POS B 15
+set BLEND 35
+set ANIMATE SPIRAL
+set A.RATE 1/8
+set APX 0
+set DETUNE 10
+set OCTAVE +1
+set ATTACK 0
+set DECAY 220
+set RELEASE 500
+touch HOLD 0
+touch PRESS 0
+lean ECHO 80
+
+name OLD RADIO
+set TABLE A FORMNT
+set POS A 75
+set TABLE B NOISE
+set POS B 60
+set BLEND 25
+set ANIMATE RANDOM
+set A.RATE 1/16
+set APX 58
+set DETUNE 12
+set ATTACK 20
+set DECAY 1500
+set RELEASE 200
+touch INTO DARK
+touch HOLD 40
+touch PRESS 40
+
+name SUB SWELL
+set TABLE A ORGAN
+set POS A 0
+set TABLE B PULSE
+set POS B 5
+set BLEND 10
+set ANIMATE BOUNCE
+set A.RATE 1/1
+set APX 0
+set DETUNE 5
+set OCTAVE -2
+set ATTACK 260
+set DECAY 5000
+set RELEASE 900
+set LEVEL 4
+touch INTO GROWL
+touch HOLD 50
+touch PRESS 90
+
+name ROBOT VOICE
+set TABLE A VOCAL
+set POS A 80
+set TABLE B VOCAL
+set POS B 10
+set BLEND 50
+set ANIMATE STEP
+set A.RATE 1/8
+set APX 8
+set DETUNE 0
+set ATTACK 4
+set DECAY 1800
+set RELEASE 120
+touch INTO BREAK
+touch HOLD 0
+touch PRESS 80
+
+name STEEL STRING
+set TABLE A METAL
+set POS A 20
+set TABLE B GLASS
+set POS B 45
+set BLEND 45
+set ANIMATE FALL
+set A.RATE 1/4
+set APX 0
+set DETUNE 7
+set ATTACK 0
+set DECAY 1100
+set RELEASE 900
+touch HIT 80
+touch HOLD 20
+touch PRESS 60
+touch INTO VIBRTO
+
+name SHIMMER
+set TABLE A BELL
+set POS A 10
+set TABLE B VOCAL
+set POS B 85
+set BLEND 55
+set ANIMATE SPIRAL
+set A.RATE 3/8
+set APX 4
+set DETUNE 36
+set OCTAVE +1
+set ATTACK 1400
+set DECAY 4000
+set RELEASE 4200
+touch INTO OCTAVE
+touch HOLD 60
+touch PRESS 80

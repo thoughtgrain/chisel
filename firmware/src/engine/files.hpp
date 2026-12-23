@@ -34,7 +34,10 @@ std::vector<std::string> list_dir(const std::string& dir, const std::string& ext
 // The SD card's mount point. CHISEL_ROOT overrides it (the simulator uses a temp folder).
 std::string sd_root();
 std::string projects_dir();   // <sd>/CHISEL/projects
-std::string samples_dir();    // <sd>/CHISEL/samples, falling back to the card's root
+std::string samples_dir();
+std::string modules_dir();   // .syn and .efx files
+std::string presets_dir();
+bool save_text(const std::string& path, const std::string& text);  // makes the folder if it has to    // <sd>/CHISEL/samples, falling back to the card's root
 
 bool save_project(engine::Engine& e, const std::string& name, std::string* error);  // call with the engine locked
 bool load_project(engine::Engine& e, const std::string& name, std::string* error);  // call with the engine locked

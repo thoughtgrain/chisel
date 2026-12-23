@@ -31,7 +31,7 @@ void App::explain(const std::string& id, const std::string& title) {
   help_body_ = help_text(id, base);
 }
 
-void App::start() { load_settings(); update_lights(); }
+void App::start() { scan_modules(); load_settings(); update_lights(); }
 
 void App::shutdown() {
   for (const auto& b : surface::buttons()) { auto bytes = surface::button_light(b.id, surface::Level::Off); if (!bytes.empty()) out_.write(bytes); }
@@ -122,6 +122,7 @@ void App::housekeeping() {
     { auto g = e_.lock(); fresh = e_.freshen(t, std::move(fresh)); }
   }
   auto g = e_.lock();
+  if (preset_was_ && list_.mode != ListState::Mode::Presets) keep_preset();  // the list was left some other way: what's playing stays
   const bool open = e_.track(t_).open;
   if (take_open_ && !open) say_take(t_);
   take_open_ = open;
@@ -150,6 +151,7 @@ void App::set_view(View v) {
 
 void App::set_track(int t) {
   const int was = t_;
+  { auto g0 = e_.lock(); if (preset_was_) keep_preset(); }
   take_open_ = false;
   t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
   if (t_ != was) { last_key_note_ = engine::kNoNote; last_key_text_.clear(); }  // a note played on another track means nothing here
@@ -436,6 +438,12 @@ void App::b_button(int i) {
     return;
   }
   if (list_.mode != ListState::Mode::None) {
+    if (i == 0 && list_.mode == ListState::Mode::Presets && preset_was_) {  // back to the sound I had
+      e_.restore(*preset_was_);
+      e_.track(t_).mix.send = preset_sends_;
+      preset_was_.reset();
+      say("YOUR SOUND IS BACK", 900);
+    }
     if (i == 0) { list_ = ListState{}; if (view_ == View::Browser || view_ == View::Project) view_ = prev_view_; }
     if (i == 1 && list_.mode == ListState::Mode::Browser) {
       auto* s = e_.track(t_).source();
@@ -472,6 +480,7 @@ void App::b_button(int i) {
       }
       if (panel_ == Panel::Chop) { static constexpr int kN[] = {4, 8, 16}; chop_n_ = kN[i]; say(std::to_string(chop_n_) + " SLICES", 700); break; }
       if (i < 2) turn_page(i == 0 ? -1 : 1);
+      else if (shift()) { pos_ = 0; open_presets(); }
       else { pos_ = 0; open_list(ListState::Mode::Source); }
       break;
     }
@@ -486,6 +495,7 @@ void App::b_button(int i) {
       }
       if (i == 0) { turn_page(1); break; }  // B1 PAGE (B2 is MODS, on release)
       if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); break; }  // on + ADD, B3 adds
+      if (shift() && dev()->spec().kind == params::DeviceKind::Source) { open_presets(); break; }
       if (pos_ == 0) { say("THE ENGINE CAN'T BE BYPASSED"); break; }
       const bool was = tr.bypass[static_cast<size_t>(pos_)];
       e_.toggle_bypass(t_, pos_);
@@ -539,7 +549,7 @@ void App::b_button(int i) {
 
 void App::minus_plus(int dir) {
   auto g = e_.lock();
-  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + dir, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
+  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + dir, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); hear_preset(); return; }
   if (view_ == View::Step) { step_minus_plus(dir); return; }
   g.unlock();
   step_through(dir);
@@ -549,7 +559,7 @@ void App::encoder(int delta) {
   if (help_) { explain("ENCODER", "ENCODER"); return; }
   if (held_[static_cast<size_t>(Button::TapTempo)]) { auto g = e_.lock(); e_.set_bpm(e_.bpm() + static_cast<float>(delta) * (shift() ? 0.1f : 1.0f)); say("TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f))); return; }
   auto g = e_.lock();
-  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
+  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); hear_preset(); return; }
   if ((view_ == View::Effects || view_ == View::Mix) && b2_held_) {  // B2 held: which modulator the knobs will map
     b2_used_ = true;
     mod_sel_ = (mod_sel_ + (delta > 0 ? 1 : -1) + engine::kMods) % engine::kMods;
@@ -1171,11 +1181,32 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
     list_.notes.push_back(std::to_string(s.cost) + "%" + (over ? " OVER" : ""));
     list_.flags.push_back((cur && s.id == cur->id() ? 1 : 0) | (over ? 2 : 0));
   };
+  auto from_files = [&](bool synths, int budget) {  // CHISEL/modules: yours, after the built-in ones
+    for (const auto& en : modules::Library::get().entries()) {
+      if (en.file.ends_with(".syn") != synths) continue;
+      if (en.module) {
+        bool there = false;
+        for (auto& d : tr.lane) there |= d->id() == en.module->spec.id && d.get() != cur;
+        if (!there || synths) add_device(en.module->spec, budget);
+        if (!there || synths) list_.notes.back() = "FILE " + list_.notes.back();
+      } else if (en.preset) {
+        const auto* s = params::find(en.preset->engine);
+        list_.items.push_back(en.preset->name); list_.ids.push_back("=" + en.file);
+        list_.notes.push_back("FILE " + std::to_string(s->cost) + "%"); list_.flags.push_back(s->cost > budget ? 2 : 0);
+      } else {
+        std::string name = en.file;
+        for (char& c : name) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        list_.items.push_back(name); list_.ids.push_back("!" + en.file);
+        list_.notes.push_back(en.problem.line ? "LINE " + std::to_string(en.problem.line) : "CAN'T LOAD"); list_.flags.push_back(0);
+      }
+    }
+  };
   switch (mode) {
     case ListState::Mode::Source:
-      list_.title = "SOURCES";
+      list_.title = "ENGINES";
       if (pos_ == 1) list_.title = "SECOND SOUNDS";
       for (int i = 0; i < params::kDeviceCount; ++i) if (params::kDevices[i].kind == params::DeviceKind::Source && (pos_ != 1 || engine::Engine::can_join(params::kDevices[i].id))) add_device(params::kDevices[i], left + freed);
+      from_files(true, left + freed);
       break;
     case ListState::Mode::Core:
       list_.title = cur->spec().name;
@@ -1193,6 +1224,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
         for (auto& d : tr.lane) if (d->id() == s.id && d.get() != cur) in_lane = true;
         if (!in_lane) add_device(s, left + (mode == ListState::Mode::Insert ? freed : 0));
       }
+      from_files(false, left + (mode == ListState::Mode::Insert ? freed : 0));
       if (mode == ListState::Mode::Insert) { list_.items.push_back("REMOVE"); list_.ids.push_back("REMOVE"); list_.notes.push_back(""); list_.flags.push_back(0); }
       list_.items.push_back("AKAI'S KNOB FX PLUGINS"); list_.ids.push_back("STOCKFX"); list_.notes.push_back("STOCK"); list_.flags.push_back(0);
       break;
@@ -1218,7 +1250,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: break;
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
@@ -1229,6 +1261,19 @@ void App::list_select() {
   if (list_.items.empty()) return;
   const auto i = static_cast<size_t>(list_.index);
   const std::string id = list_.ids[i];
+  if (list_.mode == ListState::Mode::Presets) {
+    if (id == "+") { save_preset(); return; }
+    const std::string name = list_.items[i];
+    list_ = ListState{};
+    keep_preset();
+    say(name + " · SHIFT + − GOES BACK", 1500);
+    return;
+  }
+  if (id.size() > 1 && id[0] == '!') {  // a file that can't be loaded: say which line, and stay in the list
+    for (const auto& en : modules::Library::get().entries())
+      if (en.file == id.substr(1)) say((en.problem.line ? "LINE " + std::to_string(en.problem.line) + ": " : "") + en.problem.text, 6000);
+    return;
+  }
   if (list_.mode == ListState::Mode::Menu) { list_ = ListState{}; g.unlock(); menu_select(static_cast<int>(i)); return; }
   if (id == "STOCKFX") { say("AKAI'S PLUGINS RUN ONLY IN THE STOCK APP · SHIFT+STOP 1 S QUITS TO IT", 2600); return; }
   if (id == "SD") { say("SD CARD ACCESS IS THE STOCK APP'S · QUIT WITH SHIFT+STOP 1 S, THEN MENU › SD CARD ACCESS", 3000); return; }
@@ -1239,6 +1284,10 @@ void App::list_select() {
   switch (mode) {
     case ListState::Mode::Source: case ListState::Mode::Insert:
       if (id == "REMOVE") { e_.remove(t_, pos_); pos_ = std::max(0, pos_ - 1); say("REMOVED"); break; }
+      if (id.size() > 1 && id[0] == '=') {  // a .syn that begins FROM: the engine, with its settings
+        for (const auto& en : modules::Library::get().entries()) if (en.preset && en.file == id.substr(1)) { apply_preset(*en.preset, pos_); say("LOADED " + en.preset->name); break; }
+        break;
+      }
       if (e_.replace(t_, pos_, id)) say("LOADED " + std::string(params::find(id)->name));
       break;
     case ListState::Mode::Core:
@@ -1294,11 +1343,11 @@ void App::list_select() {
         page_.clear(); pos_ = 0;
         undo_.clear(); redo_.clear(); edit_target_ = nullptr;
         if (ok) { project_ = id; while (!project_.empty() && project_.back() == '/') project_.pop_back(); }
-        say(ok ? "LOADED " + id : "LOAD FAILED: " + err, 2500);
+        say(ok ? "LOADED " + id + (err.empty() ? "" : " · " + err) : "LOAD FAILED: " + err, err.empty() ? 2500 : 4500);
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: break;
   }
 }
 

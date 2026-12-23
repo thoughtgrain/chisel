@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "dsp/sources.hpp"
+#include "modules/module.hpp"
 
 namespace chisel::engine {
 
@@ -37,6 +38,7 @@ dsp::SamplePtr make_init_sample() {
 }
 
 Engine::Engine() {
+  modules::Library::get();  // devices from files answer to their names from here on
   main_env_.set(10, 200);
   arp_events_.reserve(256);
   recall_l_.assign(static_cast<size_t>(kRecallSeconds * kSr), 0.0f);
@@ -292,7 +294,7 @@ bool Engine::set_second(int t, std::string_view id) {
   if (!can_join(id) || !sequenced(tr.source())) return false;
   if (tr.second()) return replace(t, 1, id);
   const auto* spec = params::find(id);
-  if (!can_afford(spec->cost)) return false;
+  if (!spec || !can_afford(spec->cost)) return false;
   tr.lane.insert(tr.lane.begin() + 1, dsp::make_device(id));
   tr.bypass.insert(tr.bypass.begin() + 1, false);
   if (tr.lane[1]->uses_sample()) tr.lane[1]->set_sample(make_init_sample());

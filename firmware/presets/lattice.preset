@@ -1,0 +1,288 @@
+# LATTICE: FM, soft, keys and plucks. APX is set on every one, because the engine starts with some.
+from LATTICE
+
+name KALIMBA
+set MODEL PLUCK
+set COLOR 22
+set MORPH 10
+set DECAY 900
+set RELEASE 700
+set APX 0
+set DRIFT 3
+set DETUNE 0
+touch HOLD 0
+touch PRESS 0
+
+name KALIMBA + GLITCH
+set MODEL PLUCK
+set COLOR 22
+set MORPH 10
+set DECAY 900
+set RELEASE 700
+set APX 0
+set DRIFT 3
+set DETUNE 0
+second GLITCH
+join AFTER 35
+join LEVEL 65
+
+name GLASS BELL
+set MODEL FM
+set TIMBRE 3.5
+set COLOR 42
+set MORPH 0
+set ATTACK 0
+set DECAY 2600
+set RELEASE 3000
+set APX 0
+set DETUNE 8
+touch HOLD 0
+touch PRESS 0
+
+name TINE PIANO
+set MODEL KEYS
+set TIMBRE 1
+set COLOR 30
+set MORPH 35
+set DECAY 1800
+set RELEASE 500
+set APX 0
+set DRIFT 4
+set DETUNE 4
+set VELOCITY 85
+touch HIT 80
+touch HOLD 0
+touch PRESS 40
+touch INTO VIBRTO
+
+name WARM PAD
+set MODEL SOFT
+set COLOR 38
+set MORPH 30
+set ATTACK 700
+set DECAY 3000
+set RELEASE 2600
+set APX 4
+set DETUNE 28
+set DRIFT 20
+touch INTO BRIGHT
+touch HOLD 30
+touch PRESS 70
+
+name WOODEN BASS
+set MODEL PLUCK
+set COLOR 12
+set MORPH 0
+set DECAY 500
+set RELEASE 180
+set APX 0
+set DETUNE 0
+set GLIDE 12
+set LEVEL 3
+touch HOLD 0
+touch PRESS 50
+touch INTO GROWL
+
+name FM BASS
+set MODEL FM
+set TIMBRE 1
+set COLOR 58
+set MORPH 25
+set ATTACK 0
+set DECAY 380
+set RELEASE 140
+set APX 0
+set GLIDE 8
+touch INTO GROWL
+touch HOLD 20
+touch PRESS 80
+
+name RUBBER LEAD
+set MODEL FM
+set TIMBRE 2
+set COLOR 24
+set MORPH 55
+set ATTACK 12
+set DECAY 900
+set RELEASE 260
+set APX 6
+set GLIDE 45
+set VOICES 1
+touch INTO VIBRTO
+touch HOLD 45
+touch PRESS 80
+
+name MUSIC BOX
+set MODEL KEYS
+set TIMBRE 4
+set COLOR 12
+set MORPH 60
+set ATTACK 0
+set DECAY 1100
+set RELEASE 1400
+set APX 8
+set DETUNE 10
+set DRIFT 16
+touch HOLD 0
+touch PRESS 0
+
+name GAMELAN
+set MODEL FM
+set TIMBRE 2.76
+set COLOR 52
+set MORPH 8
+set ATTACK 0
+set DECAY 3200
+set RELEASE 3600
+set APX 0
+set TUNING PELOG
+set DETUNE 14
+touch HOLD 0
+touch PRESS 0
+
+name SLOW GLASS
+set MODEL FM
+set TIMBRE 5
+set COLOR 14
+set MORPH 0
+set ATTACK 1200
+set DECAY 5000
+set RELEASE 5000
+set APX 0
+set DETUNE 20
+set DRIFT 25
+touch INTO OCTAVE
+touch HOLD 60
+touch PRESS 60
+
+name HARP
+set MODEL PLUCK
+set COLOR 48
+set MORPH 25
+set DECAY 2600
+set RELEASE 2600
+set APX 0
+set DETUNE 3
+set DRIFT 5
+touch HIT 70
+touch HOLD 0
+touch PRESS 0
+
+name BROKEN TOY
+set MODEL KEYS
+set TIMBRE 7
+set COLOR 55
+set MORPH 70
+set DECAY 400
+set RELEASE 500
+set APX 82
+set DRIFT 60
+set DETUNE 30
+touch INTO BREAK
+touch HOLD 40
+touch PRESS 80
+
+name CHOIR OF REEDS
+set MODEL SOFT
+set COLOR 62
+set MORPH 70
+set ATTACK 180
+set DECAY 2000
+set RELEASE 800
+set APX 28
+set DETUNE 45
+set DRIFT 35
+touch INTO SWELL
+touch HOLD 50
+touch PRESS 60
+
+name STEEL DRUM
+set MODEL FM
+set TIMBRE 1.5
+set COLOR 36
+set MORPH 12
+set ATTACK 0
+set DECAY 700
+set RELEASE 700
+set APX 0
+set DETUNE 6
+touch HIT 80
+touch HOLD 0
+touch PRESS 40
+touch INTO VIBRTO
+
+name ORGAN HUM
+set MODEL SOFT
+set COLOR 22
+set MORPH 0
+set ATTACK 25
+set DECAY 6000
+set RELEASE 180
+set APX 0
+set DETUNE 5
+set DRIFT 6
+set VELOCITY 0
+touch INTO VIBRTO
+touch HOLD 0
+touch PRESS 70
+
+name BENT STRINGS
+set MODEL PLUCK
+set COLOR 65
+set MORPH 60
+set DECAY 1500
+set RELEASE 1200
+set APX 14
+set TUNING 31-EDO
+set DRIFT 45
+set DETUNE 25
+touch INTO VIBRTO
+touch HOLD 40
+touch PRESS 80
+
+name NIGHT KEYS
+set MODEL KEYS
+set TIMBRE 0.5
+set COLOR 18
+set MORPH 20
+set ATTACK 8
+set DECAY 2600
+set RELEASE 1600
+set APX 10
+set DETUNE 16
+set DRIFT 22
+touch INTO DARK
+touch HOLD 20
+touch PRESS 40
+lean REVERB 70
+
+name SIREN
+set MODEL FM
+set TIMBRE 0.5
+set COLOR 76
+set MORPH 82
+set ATTACK 60
+set DECAY 4000
+set RELEASE 600
+set APX 34
+set GLIDE 80
+set VOICES 1
+set DRIFT 50
+touch INTO BREAK
+touch HOLD 0
+touch PRESS 90
+
+name PLUCK TO PAD
+set MODEL PLUCK
+set COLOR 34
+set MORPH 15
+set DECAY 700
+set RELEASE 1800
+set APX 0
+set DETUNE 10
+touch INTO PAD
+touch HOLD 90
+touch TIME 45
+touch HIT 60
+touch PRESS 80
+touch TAIL 90
