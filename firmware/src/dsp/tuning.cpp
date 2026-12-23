@@ -2,7 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
-#include <sstream>
+#include <cstdlib>
 #include <sstream>
 
 namespace chisel::dsp {
@@ -64,39 +64,54 @@ float bend_ratio(int index, int degree, float bend) {
   return std::pow(full, std::fabs(bend));
 }
 
-bool load_scl(const std::string& path, std::string* error) {
+bool parse_scl(const std::string& text, std::vector<float>* out, std::string* error) {
   // Scala format: '!' comments, a description line, a count, then one pitch per
   // line, either cents (contains '.') or a ratio (a/b or an integer).
-  FILE* f = std::fopen(path.c_str(), "rb");
-  if (!f) { if (error) *error = "can't open " + path; return false; }
-  std::string text;
-  char chunk[4096];
-  for (size_t n; (n = std::fread(chunk, 1, sizeof chunk, f)) > 0;) text.append(chunk, n);
-  std::fclose(f);
+  auto bad = [&](const std::string& s) { if (error) *error = s; return false; };
   std::istringstream in(text);
   std::vector<std::string> lines;
   for (std::string s; std::getline(in, s);) {
     if (!s.empty() && s[0] == '!') continue;
     lines.push_back(s);
   }
-  if (lines.size() < 2) { if (error) *error = "not a .scl file"; return false; }
-  int count = std::atoi(lines[1].c_str());
-  if (count < 1 || count > 128 || static_cast<int>(lines.size()) < 2 + count) { if (error) *error = "bad note count"; return false; }
+  if (lines.size() < 2) return bad("NOT A .SCL FILE");
+  const int count = std::atoi(lines[1].c_str());
+  if (count < 1 || count > 128 || static_cast<int>(lines.size()) < 2 + count) return bad("IT DOESN'T HAVE THE NOTES IT SAYS IT DOES");
   std::vector<float> cents;
   for (int i = 0; i < count; ++i) {
     std::istringstream ls(lines[static_cast<size_t>(2 + i)]);
     std::string tok;
     ls >> tok;
-    if (tok.find('.') != std::string::npos) cents.push_back(std::stof(tok));
+    char* end = nullptr;
+    const double num = std::strtod(tok.c_str(), &end);
+    if (end == tok.c_str()) return bad("NOTE " + std::to_string(i + 1) + " ISN'T A NUMBER");
+    float c;
+    if (tok.find('.') != std::string::npos) c = static_cast<float>(num);
     else {
-      auto slash = tok.find('/');
-      double num = std::stod(tok.substr(0, slash)), den = slash == std::string::npos ? 1.0 : std::stod(tok.substr(slash + 1));
-      if (num <= 0 || den <= 0) { if (error) *error = "bad ratio " + tok; return false; }
-      cents.push_back(ratio_cents(num / den));
+      const double den = *end == '/' ? std::strtod(end + 1, nullptr) : 1.0;
+      if (num <= 0 || den <= 0) return bad("NOTE " + std::to_string(i + 1) + " ISN'T A RATIO");
+      c = ratio_cents(num / den);
     }
+    if (!std::isfinite(c) || std::fabs(c) > 12000) return bad("NOTE " + std::to_string(i + 1) + " IS TOO FAR AWAY");
+    cents.push_back(c);
   }
-  if (cents.back() <= 0) { if (error) *error = "period must be above the root"; return false; }
-  tables()[11].cents = cents;
+  if (cents.back() <= 0) return bad("THE LAST NOTE HAS TO BE ABOVE THE ROOT");
+  *out = std::move(cents);
+  return true;
+}
+void set_user_tuning(std::vector<float>& cents) {
+  tables()[11].cents.swap(cents);
+}
+bool load_scl(const std::string& path, std::string* error) {
+  FILE* f = std::fopen(path.c_str(), "rb");
+  if (!f) { if (error) *error = "CAN'T OPEN IT"; return false; }
+  std::string text;
+  char chunk[4096];
+  for (size_t n; (n = std::fread(chunk, 1, sizeof chunk, f)) > 0;) text.append(chunk, n);
+  std::fclose(f);
+  std::vector<float> cents;
+  if (!parse_scl(text, &cents, error)) return false;
+  set_user_tuning(cents);
   return true;
 }
 

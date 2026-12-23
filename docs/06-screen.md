@@ -22,28 +22,15 @@ The soft white matters. Pure `#FFFFFF` on black blooms on small LCDs and reads h
 
 The panel is 320 × 240 (confirmed; see [Building it](11-building.md#the-hardware-for-real)). It's a colour SPI panel that refreshes about 20 full frames a second, so the renderer redraws only what changed.
 
-```
-┌──────────────────────────────────────────────┐
-│ △1 TRACK · GRAINS 1/2            92.0  ▮▮▮▯  │ status, 20 px
-│   PAGE 1        PAGE 2        DEVICES        │ B1 B2 B3, 20 px
-│                                              │
-│          (device picture, line art)          │ visual, 90 px
-│                                              │
-│▌PITCH▐ ▌RATE ▐ ▌SIZE ▐ ▌CONTOUR◎▐            │ active row, inverted
-│ +0      1/16    42      50                   │
-│ SCAN    SPRAY   PATTERN WET                  │ params, 90 px
-│ STRETCH 20      0       60                   │
-│ △ LOCK   □ —    ⬡ —     ○ —                  │ action pads, 20 px
-└──────────────────────────────────────────────┘
-```
+![SOUND for STRIKE on the 320 × 240 screen, showing the five zones from top to bottom](img/start-01-home.png)
 
 | Zone | Holds | Why it's there |
 | --- | --- | --- |
-| Status | Track shape + number, view, device, page n/2, tempo, output meter | Where you are, at a glance |
-| B labels | What B1, B2, B3 do right now | The buttons sit directly above the display, so their labels go along the top edge |
-| Visual | The device's picture in line art | Context only; nothing in it is needed to operate the device |
-| Params | 2 rows × 4. The active row is inverted, and column 4 carries an ENCODER mark (◎) | The S-4 page, made reachable by four controls |
-| Actions | What the 4 bottom-row pads do | The S-4's screen shows its action buttons the same way |
+| Status, 20 px | The track's shape and number, the screen, the device, page n of m, DSP use, output meter | Where I am, at a glance |
+| B labels, 20 px | What B1, B2 and B3 do right now | The buttons sit directly above the display, so their labels go along its top edge |
+| Picture, 90 px | What the sound or effect is doing, in line art | It helps, and nothing in it is needed: every value is also a number |
+| Settings, 90 px | Two rows of three. The row the knobs turn is inverted | K1–K3 are three knobs in a row, so the page is too. SHIFT moves them to the second row |
+| The pads, 20 px | What the pads do here | They change with the screen |
 
 ## Type
 
@@ -65,43 +52,37 @@ All line-drawn in ink, with no fills beyond 22% faint:
 | Insert effects | A small picture of the effect type: filter response, EQ curve, modulation sweep, gate pattern, compression curve, stepped crush, decay with taps |
 | LATTICE | The tuning table as tick marks across one period, with active notes raised |
 | GRAINS | The 4 s buffer's waveform, with the spray region (where grains come from) in full ink and the rest dim, a solid line at the scan position, and the grains as separate blocks on a lane underneath |
-| RESONATOR | 48 thin bars, one per band |
+| RESONATOR | A thin bar for each band |
 | DRIVE | Transfer curve |
 | ECHO | Decay envelope with delay taps |
 
-## The lane picture
+## The envelope
 
-With **B2 MOVE** on, the visual zone shows the track's lane as a row of boxes in order, with the focused device inverted, so −/+ visibly slide it along. The status bar's right side shows the project's DSP use as a percentage, for example `DSP 71%`.
+ENVELOPE's picture has the sound itself behind the line: faint is the whole of it, brighter is what the envelope leaves, and the dotted line is where the pad is let go.
 
-The device list (B3) shows each choice with its cost on the right, and greys out anything that won't fit in what's left of the budget.
+![ENVELOPE for LATTICE: a bell shape over the engine's waveform](img/start-14-envelope.png)
+
+## The chain
+
+Hold a slot in EFFECTS and the picture becomes the chain, as a row of boxes with this one inverted, so a move can be aimed. The list of effects shows what each costs on the right, and greys out anything that won't fit in what's left.
 
 ## The help screen
 
-Tapping SHIFT alone turns on HELP (see [Navigation](04-navigation.md#help)). The visual and parameter zones merge into one picture: a line drawing of the panel.
+The first thing in the MENU is HELP. The picture and settings zones become one drawing of the panel: controls with a job here are outlined, the one I pressed is filled, and its name and job are underneath.
 
-```
-┌──────────────────────────────────────────────┐
-│ HELP · TRACK                       DSP 71%   │ status
-│   PAGE 2        MOVE          DEVICES        │ B labels stay, so B1–B3 can be asked about
-│ ┌──┐┌──┐   ○  ○  ○    ┌──┐┌──┐               │
-│ └──┘└──┘  ▢ ▢ ▢ ▢     └──┘└──┘    ◎          │ the panel: outlined = has a job here,
-│ ┌──┐┌──┐  ▢ ▢ ▣ ▢     ┌──┐┌──┐               │ faint = no job, filled = last pressed
-│  ║        ▢ ▢ ▢ ▢     ┌──┐┌──┐               │
-│ PAD 11 · LANE 3: GRAINS                      │ name of the control
-│ Open the device; tap again for page 2.       │ its job in this view
-│ TAP SHIFT TO LEAVE HELP                      │ action zone
-└──────────────────────────────────────────────┘
-```
+![HELP: a drawing of the panel with K2 filled, and what K2 does](img/start-34-help.png)
 
-Everything is ink on black like the rest of the screen: outlines in Dim, the pressed control filled in full Ink, decoration in Faint. The text underneath uses the same 11 px minimum as labels.
+## In words
+
+Everything above is also available as speech ([Accessibility](09-accessibility.md#hearing-the-screen)). Writing the screen as a sentence turned out to be a good test of it: if a page is hard to say, it's usually hard to read.
 
 ## Other views
 
 | View | Visual zone shows |
 | --- | --- |
-| SCENE | 4 × 4 scene grid with the bank letter; playing scene inverted, cued scene outlined |
-| PERFORM | 8 macro bars in 2 rows matching the param rows |
-| MOD | The modulator's shape and its target list with signed amounts |
-| MIX | 4 meters with text badges (MUTE, PLAY) |
-| KEYS | The note or voice played, large, with its tuning degree |
-| STEP | 16 step cells in a row, with the playhead |
+| SCENES | 4 × 4 scene grid with the bank letter; playing scene inverted, cued scene outlined |
+| PERFORM | 12 macro bars |
+| EFFECTS, MODS | The modulator's shape and its target list with signed amounts |
+| MIX | 4 meters with text badges (MUTE, SOLO) |
+| 16 LEVELS | The note or voice played, large, with its tuning degree |
+| STEPS | The whole pattern, or all eight STRIKE voices, with the playhead |

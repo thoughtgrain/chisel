@@ -40,6 +40,7 @@ void App::shutdown() {
   for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, surface::Level::Off));
   auto g = e_.lock();
   e_.stop();
+  g.unlock();
   std::string err;  // leaving mustn't lose anything: it's in PROJECT next time, and so is the one before
 #if !defined(__wasm__)  // the browser has no card
   if (touched_) {
@@ -52,6 +53,7 @@ void App::shutdown() {
   }
 #endif
   if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "chisel: last session not saved: %s\n", err.c_str());
+  g.lock();
   for (int t = 0; t < engine::kTracks; ++t) {
     auto* s = e_.track(t).source();
     if (!s) continue;
@@ -69,6 +71,7 @@ void App::shutdown() {
 void App::handle(const Event& ev, int64_t now) {
   now_ = now;
   using T = Event::Type;
+  input_at_ = now;
   if (ev.type == T::PadDown || ev.type == T::Absolute) touched_ = true;  // something worth keeping when CHISEL closes
   switch (ev.type) {
     case T::ButtonDown: case T::ButtonUp: button(ev.button, ev.type == T::ButtonDown, now); break;
@@ -115,6 +118,8 @@ void App::tick(int64_t now) {
     }
   }
   housekeeping();
+  measure_next();
+  speak_next();
   update_lights();
 }
 
@@ -158,6 +163,7 @@ void App::set_view(View v) {
   list_ = ListState{};
   slot_held_ = mod_held_ = -1;
   mod_steps_ = false;
+  if (map_latch_) map_latch_ = b2_held_ = false;
   fx_add_ = false;
   if (v != View::Perform) flex_page_ = false;
   if (v == View::Sound) pos_ = 0;
@@ -224,6 +230,7 @@ void App::button(Button b, bool down, int64_t now) {
       }
       return;
     }
+    if (b == Button::B2 && map_latch_) return;
     if (b == Button::B2 && b2_held_ && view_ == View::Mix) {  // MIX: solo, unless it was held to map a modulator
       b2_held_ = false;
       for (auto& k : knob_) k = Pickup{};
@@ -376,6 +383,17 @@ void App::button(Button b, bool down, int64_t now) {
     }
     case Button::B1: b_button(0); break;
     case Button::B2:
+      if (map_latch_) {  // MAP was left on: this ends it
+        map_latch_ = b2_held_ = false; mod_held_ = -1;
+        for (auto& k : knob_) k = Pickup{};
+        say("MAP OFF", 700);
+        break;
+      }
+      if (sh && (view_ == View::Effects || view_ == View::Mix) && list_.mode == ListState::Mode::None) {  // SHIFT + B2: as if B2 were held, with both hands free
+        map_latch_ = b2_held_ = b2_used_ = true;
+        say("MAP STAYS ON · TURN KNOBS · B2 ENDS IT", 1500);
+        break;
+      }
       if ((view_ == View::Effects || view_ == View::Mix) && list_.mode == ListState::Mode::None && !help_) { b2_held_ = true; b2_used_ = false; b2_down_ = now; break; }  // acts on release
       b_button(1);
       break;
@@ -756,7 +774,13 @@ void App::fill_six(screen::Model& m, const std::vector<screen::Cell>& cells, int
 void App::turn_param(dsp::Device* d, int idx, float pos01) {
   if (!d || idx < 0) return;
   if (edit_target_ != d) begin_edit(d);
+  const std::string was_text = d->text(idx);
   d->set(idx, pos01);
+  if (d->text(idx) == "USER" && was_text != "USER") {  // whose?
+    const bool scl = d->label(idx) == "TUNING";
+    const auto& f = scl ? files::user_tuning() : files::user_table();
+    say(f.name.empty() ? std::string("USER · LOAD ONE FROM THE MENU: ") + (scl ? "YOUR TUNINGS" : "YOUR WAVETABLES") : "USER · " + f.name, 1500);
+  }
   if (loop_was_[static_cast<size_t>(t_)].d == d) loop_was_[static_cast<size_t>(t_)] = LoopWas{};  // set by hand: that's where it starts from now
   if (midi_.learning()) {  // MIDI LEARN: this is the setting the next controller moves
     midi_.learn_target(t_, pos_, idx);
@@ -1283,6 +1307,18 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       if (list_.items.empty()) { list_.items.push_back("NO .WAV FILES ON THE CARD"); list_.ids.push_back(""); list_.notes.push_back(""); list_.flags.push_back(2); }
       break;
     }
+    case ListState::Mode::Tuning: case ListState::Mode::Table: {
+      const bool scl = mode == ListState::Mode::Tuning;
+      list_.title = scl ? "TUNINGS" : "WAVETABLES";
+      const auto dir = scl ? files::tunings_dir() : files::wavetables_dir();
+      const auto& now = scl ? files::user_tuning() : files::user_table();
+      for (auto& f : files::list_dir(dir, scl ? ".scl" : ".wav")) {
+        if (f.back() == '/') continue;
+        list_.items.push_back(f); list_.ids.push_back(dir + "/" + f); list_.notes.push_back(""); list_.flags.push_back(f == now.name ? 1 : 0);
+      }
+      if (list_.items.empty()) { list_.items.push_back(scl ? "PUT .SCL IN CHISEL/TUNINGS" : "PUT .WAV IN CHISEL/WAVETABLES"); list_.ids.push_back(""); list_.notes.push_back(""); list_.flags.push_back(0); }
+      break;
+    }
     case ListState::Mode::Project: {
       list_.title = "PROJECT";
       if (!project_.empty()) { list_.items.push_back("SAVE " + project_); list_.ids.push_back("="); list_.notes.push_back(""); list_.flags.push_back(0); }
@@ -1376,12 +1412,33 @@ void App::list_select() {
       say(got.trimmed ? "LOADED THE FIRST " + params::format(lp->spec().params[params::param_index(lp->spec(), "TAPE")], params::to_norm(lp->spec().params[params::param_index(lp->spec(), "TAPE")], static_cast<float>(max_s))) + " OF " + name + " · TAPE" : "LOADED " + name + " · " + std::to_string(left >> 20) + " MB FREE", got.trimmed ? 2200 : 1500);
       break;
     }
+    case ListState::Mode::Tuning: case ListState::Mode::Table: {
+      if (id.empty()) break;
+      const bool scl = mode == ListState::Mode::Tuning;
+      const std::string name = id.substr(id.rfind('/') + 1);
+      g.unlock();  // the card, and then a second or so of sums for a wavetable
+      std::string err;
+      const bool ok = scl ? files::load_tuning(e_, id, &err) : files::load_table(e_, id, &err);
+      g.lock();
+      if (!ok) { say(name + ": " + err, 4000); break; }
+      auto* d = e_.track(t_).source();  // the track I'm on plays it, if it can
+      int pi = -1;
+      for (const char* label : {scl ? "TUNING" : "TABLE A", scl ? "TUNING" : "TABLE"}) if (d && pi < 0) pi = params::param_index(d->spec(), label);
+      if (pi >= 0) {
+        const auto& ps = d->spec().params[pi];
+        for (int k = 0; k < ps.count; ++k) if (std::string_view(ps.names[k]) == "USER") { begin_edit(d); d->set(pi, static_cast<float>(k) / static_cast<float>(ps.count - 1)); }
+      }
+      say((scl ? "TUNING · " : "WAVETABLE · ") + name + (pi >= 0 ? "" : scl ? " · IT'S USER ON LATTICE, WAVETABLE AND SWARM" : " · IT'S USER ON WAVETABLE AND SWARM"), 2500);
+      break;
+    }
     case ListState::Mode::Project: {
       view_ = prev_view_;
       std::string err;
       if (id == "+" || id == "=") {
         const std::string name = id == "=" ? project_ : files::free_name(files::projects_dir(), "PROJECT-", "");
+        g.unlock();  // it takes the lock a piece at a time, so the music carries on
         const bool ok = files::save_project(e_, name, &err);
+        g.lock();
         if (ok) project_ = name;
         say(ok ? "SAVED " + name : "SAVE FAILED: " + err, 2500);
       } else {
@@ -1464,9 +1521,15 @@ void App::copy_paste() {
 
 /* ---------------------------------------------------------------- pads */
 
+// PAD TOUCH: LIGHT gets a hard hit or a full lean out of less force, FIRM asks for more.
+float App::touch_curve(int value) const {
+  const float x = std::clamp(static_cast<float>(value) / 127.0f, 0.0f, 1.0f);
+  return pad_touch_ == 0 ? std::pow(x, 0.55f) : pad_touch_ == 2 ? std::pow(x, 1.6f) : x;
+}
+
 void App::pad(int p, bool down, int value, int64_t now) {
   (void)now;
-  const float vel = full_level_ ? 1.0f : std::max(0.05f, static_cast<float>(value) / 127.0f);
+  const float vel = full_level_ ? 1.0f : std::max(0.05f, touch_curve(value));
   if (down && shift()) { shift_pad(p); return; }
   if (help_) { if (down) explain("P" + std::to_string(p), "PAD " + std::to_string(p)); return; }
   if (held_[static_cast<size_t>(Button::PadBank)] && down) {  // PAD BANK + pad: jump to a track (or a scene bank)
@@ -1490,7 +1553,7 @@ void App::pad(int p, bool down, int value, int64_t now) {
 }
 
 void App::pad_pressure(int p, int value) {
-  const float pr = static_cast<float>(value) / 127.0f;
+  const float pr = touch_curve(value);
   auto g = e_.lock();
   if (view_ == View::Sound && held_notes_[static_cast<size_t>(p - 1)] != -9999) e_.pressure(t_, held_notes_[static_cast<size_t>(p - 1)], pr);
   if (view_ == View::Perform) {

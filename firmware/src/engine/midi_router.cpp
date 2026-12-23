@@ -75,6 +75,10 @@ double mtc_seconds(int rate, int mm, int ss, double ff) {
 }  // namespace
 
 void MidiRouter::receive(const midi::Message& m, double now_ms) {
+  if (m.kind == midi::Kind::SysEx) {  // the companion page saying hello
+    static constexpr uint8_t kHello[] = {0x7D, 0x43, 0x48, 0x02};
+    if (m.sysex.size() == 4 && std::equal(m.sysex.begin(), m.sysex.end(), kHello)) { speak = speak_again = true; return; }
+  }
   using K = midi::Kind;
   switch (m.kind) {
     case K::Clock: {

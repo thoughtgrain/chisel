@@ -89,11 +89,13 @@ void InsertFx::filter(float* l, float* r, int n, const Ctx& c) {
   const float envamt = PCT("ENV AMT", 0);
   fol_.set(V("ATTACK", 5), V("DECAY", 200));
   const int type = id == "filter" ? vi(p("TYPE")) : 0;
+  key_ += (c.key - key_) * (1 - coef_ms(8.0f / static_cast<float>(kBlock) * 1.0f));  // no zipper when the note changes
+  const float track = std::exp2((key_ - 60.0f) / 12.0f * PCT("KEYTRK", 0));  // KEYTRK: at 100 the filter moves with the notes, from middle C
   const float fold = PCT("FOLD", 0), bias = PCT("BIAS", 0), tone = PCT("TONE", 0);
   for (int s = 0; s < n; s += 8) {  // update the filter every 8 samples: cheap and still smooth
     int m = std::min(8, n - s);
     float e = envamt != 0 ? fol_.tick((l[s] + r[s]) * 0.5f) : 0.0f;
-    float hz = clampf(cutoff * std::exp2(envamt * e * 6.0f) * (1.0f + tone * 0.5f), 20.0f, 18000.0f);
+    float hz = clampf(cutoff * track * std::exp2(envamt * e * 6.0f) * (1.0f + tone * 0.5f), 20.0f, 18000.0f);
     live_ = hz;
     for (int k = 0; k < 4; ++k) svf_[static_cast<size_t>(k)].set(hz, k < 2 ? q : 0.707f);
     for (int j = s; j < s + m; ++j) {
@@ -211,7 +213,10 @@ void InsertFx::mod(float* l, float* r, int n, const Ctx& c) {
   }
   if (id == "wow") {
     const float wow = PCT("WOW", 30), flutter = PCT("FLUTTER", 20), sat = 1.0f + PCT("SAT", 15) * 4.0f, age = PCT("AGE", 40), nz = PCT("NOISE", 5);
-    op_[2].set_hz(lerp(18000.0f, 3000.0f, age)); op_[3].set_hz(lerp(18000.0f, 3000.0f, age));
+    const float colour = PCT("TONE", 0);  // left takes the top off, right the bottom
+    const float top = lerp(18000.0f, 3000.0f, age) * std::exp2(std::min(0.0f, colour) * 3.5f);
+    op_[2].set_hz(top); op_[3].set_hz(top);
+    op_[0].set_hz(20.0f * std::exp2(std::max(0.0f, colour) * 5.0f)); op_[1].set_hz(20.0f * std::exp2(std::max(0.0f, colour) * 5.0f));
     for (int s = 0; s < n; ++s) {
       phase_ += 0.6 / static_cast<double>(kSr); phase_ -= std::floor(phase_);
       st_[0] += 8.0f / kSr; st_[0] -= std::floor(st_[0]);
@@ -219,6 +224,7 @@ void InsertFx::mod(float* l, float* r, int n, const Ctx& c) {
       dl_[0].push(l[s]); dl_[1].push(r[s]);
       float yl = op_[2].lp(softclip(dl_[0].read(d) * sat) / std::sqrt(sat)) + rng_.bi() * nz * 0.02f;
       float yr = op_[3].lp(softclip(dl_[1].read(d) * sat) / std::sqrt(sat)) + rng_.bi() * nz * 0.02f;
+      if (colour > 0) { yl = op_[0].hp(yl); yr = op_[1].hp(yr); }
       l[s] = lerp(l[s], yl, wet); r[s] = lerp(r[s], yr, wet);
     }
     return;

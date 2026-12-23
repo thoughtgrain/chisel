@@ -616,12 +616,58 @@ void draw_shape(Canvas& c, int shape, int x, int y, int s, uint32_t rgb) {
   }
 }
 
+namespace {
+// LARGE: the three settings the knobs turn now, across the whole screen.
+void large_params(Canvas& c, const Model& m) {
+  const int rh = 60;
+  for (int k = 0; k < 3; ++k) {
+    const Cell& cell = m.rows[static_cast<size_t>(m.active_row)][static_cast<size_t>(k)];
+    const int y = kVisualY + k * rh;
+    if (k) c.fill({0, y, display::kWidth, 1}, P::kFaint);
+    if (cell.label.empty()) continue;
+    text::draw_big(c, 8, y + 12, fit(cell.label, 8), P::kInk, Font::Label);
+    const std::string value = fit(cell.value, 6);
+    text::draw_big(c, display::kWidth - 8 - 2 * text::width(Font::Value, value), y + 3, value, P::kInk, Font::Value);
+    if (cell.bar < 0) continue;
+    const int w = display::kWidth - 16;
+    c.fill({8, y + 51, w, 5}, P::kFaint);
+    c.fill({8, y + 51, static_cast<int>(std::clamp(cell.bar, 0.0f, 1.0f) * static_cast<float>(w)), 5}, P::kInk);
+    if (cell.knob >= 0) {
+      const int kx = 8 + static_cast<int>(std::clamp(cell.knob, 0.0f, 1.0f) * static_cast<float>(w - 1));
+      c.fill({kx - 4, y + 46, 9, 13}, P::kInk); c.fill({kx - 2, y + 48, 5, 9}, P::kBg);
+    }
+  }
+}
+void large_list(Canvas& c, const Model& m) {
+  const int rh = 36, n = static_cast<int>(m.items.size()), first = std::clamp(m.index - 2, 0, std::max(0, n - 5));
+  for (int r = 0; r < 5 && first + r < n; ++r) {
+    const auto i = static_cast<size_t>(first + r);
+    const bool on = static_cast<int>(i) == m.index, no = i < m.flags.size() && (m.flags[i] & 2);
+    const int y = kVisualY + r * rh;
+    if (on) c.fill({4, y + 1, display::kWidth - 8, rh - 2}, P::kInk);
+    const uint32_t ink = on ? P::kBg : no ? P::kDim : P::kInk;
+    const std::string note = i < m.notes.size() ? m.notes[i] : "";
+    const int nw = text::width(Font::Label, note), room = (display::kWidth - 24 - (nw ? nw + 8 : 0)) / text::cell_width(Font::Value);
+    text::draw(c, 12, y + 6, fit(m.items[i], room), ink, Font::Value);
+    text::draw(c, display::kWidth - 12 - nw, y + 10, note, ink, Font::Label);
+  }
+}
+bool goes_large(const Model& m) {
+  using V = Model::Vis;
+  if (!m.large) return false;
+  if (m.vis == V::List) return m.rows[0][0].label.empty() || m.view != m.device;
+  return m.vis != V::Help && m.vis != V::Text && m.vis != V::Grid && m.vis != V::Scenes && m.vis != V::Steps;  // those are the picture
+}
+}  // namespace
+
 void render(Canvas& c, const Model& m) {
   c.fill({0, 0, display::kWidth, display::kHeight}, P::kBg);
   status(c, m);
   b_labels(c, m);
-  visual(c, m);
-  if (m.vis == Model::Vis::Help) help(c, m);
+  if (goes_large(m)) { if (m.vis == Model::Vis::List) large_list(c, m); else large_params(c, m); }
+  else visual(c, m);
+  if (goes_large(m)) {}
+  else if (m.vis == Model::Vis::Help) help(c, m);
   else params(c, m);
   if (!m.overlay.empty()) {  // a message strip over the visual zone, or over its bottom edge
     // up to four lines, broken at a space, so the end of a long one is never lost

@@ -80,7 +80,7 @@ Under the panel, the pads, buttons, knobs, fader and LEDs are one microcontrolle
 
 ![CHISEL on an MPC Sample-style top panel, drawn without logos](img/chisel-device.png)
 
-This is my own drawing of the panel, traced from a product photo, with no logos. The screen in it is CHISEL's STRIKE page at true 320 × 240 pixels, and the pads are lit as Track view.
+This is my own drawing of the panel, traced from a product photo, with no logos. The screen in it is an early STRIKE page at true 320 × 240 pixels.
 
 What the real panel shows:
 
@@ -89,7 +89,7 @@ What the real panel shows:
 - **Center:** **K1, K2, K3 in a row** just below the top band, spread wider than the display, then the 4 × 4 pads with their SHIFT labels printed underneath.
 - **Right column:** CHOP, MUTE, LOOP, 16 LEVELS (PAD PLAY), SAMPLE SELECT, TAP TEMPO, the **ENCODER beside the pads**, −/+, SAMPLE RECORD, SEQ RECORD, STOP, PLAY.
 
-Two findings change the spec. The second is applied in v0.4; the first is still in [open questions](10-open-questions.md):
+Two things on it shaped the design:
 
-1. **The ENCODER isn't in a row with K1–K3.** It sits to the right of the pads, lower down. The "row of four" idea still works logically (K1–K3, then the ENCODER as column 4), but it isn't a physical row. Akai's own screens show three values along the bottom, one per knob, which points to three columns per row with the ENCODER on a fourth.
-2. **ERASE has COPY printed under it.** So SHIFT + ERASE is now COPY, an exact label fit. That freed the Track view pad it used to take, which the lane now uses.
+1. **The ENCODER isn't in a row with K1–K3.** It sits to the right of the pads, lower down. So it isn't a fourth knob. The page has three columns, one for each knob, and the ENCODER is the cursor.
+2. **ERASE has COPY printed under it**, so SHIFT + ERASE copies.

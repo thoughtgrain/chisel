@@ -116,3 +116,8 @@ EXPORT(chisel_module) const char* chisel_module(int length) {
   answer = app ? app->try_module(all.substr(0, nl), all.substr(std::min(nl + 1, all.size()))) : "";
   return answer.c_str();
 }
+
+// Reading the screen aloud. The count goes up each time there's something new to say.
+EXPORT(chisel_speak) void chisel_speak(int on) { if (app) app->set_speak(on != 0); }
+EXPORT(chisel_spoken_count) int chisel_spoken_count() { return app ? app->spoken_count() : 0; }
+EXPORT(chisel_spoken) const char* chisel_spoken() { return app ? app->spoken().c_str() : ""; }

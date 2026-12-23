@@ -25,6 +25,7 @@
 #include "hal/surface.hpp"
 #include "modules/module.hpp"
 #include "ui/screen.hpp"
+#include "ui/speak.hpp"
 
 namespace chisel {
 
@@ -45,6 +46,10 @@ class App {
   bool quit_requested() const { return quit_; }
   // A .syn or .efx as text, straight onto the focused track: for the browser. "" when it's
   // playing, or what's wrong with it ("4 · I DON'T KNOW NITE", the line first).
+  // Speaking on or off, and the last thing said with how many there have been (so a page knows it's new).
+  void set_speak(bool on) { auto g = e_.lock(); midi_.speak = on; speaker_.from_the_top(); }
+  const std::string& spoken() const { return spoken_; }
+  int spoken_count() const { return spoken_n_; }
   std::string try_module(const std::string& file, const std::string& text);
 
   // for tests and the simulator
@@ -75,7 +80,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Tuning, Table } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -177,7 +182,7 @@ class App {
   void update_lights();
   void fader(int value);
   // settings pages and the MENU (settings_view.cpp)
-  enum class Page { Midi, Input, Metronome };
+  enum class Page { Midi, Input, Metronome, Ease };
   struct Setting {
     std::string label;
     int count = 0;                       // 0: an action, done with push or B3
@@ -190,6 +195,20 @@ class App {
   int envelope_page(const dsp::Device* d) const;  // -1: it has none
   bool on_envelope(const dsp::Device* d) const;
   void open_envelope();
+  // Reading the screen aloud (ui/speak.hpp): over MIDI to the companion page, or straight to the browser.
+  void speak_next();
+  std::string beside_cursor() const;  // what the cursor is on when it's only a picture. Engine lock held
+  bool map_latch_ = false;   // SHIFT + B2: mapping stays on until B2 is pressed again
+  bool large_ = false;       // TEXT SIZE
+  int pad_touch_ = 1;        // PAD TOUCH: 0 light, 1 as it comes, 2 firm
+  float touch_curve(int value) const;
+  Speaker speaker_;
+  std::string spoken_;
+  int spoken_n_ = 0;
+  int64_t input_at_ = 0, spoke_at_ = 0;
+  void measure_next();  // MEASURE DSP: one device a tick, so the panel keeps answering
+  int measuring_ = -1;
+  std::string measured_;
   void draw_wave();
   void envelope_picture(screen::Model& m);
   std::array<float, 150> behind_lo_{}, behind_hi_{};  // what's behind the envelope, and what it was made from

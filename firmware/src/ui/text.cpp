@@ -1,5 +1,6 @@
 #include "ui/text.hpp"
 
+#include <algorithm>
 #include <cstdint>
 
 #include "../../gen/font_label.inc"
@@ -66,6 +67,23 @@ int draw(display::Canvas& c, int x, int y, std::string_view s, uint32_t rgb, Fon
       for (int gx = 0; gx < d.w; ++gx)
         if (uint8_t v = a[gy * d.w + gx]) c.blend(x + gx, y + gy, rgb, v);
     x += d.w;
+  }
+  return x;
+}
+
+int draw_big(display::Canvas& c, int x, int y, std::string_view s, uint32_t rgb, Font f) {
+  const FontData d = data(f);
+  for (size_t i = 0; i < s.size();) {
+    const int g = glyph_index(d, next(s, i));
+    const uint8_t* a = d.alpha + static_cast<size_t>(g) * d.w * d.h;
+    auto at = [&](int gx, int gy) { return gx < 0 || gy < 0 || gx >= d.w || gy >= d.h ? 0 : static_cast<int>(a[gy * d.w + gx]); };
+    for (int py = 0; py < d.h * 2; ++py)  // each dot is drawn as four, blended with its neighbours so the edges stay smooth
+      for (int px = 0; px < d.w * 2; ++px) {
+        const int gx = px / 2, gy = py / 2, nx = gx + (px & 1 ? 1 : -1), ny = gy + (py & 1 ? 1 : -1);
+        const int v = (9 * at(gx, gy) + 3 * at(nx, gy) + 3 * at(gx, ny) + at(nx, ny)) / 16;
+        if (v > 8) c.blend(x + px, y + py, rgb, static_cast<uint8_t>(std::min(255, std::max(0, (v - 64) * 2))));
+      }
+    x += d.w * 2;
   }
   return x;
 }

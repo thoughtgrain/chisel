@@ -13,4 +13,5 @@ int width(Font f, std::string_view utf8);  // in pixels
 // Draws with the top of the cell at y; returns the x after the last glyph.
 // Characters the font doesn't have draw as '?'.
 int draw(display::Canvas& c, int x, int y, std::string_view utf8, uint32_t rgb, Font f);
+int draw_big(display::Canvas& c, int x, int y, std::string_view utf8, uint32_t rgb, Font f);  // twice the size
 }  // namespace chisel::text

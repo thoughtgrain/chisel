@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <thread>
 
 #include "dsp/sources.hpp"
 #include "modules/module.hpp"
@@ -315,7 +316,15 @@ int joined_note(const dsp::Device& a, const dsp::Device& b, int note) {
 }
 }  // namespace
 
+// The pitch of a track's note as a MIDI note, whatever its engine counts in.
+static float key_of(const dsp::Device& s, int note) {
+  auto real = [&](const char* label) { const int i = params::param_index(s.spec(), label); return i < 0 ? 0.0f : params::to_real(s.spec().params[i], s.get(i)); };
+  if (s.tuning() >= 0) return 69.0f + 12.0f * std::log2(dsp::tuning(s.tuning()).hz(note, 48.0f + std::round(real("ROOT"))) / 440.0f) + 12.0f * std::round(real("OCTAVE"));
+  return s.id() == "sampler" ? static_cast<float>(note) : 60.0f;
+}
+
 void Engine::src_on(Track& tr, int note, float vel) {
+  if (const auto* s = tr.source()) tr.key = key_of(*s, note);
   auto* s = tr.source();
   if (!s) return;
   s->note_on(note, vel);
@@ -1020,7 +1029,14 @@ void Engine::apply_modulation(int n) {
 void Engine::render(float* out_l, float* out_r, const float* in_l, const float* in_r, int n) {
   auto t_start = std::chrono::steady_clock::now();
   std::unique_lock<std::mutex> g(m_, std::try_to_lock);
-  if (!g.owns_lock()) {  // the UI is mid-edit: one silent period rather than a half-built lane
+  // The UI is in the middle of something, usually for a few microseconds: there's time to wait for it.
+  while (!g.owns_lock() && std::chrono::steady_clock::now() - t_start < std::chrono::microseconds(900)) {
+#if !defined(__wasm__)  // one thread there: nobody to wait for
+    std::this_thread::yield();
+#endif
+    (void)g.try_lock();
+  }
+  if (!g.owns_lock()) {  // still going: one silent period rather than a half-built lane
     std::memset(out_l, 0, sizeof(float) * static_cast<size_t>(n));
     std::memset(out_r, 0, sizeof(float) * static_cast<size_t>(n));
     return;
@@ -1133,8 +1149,10 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     }
     for (int s = 0; s < n; ++s) { l[s] += tr.route_l[static_cast<size_t>(s)]; r[s] += tr.route_r[static_cast<size_t>(s)]; }
     if (tr.mix.monitor && in_l) for (int s = 0; s < n; ++s) { l[s] += in_l[s]; r[s] += in_r[s]; }
+    c.key = tr.key;
     for (size_t i = tr.second() ? 2 : 1; i < tr.lane.size(); ++i)
       if (!tr.bypass[i]) tr.lane[i]->process(l, r, n, c);
+    if (tr.tails[0].d) run_tails(tr, l, r, n, c);
     if (tr.joined && n > 0) { tr.seam_l = tr.last_l - l[0]; tr.seam_r = tr.last_r - r[0]; tr.joined = false; }  // carry on from the last sound's final sample, and let the difference die away in 3 ms
     if (std::fabs(tr.seam_l) + std::fabs(tr.seam_r) > 1e-5f)
       for (int s = 0; s < n; ++s) { l[s] += tr.seam_l; r[s] += tr.seam_r; tr.seam_l *= 0.98f; tr.seam_r *= 0.98f; }
@@ -1378,17 +1396,23 @@ void Engine::set_lane(Track& tr, const std::vector<SceneDevice>& want) {
   for (size_t i = 0; same && i < want.size(); ++i) same = want[i].id == tr.lane[i]->id();
   if (!same) {
     const size_t before = tr.spare.size();
+    std::array<dsp::Device*, 16> leaving{};  // in chain order, the ones that were switched on
+    size_t n_leaving = 0;
+    for (size_t i = tr.second() ? 2 : 1; i < tr.lane.size(); ++i) if (!tr.bypass[i] && n_leaving < leaving.size()) leaving[n_leaving++] = tr.lane[i].get();
     for (auto& d : tr.lane) tr.spare.push_back({std::move(d), true});
     tr.lane.clear(); tr.bypass.clear();
     for (const auto& w : want) {
       std::unique_ptr<dsp::Device> d;
       for (size_t i = tr.spare.size(); i-- > 0 && !d;)
         if (tr.spare[i].d && tr.spare[i].d->id() == w.id) d = std::move(tr.spare[i].d);
+      if (d) end_tail(tr, d.get());
       if (!d) { d = dsp::make_device(w.id); ++made_late; }
       tr.lane.push_back(std::move(d));
       tr.bypass.push_back(w.bypass);
     }
     for (size_t i = before; i < tr.spare.size(); ++i) if (tr.spare[i].d) tr.spare[i].d->kill();
+    for (size_t k = 0; k < n_leaving; ++k)
+      for (const auto& s : tr.spare) if (s.d.get() == leaving[k]) ring_out(tr, leaving[k]);
     for (size_t i = 0; i < tr.spare.size();) { if (tr.spare[i].d) { ++i; continue; } if (i + 1 < tr.spare.size()) tr.spare[i] = std::move(tr.spare.back()); tr.spare.pop_back(); }
     for (auto& j : tr.joining) j.on = false;
     tr.join_gain = 0; tr.first_gain = 1;
@@ -1402,6 +1426,46 @@ void Engine::set_lane(Track& tr, const std::vector<SceneDevice>& want) {
     if (want[i].disk) { if (d.disk() != want[i].disk) { d.set_disk(want[i].disk); tr.joined = true; } }
     else if (d.disk() || d.held() != want[i].sample) { d.kill(); d.set_sample(want[i].sample); tr.joined = true; }
   }
+}
+
+// Effects that go on sounding after the music stops. The rest would only add their own noise.
+static bool rings(std::string_view id) {
+  for (const char* x : {"echo", "resonator", "delay", "tapedly", "room", "plate", "reverb", "ambient", "comb"}) if (id == x) return true;
+  if (const auto* m = modules::Library::get().find(id)) return !m->synth && (m->delays > 0 || m->halls > 0);
+  return false;
+}
+void Engine::ring_out(Track& tr, dsp::Device* d) {
+  if (!rings(d->id())) return;
+  int cost = project_cost() + d->spec().cost;
+  for (const auto& t : tracks_) for (const auto& x : t.tails) if (x.d) cost += x.d->spec().cost;
+  if (cost > params::kBudget + 10) return;  // no room to spare: it stops with its scene
+  for (auto& x : tr.tails) if (!x.d) { x = {d, 0}; tr.tail_quiet = 0; return; }
+}
+void Engine::end_tail(Track& tr, const dsp::Device* d) {
+  size_t k = 0;
+  for (auto& x : tr.tails) if (x.d && x.d != d) { const auto keep = x; x = {}; tr.tails[k++] = keep; } else x = {};
+}
+// Nothing goes in; what's in there comes out, through the ones after it, until it's gone. Eight seconds at most.
+void Engine::run_tails(Track& tr, float* l, float* r, int n, const dsp::Ctx& c) {
+  constexpr int kMost = static_cast<int>(kSr) * 8, kFade = static_cast<int>(kSr) * 2;
+  std::array<float, kBlock> a{}, b{};
+  float peak = 0;
+  for (auto& x : tr.tails) {
+    if (!x.d) break;
+    x.d->mod.fill(0);
+    x.d->process(a.data(), b.data(), n, c);
+    const float g = std::clamp(static_cast<float>(kMost - x.age) / static_cast<float>(kFade), 0.0f, 1.0f);
+    for (int s = 0; s < n; ++s) { a[static_cast<size_t>(s)] *= g; b[static_cast<size_t>(s)] *= g; }
+    x.age += n;
+  }
+  for (int s = 0; s < n; ++s) {
+    const float x = a[static_cast<size_t>(s)], y = b[static_cast<size_t>(s)];
+    if (dsp::finite(x) && dsp::finite(y)) { l[s] += x; r[s] += y; peak = std::max(peak, std::max(std::fabs(x), std::fabs(y))); }
+  }
+  tr.tail_quiet = peak < 1e-4f ? tr.tail_quiet + n : 0;
+  bool done = tr.tail_quiet > static_cast<int>(kSr);  // a second of nothing: longer than any gap between echoes that matters
+  for (const auto& x : tr.tails) if (x.d && x.age >= kMost) done = true;
+  if (done) tr.tails.fill({});
 }
 
 void Engine::stock() {
@@ -1419,6 +1483,10 @@ void Engine::stock() {
       }
     }
     std::vector<Spare> keep;
+    std::vector<Spare> ringing;  // still sounding: kept until it's finished, whether or not a scene wants it
+    for (auto& s : tr.spare) for (const auto& x : tr.tails) if (s.d && s.d.get() == x.d) { ringing.push_back(std::move(s)); break; }
+    std::erase_if(tr.spare, [](const Spare& s) { return !s.d; });
+    for (auto& s : ringing) { auto it = std::find(need.begin(), need.end(), s.d->id()); if (it != need.end()) need.erase(it); }
     for (auto& s : tr.spare) {
       auto it = std::find(need.begin(), need.end(), s.d->id());
       if (it == need.end()) continue;
@@ -1427,6 +1495,7 @@ void Engine::stock() {
     }
     for (const auto id : need) if (auto d = dsp::make_device(id)) keep.push_back({std::move(d), false});
     tr.spare.clear();
+    for (auto& s : ringing) keep.push_back(std::move(s));
     for (auto& s : keep) tr.spare.push_back(std::move(s));  // into the space it has: the audio thread must never grow it
   }
 }
@@ -1552,13 +1621,17 @@ dsp::SampleSource* Engine::to_settle() {
 }
 void Engine::settle_all() { while (auto* s = to_settle()) s->settle(s->sample()); }
 
+static bool ringing(const Track& tr, const dsp::Device* d) {
+  for (const auto& x : tr.tails) if (x.d == d) return true;
+  return false;
+}
 bool Engine::stale_spare(int* t, std::string* id) const {
   for (int k = 0; k < kTracks; ++k)
-    for (const auto& s : track(k).spare) if (s.stale && !s.d->unsettled()) { *t = k; *id = s.d->id(); return true; }
+    for (const auto& s : track(k).spare) if (s.stale && !s.d->unsettled() && !ringing(track(k), s.d.get())) { *t = k; *id = s.d->id(); return true; }
   return false;
 }
 std::unique_ptr<dsp::Device> Engine::freshen(int t, std::unique_ptr<dsp::Device> d) {
-  for (auto& s : track(t).spare) if (s.stale && s.d->id() == d->id()) { std::swap(s.d, d); s.stale = false; break; }
+  for (auto& s : track(t).spare) if (s.stale && s.d->id() == d->id() && !ringing(track(t), s.d.get())) { std::swap(s.d, d); s.stale = false; break; }
   return d;  // the old one, or the new one if it's been called for since: freed without the lock
 }
 

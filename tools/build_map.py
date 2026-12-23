@@ -115,7 +115,7 @@ DEVICES = [
          {"n": 8, "name": "PERC", "models": ["ZAP", "COWBEL", "BELL", "GLITCH"]},
      ]},
     {"id": "lattice", "slot": "source", "name": "LATTICE", "kind": "instrument",
-     "what": "A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on microtonal tuning tables. Page 1 is the sound, with APX on the ENCODER; page 2 is the tuning.",
+     "what": "A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on microtonal tuning tables.",
      "visual": "tuning",
      "pages": [page([("MODEL", "FM", 0), ("TIMBRE", "2.00", .3), ("COLOR", "45", .45), ("MORPH", "20", .2)],
                     [("ATTACK", "3", .03), ("DECAY", "600", .5), ("RELEASE", "900", .55), ("APX", "30", .3)]),
@@ -135,7 +135,7 @@ DEVICES = [
      "tuningShort": ["12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO",
                      "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"]},
     {"id": "wavetable", "slot": "source", "name": "WAVETABLE", "kind": "instrument",
-     "what": "An 8-voice synth with two wavetable oscillators. Each oscillator's position moves under one of 12 animations, and BLEND crossfades them. Page 1 is the motion, with APX on the ENCODER; page 2 is tuning and envelope, using LATTICE's tuning tables.",
+     "what": "An 8-voice synth with two wavetable oscillators. Each oscillator's position moves under one of 12 animations, and BLEND crossfades them. It uses LATTICE's tuning tables.",
      "visual": "wavetable",
      "pages": [page([("TABLE A", "GLASS", .1), ("POS A", "24", .24), ("TABLE B", "VOCAL", .5), ("POS B", "70", .7)],
                     [("BLEND", "40", .4), ("ANIMATE", "SPIRAL", .4), ("A.RATE", "1/4", .45), ("APX", "15", .15)]),
@@ -147,7 +147,7 @@ DEVICES = [
      "animations": ["SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"],
      "tunings": "lattice"},
     {"id": "swarm", "slot": "source", "name": "SWARM", "kind": "instrument",
-     "what": "A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. SWARM sets how many, DETUNE how far apart, NOISE adds breath, and the animated position keeps the stack moving. APX sits on the ENCODER of page 1.",
+     "what": "A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. SWARM sets how many, DETUNE how far apart, NOISE adds breath, and the animated position keeps the stack moving.",
      "visual": "swarm",
      "pages": [page([("TABLE", "PULSE", .2), ("POS", "35", .35), ("ANIMATE", "DRIFT", .3), ("A.RATE", "1/2", .4)],
                     [("SWARM", "9", .56), ("DETUNE", "28", .28), ("NOISE", "12", .12), ("APX", "20", .2)]),
@@ -165,7 +165,7 @@ DEVICES = [
      "actions": ["—", "—", "—", "—"]},
     # ---------------- GRAINS
     {"id": "grains", "slot": "grains", "name": "GRAINS", "kind": "core",
-     "what": "Granular processing with up to 64 grains over a 4-second buffer.",
+     "what": "Granular processing with up to 32 grains over a 4-second buffer.",
      "visual": "buffer",
      "pages": [page([("PITCH", "+0", .5), ("RATE", "1/16", .5), ("SIZE", "42", .42), ("CONTOUR", "50", .5)],
                     [("SCAN", "STRTCH", .3), ("SPRAY", "20", .2), ("PATTERN", "0", 0), ("WET", "60", .6)]),
@@ -174,7 +174,7 @@ DEVICES = [
      "actions": ["LOCK", "—", "—", "—"]},
     # ---------------- RESONATOR
     {"id": "resonator", "slot": "resonator", "name": "RESONATOR", "kind": "core",
-     "what": "A 48-band resonant filterbank.",
+     "what": "A 16-band resonant filterbank.",
      "visual": "bands",
      "pages": [page([("CUTOFF", "2.4k", .61), ("RESO", "61", .61), ("DECAY", "40", .4), ("PITCH", "+0", .5)],
                     [("SLOPE", "50", .5), ("TONE", "0", .5), ("SCALE", "MINOR", .3), ("WET", "100", 1)]),
@@ -348,54 +348,49 @@ MODULATORS = {
 # Every printed MPC Sample label, and what it does in CHISEL.
 # "fit" says how well the printed word already describes the CHISEL job.
 LABELS = [
-    # mode buttons
-    {"label": "SAMPLE", "shift": "INPUT CONFIG", "chisel": "TRACK view: device pages", "shiftChisel": "per-track audio input (stereo, in 1, in 2, sends only)", "s4": "[TRACK] + device buttons", "fit": "good"},
-    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "SCENE view: 16 scenes per pad bank, 128 total", "shiftChisel": "STEP edit for STRIKE and the synth tracks", "s4": "[SCENE]", "fit": "good"},
-    {"label": "PAD FX", "shift": "FLEX BEAT", "chisel": "PERFORM view: pressure macros; B1 latches, as in Akai's own Pad FX", "shiftChisel": "select a macro to map", "s4": "[PERFORM]", "fit": "exact"},
-    {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "MOD view: tap for modulators, hold + turn a knob to map", "shiftChisel": "choose the modulator type", "s4": "[MOD]", "fit": "exact"},
-    # pad play buttons
-    {"label": "MUTE", "shift": "UNMUTE ALL", "chisel": "MIX view: levels, filters, launch and mute per track", "shiftChisel": "unmute all tracks", "s4": "[MIX]", "fit": "good"},
-    {"label": "16 LEVELS", "shift": "TYPE", "chisel": "KEYS view: play the focused track's source from the pads", "shiftChisel": "pick the scale or tuning table", "s4": "(MIDI keyboard)", "fit": "good"},
-    {"label": "CHOP", "shift": "NOTE ON", "chisel": "slice a STREAM or LOOPER sample to 16 pads for Keys", "shiftChisel": "trigger on note-on only", "s4": "(none)", "fit": "exact"},
-    {"label": "LOOP", "shift": "REVERSE", "chisel": "loop on/off for the focused source", "shiftChisel": "reverse the focused source", "s4": "REVERSE action", "fit": "exact"},
-    # editing
-    {"label": "SHIFT", "shift": None, "chisel": "hold for secondary functions; tap alone to toggle HELP", "shiftChisel": None, "s4": "[CTRL]", "fit": "exact"},
-    {"label": "ERASE", "shift": "COPY", "chisel": "hold + target to clear: a parameter, insert, track or scene", "shiftChisel": "copy the focused device or track; press again on the target to paste", "s4": "[CLEAR] and [COPY]", "fit": "exact"},
-    {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "sample browser, loads into the focused source", "shiftChisel": "save the focused buffer", "s4": "LOAD action", "fit": "exact"},
-    {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "the focused track's ARP, from plain note repeat to generative patterns", "shiftChisel": "swap the arp between straight and triplet", "s4": "(none)", "fit": "exact"},
-    {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap tempo; hold + ENCODER sets BPM", "shiftChisel": "metronome", "s4": "SELECT encoder (tempo)", "fit": "exact"},
-    {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "SCENE: banks A-H (8 x 16 = 128 scenes); KEYS: octave or tuning period", "shiftChisel": "previous bank", "s4": "(scene list)", "fit": "good"},
-    # navigation
-    {"label": "B1 B2 B3", "shift": None, "chisel": "page and function buttons; their job is printed on screen right above them", "shiftChisel": None, "s4": "tapping a device again (pages), [CTRL] + device (device list)", "fit": "exact"},
-    {"label": "K1 K2 K3", "shift": None, "chisel": "columns 1-3 of the active parameter row", "shiftChisel": "fine adjust", "s4": "parameter encoders", "fit": "exact"},
-    {"label": "ENCODER", "shift": None, "chisel": "column 4 of the active row; scrolls lists; push to pick a parameter mode", "shiftChisel": "fine adjust", "s4": "SELECT encoder + 4th parameter encoder", "fit": "good"},
-    {"label": "- / +", "shift": "UNDO / REDO", "chisel": "move the active parameter row up or down; previous / next in lists and scenes", "shiftChisel": "undo / redo", "s4": "UP / DOWN actions", "fit": "exact"},
-    {"label": "FADER", "shift": None, "chisel": "a job per view (track level, scene morph, macro, mod depth, main level, APX, step velocity); SHIFT + PAD 9 pins it to one target", "shiftChisel": None, "s4": "(none)", "fit": "exact"},
-    # transport and recording
-    {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "record into the focused LOOPER or STREAM", "shiftChisel": "grab the last 25 s of input into LOOPER", "s4": "RECORD action", "fit": "exact"},
-    {"label": "SEQ RECORD", "shift": "RECALL", "chisel": "record the sequencer: pads write notes, knob moves write locks, while playing", "shiftChisel": "record the main output to a file", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
-    {"label": "PLAY", "shift": "CONTINUE", "chisel": "start all four tracks in sync", "shiftChisel": "continue", "s4": "[PLAY/STOP]", "fit": "exact"},
-    {"label": "STOP", "shift": None, "chisel": "stop; press twice to stop all audio", "shiftChisel": None, "s4": "[PLAY/STOP]", "fit": "exact"},
+    {"label": "SAMPLE", "shift": "INPUT CONFIG", "chisel": "SOUND, the home screen: the pads play the track, the knobs shape its engine", "shiftChisel": "which inputs it hears, how loud, and monitoring", "s4": "[TRACK]", "fit": "good"},
+    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "SCENES: 128 sections of a song, to store, cue and put in order", "shiftChisel": "STEPS, the step sequencer", "s4": "[SCENE]", "fit": "good"},
+    {"label": "PAD FX", "shift": "FLEX BEAT", "chisel": "PERFORM: 12 macros set by pressure, and the engine's actions", "shiftChisel": "FLEX BEAT: repeats, reverse, half speed, tape stop and gate", "s4": "[PERFORM]", "fit": "exact"},
+    {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "EFFECTS: the track's chain, and the modulators", "shiftChisel": "choose what goes in the selected slot", "s4": "device buttons and [MOD]", "fit": "exact"},
+    {"label": "MUTE", "shift": "UNMUTE ALL", "chisel": "MIX: mute, solo, level, pan, filter and sends", "shiftChisel": "unmute every track", "s4": "[MIX]", "fit": "good"},
+    {"label": "16 LEVELS", "shift": "TYPE", "chisel": "the pads play a scale; on LOOPER and STREAM, the loop at 16 pitches", "shiftChisel": "scale, velocity or tune", "s4": "(MIDI keyboard)", "fit": "good"},
+    {"label": "CHOP", "shift": "NOTE ON", "chisel": "slices of the sample on the pads (SAMPLER, STRETCH)", "shiftChisel": "slices held, or played out", "s4": "(none)", "fit": "exact"},
+    {"label": "LOOP", "shift": "REVERSE", "chisel": "loops the sample on SAMPLER and STRETCH; on anything else, presses what was just played onto the track's tape", "shiftChisel": "reverse", "s4": "REVERSE action", "fit": "exact"},
+    {"label": "SHIFT", "shift": None, "chisel": "hold it for what's printed under each control, and K1-K3's second three", "shiftChisel": None, "s4": "[CTRL]", "fit": "exact"},
+    {"label": "ERASE", "shift": "COPY", "chisel": "hold it and tap a pad or turn a knob to clear or reset", "shiftChisel": "copy, then paste on the target", "s4": "[CLEAR] and [COPY]", "fit": "exact"},
+    {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "BROWSE the card's samples", "shiftChisel": "save this track's sample to the card", "s4": "LOAD action", "fit": "exact"},
+    {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "the track's arp: plain note repeat until I ask for more", "shiftChisel": "swap straight and triplet", "s4": "(none)", "fit": "exact"},
+    {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap the tempo; hold it and turn the ENCODER to set it", "shiftChisel": "METRONOME, count-in and recording length", "s4": "SELECT encoder (tempo)", "fit": "exact"},
+    {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "the track, A to D; in SCENES, the bank", "shiftChisel": "the one before", "s4": "(track buttons)", "fit": "good"},
+    {"label": "B1 B2 B3", "shift": None, "chisel": "this screen's buttons; their jobs print right above them", "shiftChisel": None, "s4": "tapping a device again (pages)", "fit": "exact"},
+    {"label": "K1 K2 K3", "shift": None, "chisel": "the top three settings on the page", "shiftChisel": "the bottom three", "s4": "parameter encoders", "fit": "exact"},
+    {"label": "ENCODER", "shift": None, "chisel": "the cursor: turn to move through what's on the screen, push to do it", "shiftChisel": "turn for the track, push for the MENU", "s4": "SELECT encoder", "fit": "good"},
+    {"label": "- / +", "shift": "UNDO / REDO", "chisel": "one back or one on, like the ENCODER", "shiftChisel": "undo and redo", "s4": "UP / DOWN actions", "fit": "exact"},
+    {"label": "FADER", "shift": None, "chisel": "one job everywhere, picked with SHIFT + pad 9: track level, scene morph, macro, APX or main level", "shiftChisel": None, "s4": "(none)", "fit": "exact"},
+    {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "RECORD into a track, from the input, another track or the main output", "shiftChisel": "the last 25 seconds of input, whether or not I'd pressed record", "s4": "RECORD action", "fit": "exact"},
+    {"label": "SEQ RECORD", "shift": "RECALL", "chisel": "record the sequencer: pads write notes and pressure, knobs write locks", "shiftChisel": "record the main output to a file", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
+    {"label": "PLAY", "shift": "CONTINUE", "chisel": "play from the top", "shiftChisel": "play from where it stopped", "s4": "[PLAY/STOP]", "fit": "exact"},
+    {"label": "STOP", "shift": None, "chisel": "stop; again to silence everything", "shiftChisel": "held for a second: back to Akai's OS", "s4": "[PLAY/STOP]", "fit": "exact"},
 ]
 
 # Shift + pad functions, using the label printed under each pad.
 PAD_SHIFT = [
-    (1, "FULL LEVEL", "fixed velocity in KEYS and STEP"),
-    (2, "HALF SEQ", "halve the STEP pattern length"),
-    (3, "DOUBLE SEQ", "double the STEP pattern length"),
-    (4, "COUNT-IN", "count-in before SAMPLE RECORD"),
-    (5, "COMPRESSOR", "main bus compressor (MIX page 2)"),
-    (6, "HALF SPEED", "focused LOOPER or STREAM at half speed"),
-    (7, "DOUBLE SPEED", "focused LOOPER or STREAM at double speed"),
-    (8, "MIDI CONFIG", "MIDI channel per track, program-change scene launch"),
-    (9, "FADER", "pin the fader to one target in every view (track level, device WET, main level or a macro); again to unpin"),
-    (10, "REC QUANTIZE", "scene launch quantize"),
-    (11, "RESAMPLE", "what the focused LOOPER or STREAM records from: the input, another track (before its fader) or the main mix"),
-    (12, "SONG", "scene chain list"),
-    (13, "TRIM SAMPLE", "STREAM start and length"),
-    (14, "TIME CORRECT", "STREAM tempo mode: stretch"),
-    (15, "WARP", "GRAINS spray mode: warp"),
-    (16, "PROJECT", "project view: new, save, load, and CONFIG"),
+    (1, "FULL LEVEL", "every pad plays at full strength"),
+    (2, "HALF SEQ", "halve the track's pattern"),
+    (3, "DOUBLE SEQ", "double the track's pattern"),
+    (4, "COUNT-IN", "a bar of clicks before recording the sequencer"),
+    (5, "COMPRESSOR", "the main compressor, a step at a time"),
+    (6, "HALF SPEED", "a STREAM or LOOPER at half speed"),
+    (7, "DOUBLE SPEED", "a STREAM or LOOPER at double speed"),
+    (8, "MIDI CONFIG", "ports, channels, notes out, sync, MIDI LEARN, screen reader, knob takeover"),
+    (9, "FADER", "the fader's one job: track level, scene morph, macro, APX or main level"),
+    (10, "REC QUANTIZE", "recorded notes onto the steps, or where I played them"),
+    (11, "RESAMPLE", "RECORD, from the main output"),
+    (12, "SONG", "put scenes in order"),
+    (13, "TRIM SAMPLE", "START and LENGTH, on SOUND"),
+    (14, "TIME CORRECT", "every note of the track back onto its step"),
+    (15, "WARP", "STREAM or STRETCH follows the tempo"),
+    (16, "PROJECT", "save, load, and where SD CARD ACCESS is"),
 ]
 
 # ----------------------------------------------------------------- views
@@ -416,75 +411,21 @@ def tracks_row(tap="focus track"):
     return [{"role": "track", "track": t["id"], "tap": tap} for t in TRACKS]
 
 
-VIEWS = [
-    {"id": "track", "name": "TRACK", "fader": 'level of the focused track', "button": "SAMPLE", "s4": "TRACK + device buttons", "home": True,
-     "bButtons": ["PAGE", "MOVE", "DEVICES"],
-     "knobs": "active row of the focused device page",
-     "lane": "pads 9-12 then 5-7 show the lane in order; an empty position reads + ADD",
-     "pads": grid([
-         tracks_row(),
-         [{"role": "lane", "position": i, "tap": "open; tap again for page 2; + ADD opens the effects list", "erase": "remove an insert, or bypass a core effect"} for i in (1, 2, 3, 4)],
-         [{"role": "lane", "position": i, "tap": "open; tap again for page 2; + ADD opens the effects list", "erase": "remove an insert, or bypass a core effect"} for i in (5, 6, 7)]
-         + [{"role": "utility", "name": "TEMP", "tap": "toggle: start temporary changes, tap again to revert"}],
-         [{"role": "action", "index": g, "pressure": True, "source": "focused device"} for g in ACTION_GLYPHS],
-     ])},
-    {"id": "scene", "name": "SCENE", "fader": 'morph: bottom is the playing scene, top is the cued scene; parameter values crossfade between them, and at the top the cued scene takes over', "button": "SEQ", "s4": "SCENE",
-     "bButtons": ["CHAIN", "LOCK", "RANDOM"],
-     "knobs": [["QUANTIZE", "CHANCE", "RULE", "SCENE"]],
-     "pads": grid([[{"role": "scene", "index": i, "tap": "launch at quantize; tap the playing scene to retrigger", "erase": "clear", "withB1": "add to chain", "withB2": "lock"} for i in r]
-                   for r in [[13, 14, 15, 16], [9, 10, 11, 12], [5, 6, 7, 8], [1, 2, 3, 4]]]),
-     "padBank": "A-H selects scenes 1-16, 17-32 ... 113-128"},
-    {"id": "perform", "name": "PERFORM", "fader": "the selected macro's amount", "button": "PAD FX", "s4": "PERFORM",
-     "bButtons": ["LATCH", "MAP", "UNMAP"],
-     "knobs": "macros 1-4 (row 1) or 5-8 (row 2); -/+ switches",
-     "pads": grid([
-         [{"role": "perform-mod", "index": g} for g in ACTION_GLYPHS],
-         [{"role": "macro", "index": i, "pressure": True} for i in (5, 6, 7, 8)],
-         [{"role": "macro", "index": i, "pressure": True} for i in (1, 2, 3, 4)],
-         [{"role": "action-macro", "index": g, "pressure": True} for g in ACTION_GLYPHS],
-     ])},
-    {"id": "mod", "name": "MOD", "fader": "depth of the selected modulator; with a SEQ modulator's steps open, the selected step's value", "button": "KNOB FX", "s4": "MOD",
-     "bButtons": ["MAP", "BIPOLAR", "TYPE"],
-     "knobs": "active row of the selected modulator",
-     "mapping": "hold KNOB FX (or B1 to latch), tap a modulator pad, open any device page and turn a knob; the direction sets the sign",
-     "pads": grid([
-         [{"role": "mod-group", "group": g} for g in MODULATORS["groups"]],
-         [{"role": "mod-type", "type": t, "tap": "set type of selected modulator"} for t in MODULATORS["types"]],
-         tracks_row("pick the track whose modulators you edit"),
-         [{"role": "modulator", "index": g} for g in ACTION_GLYPHS],
-     ])},
-    {"id": "mix", "name": "MIX", "fader": 'main output level', "button": "MUTE", "s4": "MIX", "columnsAreTracks": True,
-     "bButtons": ["PAGE 1", "PAGE 2", "ROUTE"],
-     "route": "B3 opens the focused track's sends to the other tracks, the S-4's track routing",
-     "knobs": [["LEVEL 1", "LEVEL 2", "LEVEL 3", "LEVEL 4"], ["FILTER 1", "FILTER 2", "FILTER 3", "FILTER 4"],
-               ["PAN 1", "PAN 2", "PAN 3", "PAN 4"], ["COMPRESS", "MAIN", "—", "—"]],
-     "pads": grid([
-         [{"role": "select", "track": t["id"]} for t in TRACKS],
-         [{"role": "launch", "track": t["id"], "tap": "play / stop (tails ring out)"} for t in TRACKS],
-         [{"role": "mute", "track": t["id"]} for t in TRACKS],
-         [{"role": "monitor", "track": t["id"]} for t in TRACKS],
-     ])},
-    {"id": "keys", "name": "KEYS", "fader": "APX on the focused track's source, for playing the glitch by hand", "button": "16 LEVELS", "s4": "(external MIDI keyboard)",
-     "bButtons": ["OCT -", "OCT +", "TYPE"],
-     "bySource": {
-         "lattice": "16 consecutive degrees of the active tuning table from ROOT; PAD BANK moves by one period",
-         "wavetable": "same as LATTICE: degrees of the active tuning table",
-         "swarm": "same as LATTICE: degrees of the active tuning table",
-         "sampler": "16 scale degrees; SHIFT + 16 LEVELS picks the scale",
-         "strike": "pads 1-8 play voices 1-8, pads 9-16 play them accented",
-         "stream": "16 slices (CHOP)",
-         "looper": "16 slices (CHOP)",
-         "stretch": "16 slices (CHOP), each stretched to the tempo",
-     }},
-    {"id": "step", "name": "STEP", "fader": 'velocity of the selected step', "button": "SHIFT + SEQ (STEP EDIT)", "s4": "(none, CHISEL addition)",
-     "bButtons": ["VOICE", "ACCENT", "LENGTH"],
-     "bySource": {"strike": "16 steps for the selected voice", "lattice": "16 note triggers; K1 sets the step's degree",
-                  "wavetable": "as LATTICE", "swarm": "as LATTICE"}},
+VIEWS = [  # what each does is described in docs/04-navigation.md and docs/05-pads.md
+    {"id": "sound", "name": "SOUND", "button": "SAMPLE", "s4": "[TRACK]"},
+    {"id": "effects", "name": "EFFECTS", "button": "KNOB FX", "s4": "device buttons and [MOD]"},
+    {"id": "perform", "name": "PERFORM", "button": "PAD FX", "s4": "[PERFORM]"},
+    {"id": "scenes", "name": "SCENES", "button": "SEQ", "s4": "[SCENE]"},
+    {"id": "steps", "name": "STEPS", "button": "SHIFT + SEQ", "s4": "(none)"},
+    {"id": "mix", "name": "MIX", "button": "MUTE", "s4": "[MIX]"},
+    {"id": "record", "name": "RECORD", "button": "SAMPLE RECORD", "s4": "RECORD action"},
+    {"id": "browse", "name": "BROWSE", "button": "SAMPLE SELECT", "s4": "LOAD action"},
+    {"id": "project", "name": "PROJECT", "button": "SHIFT + pad 16", "s4": "project menu"},
 ]
 
 DOC = {
     "$comment": "CHISEL machine-readable map. Generated by tools/build_map.py; edit there. Pad 1 is bottom-left, pad 16 top-right.",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "screen": SCREEN,
     "controls": {
         "parameterPage": "8 parameters in 2 rows of 4. K1, K2, K3 and the ENCODER edit the active row; -/+ switch rows.",
@@ -533,26 +474,33 @@ DEVICES_MD = ROOT / "docs" / "07-devices.md"
 SLOT_NAMES = {"source": "Source", "grains": "Grains", "resonator": "Resonator", "drive": "Drive", "echo": "Echo"}
 
 
-def _page_rows(pages):
-    rows = []
-    for pi, pg in enumerate(pages):
-        for ri, row in enumerate(pg):
-            if all(p is None for p in row):
-                continue
-            cells = [f"{p[0]} `{p[1]}`" if p else "—" for p in row]
-            rows.append(f"| {pi + 1} | {ri + 1} | " + " | ".join(cells) + " |")
-    return rows
+def _page_rows(d):
+    """The device's settings as the screen shows them: six a page, ENVELOPE's on a page of their own."""
+    from gen_params import ENVELOPE, ENV_SIXTH
+    cells = [c for pg in d["pages"] for row in pg for c in row if c]
+    env = ENVELOPE + [ENV_SIXTH[d["id"]]] if any(c[0] == "ENVELOPE" for c in cells) else []
+    by = {c[0]: c for c in cells}
+    groups = []
+    main = [c for c in cells if c[0] not in env]
+    groups += [(str(n // 6 + 1), main[n:n + 6]) for n in range(0, len(main), 6)]
+    if env:
+        groups.append(("ENVELOPE", [by[x] for x in env]))
+    out = ["| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for name, six in groups:
+        six = six + [None] * (6 - len(six))
+        out.append(f"| {name} | " + " | ".join(f"{c[0]} `{c[1]}`" if c else "" for c in six) + " |")
+    return out
 
 
 def devices_chapter():
     """docs/07-devices.md, generated so the tables always match the JSON."""
     out = ["# 07 · Devices", "",
            "> Generated by `tools/build_map.py` from [`data/chisel-map.json`](data/chisel-map.json). Edit the generator, not this file.", "",
-           "Every device has up to 2 pages of 8 parameters, laid out in 2 rows of 4. **K1, K2, K3** and the **ENCODER** edit the active row; "
-           "**−/+** switch rows; **B1** (or tapping the device pad again) flips the page; **B3** opens the device list for that lane position. "
-           "Values shown are the defaults the walkthrough site uses.", "",
-           "**Cost** is each device's estimated share of the DSP budget, in percent. These numbers are placeholders until I can profile on hardware; "
-           "what matters is the ratio between devices. A bypassed device costs nothing.", "",
+           "Settings are shown six at a time, as on the screen: **K1–K3** turn the top three and **SHIFT + K1–K3** the bottom three. "
+           "**B1/B2** or the **ENCODER** turn pages. Values are what a new one starts at. Engines that play notes have "
+           "[LEAN, 2ND and TOUCH](04-navigation.md#sound--sample) after these.", "",
+           "**Cost** is each device's estimated share of the DSP budget, in percent. They're estimates until they've been measured on a unit: "
+           "**MEASURE DSP** in the MENU does that and writes the real ones to the card. A bypassed device costs nothing.", "",
            "Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. The core effects can be moved and bypassed, and up to two "
            "[insert effects](#effects-library) can go anywhere after the source. The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) "
            "are covered in depth in [Instruments](08-instruments.md).", ""]
@@ -561,13 +509,12 @@ def devices_chapter():
         if d["slot"] != cur:
             cur = d["slot"]
             out += [f"## {SLOT_NAMES[cur]}", ""]
-        out += [f"### {d['name']}", "", d["what"], "", f"**Cost:** {d['cost']}%", "",
-                "| Page | Row | K1 | K2 | K3 | ENCODER |", "| --- | --- | --- | --- | --- | --- |"]
-        out += _page_rows(d["pages"])
+        out += [f"### {d['name']}", "", d["what"], "", f"**Cost:** {d['cost']}%", ""]
+        out += _page_rows(d)
         acts = " · ".join(f"{g} {a}" for g, a in zip(ACTION_GLYPHS, d["actions"]))
         out += ["", f"**Action pads:** {acts}", ""]
     out += ["## Effects library", "",
-            "Up to two of these per track, anywhere after the source. Each has one page of 8 parameters.", "",
+            "Up to two of these per track, anywhere after the source. Effects written as `.efx` files join the same list ([how](13-modules.md)).", "",
             "| Effect | Group | Cost | What it does |", "| --- | --- | --- | --- |"]
     for e in EFFECTS:
         out.append(f"| [{e['name']}](#{e['name'].lower().replace(' ', '-')}) | {e['group']} | {e['cost']}% | {e['what']} |")
@@ -577,12 +524,8 @@ def devices_chapter():
         if e["group"] != group:
             group = e["group"]
             out += [f"### {group}", ""]
-        out += [f"#### {e['name']}", "", e["what"], "",
-                "| Row | K1 | K2 | K3 | ENCODER |", "| --- | --- | --- | --- | --- |"]
-        for ri, row in enumerate(e["pages"][0]):
-            if all(p is None for p in row):
-                continue
-            out.append(f"| {ri + 1} | " + " | ".join(f"{p[0]} `{p[1]}`" if p else "—" for p in row) + " |")
+        out += [f"#### {e['name']}", "", e["what"], ""]
+        out += _page_rows(e)
         out.append("")
     return "\n".join(out)
 

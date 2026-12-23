@@ -119,6 +119,9 @@ void midi_thread(chisel::engine::Engine* e, chisel::App* app, std::atomic<bool>*
     size_t qn = 0;
     while (qn + sizeof out.b <= sizeof q && e->pop_midi(out)) { std::copy(out.b, out.b + out.n, q + qn); qn += out.n; }
     if (qn) ports.write({q, qn});
+    std::vector<uint8_t> words;
+    { auto g = e->lock(); words.swap(router.speak_out); }
+    if (!words.empty()) ports.write(words);
   }
   ports.close();
 }

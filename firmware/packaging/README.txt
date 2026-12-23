@@ -35,6 +35,10 @@ and autorun/last-run.log is what CHISEL itself said.
 Make your own: a .syn (synth) or .efx (effect) text file in CHISEL/modules/ shows
 up in the lists. There are examples there to open and change, and a tutorial at
 https://thoughtgrain.github.io/chisel/spec/14-tutorial-synth/
-Presets you save go to CHISEL/presets/.
+Presets you save go to CHISEL/presets/. Your own tunings (.scl) go in
+CHISEL/tunings/ and wavetables (.wav) in CHISEL/wavetables/.
+
+Hear the screen: connect the unit by USB and open
+https://thoughtgrain.github.io/chisel/listen/ in Chrome, Edge or Firefox.
 
 More: https://thoughtgrain.github.io/chisel/spec/11-building/
