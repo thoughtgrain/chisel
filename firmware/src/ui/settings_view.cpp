@@ -26,7 +26,7 @@ std::string settings_path() { return files::sd_root() + "/CHISEL/settings.txt"; 
 struct MenuItem { const char* label; const char* how; int code; };  // code: 1-16 a SHIFT pad, 100+ the rest
 constexpr MenuItem kMenu[] = {
     {"HELP", "S+PUSH", 100},       {"MIDI CONFIG", "S+PAD 8", 101},   {"INPUT CONFIG", "S+SAMPLE", 102},
-    {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"RECALL", "S+SMP REC", 105},
+    {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"PRESS TO TAPE", "LOOP", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
     {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"FULL LEVEL", "S+PAD 1", 1},
     {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
@@ -166,6 +166,9 @@ void App::menu_select(int i) {
     case 105: recall_take(); break;
     case 106: { auto g = e_.lock(); e_.resume(); say("CONTINUE", 700); break; }
     case 107: { auto g = e_.lock(); for (int t = 0; t < engine::kTracks; ++t) { e_.track(t).mix.mute = false; e_.track(t).mix.solo = false; } say("UNMUTE ALL"); break; }
+    case 108: open_touch(); break;
+    case 109: press_tape(); break;
+    case 110: lift_tape(); break;
     default: break;
   }
 }

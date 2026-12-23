@@ -124,6 +124,32 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       for (int k = 0; k < 4; ++k) c.fill({x + w - 60 + k * 14, y + h - 8, 12, 6}, k < steps ? P::kInk : P::kFaint);
       break;
     }
+    case K::Touch: {  // the life of a note: let go at once (dim), and held (bright), with the finger on it
+      const int base = y + h - 15, top = y + 3;
+      auto at = [&](float a) { return base - static_cast<int>(std::lround(std::clamp(a, 0.0f, 1.0f) * static_cast<float>(base - top))); };
+      const int gw = w - 22;
+      for (int i = 0; i < gw; ++i) {  // held: filled under the line, so the two can't be mistaken for each other
+        const float fi = static_cast<float>(i) / static_cast<float>(gw - 1) * static_cast<float>(v.na - 1);
+        const auto k = static_cast<size_t>(fi);
+        const size_t k1 = std::min(k + 1, static_cast<size_t>(v.na - 1));
+        const int yy = at(v.a[k] + (v.a[k1] - v.a[k]) * (fi - static_cast<float>(k)));
+        if (i % 3 == 0) c.fill({x + i, yy, 1, std::max(1, base - yy)}, P::kFaint);
+        c.fill({x + i, yy, 1, 2}, P::kInk);
+      }
+      polyline(c, v.b.data(), v.nb, x, top, gw, base - top + 1, P::kDim, 0, 1);
+      c.fill({x, base, gw, 1}, P::kDim);
+      if (v.mark[0] >= 0) {  // where the note under the finger is now
+        const int px = x + static_cast<int>(v.mark[0] * static_cast<float>(gw - 1));
+        c.fill({px, top, 1, base - top}, P::kInk);
+        const auto k = static_cast<size_t>(v.mark[0] * static_cast<float>(v.na - 1));
+        c.fill({px - 3, at(v.a[k]) - 3, 7, 7}, P::kInk);
+      }
+      rect_outline(c, {x + w - 12, top, 12, base - top + 1}, P::kDim);  // how hard it's pressed
+      const int ph = static_cast<int>(std::clamp(v.mark[1], 0.0f, 1.0f) * static_cast<float>(base - top - 3));
+      c.fill({x + w - 10, base - 1 - ph, 8, ph}, P::kInk);
+      text::draw(c, x, base + 2, fit(v.effect, 42), P::kDim, Font::Label);
+      break;
+    }
     case K::Tuning: {
       int base = y + h - 16;
       c.fill({x, base, w, 1}, P::kDim);
@@ -388,6 +414,17 @@ void help(Canvas& c, const Model& m) {
 void visual(Canvas& c, const Model& m) {
   switch (m.vis) {
     case Model::Vis::Device: device_picture(c, m.dv); return;
+    case Model::Vis::Tape: {  // the loop, its bars, and where it's playing
+      const int x = kVx, y = kVy + 2, w = kVw, h = 58, mid = y + h / 2;
+      for (int i = 0; i < 150; ++i) {
+        const int hh = std::max(1, static_cast<int>(std::min(1.0f, m.dv.wave[static_cast<size_t>(i)]) * static_cast<float>(h / 2 - 1)));
+        c.fill({x + i * w / 150, mid - hh, 1, hh * 2}, static_cast<float>(i) / 150 <= m.dv.mark[0] ? P::kInk : P::kDim);
+      }
+      for (int b = 0; b <= m.index && m.index <= 16; ++b) c.fill({x + b * (w - 1) / std::max(1, m.index), y + h, 1, 5}, P::kDim);
+      c.fill({x + static_cast<int>(m.dv.mark[0] * static_cast<float>(w - 1)), y - 2, 2, h + 6}, P::kInk);
+      text::draw(c, x, y + h + 6, fit(m.visual_big, 42), P::kDim, Font::Label);
+      return;
+    }
     case Model::Vis::Lane: lane_boxes(c, m); return;
     case Model::Vis::List: list(c, m); return;
     case Model::Vis::Scenes: cells(c, m, 16, 4); return;

@@ -284,8 +284,13 @@ void App::sound_model(screen::Model& m) {
     m.b = {"—", "—", "ENGINE"};
     m.vis = screen::Model::Vis::Text;
     m.visual_big = "+ ADD A SOUND";
-    m.visual_lines = {"Tap any pad, or B3, to pick one.", "PAD BANK goes to the next track."};
+    m.visual_lines = {"Tap any pad, or push the ENCODER.", "Or load a loop: SAMPLE SELECT."};
     m.acts_wide = "PADS · TAP ONE TO PICK A SOUND";
+    if (!tr.tape.empty()) {  // the tape plays on: this is the next layer's sound
+      m.device = "TAPE x" + std::to_string(tr.tape.layers);
+      m.visual_big = "+ NEXT LAYER";
+      m.visual_lines = {"The tape is playing. Pick a sound to", "play over it, then press that too."};
+    }
     return;
   }
   const int n = dev_pages(d), pg = std::min(page(d), n - 1);
@@ -294,17 +299,17 @@ void App::sound_model(screen::Model& m) {
   m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
   m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
   m.b = {n > 1 ? "PAGE −" : "—", n > 1 ? "PAGE +" : "—", "ENGINE"};
-  std::vector<screen::Cell> cells;
-  for (int idx : plist(d)) cells.push_back(cell(d->label(idx), d->text(idx), d->get(idx)));
+  const auto cells = device_cells(d);
   fill_six(m, cells, pg);
   m.vis = screen::Model::Vis::Device;
   if (auto it = zoom_.find(std::to_string(t_) + std::string(d->id())); it != zoom_.end()) m.dv.zoom = it->second;
   d->visual(m.dv);
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
+  if (on_touch(d)) { m.view = "TOUCH"; m.dv = dsp::Visual{}; d->touch_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
   std::string pads = runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
-  m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "");
+  m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
 }
 
 void App::panel_model(screen::Model& m) {
@@ -393,8 +398,7 @@ void App::effects_model(screen::Model& m) {
     m.acts_wide = "PUSH · PICK AN EFFECT";
     return;
   }
-  std::vector<screen::Cell> cells;
-  for (int idx : plist(d)) cells.push_back(cell(d->label(idx), d->text(idx), d->get(idx)));
+  const auto cells = device_cells(d);
   fill_six(m, cells, pg);
   if (slot_held_ >= 0) {  // holding a slot: the chain as boxes, so a move can be aimed
     m.vis = screen::Model::Vis::Lane;
@@ -413,7 +417,7 @@ void App::effects_model(screen::Model& m) {
     m.acts_wide = "TAP A SLOT TO MOVE " + std::string(d->spec().name) + " THERE";
   } else {
     m.vis = screen::Model::Vis::Device;
-    d->visual(m.dv);
+    if (on_touch(d)) d->touch_visual(m.dv); else d->visual(m.dv);
   }
 }
 
@@ -506,22 +510,7 @@ screen::Model App::view_model() {  // engine lock held
       m.acts_wide = "ENCODER TRACK · PADS 1-4 MUTE 5-8 SOLO";
       break;
     }
-    case View::Record: {
-      m.view = "RECORD";
-      m.device = "INTO " + std::to_string(t_ + 1) + " · FROM " + engine::rec_from_name(rec_src_);
-      m.b = {tr.mix.monitor ? "MONITOR ON" : "MONITOR", "—", "—"};
-      m.b_on = tr.mix.monitor ? 0 : -1;
-      m.vis = screen::Model::Vis::Text;
-      m.visual_big = engine::rec_from_name(rec_src_);
-      m.visual_lines.clear();
-      for (int t = 0; t < 4; ++t) {
-        auto* s = e_.track(t).source();
-        m.visual_lines.push_back(std::string(t == t_ ? "› " : "  ") + std::to_string(t + 1) + "  " + (s ? s->spec().name : "—") + (s && s->recording() ? "  RECORDING" : runs_free(s) ? "" : "  (becomes LOOPER)"));
-      }
-      fill_six(m, {cell("SOURCE", engine::rec_from_name(rec_src_), (static_cast<float>(rec_src_) + 0.5f) / 6)}, 0);
-      m.acts_wide = "ENCODER TRACK · PUSH OR PADS 1-4 RECORD";
-      break;
-    }
+    case View::Record: tape_model(m); break;
     case View::Step: step_model(m); break;
     case View::Project: case View::Browser:
       m.view = view_ == View::Project ? "PROJECT" : "BROWSE";
@@ -535,6 +524,7 @@ screen::Model App::view_model() {  // engine lock held
     m.device = list_.title;
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
     m.b = {"BACK", "—", list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
+    if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
     if (list_.mode == ListState::Mode::Menu) {
@@ -567,6 +557,9 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},
     {"RESET", "Every macro back to zero."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
+    {"PRESS", "Press the last bars this track played onto its tape. The steps come off the engine, so it's free for another layer."},
+    {"LIFT", "Take the last layer off the tape, and put its steps back. ERASE + B2 wipes the tape."},
+    {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},
     {"PAGE", "The next page of settings."}, {"MODS", "Tap: the modulators, picked with the ENCODER. Hold it and turn a knob to map the selected one."},
     {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked."},
     {"TUNING", "The next tuning."}, {"PREV", "The previous Flex Beat."}, {"NEXT", "The next Flex Beat."}, {"HOLD", "Turn the picked Flex Beat on until you press again."},
@@ -611,7 +604,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   if (id[0] == 'P' && id.size() <= 3 && std::isdigit(static_cast<unsigned char>(id[1]))) {
     const int p = std::atoi(id.c_str() + 1);
     switch (view_) {
-      case View::Sound: return "Plays the track. Pressure adds APX.";
+      case View::Sound: return "Plays the track. How hard, how long and how it's leaned on all shape the sound: see TOUCH, SOUND's last page.";
       case View::Effects: return p >= 13 ? std::string("Modulator ") + kGlyph[p - 13] + ": tap to edit it; hold it and turn a knob to map it." : p == 1 ? "The engine." : "Slot " + std::to_string(p) + " of the chain: tap to edit. Hold and tap another slot to move it. ERASE + pad removes it.";
       case View::Scene: return "Scene " + std::to_string(scene_bank_ * 16 + p) + ": tap to cue, or to store if empty. ERASE + pad clears.";
       case View::Perform: return p >= 13 ? "The engine's action, with pressure." : "Macro " + std::to_string(p) + ": pressure sets it.";

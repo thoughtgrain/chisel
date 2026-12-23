@@ -138,6 +138,7 @@ class Sampler final : public SampleSource {
   void process(float* l, float* r, int n, const Ctx& c) override;
   void note_on(int note, float vel) override;
   void note_off(int note) override;
+  void kill() override { all_off(); }
   void all_off() override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return i == 1 && const_cast<Sampler*>(this)->vi(loop_) == 1; }
@@ -180,6 +181,20 @@ class Strike final : public Device {
   void note_on(int note, float vel) override;  // note 0-7 = voice, 8-15 = the same voice accented
   void pressure(int note, float p) override;
   void action(int i, bool down, float p) override;
+  void note_off(int note) override;
+  void all_off() override { for (auto& vc : voices_) vc.down = false; }
+  void kill() override { for (auto& vc : voices_) { vc.on = vc.down = false; } }
+  bool has_touch() const override { return true; }
+  std::string touch_says() const override;
+  void touch_curve(float* tap, float* hold, int n, float seconds) const override;
+  float touch_live(float* press) const override;
+  // What the stick, mallet or hand does while the pad stays down
+  enum class Held { Damp, Bend, Roll, Bounce, Stir, Hands, Freeze };
+  static Held natural(int voice, int model);
+  Held held_kind(int voice, int model) const;
+  float touch_get(int i) const override { return i == kInto ? into_[static_cast<size_t>(sel_)] : touch[static_cast<size_t>(i)]; }
+  void touch_set(int i, float x) override { (i == kInto ? into_[static_cast<size_t>(sel_)] : touch[static_cast<size_t>(i)]) = clampf(x, 0, 1); }
+  float* touch_more(int* n) override { *n = 8; return into_.data(); }
   bool action_on(int i) const override { return i == 2 && fill_; }
   void visual(Visual& v) const override;
   int selected() const { return sel_; }
@@ -194,6 +209,7 @@ class Strike final : public Device {
  private:
   struct Voice {
     int t = 0; bool on = false; float vel = 1, press = 0, ph1 = 0, ph2 = 0, held = 0;
+    bool down = false; float down_t = 0, grab = 0, et = 0, stroke = 1, next = 0, gap = 0, p = 0, swirl = 0; OnePole dull;
     float mph[6] = {}; Svf svf; Rng rng; Apx apx;
   };
   bool per_voice(int i) const;
@@ -201,6 +217,7 @@ class Strike final : public Device {
   int model_of(int vx) const;
   float voice_sample(int vx, Voice& vc);
   int voice_, model_, tune_, decay_, tone_, snap_, level_, apx_, accent_, apx_all_, swing_, ratchet_, choke_, drive_, comp_, kit_;
+  std::array<float, 8> into_{};  // TOUCH's INTO, one per drum
   std::array<std::array<float, 8>, 8> per_{};
   std::array<std::array<float, 8>, 8> pv_lock_{};
   std::array<uint8_t, 8> pv_mask_{};
@@ -210,6 +227,8 @@ class Strike final : public Device {
   Follower comp_env_;
 };
 
+std::string synth_says(const Device& d);  // TOUCH in words, for the three synths
+
 class Lattice final : public Device {
  public:
   Lattice();
@@ -217,6 +236,11 @@ class Lattice final : public Device {
   void note_on(int degree, float vel) override;
   void note_off(int degree) override;
   void all_off() override;
+  void kill() override { for (auto& vc : voices_) { vc.env = Env{}; vc.on = false; } }
+  bool has_touch() const override { return true; }
+  std::string touch_says() const override { return synth_says(*this); }
+  void touch_curve(float* tap, float* hold, int n, float seconds) const override;
+  float touch_live(float* press) const override;
   void pressure(int degree, float p) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return i == 2 && hold_; }
@@ -225,9 +249,10 @@ class Lattice final : public Device {
 
  private:
   struct Voice {
-    bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, from_hz = 220, target_hz = 220, wheel = 1;
-    float p1 = 0, p2 = 0, p3 = 0, fb = 0, drift_v = 0; Env env; Svf filt; Delay ks; Rng rng; Apx apx;
+    bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, from_hz = 220, target_hz = 220, wheel = 1, hit = 1;
+    float p1 = 0, p2 = 0, p3 = 0, fb = 0, drift_v = 0; Env env; Svf filt; Delay ks; Rng rng; Apx apx; Hand hand; float now = 0;
   };
+  void let_go(Voice& vc);
   int model_, timbre_, color_, morph_, attack_, decay_, release_, apx_, tuning_, root_, drift_, detune_, glide_, voices_n_, velocity_, level_;
   std::array<Voice, 8> voices_{};
   size_t next_ = 0;
@@ -241,6 +266,11 @@ class Wavetable final : public Device {
   void note_on(int degree, float vel) override;
   void note_off(int degree) override;
   void all_off() override;
+  void kill() override { for (auto& vc : voices_) { vc.env = Env{}; vc.on = false; } }
+  bool has_touch() const override { return true; }
+  std::string touch_says() const override { return synth_says(*this); }
+  void touch_curve(float* tap, float* hold, int n, float seconds) const override;
+  float touch_live(float* press) const override;
   void pressure(int degree, float p) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return i == 2 && hold_; }
@@ -248,7 +278,8 @@ class Wavetable final : public Device {
   int tuning() const override { return vi(tuning_); }
 
  private:
-  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, p1 = 0, p2 = 0, pa = 0, pb = 0; uint32_t age = 0; Env env; Apx apx; };
+  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, p1 = 0, p2 = 0, pa = 0, pb = 0; uint32_t age = 0; Env env; Apx apx; Hand hand; float now = 0; float p3 = 0, p4 = 0.4f; };
+  void let_go(Voice& vc);
   int table_a_, pos_a_, table_b_, pos_b_, blend_, animate_, arate_, apx_, tuning_, root_, detune_, octave_, attack_, decay_, release_, level_;
   std::array<Voice, 8> voices_{};
   size_t next_ = 0;
@@ -273,6 +304,11 @@ class Swarm final : public Device {
   void note_on(int degree, float vel) override;
   void note_off(int degree) override;
   void all_off() override;
+  void kill() override { for (auto& vc : voices_) { vc.env = Env{}; vc.on = false; } }
+  bool has_touch() const override { return true; }
+  std::string touch_says() const override { return synth_says(*this); }
+  void touch_curve(float* tap, float* hold, int n, float seconds) const override;
+  float touch_live(float* press) const override;
   void pressure(int degree, float p) override;
   void action(int i, bool down, float p) override;
   bool action_on(int i) const override { return i == 2 && hold_; }
@@ -280,7 +316,8 @@ class Swarm final : public Device {
   int tuning() const override { return vi(tuning_); }
 
  private:
-  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; };
+  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; Hand hand; float now = 0; };
+  void let_go(Voice& vc);
   int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, release_, level_;
   std::array<Voice, 4> voices_{};
   size_t next_ = 0;

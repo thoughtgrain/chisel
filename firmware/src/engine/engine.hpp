@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "dsp/device.hpp"
+#include "engine/tape.hpp"
 #include "engine/arp.hpp"
 #include "engine/gen.hpp"
 
@@ -132,7 +133,15 @@ struct Mix {
   std::array<float, kTracks> send{};         // ROUTE: to other tracks' lanes, one period later
 };
 
+// What PRESS took off the engine, so LIFT can put it back.
+struct Lift { std::shared_ptr<Pattern> pattern; int gen_mode = 0; std::string engine; };
+
 struct Track {
+  Tape tape;      // a loop beside the engine (engine/tape.hpp)
+  Heard heard;
+  Lift lift;
+  float tape_gain = 1.0f;
+  int hush = 0;   // samples left of fading the engine out after a PRESS
   std::vector<std::unique_ptr<dsp::Device>> lane;  // [0] is the source
   std::vector<bool> bypass;
   Mix mix;
@@ -277,6 +286,26 @@ class Engine {
   void set_trim(double x) { trim_ = x; }
   int midi_note(int t, int note) const;  // a track's note as a MIDI note number
   float main_meter() const { return main_meter_; }
+
+  // TAPE. press() does it in one go; the App does the slow middle part without the lock,
+  // so the music doesn't stop: take (locked), make (not), done (locked).
+  struct Pressing {
+    int t = 0;
+    double beats = 0, end = 0, bpm = 120, old_beats = 0, made_beats = 0;
+    int64_t from = 0, last = 0;
+    float level = 1;
+    const Heard* heard = nullptr;
+    dsp::SamplePtr old, made;
+  };
+  int press_bars = 0;                    // 0: worked out from the steps, or the tape already there
+  double press_beats(int t) const;
+  bool press_take(int t, Pressing& p);   // false: nothing kept yet
+  static bool press_make(Pressing& p);   // false: only silence
+  void press_done(Pressing& p);
+  bool press(int t);
+  bool lift(int t, bool* steps_back = nullptr);
+  void load_tape(int t, dsp::SamplePtr s, int bars);
+  void clear_tape(int t);
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
  private:
@@ -317,6 +346,7 @@ class Engine {
   float main_meter_ = 0;
   std::atomic<float> load_{0};
   std::array<float, dsp::kBlock> zeros_{};
+  static void play_tape(Track& tr, float* l, float* r, int n, double beat, double beats);
   void emit(int t, int note, float vel, bool on, bool by_hand);
   void emit_raw(uint8_t a, uint8_t b = 0, uint8_t c = 0, uint8_t n = 1);
   void emit_bytes(const uint8_t* b, uint8_t n);

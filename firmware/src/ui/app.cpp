@@ -265,7 +265,7 @@ void App::button(Button b, bool down, int64_t now) {
       if (sh) { s->action(2, true, 0); say("REVERSE"); break; }
       int li = params::param_index(s->spec(), "LOOP");
       if (li >= 0) { s->set(li, s->get(li) > 0.5f ? 0.0f : 1.0f); say(s->get(li) > 0.5f ? "LOOP ON" : "LOOP OFF"); }
-      else say("LOOP: SAMPLER AND STRETCH");
+      else { g.unlock(); press_tape(); }  // engines with no loop of their own: press what they played into the track's
       break;
     }
     case Button::SampleSelect:
@@ -279,7 +279,12 @@ void App::button(Button b, bool down, int64_t now) {
         break;
       }
       set_view(View::Browser);
-      { auto g = e_.lock(); open_list(ListState::Mode::Browser); }
+      {
+        auto g = e_.lock();
+        auto* s = e_.track(t_).source();
+        load_to_ = s && s->uses_sample() ? 0 : 1;  // an engine that takes no samples: the tape does
+        open_list(ListState::Mode::Browser);
+      }
       break;
     case Button::TapTempo:
       if (sh) { open_settings(Page::Metronome); break; }
@@ -371,6 +376,13 @@ void App::b_button(int i) {
   }
   if (list_.mode != ListState::Mode::None) {
     if (i == 0) { list_ = ListState{}; if (view_ == View::Browser || view_ == View::Project) view_ = prev_view_; }
+    if (i == 1 && list_.mode == ListState::Mode::Browser) {
+      auto* s = e_.track(t_).source();
+      load_to_ = (load_to_ + 1) % 3;
+      if (load_to_ == 0 && !(s && s->uses_sample())) load_to_ = 1;
+      static constexpr const char* kSays[] = {"INTO THE ENGINE", "ONTO THE TAPE, FITTED TO WHOLE BARS", "DISC: PLAYED FROM THE CARD (STREAM)"};
+      say(kSays[load_to_], 1200);
+    }
     if (i == 2) { g.unlock(); list_select(); }
     return;
   }
@@ -446,6 +458,9 @@ void App::b_button(int i) {
     }
     case View::Record:
       if (i == 0) { auto& mx = e_.track(t_).mix; mx.monitor = !mx.monitor; say(std::string("MONITOR ") + (mx.monitor ? "ON" : "OFF")); }
+      if (i == 1 && erase_) { if (e_.track(t_).tape.empty()) say("THE TAPE IS EMPTY"); else { e_.clear_tape(t_); say("TAPE WIPED · B2 BRINGS IT BACK", 1500); } break; }
+      if (i == 1) { g.unlock(); lift_tape(); break; }
+      if (i == 2) { g.unlock(); press_tape(); break; }
       break;
     case View::Step: step_b(i); break;
     case View::Project: case View::Browser: break;
@@ -574,7 +589,22 @@ std::vector<int> App::plist(const dsp::Device* d) const {
   for (auto& p : by_slot) out.push_back(p.second);
   return out;
 }
-int App::dev_pages(const dsp::Device* d) const { return std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage); }
+int App::dev_pages(const dsp::Device* d) const {
+  const int n = std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage);
+  return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0);
+}
+bool App::on_touch(const dsp::Device* d) const {
+  return d && d->has_touch() && (view_ == View::Sound || view_ == View::Effects) && std::min(page(d), dev_pages(d) - 1) == dev_pages(d) - 1;
+}
+std::vector<screen::Cell> App::device_cells(const dsp::Device* d) const {
+  std::vector<screen::Cell> cells;
+  for (int idx : plist(d)) cells.push_back(screen::Cell{d->label(idx), d->text(idx), d->get(idx)});
+  if (dev_pages(d) * kPerPage > static_cast<int>(cells.size()) && d->has_touch() && (view_ == View::Sound || view_ == View::Effects)) {
+    cells.resize(static_cast<size_t>((dev_pages(d) - 1) * kPerPage));
+    for (int i = 0; i < dsp::kTouchParams; ++i) cells.push_back(screen::Cell{d->touch_label(i), d->touch_text(i), d->touch_get(i)});
+  }
+  return cells;
+}
 int App::dev_param(const dsp::Device* d, int col) const {
   const auto l = plist(d);
   const size_t i = static_cast<size_t>(std::min(page(d), dev_pages(d) - 1) * kPerPage + slot(col));
@@ -646,6 +676,10 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
   auto bin = [](int v, int n) { return (static_cast<float>(v) + 0.5f) / static_cast<float>(n); };  // for floor(pos * n) setters
   auto device = [&]() -> std::optional<KnobTarget> {
     auto* d = dev();
+    if (on_touch(d)) {
+      const int sel = d->id() == "strike" ? static_cast<dsp::Strike*>(d)->selected() : 0;  // INTO is per drum
+      return KnobTarget{&d->touch, slot(col) + 10 * (slot(col) == dsp::kInto ? sel : 0), d->touch_get(slot(col))};
+    }
     const int idx = dev_param(d, col);
     if (idx < 0) return std::nullopt;
     return KnobTarget{d, idx, d->get(idx)};
@@ -717,7 +751,11 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
       return std::nullopt;
     }
     case View::Step: return step_knob_target(col);
-    case View::Record: if (k == 0) return KnobTarget{&rec_src_, 0, bin(rec_src_, 6)}; return std::nullopt;
+    case View::Record:
+      if (k == 0) return KnobTarget{&rec_src_, 0, bin(rec_src_, 6)};
+      if (k == 1) return KnobTarget{&e_.press_bars, 0, bin(e_.press_bars == 0 ? 0 : e_.press_bars == 1 ? 1 : e_.press_bars == 2 ? 2 : e_.press_bars == 4 ? 3 : 4, 5)};
+      if (k == 2) return KnobTarget{&tr.tape.level, 0, tr.tape.level};
+      return std::nullopt;
     default: return std::nullopt;
   }
 }
@@ -736,6 +774,12 @@ void App::absolute(surface::Control c, int value) {
   if (erase_ && device_knobs) {  // ERASE + knob: back to the default
     auto* d = dev();
     int idx = dev_param(d, col);
+    if (on_touch(d)) {
+      begin_edit(d);
+      d->touch_set(slot(col), dsp::make_device(d->id())->touch_get(slot(col)));
+      say(d->touch_label(slot(col)) + " DEFAULT");
+      return;
+    }
     if (idx >= 0) { begin_edit(d); d->set(idx, params::default_norm(d->spec().params[idx])); say(d->label(idx) + " DEFAULT"); }
     return;
   }
@@ -790,6 +834,11 @@ void App::absolute(surface::Control c, int value) {
         break;
       }
       auto* d = dev();
+      if (on_touch(d)) {
+        if (edit_target_ != d) begin_edit(d);
+        d->touch_set(slot(col), pos01);
+        break;
+      }
       const int idx = dev_param(d, col);
       turn_param(d, idx, pos01);
       if (e_.seq_rec && e_.playing() && idx >= 0 && engine::Engine::sequenced(s)) {  // motion recording
@@ -820,7 +869,13 @@ void App::absolute(surface::Control c, int value) {
       if (k == 3) e_.set_bpm(dsp::lerp(40.0f, 240.0f, pos01));
       break;
     case View::Step: step_knob(col, pos01, delta); break;
-    case View::Record: if (k == 0) rec_src_ = std::clamp(static_cast<int>(pos01 * 5.99f), 0, 5); break;
+    case View::Record: {
+      static constexpr int kBars[] = {0, 1, 2, 4, 8};
+      if (k == 0) rec_src_ = std::clamp(static_cast<int>(pos01 * 5.99f), 0, 5);
+      if (k == 1) e_.press_bars = kBars[std::clamp(static_cast<int>(pos01 * 4.99f), 0, 4)];
+      if (k == 2) tr.tape.level = pos01;
+      break;
+    }
     default: break;
   }
 }
@@ -878,11 +933,28 @@ dsp::Device* App::dev() {
 }
 int App::page(const dsp::Device* d) const { auto it = page_.find(d); return it == page_.end() ? 0 : it->second; }
 
+namespace {
+std::vector<float> touch_state(dsp::Device* d) {
+  std::vector<float> v(d->touch.begin(), d->touch.end());
+  int n = 0;
+  if (const float* m = d->touch_more(&n)) v.insert(v.end(), m, m + n);
+  return v;
+}
+void set_touch_state(dsp::Device* d, const std::vector<float>& v) {
+  int n = 0;
+  float* m = d->touch_more(&n);
+  if (v.size() != d->touch.size() + static_cast<size_t>(n)) return;
+  std::copy_n(v.begin(), d->touch.size(), d->touch.begin());
+  if (m) std::copy(v.begin() + static_cast<long>(d->touch.size()), v.end(), m);
+}
+}  // namespace
+
 void App::begin_edit(dsp::Device* d) {
   edit_target_ = d;
   Edit e;
   e.t = t_; e.pos = pos_; e.id = std::string(d->id());
   for (int k = 0; k < d->count(); ++k) e.before[static_cast<size_t>(k)] = d->get(k);
+  e.touch = touch_state(d);
   undo_.push_back(e);
   if (undo_.size() > 64) undo_.erase(undo_.begin());
   redo_.clear();
@@ -910,6 +982,8 @@ void App::undo(bool redo) {
   auto* d = tr.lane[static_cast<size_t>(e.pos)].get();
   Edit now_state = e;
   for (int k = 0; k < d->count(); ++k) { now_state.before[static_cast<size_t>(k)] = d->get(k); d->set(k, e.before[static_cast<size_t>(k)]); }
+  now_state.touch = touch_state(d);
+  set_touch_state(d, e.touch);
   to.push_back(now_state);
   edit_target_ = nullptr;
   say(redo ? "REDO" : "UNDO");
@@ -1015,7 +1089,9 @@ void App::list_select() {
     case ListState::Mode::Browser: {
       view_ = prev_view_;
       auto* s = tr.source();
-      if (!s || !s->uses_sample() || id.empty()) { say("THIS ENGINE TAKES NO SAMPLES"); break; }
+      if (id.empty()) break;
+      if (load_to_ != 0) { g.unlock(); load_to(id); return; }
+      if (!s || !s->uses_sample()) { say("THIS ENGINE TAKES NO SAMPLES"); break; }
       // the budget counts what's loaded now, minus what this load replaces
       const size_t used = files::memory_in_use(e_) - s->memory_bytes();
       const size_t free_bytes = files::kMemoryBudget > used ? files::kMemoryBudget - used : 0;

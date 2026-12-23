@@ -1610,6 +1610,219 @@ void test_midi_sync() {
   }
 }
 
+// TOUCH: how hard, how long and how it's leaned on each change the sound, on every engine
+// that has it; at 0 nothing does.
+void test_touch() {
+  struct Take { std::vector<float> l, r; };
+  auto play = [](std::string_view id, int note, float vel, double hold_s, float press, double secs, const std::function<void(dsp::Device&)>& setup = {}) {
+    auto d = dsp::make_device(id);
+    if (setup) setup(*d);
+    Take t;
+    dsp::Ctx c;
+    d->note_on(note, vel);
+    bool down = true;
+    for (int b = 0; b * dsp::kBlock < secs * dsp::kSr; ++b) {
+      std::array<float, dsp::kBlock> l{}, r{};
+      if (down) d->pressure(note, press);
+      if (down && b * dsp::kBlock >= hold_s * dsp::kSr) { d->note_off(note); down = false; }
+      d->process(l.data(), r.data(), dsp::kBlock, c);
+      t.l.insert(t.l.end(), l.begin(), l.end()); t.r.insert(t.r.end(), r.begin(), r.end());
+    }
+    return t;
+  };
+  auto rms = [](const std::vector<float>& v, double a, double b) {
+    double e = 0; size_t n = 0;
+    for (size_t i = static_cast<size_t>(a * dsp::kSr); i < std::min(v.size(), static_cast<size_t>(b * dsp::kSr)); ++i, ++n) e += static_cast<double>(v[i]) * v[i];
+    return n ? std::sqrt(e / static_cast<double>(n)) : 0.0;
+  };
+  auto rough = [&](const std::vector<float>& v, double a, double b) {  // how bright: change from sample to sample, over level
+    std::vector<float> dv(v.size());
+    for (size_t i = 1; i < v.size(); ++i) dv[i] = v[i] - v[i - 1];
+    return rms(dv, a, b) / std::max(1e-9, rms(v, a, b));
+  };
+  auto sane = [](const Take& t) { float pk = 0; bool ok = true; for (size_t i = 0; i < t.l.size(); ++i) { ok &= std::isfinite(t.l[i]) && std::isfinite(t.r[i]); pk = std::max({pk, std::fabs(t.l[i]), std::fabs(t.r[i])}); } return ok && pk < 1.6f; };
+  auto into = [](int k) { return [k](dsp::Device& d) { d.touch_set(dsp::kInto, dsp::pick_at(k, dsp::kIntoCount)); d.touch_set(dsp::kHold, 0.8f); d.touch_set(dsp::kTime, 0.35f); }; };
+  for (const char* id : {"lattice", "wavetable", "swarm"}) {
+    const auto tap = play(id, 0, 0.8f, 0.05, 0, 3, into(dsp::kIntoPad)), held = play(id, 0, 0.8f, 2.5, 0, 3, into(dsp::kIntoPad));
+    CHECK(sane(tap) && sane(held));
+    CHECK(rms(held.l, 1.8, 2.4) > 4 * rms(tap.l, 1.8, 2.4));   // held, it's still there and full
+    std::vector<float> side(held.l.size());
+    for (size_t i = 0; i < side.size(); ++i) side[i] = held.l[i] - held.r[i];
+    CHECK(rms(side, 1.8, 2.4) > 0.1 * rms(held.l, 1.8, 2.4));  // and wide
+    CHECK(rms(side, 0.0, 0.1) < 0.05 * rms(held.l, 0.0, 0.1)); // but not from the start
+    // force: harder is brighter, beyond being louder
+    CHECK(rough(play(id, 0, 1.0f, 0.4, 0, 0.5).l, 0.02, 0.2) > rough(play(id, 0, 0.25f, 0.4, 0, 0.5).l, 0.02, 0.2));
+    // every destination does something of its own, and leaning gets there without waiting
+    for (int k = 0; k < dsp::kIntoCount; ++k) {
+      const auto a = play(id, 0, 0.8f, 2.5, 0, 2.6, into(k));
+      const auto off = play(id, 0, 0.8f, 2.5, 0, 2.6, [&](dsp::Device& d) { into(k)(d); d.touch_set(dsp::kHold, 0); });
+      CHECK(sane(a));
+      double diff = 0;
+      for (size_t i = 60000; i < 100000; ++i) diff += std::fabs(static_cast<double>(a.l[i] - off.l[i]));
+      CHECK(diff / 40000 > 0.002);
+      const auto p = play(id, 0, 0.8f, 0.5, 1, 0.6, [&](dsp::Device& d) { into(k)(d); d.touch_set(dsp::kTime, 1); d.touch_set(dsp::kPress, 1); });
+      const auto np = play(id, 0, 0.8f, 0.5, 0, 0.6, [&](dsp::Device& d) { into(k)(d); d.touch_set(dsp::kTime, 1); d.touch_set(dsp::kPress, 1); });
+      diff = 0;
+      for (size_t i = 8000; i < 20000; ++i) diff += std::fabs(static_cast<double>(p.l[i] - np.l[i]));
+      CHECK(diff / 12000 > 0.002);
+    }
+    CHECK(rough(play(id, 0, 0.8f, 2.5, 0, 2.6, into(dsp::kIntoBright)).l, 1.5, 2.4) > rough(play(id, 0, 0.8f, 2.5, 0, 2.6, into(dsp::kIntoDark)).l, 1.5, 2.4));
+  }
+  {  // drums: a held cowbell and kick are damped, a held snare rolls, a released one rings as before
+    auto cow = [](dsp::Device& d) { auto& s = static_cast<dsp::Strike&>(d); s.select(7); d.set(1, 1.0f / 3.0f); d.set(params::param_index(d.spec(), "DECAY"), params::to_norm(d.spec().params[params::param_index(d.spec(), "DECAY")], 500)); };
+    const auto rings = play("strike", 7, 0.8f, 0.03, 0, 1, cow), damped = play("strike", 7, 0.8f, 0.9, 0.3f, 1, cow);
+    CHECK(rms(damped.l, 0.25, 0.5) < 0.15 * rms(rings.l, 0.25, 0.5));
+    CHECK(rms(damped.l, 0, 0.05) > 0.8 * rms(rings.l, 0, 0.05));  // the hit itself is the same
+    const auto hit = play("strike", 1, 0.8f, 0.03, 0, 1.5), roll = play("strike", 1, 0.8f, 1.4, 0.7f, 1.5);
+    CHECK(rms(roll.l, 0.8, 1.3) > 5 * rms(hit.l, 0.8, 1.3));
+    CHECK(sane(roll));
+    for (int v = 0; v < 8; ++v)
+      for (int k = 0; k < dsp::kDrumIntoCount; ++k) {
+        const auto t = play("strike", v, 1.0f, 1.0, 1, 1.2, [&](dsp::Device& d) { static_cast<dsp::Strike&>(d).select(v); d.touch_set(dsp::kInto, dsp::pick_at(k, dsp::kDrumIntoCount)); });
+        CHECK(sane(t));
+      }
+    CHECK(rough(play("strike", 2, 1, 0.03, 0, 0.4).l, 0, 0.1) > rough(play("strike", 2, 0.2f, 0.03, 0, 0.4).l, 0, 0.1));
+    // INTO is each drum's own
+    dsp::Strike s;
+    s.select(0); s.touch_set(dsp::kInto, dsp::pick_at(dsp::kDrumRoll, dsp::kDrumIntoCount));
+    CHECK(s.held_kind(0, 0) == dsp::Strike::Held::Roll && s.held_kind(7, 1) == dsp::Strike::Held::Damp);
+  }
+  {  // on the panel: B1 from SOUND's first page is TOUCH; its knobs, undo and saving
+    Rig r;
+    r.send(tap(Button::B1));
+    auto m = r.app.model();
+    CHECK(m.view == "TOUCH" && m.rows[0][0].label == "INTO" && m.rows[1][2].label == "AFTER");
+    r.send({0xB0, 17, 0}); r.send({0xB0, 17, 127}); r.send({0xB0, 17, 20});
+    { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).source()->touch[dsp::kHold] - 20.0f / 127) < 0.01f); }
+    r.send(join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)}));
+    { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).source()->touch[dsp::kHold] - 0.75f) < 0.01f); }
+    auto g = r.e.lock();
+    r.e.track(0).source()->touch[dsp::kHold] = 0.31f;
+    static_cast<dsp::Strike*>(r.e.track(0).source())->select(3);
+    r.e.track(0).source()->touch_set(dsp::kInto, 0.9f);
+    std::string err;
+    CHECK(files::save_project(r.e, "touch-test", &err));
+    engine::Engine e2;
+    CHECK(files::load_project(e2, "touch-test", &err));
+    static_cast<dsp::Strike*>(e2.track(0).source())->select(3);
+    CHECK(std::fabs(e2.track(0).source()->touch[dsp::kHold] - 0.31f) < 1e-4f && std::fabs(e2.track(0).source()->touch_get(dsp::kInto) - 0.9f) < 1e-4f);
+  }
+}
+
+// TAPE: pressing takes what was heard, in time, and frees the engine; layers, LIFT,
+// loading and saving.
+void test_tape() {
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto run = [&](engine::Engine& e, double beats, std::vector<float>* out = nullptr) {
+    double end;
+    { auto g = e.lock(); end = e.beat() + beats; }
+    for (;;) {
+      { auto g = e.lock(); if (e.beat() >= end) break; }
+      e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock);
+      if (out) out->insert(out->end(), l.begin(), l.end());
+    }
+  };
+  auto level = [](const std::vector<float>& v) { double s = 0; for (float x : v) s += static_cast<double>(x) * x; return std::sqrt(s / static_cast<double>(std::max<size_t>(1, v.size()))); };
+  engine::Engine e;
+  { auto g = e.lock(); CHECK(!e.press(0)); e.play(); }
+  run(e, 9.3);  // pressed in the middle of a bar, as a hand would
+  std::vector<float> before, after;
+  {
+    auto g = e.lock();
+    engine::Pattern steps = e.track(0).pattern;
+    CHECK(e.press(0));
+    const auto& tp = e.track(0).tape;
+    CHECK(tp.layers == 1 && std::fabs(std::fmod(tp.beats, 4.0)) < 1e-9);
+    CHECK(std::abs(static_cast<double>(tp.audio->frames()) - tp.beats * 60.0 / e.bpm() * dsp::kSr) < 2);
+    bool any = false;
+    for (auto& row : e.track(0).pattern.rows) for (auto& s : row) any |= s.on;
+    CHECK(!any);  // the steps are off the engine
+    // in time to the sample: line the loop's first bar up against the same bar played straight
+    engine::Engine ref;
+    { auto g2 = ref.lock(); ref.play(); }
+    run(ref, 4);
+    std::vector<float> bar;
+    double from;
+    { auto g2 = ref.lock(); from = ref.beat(); }
+    run(ref, 4.2, &bar);
+    const int skip = static_cast<int>(std::lround((from - 4.0) * 60.0 / static_cast<double>(e.bpm()) * dsp::kSr));
+    double best = -1; int lag = 999;
+    for (int d = -300; d <= 300; ++d) {
+      double c = 0;
+      for (int i = 400; i < 60000; i += 3) c += static_cast<double>(tp.audio->l[static_cast<size_t>(i + d)]) * bar[static_cast<size_t>(std::max(0, i - skip))];
+      if (c > best) { best = c; lag = d; }
+    }
+    if (std::abs(lag) > 2) std::printf("tape lag %d\n", lag);
+    CHECK(std::abs(lag) <= 2);
+    bool back = false;
+    CHECK(e.lift(0, &back) && back && e.track(0).tape.empty());
+    CHECK(e.track(0).pattern.rows[0][0].on == steps.rows[0][0].on);
+    CHECK(!e.lift(0));
+  }
+  run(e, 8);
+  run(e, 4, &before);
+  { auto g = e.lock(); CHECK(e.press(0)); }
+  run(e, 0.1);
+  { auto g = e.lock(); e.locate(0); }
+  run(e, 4, &after);
+  CHECK(level(after) > 0.7 * level(before) && level(after) < 1.4 * level(before));  // it sounds as it did, once
+  {  // another sound on the same track, a layer on top; the engine silent, the tape alone
+    { auto g = e.lock(); CHECK(e.replace(0, 0, "lattice")); }
+    for (int k = 0; k < 4; ++k) { { auto g = e.lock(); e.note_on(0, k * 3, 0.9f); } run(e, 0.6); { auto g = e.lock(); e.note_off(0, k * 3); } run(e, 0.4); }
+    auto g = e.lock();
+    const auto one = e.track(0).tape.audio;
+    CHECK(e.press(0));
+    CHECK(e.track(0).tape.layers == 2 && e.track(0).tape.audio->frames() == one->frames());
+    CHECK(level(e.track(0).tape.audio->l) > level(one->l));
+    CHECK(e.press_bars == 0);
+  }
+  {  // saved with the project, and back
+    auto g = e.lock();
+    std::string err;
+    CHECK(files::save_project(e, "tape-test", &err));
+    engine::Engine e2;
+    CHECK(files::load_project(e2, "tape-test", &err));
+    const auto &a = e.track(0).tape, &b = e2.track(0).tape;
+    CHECK(!b.empty() && b.beats == a.beats && b.layers == 2 && b.audio->frames() == a.audio->frames());
+    CHECK(std::fabs(level(a.audio->l) - level(b.audio->l)) < 0.01);
+    CHECK(e2.track(1).tape.empty());
+  }
+  {  // a tempo change keeps it in time: the loop still ends with its bars
+    { auto g = e.lock(); e.set_bpm(140); e.locate(0); }
+    run(e, 4);
+    auto g = e.lock();
+    CHECK(e.track(0).tape.at < 0.02 || e.track(0).tape.at > 0.98 || e.track(0).tape.beats > 4);
+    CHECK(engine::bars_for(4) == 1 && engine::bars_for(3) == 8 && engine::bars_for(16) == 4 && engine::bars_for_file(4.0, 120) == 2 && engine::bars_for_file(5.2, 92) == 2);
+  }
+  {  // on the panel: PLAY, LOOP presses, LOOP on RECORD's B2 lifts, BROWSE to TAPE and DISC
+    Rig rg;
+    rg.send(tap(Button::Loop));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.empty()); }
+    rg.send(tap(Button::Play));
+    run(rg.e, 6);
+    rg.send(tap(Button::Loop));
+    { auto g = rg.e.lock(); CHECK(!rg.e.track(0).tape.empty()); }
+    rg.send(tap(Button::SampleRecord));
+    CHECK(rg.app.model().vis == chisel::screen::Model::Vis::Tape && rg.app.model().b[2] == "PRESS");
+    rg.send(tap(Button::B2));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.empty() && rg.e.track(0).pattern.rows[0][0].on); }
+    ::mkdir((files::sd_root() + "/CHISEL").c_str(), 0755); ::mkdir(files::samples_dir().c_str(), 0755);
+    std::vector<float> tone(static_cast<size_t>(dsp::kSr * 5.2f), 0.2f);
+    std::string err;
+    const std::string wav = files::samples_dir() + "/0-loop.wav";
+    CHECK(files::save_wav(wav, tone, tone, &err));
+    rg.send(tap(Button::SampleSelect));
+    CHECK(rg.app.model().b[1] == "TO: TAPE");  // STRIKE takes no samples, so the tape does
+    rg.send(tap(Button::EncoderPush));
+    { auto g = rg.e.lock(); CHECK(!rg.e.track(0).tape.empty() && rg.e.track(0).tape.beats == 8); }
+    rg.send(join({down(Button::PadBank), pad(2), up(Button::PadBank), tap(Button::SampleSelect)}));
+    while (rg.app.model().b[1] != "TO: DISC") rg.send(tap(Button::B2));
+    rg.send(tap(Button::EncoderPush));
+    { auto g = rg.e.lock(); CHECK(rg.e.track(1).source()->id() == "stream" && rg.e.track(1).source()->disk()); }
+    std::filesystem::remove(wav);
+  }
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -1638,6 +1851,8 @@ int main() {
   test_default_project();
   test_midi_router();
   test_midi_sync();
+  test_touch();
+  test_tape();
   test_parity();
   test_engine_lanes();
   test_engine_audio();

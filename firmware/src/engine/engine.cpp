@@ -364,7 +364,7 @@ void Engine::run_arps(double from, double to) {
     for (const auto& ev : arp_events_) {
       if (ev.at < to) { src->note_on(ev.note, ev.vel); emit(static_cast<int>(&tr - tracks_.data()), ev.note, ev.vel, true, false); }
       else if (tr.pending_on.size() < tr.pending_on.capacity()) tr.pending_on.push_back({ev.note, ev.at, ev.vel, true});
-      if (tr.pending_off.size() < tr.pending_off.capacity()) tr.pending_off.push_back({ev.note, ev.off, 0, true});
+      if (tr.pending_off.size() < tr.pending_off.capacity()) tr.pending_off.push_back({ev.note, drums ? ev.at + 0.02 : ev.off, 0, true});  // drums: taps, not holds
       for (auto& m : tr.mods) if (m.type == Modulator::Adsr) m.gate = true;
     }
   }
@@ -400,6 +400,7 @@ void Engine::locate(double beat) {
   for (int t = 0; t < kTracks; ++t) release_locks(t);
   beat_ = std::max(0.0, beat);
   preroll_ = 0;
+  for (auto& tr : tracks_) tr.heard.forget();
   for (auto& tr : tracks_) tr.arp.resync();
   rec_k_.fill(-1);
   const int six = std::min(16383, static_cast<int>(beat_ * 4));  // song position counts sixteenths
@@ -421,6 +422,7 @@ void Engine::play(int count_in_beats) {
   preroll_ = std::max(0, count_in_beats);
   trim_ = 1;
   settle();  // the clock jumps to the song's
+  for (auto& tr : tracks_) tr.heard.forget();
   if (preroll_ <= 0) sync_start(0xFA);
   for (auto& tr : tracks_) tr.arp.resync();
   for (int t = 0; t < kTracks; ++t) release_locks(t);  // nothing left over from auditioning a lock
@@ -541,7 +543,7 @@ void Engine::run_sequencer(double from, double to) {
             for (int j = 0; j < g.nnotes; ++j) {
               const int note = base + g.notes[static_cast<size_t>(j)] + (strike ? 0 : r * g.offset);
               if (r == 0 && t_on < to) play_on(tr, note, v); else tr.pending_on.push_back({note, t_on, v});
-              tr.pending_off.push_back({note, t_on + std::max(0.02, static_cast<double>(g.gate) * sd * (g.repeats ? std::min(1.0, static_cast<double>(g.spacing)) : 1.0)), 0});
+              tr.pending_off.push_back({note, t_on + (strike && g.gate <= 1.0f ? 0.02 : 1.0) * std::max(0.02, static_cast<double>(g.gate) * sd * (g.repeats ? std::min(1.0, static_cast<double>(g.spacing)) : 1.0)), 0});
             }
             t_on += gap;
             gap *= static_cast<double>(g.pace);
@@ -813,6 +815,14 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
       }
       tr.lane[0]->process(l, r, n, c);
       c.in_l = in_l ? in_l : zeros_.data(); c.in_r = in_r ? in_r : zeros_.data();
+    }
+    if (tr.hush > 0) {  // just pressed: the tape has it now
+      for (int s = 0; s < n; ++s) { const float h = static_cast<float>(std::max(0, tr.hush--)) / kTapeFade; l[s] *= h; r[s] *= h; }
+      if (tr.hush <= 0) { tr.hush = 0; tr.lane[0]->kill(); }
+    }
+    if (playing_ && !counting) {
+      if (n == kBlock) tr.heard.add(l, r, beat_, beats);
+      play_tape(tr, l, r, n, beat_, beats);
     }
     for (int s = 0; s < n; ++s) { l[s] += tr.route_l[static_cast<size_t>(s)]; r[s] += tr.route_r[static_cast<size_t>(s)]; }
     if (tr.mix.monitor && in_l) for (int s = 0; s < n; ++s) { l[s] += in_l[s]; r[s] += in_r[s]; }

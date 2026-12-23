@@ -100,7 +100,10 @@ dsp::SamplePtr load_wav(const std::string& path, std::string* error, double max_
 size_t memory_in_use(const engine::Engine& e) {
   size_t bytes = 0;
   for (int t = 0; t < engine::kTracks; ++t)
+  {
     for (const auto& d : e.track(t).lane) bytes += d->memory_bytes();
+    for (const auto& s : {e.track(t).tape.audio, e.track(t).tape.was}) if (s) bytes += s->frames() * 8;
+  }
   return bytes;
 }
 
@@ -205,6 +208,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       o << "device " << d.id() << " " << (tr.bypass[i] ? 1 : 0);
       for (int k = 0; k < d.count(); ++k) o << " " << d.get(k);
       o << "\n";
+      if (d.has_touch()) { o << "touch"; for (float x : d.touch) o << " " << x; int more = 0; const float* m = d.touch_more(&more); for (int k = 0; k < more; ++k) o << " " << m[k]; o << "\n"; }
       if (auto disk = d.disk()) { o << "sample " << disk->path() << "\n"; continue; }  // from the card: just where it is
       if (auto smp = d.sample()) {
         std::string path = smp->path;
@@ -215,6 +219,14 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
         }
         o << "sample " << path << "\n";
       }
+    }
+    if (!tr.tape.empty()) {
+      std::string path = tr.tape.audio->path;  // loaded from the card and untouched: just where it is
+      if (path.empty() || path.rfind(dir + "/tape", 0) == 0) {
+        path = dir + "/tape" + std::to_string(t + 1) + ".wav";
+        if (!save_wav(path, tr.tape.audio->l, tr.tape.audio->r, error)) return false;
+      }
+      o << "tape " << tr.tape.beats << " " << tr.tape.on << " " << tr.tape.level << " " << tr.tape.layers << " " << path << "\n";
     }
     o << "pattern " << tr.pattern.length << " " << tr.pattern.speed << " " << tr.pattern.swing << "\n";
     for (int row = 0; row < 8; ++row)
@@ -252,7 +264,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
   int t = -1;
   bool lane_reset = false;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; }
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -293,10 +305,30 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       auto dev = dsp::make_device(id);
       if (!dev) continue;  // a device this firmware doesn't know: skip it rather than fail the project
       for (int k = 0; k < dev->count(); ++k) { float v; if (in >> v) dev->set(k, v); }
+      dev->touch.fill(0);  // projects from before TOUCH sound as they did; newer ones say on the next line
       auto& tr = e.track(t);
       if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
       tr.lane.push_back(std::move(dev));
       tr.bypass.push_back(bypass != 0);
+    } else if (key == "touch") {
+      auto& tr = e.track(t);
+      if (tr.lane.empty()) continue;
+      auto& d = *tr.lane.back();
+      for (float& x : d.touch) { float v = 0; if (in >> v) x = std::clamp(v, 0.0f, 1.0f); }
+      int more = 0;
+      float* m = d.touch_more(&more);
+      for (int k = 0; k < more; ++k) { float v = 0; if (in >> v) m[k] = std::clamp(v, 0.0f, 1.0f); }
+    } else if (key == "tape") {
+      double beats = 0; bool on = true; float level = 1; int layers = 1;
+      std::string path, terr;
+      if (!(in >> beats >> on >> level >> layers) || beats < 1) continue;
+      std::getline(in >> std::ws, path);
+      const size_t used = memory_in_use(e);
+      auto got = prepare_sample(path, false, kMemoryBudget > used ? kMemoryBudget - used : 0, 0);
+      if (!got.sample) continue;
+      e.load_tape(t, got.sample, 1);
+      auto& tp = e.track(t).tape;
+      tp.beats = beats; tp.on = on; tp.level = std::clamp(level, 0.0f, 1.0f); tp.layers = std::max(1, layers);
     } else if (key == "sample") {
       std::string path;
       std::getline(in >> std::ws, path);

@@ -81,6 +81,7 @@ class App {
   struct Edit {
     int t = 0, pos = 0; std::string id; std::array<float, 16> before{};
     std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
+    std::vector<float> touch;
   };
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
 
@@ -184,6 +185,14 @@ class App {
   void menu_select(int i);
   void recall_take();                    // SHIFT + SAMPLE RECORD
   void next_tuning();
+  // TOUCH: SOUND's last page on engines that have it. TAPE: the focused track's loop.
+  bool on_touch(const dsp::Device* d) const;
+  std::vector<screen::Cell> device_cells(const dsp::Device* d) const;
+  void open_touch();
+  void press_tape();
+  void lift_tape();
+  void load_to(const std::string& path);
+  void tape_model(screen::Model& m);
 
   engine::Engine& e_;
   surface::Port& out_;
@@ -247,6 +256,9 @@ class App {
   bool flex_page_ = false;       // PERFORM: SHIFT + PAD FX, Flex Beat on pads 1-8
   int flex_sel_ = engine::Engine::kFlexRepeat8;
   int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE
+  int load_to_ = 0;              // BROWSE loads into: 0 the engine, 1 the tape, 2 the disc (STREAM, from the card)
+  const dsp::Sample* wave_of_ = nullptr;  // whose peaks wave_ holds
+  std::array<float, 150> wave_{};
   bool chop_gate_ = true;        // CHOP NOTE ON: slices play while held (or to the end)
   int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
   bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
