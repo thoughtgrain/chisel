@@ -57,6 +57,38 @@ void App::scan_modules() {
   lib.scan_presets(files::presets_dir());
 }
 
+std::string App::try_module(const std::string& file, const std::string& text) {
+  auto g = e_.lock();
+  const auto en = modules::Library::get().add(file, text);
+  if (!en.module && !en.preset) return std::to_string(en.problem.line) + " · " + en.problem.text;
+  set_view_quietly();
+  auto& tr = e_.track(t_);
+  if (en.preset) { pos_ = 0; apply_preset(*en.preset, 0); return ""; }
+  const std::string id = en.module->spec.id;
+  if (en.module->synth) { pos_ = 0; if (!e_.replace(t_, 0, id)) return "0 · NOT ENOUGH DSP LEFT"; }
+  else {
+    int at = -1;
+    for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) at = static_cast<int>(i);
+    if (at < 0 && !e_.has_room(t_)) for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->spec().kind == params::DeviceKind::Insert) at = static_cast<int>(i);  // full: in place of the last one added
+    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS TWO ADDED EFFECTS ALREADY: REMOVE ONE";
+    for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) pos_ = static_cast<int>(i);
+    view_ = View::Effects;
+  }
+  if (en.module->synth) view_ = View::Sound;
+  say("LOADED " + std::string(en.module->spec.name));
+  return "";
+}
+
+void App::set_view_quietly() {  // engine lock held: whatever was open closes
+  if (preset_was_) keep_preset();
+  list_ = ListState{};
+  panel_ = Panel::None;
+  help_ = false; mod_edit_ = false; mod_steps_ = false; fx_add_ = false;
+  slot_held_ = mod_held_ = held_step_ = -1;
+  lock_latched_ = false;
+  for (auto& k : knob_) k = Pickup{};
+}
+
 void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
   auto& tr = e_.track(t_);
   if (pos >= static_cast<int>(tr.lane.size())) return;

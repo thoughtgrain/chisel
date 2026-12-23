@@ -11,7 +11,7 @@ The zip is the top of the card:
     autorun/autorun.check firmware 1.3: runs autorun.sh only if this matches
     autorun/chisel        the program
     autorun/sampleboot.*  SampleBoot's menu name and picture
-    CHISEL/samples, CHISEL/projects
+    CHISEL/samples, CHISEL/projects, CHISEL/modules, CHISEL/presets
 
 For SampleBoot, the autorun folder goes into autorun/mods/ renamed CHISEL instead.
 """
@@ -48,8 +48,10 @@ def main() -> None:
     (auto / "sampleboot.txt").write_text(f"CHISEL {version}\n")
     shutil.copyfile(pack / "card-autorun.sh", root / "autorun.sh")
     shutil.copyfile(pack / "README.txt", root / "CHISEL-README.txt")
-    for d in ("samples", "projects"):
+    for d in ("samples", "projects", "modules", "presets"):
         (root / "CHISEL" / d).mkdir(parents=True)
+    for f in sorted((pack.parent / "modules").glob("*.*")):  # a few to play, open and change
+        shutil.copyfile(f, root / "CHISEL" / "modules" / f.name)
     (root / "CHISEL" / "samples" / "put-wavs-here.txt").write_text("Put .wav files here (or in folders). CHISEL lists them in Samples.\n")
     executable = {root / "autorun.sh", auto / "autorun.sh", auto / "chisel"}
     zpath = out / f"chisel-{version}-sd.zip"

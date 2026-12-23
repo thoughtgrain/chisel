@@ -33,6 +33,7 @@ constexpr MenuItem kMenu[] = {
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
     {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"READ MODULES AGAIN", "", 115},
+    {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
 };
 }  // namespace
 
@@ -110,6 +111,12 @@ void App::open_settings(Page p) {
   for (auto& k : knob_) k = Pickup{};
 }
 
+// The button that opened a page of settings closes it too.
+void App::toggle_settings(Page p) {
+  if (list_.mode == ListState::Mode::Settings && page_open_ == p) { auto g = e_.lock(); list_ = ListState{}; midi_.cancel_learn(); return; }
+  open_settings(p);
+}
+
 void App::refresh_settings() {  // engine lock held
   const auto ss = settings(page_open_);
   list_.items.clear(); list_.notes.clear(); list_.ids.clear(); list_.flags.clear();
@@ -178,6 +185,7 @@ void App::menu_select(int i) {
       say(std::to_string(good) + " SYNTHS AND EFFECTS FROM FILES" + (bad ? " · " + std::to_string(bad) + " WITH A MISTAKE: SEE THE LIST" : ""), 2000);
       break;
     }
+    case 116: quit_ = true; break;  // shutdown() keeps the session first
     case 113: open_lean(); break;
     case 112: open_second(); break;
     case 111: { auto g = e_.lock(); sound_everywhere(); break; }

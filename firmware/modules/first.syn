@@ -1,0 +1,13 @@
+name   FIRST SYNTH
+about  The one from the tutorial
+voices 6
+
+knob   TONE   100 to 8000  start 1200  hz
+knob   WOBBLE 0 to 100     start 20
+knob   FADE   20 to 4000   start 500   ms
+
+shake  = sine(5) * wobble / 100
+pitch  = note * semitones(shake)
+wave   = saw(pitch)
+softer = lowpass(wave, tone + press * 4000, 25)
+out    = softer * envelope(5, 400, 60, fade) * hit

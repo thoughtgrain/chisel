@@ -1,0 +1,12 @@
+name   FIRST FX
+about  Tremolo and echo, from the tutorial
+
+knob   SPEED  0.1 to 20    start 4     hz
+knob   DEPTH  0 to 100     start 60
+knob   ECHO   0.05 to 1    start 0.3   seconds
+knob   REPEAT 0 to 90      start 40
+
+wave   = (sine(speed) + 1) / 2
+volume = 1 - wave * depth / 100
+shaky  = in * volume
+out    = shaky + delay(shaky, echo, repeat) * 0.5

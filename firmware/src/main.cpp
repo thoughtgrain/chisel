@@ -166,7 +166,17 @@ int main() {
 
   int64_t next_frame = now_ms();
   uint8_t buf[256];
+  // If the screen and buttons ever stop answering for a minute, leave: the launcher starts
+  // Akai's OS again, so the unit is never stuck here.
+  std::atomic<int64_t> alive{now_ms()};
+  std::thread([&alive] {
+    for (;;) {
+      std::this_thread::sleep_for(std::chrono::seconds(5));
+      if (now_ms() - alive.load() > 60000) { std::fprintf(stderr, "chisel: stopped answering; leaving\n"); std::_Exit(3); }
+    }
+  }).detach();
   while (!g_stop && !app.quit_requested()) {
+    alive.store(now_ms());
     int wait = static_cast<int>(std::max<int64_t>(0, next_frame - now_ms()));
     pollfd pfd{port->fd(), POLLIN, 0};
     int r = ::poll(&pfd, 1, wait);
@@ -188,6 +198,7 @@ int main() {
   run.store(false);
   if (audio.joinable()) audio.join();
   if (midi_io.joinable()) midi_io.join();
+  alive.store(now_ms());  // saving the session has a minute too
   app.shutdown();
   front.fill({0, 0, chisel::display::kWidth, chisel::display::kHeight}, 0);
   screen_out->present(front, {0, 0, chisel::display::kWidth, chisel::display::kHeight});

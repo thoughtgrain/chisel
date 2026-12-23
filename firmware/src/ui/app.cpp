@@ -2,6 +2,7 @@
 // Screens, pads per screen and lights are in views.cpp.
 #include "ui/app.hpp"
 
+#include <filesystem>
 #include <algorithm>
 #include <cmath>
 
@@ -38,6 +39,17 @@ void App::shutdown() {
   for (int p = 1; p <= 16; ++p) out_.write(surface::pad_colour(p, 0, 0, 0));
   for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, surface::Level::Off));
   auto g = e_.lock();
+  e_.stop();
+  std::string err;  // leaving mustn't lose anything: it's in PROJECT next time, and so is the one before
+  if (touched_) {
+    std::error_code ec;
+    const std::filesystem::path dir = files::projects_dir();
+    if (std::filesystem::exists(dir / "LAST-SESSION", ec)) {
+      std::filesystem::remove_all(dir / "LAST-SESSION-2", ec);
+      std::filesystem::rename(dir / "LAST-SESSION", dir / "LAST-SESSION-2", ec);
+    }
+  }
+  if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "chisel: last session not saved: %s\n", err.c_str());
   for (int t = 0; t < engine::kTracks; ++t) {
     auto* s = e_.track(t).source();
     if (!s) continue;
@@ -55,6 +67,7 @@ void App::shutdown() {
 void App::handle(const Event& ev, int64_t now) {
   now_ = now;
   using T = Event::Type;
+  if (ev.type == T::PadDown || ev.type == T::Absolute) touched_ = true;  // something worth keeping when CHISEL closes
   switch (ev.type) {
     case T::ButtonDown: case T::ButtonUp: button(ev.button, ev.type == T::ButtonDown, now); break;
     case T::PadDown: pad(ev.pad, true, ev.value, now); break;
@@ -75,7 +88,7 @@ void App::tick(int64_t now) {
   if (overlay_until_ && now >= overlay_until_) { overlay_.clear(); overlay_until_ = 0; }
   const bool quit_combo = held_[static_cast<size_t>(Button::Shift)] && held_[static_cast<size_t>(Button::Stop)];
   if (quit_combo) {
-    if (quit_since_ < 0) quit_since_ = now;
+    if (quit_since_ < 0) { quit_since_ = now; say("KEEP HOLDING FOR AKAI'S OS · THIS IS KEPT AS LAST-SESSION", 1500); }
     if (now - quit_since_ >= kQuitHoldMs) quit_ = true;
   } else quit_since_ = -1;
   {
@@ -158,10 +171,17 @@ void App::set_track(int t) {
   fx_add_ = false;
   auto g = e_.lock();
   pos_ = view_ == View::Effects && e_.track(t_).lane.size() > 1 ? 1 : 0;
+  const auto was_list = list_;
   list_ = ListState{};
   mod_steps_ = false;
   for (auto& k : knob_) k = Pickup{};
   auto* s = e_.track(t_).source();
+  if (view_ == View::Browser) {  // the same files, for this track now
+    if (load_to_ == 0 && !(s && s->uses_sample())) load_to_ = 1;
+    if (load_to_ == 3) load_to_ = s && s->uses_sample() ? 0 : 1;
+    open_list(ListState::Mode::Browser);
+    list_.index = std::min(was_list.index, std::max(0, static_cast<int>(list_.items.size()) - 1));
+  } else if (view_ == View::Project) list_ = was_list;  // a project is all four tracks
   say("TRACK " + std::to_string(t_ + 1) + " · " + (s ? s->spec().name : ""), 900);
 }
 
@@ -229,7 +249,7 @@ void App::button(Button b, bool down, int64_t now) {
   if (help_ && !(b == Button::EncoderPush && sh)) { explain(std::string(surface::info(b).name), std::string(surface::info(b).name)); return; }
   switch (b) {
     case Button::Sample:
-      if (sh) { open_settings(Page::Input); break; }  // INPUT CONFIG, as on stock; the engine is B3 or a push
+      if (sh) { toggle_settings(Page::Input); break; }  // INPUT CONFIG, as on stock; the engine is B3 or a push
       if (view_ == View::Sound) { panel_ = Panel::None; list_ = ListState{}; for (auto& k : knob_) k = Pickup{}; break; }  // home: back to the sound's own settings
       set_view(View::Sound);
       break;
@@ -266,7 +286,7 @@ void App::button(Button b, bool down, int64_t now) {
         static constexpr const char* kTypes[] = {"SCALE", "VELOCITY", "TUNE"};
         levels_type_ = (levels_type_ + 1) % 3;
         if (!levels_) toggle_panel(Panel::Levels);
-        say(std::string("16 LEVELS · ") + kTypes[levels_type_] + (levels_type_ == 0 ? "" : " · OF THE LAST NOTE PLAYED"), 1400);
+        if (levels_) say(std::string("16 LEVELS · ") + kTypes[levels_type_] + (levels_type_ == 0 ? "" : " · OF THE LAST NOTE PLAYED"), 1400);
         break;
       }
       toggle_panel(Panel::Levels);
@@ -334,7 +354,7 @@ void App::button(Button b, bool down, int64_t now) {
       bool second_first;  // from the 2ND page, or its slot, the file is for the second sound
       { auto g = e_.lock(); second_first = (view_ == View::Sound || view_ == View::Effects) && (pos_ == 1 || on_second(dev())); }
       set_view(View::Browser);
-      {
+      if (view_ == View::Browser) {  // pressed again from here, it went home
         auto g = e_.lock();
         auto* s = e_.track(t_).source();
         const auto* two = e_.track(t_).second();
@@ -343,10 +363,14 @@ void App::button(Button b, bool down, int64_t now) {
       }
       break;
     }
-    case Button::TapTempo:
-      if (sh) { open_settings(Page::Metronome); break; }
-      { auto g = e_.lock(); e_.tap_tempo(now); }
+    case Button::TapTempo: {
+      if (sh) { toggle_settings(Page::Metronome); break; }
+      auto g = e_.lock();
+      const float was = e_.bpm();
+      e_.tap_tempo(now);
+      say(e_.bpm() == was ? "TAP AGAIN IN TIME · OR HOLD IT AND TURN THE ENCODER" : "TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f)), 1200);
       break;
+    }
     case Button::B1: b_button(0); break;
     case Button::B2:
       if ((view_ == View::Effects || view_ == View::Mix) && list_.mode == ListState::Mode::None && !help_) { b2_held_ = true; b2_used_ = false; b2_down_ = now; break; }  // acts on release
@@ -408,7 +432,9 @@ void App::button(Button b, bool down, int64_t now) {
       if (e_.count_in_left() > 0) say("COUNT-IN", 900);
       break;
     }
-    case Button::Stop: if (!sh) { auto g = e_.lock(); e_.stop(); } break;
+    case Button::Stop:
+      if (!sh) { auto g = e_.lock(); if (!e_.playing()) say("ALL SOUND OFF", 700); e_.stop(); }  // stopped already: every note ends, here and on what we play
+      break;
     default: break;
   }
 }
@@ -419,6 +445,7 @@ void App::toggle_panel(Panel p) {
   auto g = e_.lock();
   auto* s = e_.track(t_).source();
   bool& on = p == Panel::Chop ? chop_ : levels_;
+  if (p == Panel::Levels && !levels_ && !engine::Engine::sequenced(s)) { say(s && s->id() == "empty" ? "16 LEVELS: PICK A SOUND FIRST" : "16 LEVELS: NOT ON STREAM OR LOOPER"); return; }  // their pads are slices
   if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say("CHOP: SAMPLER AND STRETCH"); return; }
   if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }
   if (on && panel_ != p) { panel_ = p; for (auto& k : knob_) k = Pickup{}; return; }  // on already: show its settings
@@ -657,6 +684,7 @@ void App::encoder_push() {
     open_slot_list();
     return;
   }
+  if (view_ == View::Sound && panel_ == Panel::None && !dev()->uses_sample()) { pos_ = 0; open_list(ListState::Mode::Source); return; }  // no picture to zoom: the engines, as a push does in EFFECTS
   if (view_ == View::Sound && panel_ == Panel::None) {  // ZOOM the sample engine's picture: x1 → x2 → x4 → x8 → x16
     auto* d = dev();
     if (d->uses_sample()) {
@@ -1257,6 +1285,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
 }
 
 void App::list_select() {
+  touched_ = true;
   auto g = e_.lock();
   if (list_.items.empty()) return;
   const auto i = static_cast<size_t>(list_.index);

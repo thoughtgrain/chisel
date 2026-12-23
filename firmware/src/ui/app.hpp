@@ -43,6 +43,9 @@ class App {
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
   bool quit_requested() const { return quit_; }
+  // A .syn or .efx as text, straight onto the focused track: for the browser. "" when it's
+  // playing, or what's wrong with it ("4 · I DON'T KNOW NITE", the line first).
+  std::string try_module(const std::string& file, const std::string& text);
 
   // for tests and the simulator
   View view() const { return view_; }
@@ -184,6 +187,7 @@ class App {
   };
   std::vector<Setting> settings(Page p);
   void open_settings(Page p);
+  void toggle_settings(Page p);  // the same button closes it
   void refresh_settings();               // the list's values, after a change
   void settings_step(int dir);           // B2/B3 and push: the selected setting's next value
   void settings_knob(float pos01);       // K1: the selected setting, directly
@@ -219,6 +223,7 @@ class App {
   void keep_preset();                   // whatever's playing stays, with one undo back to what was there
   void apply_preset(const modules::Preset& p, int pos);
   void save_preset();
+  void set_view_quietly();
   void scan_modules();                  // reads CHISEL/modules and CHISEL/presets
   int preset_pos_ = 0;
   std::shared_ptr<engine::SceneSound> preset_was_;
@@ -256,6 +261,7 @@ class App {
   std::string overlay_;
   int64_t overlay_until_ = 0, now_ = 0, quit_since_ = -1, repeat_down_ = -1;
   bool quit_ = false, repeat_was_off_ = false;
+  bool touched_ = false;  // anything played or changed since the start: worth keeping on the way out
   // per-screen state
   int scene_bank_ = 0, macro_sel_ = 0, mod_sel_ = 0, mix_page_ = 0, keys_oct_ = 0, step_sel_ = 0, strike_row_ = 0;
   bool chain_ = false, latch_ = false;

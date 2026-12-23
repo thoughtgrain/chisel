@@ -1,0 +1,7 @@
+name   TELEPHONE
+about  A small, bad speaker
+knob   PLACE 300 to 4000 start 1400 hz
+knob   DIRT  0 to 100    start 35
+small  = bandpass(in, place, 30) * 2
+dirty  = crush(soft(small * (1 + dirt / 10)), 12 - dirt / 12)
+out    = lowpass(highpass(dirty, 300), 3400)
