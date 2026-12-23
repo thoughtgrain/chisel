@@ -41,7 +41,7 @@ double Engine::press_beats(int t, double* end) const {
   const auto& h = tr.heard;
   const int64_t oldest = std::max(h.first, h.blocks - kHeardBlocks + 400);  // 400 blocks (1.2 s) of room for the audio thread to write on while we read
   const auto at = [](int64_t b) { return static_cast<size_t>(b % kHeardBlocks); };
-  const double now = h.blocks > oldest ? h.beat[at(h.blocks - 1)] + h.span[at(h.blocks - 1)] : beat_;
+  const double now = h.blocks > oldest ? h.beat[at(h.blocks - 1)] + h.span[at(h.blocks - 1)] : beat_ - top_;
   if (end) *end = now;
   if (press_bars > 0) return press_bars * 4.0;
   const auto& pat = tr.pattern;
@@ -66,6 +66,7 @@ double Engine::press_beats(int t, double* end) const {
 }
 
 bool Engine::press_take(int t, Pressing& p) {
+  end_take(t);
   const auto& h = track(t).heard;
   p.t = t;
   const int64_t oldest = std::max(h.first, h.blocks - kHeardBlocks + 400);
@@ -100,6 +101,7 @@ bool Engine::press_make(Pressing& p) {
     // every loop frame whose beat falls inside this block, read at the exact moment it was played
     const auto k1 = static_cast<int64_t>(std::ceil((b0 + sp) * fpb - 1e-6));
     for (auto k = static_cast<int64_t>(std::ceil(b0 * fpb - 1e-6)); k < k1; ++k) {
+      if (k < 0) continue;  // the moment before the scene began
       const double beat = static_cast<double>(k) / fpb;
       if (beat <= p.end - p.beats || beat > p.end) continue;
       const double x = (beat - b0) / sp * dsp::kBlock;
@@ -152,13 +154,14 @@ void Engine::press_done(Pressing& p) {
   for (const auto& q : tr.pending_off) emit(p.t, q.note, 0, false, false);
   tr.pending_on.clear(); tr.pending_off.clear();
   tr.arp.clear();
+  for (auto& q : tr.leaning) q.on = false;
   release_locks(p.t);
   const int len = tr.pattern.length, speed = tr.pattern.speed;
   const float swing = tr.pattern.swing;
   tr.pattern = Pattern{};
   tr.pattern.length = len; tr.pattern.speed = speed; tr.pattern.swing = swing;
   tr.gen.v[0] = kGenOff;
-  for (auto& o : rec_open_) if (o.t == p.t) o = RecNote{};
+  for (auto& o : rec_open_) if (o.t == p.t) o.t = -1;
   if (src && !sequenced(src) && src->id() != "empty") replace(p.t, 0, "empty");  // STREAM and LOOPER never stop by themselves
   else if (src && src->id() == "stretch") replace(p.t, 0, "empty");
   else tr.hush = kTapeFade;
@@ -210,7 +213,7 @@ void Engine::clear_tape(int t) {
 // The tape under the engine, for one period of the song from beat to beat + beats.
 void Engine::play_tape(Track& tr, float* l, float* r, int n, double beat, double beats) {
   auto& tp = tr.tape;
-  if (tp.beats > 0) tp.at = std::fmod(beat, tp.beats) / tp.beats;
+  if (tp.beats > 0) tp.at = std::fmod(std::max(0.0, beat), tp.beats) / tp.beats;
   const float target = tp.on ? tp.level : 0.0f;
   if (tp.empty() && tp.fade <= 0) return;
   for (int s = 0; s < n; ++s) {

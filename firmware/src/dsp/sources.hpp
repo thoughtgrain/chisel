@@ -43,6 +43,13 @@ class SampleSource : public Device {
   bool uses_sample() const override { return true; }
   void set_sample(SamplePtr s) override;
   SamplePtr sample() const override;
+  SamplePtr held() const override { return dirty_ || owned_ ? nullptr : sample_; }
+  bool unsettled() const override { return dirty_; }
+  // A finished recording becomes a sample like any other, so scenes and projects can hold it.
+  // The copy is made without the engine lock (nothing writes the buffer once recording stops),
+  // then taken in one move; the old buffers come back to be freed outside the lock too.
+  bool can_settle() const { return dirty_ && !recording() && !buf_l_.empty(); }
+  std::pair<AudioBuf, AudioBuf> settle(SamplePtr s);
   void visual(Visual& v) const override;
   size_t memory_bytes() const override { return (sample_ ? sample_->frames() * 8 : 0) + (owned_ ? own_l_.size() * 8 : 0); }
 
@@ -195,6 +202,8 @@ class Strike final : public Device {
   float touch_get(int i) const override { return i == kInto ? into_[static_cast<size_t>(sel_)] : touch[static_cast<size_t>(i)]; }
   void touch_set(int i, float x) override { (i == kInto ? into_[static_cast<size_t>(sel_)] : touch[static_cast<size_t>(i)]) = clampf(x, 0, 1); }
   float* touch_more(int* n) override { *n = 8; return into_.data(); }
+  bool per_drum(int i) const override { return i <= 7; }  // VOICE (which one is shown) and the seven after it
+  float* drums(int* n) override { *n = 64; return per_[0].data(); }
   bool action_on(int i) const override { return i == 2 && fill_; }
   void visual(Visual& v) const override;
   int selected() const { return sel_; }

@@ -45,6 +45,14 @@ struct DiskSink {
 };
 using SinkPtr = std::shared_ptr<DiskSink>;
 
+// Everything a device is set to, for scenes, projects and undo to keep.
+struct Settings {
+  std::array<float, 16> v{};
+  TouchSet touch{};
+  std::array<float, 8> into{};    // STRIKE: TOUCH's INTO, a drum each
+  std::array<float, 64> drums{};  // STRIKE: its eight drums, eight settings each
+};
+
 // What the engine passes to every device each period.
 struct Ctx {
   int frames = kBlock;
@@ -106,7 +114,16 @@ class Device {
   float value(int i) const { return v(i); }      // real value, modulation included
   int index(int i) const { return vi(i); }
 
+  // Settings that belong to one of STRIKE's drums: get and set only reach the selected one.
+  virtual bool per_drum(int /*i*/) const { return false; }
+  virtual float* drums(int* n) { *n = 0; return nullptr; }
+  // All of it at once. b and t: part of the way to another set (MORPH).
+  void read(Settings& s);
+  void write(const Settings& a, const Settings* b = nullptr, float t = 0);
+
   // Sample-based sources.
+  virtual SamplePtr held() const { return nullptr; }  // what it plays, without copying; null while it's an unsaved recording
+  virtual bool unsettled() const { return false; }    // holds audio nothing else has a copy of yet
   virtual bool uses_sample() const { return false; }
   virtual void set_sample(SamplePtr) {}
   virtual bool set_disk(DiskPtr) { return false; }  // only STREAM plays from the card

@@ -30,7 +30,7 @@ constexpr MenuItem kMenu[] = {
     {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"FULL LEVEL", "S+PAD 1", 1},
     {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
-    {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10},  {"RESAMPLE", "S+PAD 11", 11},
+    {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
     {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},
 };
@@ -92,6 +92,7 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
       for (int l = 0; l <= 10; ++l) lv.push_back(std::to_string(l * 10) + "%");
       choice("LEVEL", lv, [this] { return static_cast<int>(std::lround(e_.metro_level * 10)); }, [this](int v) { e_.metro_level = static_cast<float>(v) / 10.0f; });
       choice("COUNT-IN", {"OFF", "1 BAR"}, [this] { return count_in_ ? 1 : 0; }, [this](int v) { count_in_ = v; });
+      choice("REC LENGTH", {"AUTO", "PATTERN", "AS PLAYED"}, [this] { return e_.rec_length; }, [this](int v) { e_.rec_length = v; });
       choice("REC QUANTIZE", {"OFF", "ON"}, [this] { return e_.rec_quantize ? 1 : 0; }, [this](int v) { e_.rec_quantize = v; });
       break;
     }
@@ -169,6 +170,7 @@ void App::menu_select(int i) {
     case 108: open_touch(); break;
     case 109: press_tape(); break;
     case 110: lift_tape(); break;
+    case 111: { auto g = e_.lock(); sound_everywhere(); break; }
     default: break;
   }
 }
@@ -216,7 +218,7 @@ void App::save_settings() {  // engine lock held
   o << "# CHISEL settings: written by CHISEL, safe to delete\n";
   o << midi_.to_text();
   o << "takeover " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
-  o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << '\n';
+  o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << ' ' << e_.rec_length << '\n';
   o << "input " << e_.input_mode << ' ' << e_.input_gain_db << '\n';
   const std::string text = o.str();
   FILE* f = std::fopen(settings_path().c_str(), "w");
@@ -243,7 +245,7 @@ void App::load_settings() {
     ls >> key;
     if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
     else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
-    else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; } }
+    else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); } }
     else if (key == "input") { int m = 0; float gdb = 0; if (ls >> m >> gdb) { e_.input_mode = std::clamp(m, 0, 3); e_.input_gain_db = std::clamp(gdb, -12.0f, 24.0f); } }
   }
 }

@@ -98,7 +98,39 @@ void App::tick(int64_t now) {
       save_settings();
     }
   }
+  housekeeping();
   update_lights();
+}
+
+// What the audio thread leaves for this one, so it never copies audio or makes a device itself.
+void App::housekeeping() {
+  dsp::SampleSource* rec;
+  { auto g = e_.lock(); rec = e_.to_settle(); }
+  if (rec) {  // a finished recording becomes a sample scenes can hold. Only this thread starts recordings or
+    auto s = rec->sample();  // deletes devices, so its buffer stays put while it's copied without the lock
+    std::pair<dsp::AudioBuf, dsp::AudioBuf> old;
+    auto g = e_.lock();
+    if (rec->can_settle()) old = rec->settle(std::move(s));
+    g.unlock();
+  }
+  int t = 0;
+  std::string id;
+  bool stale;
+  { auto g = e_.lock(); stale = e_.stale_spare(&t, &id); }
+  if (stale) {  // an effect a scene put away with its echo still inside: a clean one takes its place
+    auto fresh = dsp::make_device(id);
+    { auto g = e_.lock(); fresh = e_.freshen(t, std::move(fresh)); }
+  }
+  auto g = e_.lock();
+  const bool open = e_.track(t_).open;
+  if (take_open_ && !open) say_take(t_);
+  take_open_ = open;
+}
+
+void App::say_take(int t) {  // engine lock held
+  const auto& pat = e_.track(t).pattern;
+  const int bars = static_cast<int>(std::lround(pat.length * pat.step_beats() / 4));
+  say("TAKE · " + std::to_string(bars) + (bars == 1 ? " BAR" : " BARS") + (e_.playing() ? ", GOING ROUND" : "") + " · SHIFT + − UNDOES", 1800);
 }
 
 void App::set_view(View v) {
@@ -118,6 +150,7 @@ void App::set_view(View v) {
 
 void App::set_track(int t) {
   const int was = t_;
+  take_open_ = false;
   t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
   if (t_ != was) { last_key_note_ = engine::kNoNote; last_key_text_.clear(); }  // a note played on another track means nothing here
   fx_add_ = false;
@@ -338,6 +371,9 @@ void App::button(Button b, bool down, int64_t now) {
       if (!sh) {  // the sequencer's record: pads write notes, knobs write locks, while playing
         e_.seq_rec = !e_.seq_rec;
         rec_last_ = -1;
+        if (!e_.seq_rec) for (int t = 0; t < engine::kTracks; ++t) e_.end_take(t);
+        if (!e_.seq_rec && take_open_) { take_open_ = false; say_take(t_); break; }
+        if (e_.seq_rec && e_.runs_on(t_)) { say(e_.playing() ? "REC · RUNS ON UNTIL YOU PRESS REC AGAIN" : "REC ARMED · PRESS PLAY · RUNS ON UNTIL REC AGAIN", 1800); break; }
         const auto& pat = e_.track(t_).pattern;
         const double bars = pat.length * pat.step_beats() / 4.0;
         char len[24];
@@ -464,6 +500,7 @@ void App::b_button(int i) {
           for (const auto& sp : e_.song) bars += sp.bars;
           say(e_.song_on ? "SONG · " + std::to_string(e_.song.size()) + " PARTS, " + std::to_string(bars) + " BARS · PLAY FROM THE TOP" : "SONG OFF", 1800);
         } }
+      if (i == 1 && shift()) { sound_everywhere(); break; }
       if (i == 1) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
       if (i == 2) {
         std::vector<int> stored;
@@ -958,28 +995,11 @@ dsp::Device* App::dev() {
 }
 int App::page(const dsp::Device* d) const { auto it = page_.find(d); return it == page_.end() ? 0 : it->second; }
 
-namespace {
-std::vector<float> touch_state(dsp::Device* d) {
-  std::vector<float> v(d->touch.begin(), d->touch.end());
-  int n = 0;
-  if (const float* m = d->touch_more(&n)) v.insert(v.end(), m, m + n);
-  return v;
-}
-void set_touch_state(dsp::Device* d, const std::vector<float>& v) {
-  int n = 0;
-  float* m = d->touch_more(&n);
-  if (v.size() != d->touch.size() + static_cast<size_t>(n)) return;
-  std::copy_n(v.begin(), d->touch.size(), d->touch.begin());
-  if (m) std::copy(v.begin() + static_cast<long>(d->touch.size()), v.end(), m);
-}
-}  // namespace
-
 void App::begin_edit(dsp::Device* d) {
   edit_target_ = d;
   Edit e;
   e.t = t_; e.pos = pos_; e.id = std::string(d->id());
-  for (int k = 0; k < d->count(); ++k) e.before[static_cast<size_t>(k)] = d->get(k);
-  e.touch = touch_state(d);
+  d->read(e.before);
   undo_.push_back(e);
   if (undo_.size() > 64) undo_.erase(undo_.begin());
   redo_.clear();
@@ -1009,6 +1029,22 @@ void App::clear_steps() {  // ERASE + SEQ
   e_.release_locks(t_);
   pat = empty;
   say("CLEARED TRACK " + std::to_string(t_ + 1) + "'S STEPS · SHIFT + − UNDOES", 1500);
+}
+
+// Scenes have engines and effects of their own. This is for the sound the whole song shares:
+// the focused track's, with everything it's set to, into every scene there is.
+void App::sound_everywhere() {  // engine lock held
+  auto was = std::make_shared<std::vector<engine::SceneSound>>();
+  int over = 0;
+  const int n = e_.everywhere(t_, was.get(), &over);
+  if (n == 0) { say(over ? "NO DSP LEFT FOR IT IN THE OTHER SCENES" : "THERE'S ONLY THIS SCENE SO FAR", 1500); return; }
+  Edit u;
+  u.t = t_; u.sounds = was;
+  undo_.push_back(std::move(u));
+  if (undo_.size() > 64) undo_.erase(undo_.begin());
+  redo_.clear();
+  edit_target_ = nullptr;
+  say("TRACK " + std::to_string(t_ + 1) + "'S SOUND IS IN " + std::to_string(n) + " MORE SCENE" + (n == 1 ? "" : "S") + (over ? " · " + std::to_string(over) + " HAD NO DSP LEFT" : "") + " · SHIFT + − UNDOES", 2200);
 }
 
 void App::play_note(int note, float vel) {  // engine lock held
@@ -1043,11 +1079,18 @@ void App::undo(bool redo) {
     say(e_.lift(e.t, &steps) ? "LIFTED TRACK " + std::to_string(e.t + 1) + (steps ? " · ITS STEPS ARE BACK" : "") : "NOTHING TO UNDO");
     return;
   }
+  if (e.sounds) {  // EVERYWHERE: each scene gets its own sound back
+    e_.put_back(*e.sounds);
+    say("THE OTHER SCENES HAVE THEIR OWN SOUNDS BACK", 1400);
+    return;
+  }
   if (e.pattern) {  // a PRINT: swap the pattern and GEN's MODE back
     Edit now_state = e;
     now_state.pattern = std::make_shared<engine::Pattern>(tr.pattern);
     now_state.gen_mode = tr.gen.v[0];
     e_.release_locks(e.t);
+    tr.open = false;
+    if (e.t == t_) take_open_ = false;
     tr.pattern = *e.pattern;
     tr.gen.v[0] = e.gen_mode;
     to.push_back(now_state);
@@ -1057,9 +1100,8 @@ void App::undo(bool redo) {
   if (e.pos >= static_cast<int>(tr.lane.size()) || tr.lane[static_cast<size_t>(e.pos)]->id() != e.id) { say("CAN'T UNDO: LANE CHANGED"); return; }
   auto* d = tr.lane[static_cast<size_t>(e.pos)].get();
   Edit now_state = e;
-  for (int k = 0; k < d->count(); ++k) { now_state.before[static_cast<size_t>(k)] = d->get(k); d->set(k, e.before[static_cast<size_t>(k)]); }
-  now_state.touch = touch_state(d);
-  set_touch_state(d, e.touch);
+  d->read(now_state.before);
+  d->write(e.before);
   to.push_back(now_state);
   edit_target_ = nullptr;
   say(redo ? "REDO" : "UNDO");

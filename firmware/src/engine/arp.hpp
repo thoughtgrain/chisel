@@ -32,14 +32,17 @@ inline constexpr int kArpLoopCount = 6;
 
 struct ArpEvent { int note; float vel; double at, off; };
 
-class Arp {
- public:
-  Arp() { pool_.reserve(64); notes_.reserve(64); sound_.reserve(256); last_.reserve(64); }  // no allocation on the audio thread
-  // settings, edited by the UI and saved with the project
+// What the arp is set to: edited by the UI, saved with the project, kept by each scene.
+struct ArpSettings {
   bool on = false, latch = false;
   int mode = 8, rate = 2, octaves = 1, gate = 50, chord = 0, repeat = 1, humanize = 0;
   int hits = 0, steps = 16, rotate = 0, mutate = 0;  // hits 0 = every step
   int prob = 100, random = 0, jump = 0, loop = 0;    // loop: index into kArpLoops
+};
+
+class Arp : public ArpSettings {
+ public:
+  Arp() { pool_.reserve(64); notes_.reserve(64); sound_.reserve(256); last_.reserve(64); }  // no allocation on the audio thread
 
   void hold(int note, float vel);   // a key or step goes down
   void release(int note);           // and up (latch keeps the set until new keys arrive)

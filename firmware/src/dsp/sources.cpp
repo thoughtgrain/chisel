@@ -57,8 +57,15 @@ SamplePtr SampleSource::sample() const {
   if (!dirty_ && sample_) return sample_;
   auto s = std::make_shared<Sample>();  // recorded audio becomes a fresh sample (UI thread only)
   s->l.assign(buf_l_.begin(), buf_l_.end()); s->r.assign(buf_r_.begin(), buf_r_.end());
-  s->path = sample_ ? sample_->path : "";
-  return s;
+  return s;  // no path: it isn't the file it started from any more
+}
+
+std::pair<AudioBuf, AudioBuf> SampleSource::settle(SamplePtr s) {
+  const size_t n = std::min(buf_l_.size(), s->l.size());
+  sample_ = std::move(s);
+  buf_l_ = {const_cast<float*>(sample_->l.data()), n}; buf_r_ = {const_cast<float*>(sample_->r.data()), n};
+  owned_ = dirty_ = false;
+  return {std::move(own_l_), std::move(own_r_)};
 }
 
 void SampleSource::ensure_record_buffer(float seconds) {

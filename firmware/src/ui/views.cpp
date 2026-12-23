@@ -433,7 +433,7 @@ screen::Model App::view_model() {  // engine lock held
       m.view = "SCENES";
       m.device = std::string("BANK ") + "ABCDEFGH"[scene_bank_];
       const char* q[3] = {"LAUNCH 1 BAR", "LAUNCH BEAT", "LAUNCH NOW"};
-      m.b = {chain_ ? "DONE" : e_.song_on ? "SONG ON" : "SONG", q[e_.launch_quantize], "RANDOM"};
+      m.b = {chain_ ? "DONE" : e_.song_on ? "SONG ON" : "SONG", shift() ? "SOUND TO ALL" : q[e_.launch_quantize], "RANDOM"};
       m.b_on = chain_ || e_.song_on ? 0 : -1;
       m.vis = screen::Model::Vis::Scenes;
       m.tag = std::string(1, "ABCDEFGH"[scene_bank_]);
@@ -556,7 +556,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"PAGE −", "The previous page of settings."}, {"PAGE +", "The next page of settings."}, {"ENGINE", "Choose this track's engine."},
     {"BYPASS", "Bypass this effect; press again to bring it back."}, {"BYPASSED", "This effect is bypassed; press to bring it back."},
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
-    {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."},
+    {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},
     {"RESET", "Every macro back to zero."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
     {"PRESS", "Press the last bars this track played onto its tape. The steps come off the engine, so it's free for another layer."},
@@ -569,9 +569,10 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"BIPOLAR", "Moves both ways. Press for one way."}, {"UNIPOLAR", "Moves one way. Press for both ways."},
     {"OCT −", "Down an octave, or one tuning period."}, {"OCT +", "Up an octave, or one tuning period."}, {"TYPE", "The next tuning."},
     {"TRACK", "Level, pan, filter and sends for the track PAD BANK picked."}, {"MAIN", "The main level and compressor."},
-    {"MONITOR", "Hear the input through this track."}, {"GEN", "Open GEN, this track's algorithmic sequencer."}, {"MORE", "Ratchet, chord and accent; SHIFT for length, speed and swing."}};
+    {"MONITOR", "Hear the input through this track."}, {"GEN", "Open GEN, this track's algorithmic sequencer."}, {"MORE", "Ratchet, chord and accent; SHIFT for length, speed and swing. Again: pressure."}, {"PRESSURE", "How the step leans on its note: how hard, and in what shape. SEQ RECORD writes it from the pads."}};
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
+    {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH in METRONOME). SHIFT: record the main output."},
     {"SEQ", "SCENES: store, cue and morph scenes. SHIFT: STEPS, the step sequencer."},
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the chain on pads 1-12, modulators on 13-16. SHIFT: choose the effect for the selected slot."},
