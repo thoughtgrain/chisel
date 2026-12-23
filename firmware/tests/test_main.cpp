@@ -2244,6 +2244,88 @@ void test_scene_sounds() {
   }
 }
 
+// A second sound that comes in when a note is held or leaned on, while the first stays.
+void test_second_sound() {
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto secs = [&](engine::Engine& e, double t) { float pk = 0; for (int k = 0; k < t * 44100 / dsp::kBlock; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) pk = std::max(pk, std::fabs(x)); } return pk; };
+  auto in = [](engine::Engine& e, int t) { int n = 0; for (auto& j : e.track(t).joining) n += j.on && j.in; return n; };
+  std::string err;
+  HeapEngine h; auto& e = *h;
+  {
+    auto g = e.lock();
+    CHECK(!e.set_second(1, "swarm"));                    // nothing on the track yet
+    e.replace(1, 0, "lattice");
+    const size_t n = e.track(1).lane.size();
+    e.track(1).mods[0].targets[0] = {2, 0, 0.5f};
+    CHECK(!e.set_second(1, "strike") && !e.set_second(1, "echo") && e.set_second(1, "swarm"));
+    CHECK(e.track(1).lane.size() == n + 1 && e.track(1).second() && e.track(1).second()->id() == "swarm" && e.track(1).mods[0].targets[0].pos == 3);
+    CHECK(!e.move(1, 1, 1) && !e.move(1, 2, -1));        // it stays beside the first
+    CHECK(e.add(1, "chorus", 1) && e.track(1).lane[2]->id() == "chorus" && e.add(1, "phaser") && !e.has_room(1));  // and takes no effect's place
+    e.track(1).source()->set(params::param_index(e.track(1).source()->spec(), "TUNING"), 0.5f);
+    e.track(1).second()->join = {dsp::pick_at(dsp::kByHold, 3), 0.3f, 0.8f, 1.0f, 0};
+    e.track(0).pattern = engine::Pattern{};
+    e.note_on(1, 4, 0.9f);
+  }
+  secs(e, 0.1);
+  { auto g = e.lock(); CHECK(in(e, 1) == 0); e.note_off(1, 4); }
+  secs(e, 1.0);
+  { auto g = e.lock(); CHECK(in(e, 1) == 0 && e.track(1).join_gain == 0); e.note_on(1, 4, 0.9f); }  // a tap never brings it in
+  secs(e, 1.0);
+  { auto g = e.lock(); CHECK(in(e, 1) == 1 && e.track(1).join_gain > 0.8f && e.track(1).first_gain > 0.999f);
+    CHECK(e.track(1).second()->tuning() == e.track(1).source()->tuning());
+    e.track(1).second()->join[dsp::kJoinFirst] = 0.0f; }
+  secs(e, 0.6);
+  { auto g = e.lock(); CHECK(e.track(1).first_gain < 0.2f); e.note_off(1, 4); CHECK(in(e, 1) == 0); }
+  secs(e, 0.6);
+  { auto g = e.lock(); CHECK(e.track(1).first_gain > 0.95f);
+    e.track(1).second()->join[dsp::kJoinFirst] = 1; e.track(1).second()->join[dsp::kJoinBy] = dsp::pick_at(dsp::kByLean, 3); e.note_on(1, 2, 0.9f); }
+  secs(e, 1.0);
+  { auto g = e.lock(); CHECK(in(e, 1) == 0); e.pressure(1, 2, 0.8f); }                             // only leaning does it now
+  secs(e, 0.3);
+  { auto g = e.lock(); CHECK(in(e, 1) == 1 && e.track(1).join_gain > 0.5f); e.note_off(1, 2);
+    // steps do the same: a short one is a tap, a long one brings it in, and a drawn lean too
+    e.track(1).second()->join[dsp::kJoinBy] = dsp::pick_at(dsp::kByEither, 3);
+    auto& p = e.track(1).pattern;
+    p = engine::Pattern{}; p.rows[0][0].on = true; p.rows[0][0].gate = 1; e.play(); }
+  secs(e, 1.5);
+  { auto g = e.lock(); bool any = false; for (auto& j : e.track(1).joining) any |= j.in && j.on; CHECK(!any);
+    e.stop(); e.track(1).pattern.rows[0][0].gate = 10; e.play(); }
+  secs(e, 0.9);
+  { auto g = e.lock(); CHECK(in(e, 1) == 1); e.stop(); CHECK(in(e, 1) == 0);
+    // saved, and each scene has its own, even twice the same engine
+    e.store_scene(1);
+    CHECK(e.set_second(1, "lattice") && e.track(1).second()->join[dsp::kJoinLevel] > 0.79f);
+    e.track(1).source()->set(1, 0.1f); e.track(1).second()->set(1, 0.9f);
+    e.cue_scene(0); CHECK(e.track(1).second()->id() == "swarm");
+    e.cue_scene(1); CHECK(e.track(1).second()->id() == "lattice" && std::fabs(e.track(1).source()->get(1) - 0.1f) < 1e-4f && std::fabs(e.track(1).second()->get(1) - 0.9f) < 1e-4f);
+    CHECK(e.made_late == 0 && files::save_project(e, "second", &err)); }
+  { HeapEngine hb; auto& b = *hb; auto g = b.lock();
+    CHECK(files::load_project(b, "second", &err) && b.track(1).second() && b.track(1).second()->id() == "lattice");
+    CHECK(std::fabs(b.track(1).second()->join[dsp::kJoinLevel] - 0.8f) < 1e-3f && std::fabs(b.track(1).second()->get(1) - 0.9f) < 1e-3f);
+    b.cue_scene(0); CHECK(b.track(1).second() && b.track(1).second()->id() == "swarm" && b.made_late == 0);
+    CHECK(b.set_second(1, "") && !b.track(1).second() && b.track(1).mods[0].targets[0].pos == 2 + 1);   // the chorus is still in front of it
+    CHECK(b.set_second(1, "sampler") && b.replace(1, 0, "stream") && !b.track(1).second()); }
+  // each kind makes a sound, and stays finite and under full scale
+  Rig rg;
+  { auto g = rg.e.lock(); rg.e.replace(1, 0, "lattice"); rg.e.track(0).pattern = engine::Pattern{}; }
+  rg.send(tap(Button::PadBank));
+  rg.send(tap(Button::B1)); rg.send(tap(Button::B1));
+  CHECK(rg.app.model().view == "2ND" && rg.app.model().rows[0][0].value == "OFF");
+  for (int kind = 1; kind < 6; ++kind) {
+    rg.send({0xB0, 16, 0}); rg.send({0xB0, 16, 127}); rg.send({0xB0, 16, static_cast<uint8_t>(kind * 21 + 10)});
+    const auto m = rg.app.model();
+    CHECK(m.rows[0][0].value != "OFF" && m.rows[1][1].value == "STAYS");
+    { auto g = rg.e.lock(); CHECK(rg.e.track(1).second() != nullptr); rg.e.note_on(1, 0, 0.8f); }
+    secs(rg.e, 0.9);
+    { auto g = rg.e.lock(); rg.e.pressure(1, 0, 0.9f); CHECK(in(rg.e, 1) == 1); rg.e.track(1).source()->kill(); }
+    const float pk = secs(rg.e, 0.8);
+    CHECK(pk > 0.01f && pk < 1.0f);
+    { auto g = rg.e.lock(); rg.e.note_off(1, 0); }
+  }
+  rg.send(tap(Button::SampleSelect));
+  CHECK(rg.app.model().b[1] == "TO: 2ND");
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -2276,6 +2358,7 @@ int main() {
   test_tape();
   test_song();
   test_scene_sounds();
+  test_second_sound();
   test_parity();
   test_engine_lanes();
   test_engine_audio();

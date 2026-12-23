@@ -72,7 +72,9 @@ The one addition is **pad pressure**. Perform macros, the action pads, and per-v
 
 ## Scenes
 
-128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. Launch, quantize, chain, chance, rule and lock work as on the S-4; [Navigation](04-navigation.md) has the details. A scene stores each lane's order and bypass state, so a scene change can reroute a track.
+128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. Launch, quantize, chain, chance, rule and lock work as on the S-4; [Navigation](04-navigation.md) has the details. A scene stores each lane whole: its engine, a second engine if it has one, the effects in order, their bypass and every setting. So a scene change can turn a track into something else.
+
+That has to happen between two audio periods, and making an effect takes longer than one. So each track keeps a spare of every device its other scenes use, made ahead of time, and changing scene only moves pointers and copies settings. A device both scenes use stays put and keeps ringing.
 
 ## Voice and DSP budget
 

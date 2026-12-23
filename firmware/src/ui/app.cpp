@@ -194,8 +194,8 @@ void App::button(Button b, bool down, int64_t now) {
         if (erase_) { erase_lane(pos_); return; }
         if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); return; }
         auto& tr = e_.track(t_);
-        if (pos_ == 0) open_list(ListState::Mode::Source);
-        else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+        (void)tr;
+        open_slot_list();
       }
       return;
     }
@@ -244,8 +244,8 @@ void App::button(Button b, bool down, int64_t now) {
         auto g = e_.lock();
         auto& tr = e_.track(t_);
         mod_edit_ = false;
-        if (pos_ == 0) open_list(ListState::Mode::Source);
-        else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+        (void)tr;
+        open_slot_list();
         break;
       }
       set_view(View::Effects);
@@ -313,7 +313,7 @@ void App::button(Button b, bool down, int64_t now) {
       else { g.unlock(); press_tape(); }  // engines with no loop of their own: press what they played into the track's
       break;
     }
-    case Button::SampleSelect:
+    case Button::SampleSelect: {
       if (sh) {  // SAVE SAMPLE: the focused engine's buffer to the card
         auto g = e_.lock();
         auto* s = e_.track(t_).source();
@@ -323,14 +323,18 @@ void App::button(Button b, bool down, int64_t now) {
         say(files::save_wav(path, smp->l, smp->r, &err) ? "SAVED " + path.substr(path.rfind('/') + 1) : "SAVE FAILED: " + err, 2500);
         break;
       }
+      bool second_first;  // from the 2ND page, or its slot, the file is for the second sound
+      { auto g = e_.lock(); second_first = (view_ == View::Sound || view_ == View::Effects) && (pos_ == 1 || on_second(dev())); }
       set_view(View::Browser);
       {
         auto g = e_.lock();
         auto* s = e_.track(t_).source();
-        load_to_ = s && s->uses_sample() ? 0 : 1;  // an engine that takes no samples: the tape does
+        const auto* two = e_.track(t_).second();
+        load_to_ = two && two->uses_sample() && second_first ? 3 : s && s->uses_sample() ? 0 : 1;  // an engine that takes no samples: the tape does
         open_list(ListState::Mode::Browser);
       }
       break;
+    }
     case Button::TapTempo:
       if (sh) { open_settings(Page::Metronome); break; }
       { auto g = e_.lock(); e_.tap_tempo(now); }
@@ -429,9 +433,10 @@ void App::b_button(int i) {
     if (i == 0) { list_ = ListState{}; if (view_ == View::Browser || view_ == View::Project) view_ = prev_view_; }
     if (i == 1 && list_.mode == ListState::Mode::Browser) {
       auto* s = e_.track(t_).source();
-      load_to_ = (load_to_ + 1) % 3;
+      auto* two = e_.track(t_).second();
+      load_to_ = (load_to_ + 1) % (two && two->uses_sample() ? 4 : 3);
       if (load_to_ == 0 && !(s && s->uses_sample())) load_to_ = 1;
-      static constexpr const char* kSays[] = {"INTO THE ENGINE", "ONTO THE TAPE, FITTED TO WHOLE BARS", "DISC: PLAYED FROM THE CARD (STREAM)"};
+      static constexpr const char* kSays[] = {"INTO THE ENGINE", "ONTO THE TAPE, FITTED TO WHOLE BARS", "DISC: PLAYED FROM THE CARD (STREAM)", "THE SECOND SOUND: COMES IN WHEN HELD"};
       say(kSays[load_to_], 1200);
     }
     if (i == 2) { g.unlock(); list_select(); }
@@ -541,7 +546,7 @@ void App::encoder(int delta) {
   if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); return; }
   if (view_ == View::Effects && push_held_ && !mod_edit_) {  // push held and turned: move the selected effect
     push_used_ = true;
-    if (pos_ == 0) { say("THE ENGINE STAYS FIRST"); return; }
+    if (pos_ == 0 || (pos_ == 1 && e_.track(t_).second())) { say("THE ENGINES STAY FIRST"); return; }
     const int dir = delta > 0 ? 1 : -1, to = pos_ + dir;
     if (to >= 1 && to < static_cast<int>(e_.track(t_).lane.size()) && e_.move(t_, pos_, dir)) { pos_ = to; say(std::string(dev()->spec().name) + " → " + std::to_string(pos_ + 1), 900); }
     return;
@@ -624,8 +629,8 @@ void App::encoder_push() {
   }
   if (view_ == View::Effects) {  // choose what goes in the selected slot
     auto& tr = e_.track(t_);
-    if (pos_ == 0) open_list(ListState::Mode::Source);
-    else open_list(tr.lane[static_cast<size_t>(pos_)]->spec().kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+    (void)tr;
+    open_slot_list();
     return;
   }
   if (view_ == View::Sound && panel_ == Panel::None) {  // ZOOM the sample engine's picture: x1 → x2 → x4 → x8 → x16
@@ -651,7 +656,7 @@ std::vector<int> App::plist(const dsp::Device* d) const {
 }
 int App::dev_pages(const dsp::Device* d) const {
   const int n = std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage);
-  return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0);
+  return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0) + (has_second_page(d) ? 1 : 0);
 }
 bool App::on_touch(const dsp::Device* d) const {
   return d && d->has_touch() && (view_ == View::Sound || view_ == View::Effects) && std::min(page(d), dev_pages(d) - 1) == dev_pages(d) - 1;
@@ -659,10 +664,10 @@ bool App::on_touch(const dsp::Device* d) const {
 std::vector<screen::Cell> App::device_cells(const dsp::Device* d) const {
   std::vector<screen::Cell> cells;
   for (int idx : plist(d)) cells.push_back(screen::Cell{d->label(idx), d->text(idx), d->get(idx)});
-  if (dev_pages(d) * kPerPage > static_cast<int>(cells.size()) && d->has_touch() && (view_ == View::Sound || view_ == View::Effects)) {
-    cells.resize(static_cast<size_t>((dev_pages(d) - 1) * kPerPage));
-    for (int i = 0; i < dsp::kTouchParams; ++i) cells.push_back(screen::Cell{d->touch_label(i), d->touch_text(i), d->touch_get(i)});
-  }
+  const bool touch = d->has_touch() && (view_ == View::Sound || view_ == View::Effects), second = has_second_page(d);
+  if (touch || second) cells.resize(static_cast<size_t>((dev_pages(d) - touch - second) * kPerPage));  // those pages start on a fresh one
+  if (second) { for (auto& c : second_cells()) cells.push_back(c); }
+  if (touch) for (int i = 0; i < dsp::kTouchParams; ++i) cells.push_back(screen::Cell{d->touch_label(i), d->touch_text(i), d->touch_get(i)});
   return cells;
 }
 int App::dev_param(const dsp::Device* d, int col) const {
@@ -736,6 +741,7 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
   auto bin = [](int v, int n) { return (static_cast<float>(v) + 0.5f) / static_cast<float>(n); };  // for floor(pos * n) setters
   auto device = [&]() -> std::optional<KnobTarget> {
     auto* d = dev();
+    if (on_second(d)) return second_target(slot(col));
     if (on_touch(d)) {
       const int sel = d->id() == "strike" ? static_cast<dsp::Strike*>(d)->selected() : 0;  // INTO is per drum
       return KnobTarget{&d->touch, slot(col) + 10 * (slot(col) == dsp::kInto ? sel : 0), d->touch_get(slot(col))};
@@ -835,6 +841,13 @@ void App::absolute(surface::Control c, int value) {
   if (erase_ && device_knobs) {  // ERASE + knob: back to the default
     auto* d = dev();
     int idx = dev_param(d, col);
+    if (on_second(d)) {
+      auto* two = e_.track(t_).second();
+      if (!two) return;
+      if (slot(col) == 0) { e_.set_second(t_, ""); say("THE SECOND SOUND IS GONE"); return; }
+      second_knob(slot(col), slot(col) == 1 ? 0.83f : slot(col) == 2 ? 0.3f : slot(col) == 3 ? 0.7f : slot(col) == 4 ? 1.0f : 0.0f);
+      return;
+    }
     if (on_touch(d)) {
       begin_edit(d);
       d->touch_set(slot(col), dsp::make_device(d->id())->touch_get(slot(col)));
@@ -895,6 +908,7 @@ void App::absolute(surface::Control c, int value) {
         break;
       }
       auto* d = dev();
+      if (on_second(d)) { second_knob(slot(col), pos01); break; }
       if (on_touch(d)) {
         if (edit_target_ != d) begin_edit(d);
         d->touch_set(slot(col), pos01);
@@ -1125,7 +1139,8 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
   switch (mode) {
     case ListState::Mode::Source:
       list_.title = "SOURCES";
-      for (int i = 0; i < params::kDeviceCount; ++i) if (params::kDevices[i].kind == params::DeviceKind::Source) add_device(params::kDevices[i], left + freed);
+      if (pos_ == 1) list_.title = "SECOND SOUNDS";
+      for (int i = 0; i < params::kDeviceCount; ++i) if (params::kDevices[i].kind == params::DeviceKind::Source && (pos_ != 1 || engine::Engine::can_join(params::kDevices[i].id))) add_device(params::kDevices[i], left + freed);
       break;
     case ListState::Mode::Core:
       list_.title = cur->spec().name;
@@ -1207,9 +1222,10 @@ void App::list_select() {
       break;
     case ListState::Mode::Browser: {
       view_ = prev_view_;
-      auto* s = tr.source();
+      const bool to_second = load_to_ == 3 && tr.second();
+      auto* s = to_second ? tr.second() : tr.source();
       if (id.empty()) break;
-      if (load_to_ != 0) { g.unlock(); load_to(id); return; }
+      if (load_to_ != 0 && !to_second) { g.unlock(); load_to(id); return; }
       if (!s || !s->uses_sample()) { say("THIS ENGINE TAKES NO SAMPLES"); break; }
       // the budget counts what's loaded now, minus what this load replaces
       const size_t used = files::memory_in_use(e_) - s->memory_bytes();
@@ -1220,7 +1236,7 @@ void App::list_select() {
       const double max_s = lp ? lp->tape_seconds() : 0;  // LOOPER keeps its first TAPE seconds
       auto got = files::prepare_sample(id, stream, free_bytes, max_s);
       g.lock();
-      s = tr.source();  // the lane may have changed while the file was read
+      s = to_second ? tr.second() : tr.source();  // the lane may have changed while the file was read
       if (!s || !s->uses_sample()) break;
       const std::string name = id.substr(id.rfind('/') + 1);
       if (got.disk && s->set_disk(got.disk)) { say("STREAMING " + name + " FROM THE CARD", 1800); break; }
@@ -1258,7 +1274,7 @@ void App::effects_slot(int p) {
   const int n = static_cast<int>(tr.lane.size());
   mod_edit_ = false; mod_steps_ = false;
   if (p >= n) {
-    if (p == n && e_.has_room(t_)) { add_at_ = std::clamp(pos_ + 1, 1, n); open_list(ListState::Mode::Add); }  // straight after the selected slot
+    if (p == n && e_.has_room(t_)) { add_at_ = std::clamp(pos_ + 1, tr.second() ? 2 : 1, n); open_list(ListState::Mode::Add); }  // straight after the selected slot
     else say(e_.has_room(t_) ? "EMPTY · THE NEXT PAD ADDS AN EFFECT" : "NO ROOM IN THIS CHAIN");
     return;
   }
@@ -1273,7 +1289,7 @@ void App::erase_lane(int p) {
   if (p == 0) { say("THE ENGINE STAYS · SHIFT + SAMPLE SWAPS IT"); return; }
   auto* d = tr.lane[static_cast<size_t>(p)].get();
   std::string name = d->spec().name;
-  if (d->spec().kind == params::DeviceKind::Insert) { e_.remove(t_, p); pos_ = p - 1; say("REMOVED " + name); return; }
+  if (d->spec().kind != params::DeviceKind::Core) { e_.remove(t_, p); pos_ = p - 1; say("REMOVED " + name); return; }
   bool was_off = tr.bypass[static_cast<size_t>(p)];
   e_.toggle_bypass(t_, p);
   if (was_off == static_cast<bool>(tr.bypass[static_cast<size_t>(p)])) say("NOT ENOUGH DSP");

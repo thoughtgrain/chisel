@@ -192,6 +192,15 @@ class App {
   bool on_touch(const dsp::Device* d) const;
   std::vector<screen::Cell> device_cells(const dsp::Device* d) const;
   void open_touch();
+  // 2ND: a second sound that comes in when a note is held or leaned on (second_view.cpp)
+  bool on_second(const dsp::Device* d) const;
+  bool has_second_page(const dsp::Device* d) const;
+  std::vector<screen::Cell> second_cells() const;
+  std::optional<KnobTarget> second_target(int k);
+  void second_knob(int k, float pos01);
+  void second_visual(dsp::Visual& v);
+  void open_second();
+  void open_slot_list();                // what can go in the selected slot
   void press_tape();
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
   void clear_steps();

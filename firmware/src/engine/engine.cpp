@@ -189,7 +189,7 @@ int Engine::insert_count(int t) const {
 }
 
 bool Engine::has_room(int t) const {
-  return static_cast<int>(track(t).lane.size()) < params::kLaneMax && insert_count(t) < params::kInsertMax;
+  return static_cast<int>(track(t).lane.size()) - (track(t).second() ? 1 : 0) < params::kLaneMax && insert_count(t) < params::kInsertMax;
 }
 
 bool Engine::add(int t, std::string_view id, int at) {
@@ -199,6 +199,7 @@ bool Engine::add(int t, std::string_view id, int at) {
   auto& tr = track(t);
   const int n = static_cast<int>(tr.lane.size());
   if (at < 1 || at > n) at = n;
+  if (tr.second()) at = std::max(at, 2);  // the second sound stays beside the first
   tr.lane.insert(tr.lane.begin() + at, dsp::make_device(id));
   tr.bypass.insert(tr.bypass.begin() + at, false);
   if (at < n) {  // devices after it moved up one: their mappings and locks go with them
@@ -215,27 +216,34 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   const auto* spec = params::find(id);
   if (!spec) return false;
   auto& cur = tr.lane[static_cast<size_t>(pos)];
-  bool source_slot = pos == 0;
+  const bool source_slot = pos == 0 || cur->spec().kind == params::DeviceKind::Source;
+  if (pos > 0 && source_slot && !can_join(id)) return false;
   if (source_slot != (spec->kind == params::DeviceKind::Source)) return false;
   if (!source_slot && !(is_insert(cur->id()) && spec->kind == params::DeviceKind::Insert)) return false;
   int freed = tr.bypass[static_cast<size_t>(pos)] ? 0 : cur->spec().cost;
   if (project_cost() - freed + spec->cost > params::kBudget) return false;
   auto old_sample = cur->sample();
   cur->all_off();
-  if (source_slot) out_off(t);  // the new engine maps notes its own way: let go under the old one
+  const auto join = cur->join;
+  if (pos == 0) out_off(t);  // the new engine maps notes its own way: let go under the old one
   tr.spare.push_back({std::move(cur), true});  // another scene may use it; stock() decides
   cur = dsp::make_device(id);
+  if (pos > 0) cur->join = join;
+  for (auto& j : tr.joining) j.on = false;
   if (cur->uses_sample()) cur->set_sample(old_sample ? old_sample : make_init_sample());
   tr.bypass[static_cast<size_t>(pos)] = false;
   for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos == pos) tg = ModTarget{};
   tr.pattern.replaced_pos(pos);
+  if (pos == 0 && tr.second() && !sequenced(tr.source())) remove(t, 1);  // no notes, nothing to join
   stock();
   return true;
 }
 
 bool Engine::remove(int t, int pos) {
   auto& tr = track(t);
-  if (pos <= 0 || pos >= static_cast<int>(tr.lane.size()) || !is_insert(tr.lane[static_cast<size_t>(pos)]->id())) return false;
+  if (pos <= 0 || pos >= static_cast<int>(tr.lane.size())) return false;
+  if (!is_insert(tr.lane[static_cast<size_t>(pos)]->id()) && !(pos == 1 && tr.second())) return false;
+  tr.lane[static_cast<size_t>(pos)]->all_off();
   tr.spare.push_back({std::move(tr.lane[static_cast<size_t>(pos)]), true});
   tr.lane.erase(tr.lane.begin() + pos);
   tr.bypass.erase(tr.bypass.begin() + pos);
@@ -253,6 +261,7 @@ bool Engine::move(int t, int pos, int dir) {
   auto& tr = track(t);
   int to = pos + dir;
   if (pos <= 0 || to <= 0 || to >= static_cast<int>(tr.lane.size())) return false;
+  if (tr.second() && (pos == 1 || to == 1)) return false;
   std::swap(tr.lane[static_cast<size_t>(pos)], tr.lane[static_cast<size_t>(to)]);
   bool b = tr.bypass[static_cast<size_t>(pos)];
   tr.bypass[static_cast<size_t>(pos)] = tr.bypass[static_cast<size_t>(to)];
@@ -275,6 +284,93 @@ void Engine::toggle_bypass(int t, int pos) {
   (void)is_core;
 }
 
+/* ---------------------------------------------------------------- the second sound */
+
+bool Engine::set_second(int t, std::string_view id) {
+  auto& tr = track(t);
+  if (id.empty()) return tr.second() && remove(t, 1);
+  if (!can_join(id) || !sequenced(tr.source())) return false;
+  if (tr.second()) return replace(t, 1, id);
+  const auto* spec = params::find(id);
+  if (!can_afford(spec->cost)) return false;
+  tr.lane.insert(tr.lane.begin() + 1, dsp::make_device(id));
+  tr.bypass.insert(tr.bypass.begin() + 1, false);
+  if (tr.lane[1]->uses_sample()) tr.lane[1]->set_sample(make_init_sample());
+  for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= 1) ++tg.pos;
+  tr.pattern.inserted_pos(1);
+  tr.join_gain = 0; tr.first_gain = 1;
+  for (auto& j : tr.joining) j.on = false;
+  stock();
+  return true;
+}
+
+namespace {
+// The same key on the second engine. Between tuned engines the tuning is shared, so a degree is
+// a degree; a drum holds the root; SAMPLER counts semitones from middle C.
+int joined_note(const dsp::Device& a, const dsp::Device& b, int note) {
+  const double octaves = a.id() == "strike" ? 0.0 : a.tuning() >= 0 ? static_cast<double>(note) / dsp::degrees_per_period(a.tuning()) : (note - 60) / 12.0;
+  return b.tuning() >= 0 ? static_cast<int>(std::lround(octaves * dsp::degrees_per_period(b.tuning()))) : 60 + static_cast<int>(std::lround(octaves * 12));
+}
+}  // namespace
+
+void Engine::src_on(Track& tr, int note, float vel) {
+  auto* s = tr.source();
+  if (!s) return;
+  s->note_on(note, vel);
+  if (!tr.second()) return;
+  Track::Joining* to = &tr.joining[0];
+  for (auto& j : tr.joining) { if (j.on && j.note == note) { to = &j; break; } if (!j.on) to = &j; }
+  if (to->on && to->in) tr.second()->note_off(to->as);
+  *to = Track::Joining{true, false, note, 0, vel, 0, 0};
+}
+void Engine::src_off(Track& tr, int note) {
+  if (auto* s = tr.source()) s->note_off(note);
+  for (auto& j : tr.joining) {
+    if (!j.on || j.note != note) continue;
+    if (j.in && tr.second()) tr.second()->note_off(j.as);
+    j.on = false;
+  }
+}
+void Engine::src_all_off(Track& tr) {
+  if (auto* s = tr.source()) s->all_off();
+  if (auto* s = tr.second()) s->all_off();
+  for (auto& j : tr.joining) j.on = false;
+}
+
+float Engine::join_age(int t, float* press) const {
+  float best = -1;
+  for (const auto& j : track(t).joining) if (j.on && (best < 0 || j.age < best)) { best = j.age; if (press) *press = j.press; }
+  return best;
+}
+
+// Bring the second sound in under the notes that have earned it, once a period.
+void Engine::run_second(Track& tr, int n) {
+  auto& s = *tr.second();
+  const auto& a = *tr.source();
+  const float dt = static_cast<float>(n) / kSr, after = dsp::join_seconds(s.join[dsp::kJoinAfter]);
+  const int by = dsp::pick(s.join[dsp::kJoinBy], dsp::kByCount);
+  float want = -1;
+  for (auto& j : tr.joining) {
+    if (!j.on) continue;
+    j.age += dt;
+    const bool held = by != dsp::kByLean && j.age >= after, leaned = by != dsp::kByHold && j.press > 0.12f;
+    if (!j.in && (held || leaned)) {
+      if (a.tuning() >= 0 && s.tuning() >= 0)  // one tuning and root for both
+        for (const char* p : {"TUNING", "ROOT"}) s.set(params::param_index(s.spec(), p), a.get(params::param_index(a.spec(), p)));
+      j.as = joined_note(a, s, j.note);
+      s.note_on(j.as, std::max(j.vel, j.press));
+      j.in = true;
+    }
+    if (!j.in) continue;
+    s.pressure(j.as, j.press);
+    want = std::max(want, held ? 1.0f : std::min(1.0f, j.press * 1.25f));
+  }
+  // let go: it stays as loud as it was while it dies away, and the first comes back up
+  if (want >= 0) tr.join_gain += (want - tr.join_gain) * std::min(1.0f, dt * 12.0f);
+  const float first = want >= 0 ? 1.0f - (1.0f - s.join[dsp::kJoinFirst]) * tr.join_gain : 1.0f;
+  tr.first_gain += (first - tr.first_gain) * std::min(1.0f, dt * 12.0f);
+}
+
 /* ---------------------------------------------------------------- notes and transport */
 
 void Engine::note_on(int t, int note, float vel, bool from_midi) {
@@ -295,7 +391,7 @@ void Engine::play_on(Track& tr, int note, float vel) {
   if (!s) return;
   if (playing_ && preroll_ <= 0) tr.heard.note(beat_ - top_);
   if (tr.arp.on && sequenced(s)) { tr.arp.hold(note, vel); return; }
-  s->note_on(note, vel);
+  src_on(tr, note, vel);
   emit(static_cast<int>(&tr - tracks_.data()), note, vel, true, by_hand_);
 }
 void Engine::play_off(Track& tr, int note) {
@@ -303,7 +399,7 @@ void Engine::play_off(Track& tr, int note) {
   if (!s) return;
   if (playing_ && preroll_ <= 0 && tr.heard.note_first >= 0) tr.heard.note(beat_ - top_);
   if (tr.arp.on && sequenced(s)) { tr.arp.release(note); return; }
-  s->note_off(note);
+  src_off(tr, note);
   emit(static_cast<int>(&tr - tracks_.data()), note, 0, false, by_hand_);
 }
 
@@ -365,13 +461,13 @@ void Engine::run_pending(double from, double to) {
     if (!src) continue;
     for (size_t i = 0; i < tr.pending_off.size();) {
       if (tr.pending_off[i].at < to) {
-        if (tr.pending_off[i].raw) { src->note_off(tr.pending_off[i].note); emit(static_cast<int>(&tr - tracks_.data()), tr.pending_off[i].note, 0, false, false); } else play_off(tr, tr.pending_off[i].note);
+        if (tr.pending_off[i].raw) { src_off(tr, tr.pending_off[i].note); emit(static_cast<int>(&tr - tracks_.data()), tr.pending_off[i].note, 0, false, false); } else play_off(tr, tr.pending_off[i].note);
         tr.pending_off[i] = tr.pending_off.back(); tr.pending_off.pop_back();
       } else ++i;
     }
     for (size_t i = 0; i < tr.pending_on.size();) {
       if (tr.pending_on[i].at < to) {
-        if (tr.pending_on[i].raw) { src->note_on(tr.pending_on[i].note, tr.pending_on[i].vel); emit(static_cast<int>(&tr - tracks_.data()), tr.pending_on[i].note, tr.pending_on[i].vel, true, false); } else play_on(tr, tr.pending_on[i].note, tr.pending_on[i].vel);
+        if (tr.pending_on[i].raw) { src_on(tr, tr.pending_on[i].note, tr.pending_on[i].vel); emit(static_cast<int>(&tr - tracks_.data()), tr.pending_on[i].note, tr.pending_on[i].vel, true, false); } else play_on(tr, tr.pending_on[i].note, tr.pending_on[i].vel);
         tr.pending_on[i] = tr.pending_on.back(); tr.pending_on.pop_back();
       } else ++i;
     }
@@ -388,7 +484,7 @@ void Engine::run_arps(double from, double to) {
     arp_events_.clear();
     tr.arp.run(from, to, period, drums, arp_events_);
     for (const auto& ev : arp_events_) {
-      if (ev.at < to) { src->note_on(ev.note, ev.vel); emit(static_cast<int>(&tr - tracks_.data()), ev.note, ev.vel, true, false); }
+      if (ev.at < to) { src_on(tr, ev.note, ev.vel); emit(static_cast<int>(&tr - tracks_.data()), ev.note, ev.vel, true, false); }
       else if (tr.pending_on.size() < tr.pending_on.capacity()) tr.pending_on.push_back({ev.note, ev.at, ev.vel, true});
       if (tr.pending_off.size() < tr.pending_off.capacity()) tr.pending_off.push_back({ev.note, drums ? ev.at + 0.02 : ev.off, 0, true});  // drums: taps, not holds
       for (auto& m : tr.mods) if (m.type == Modulator::Adsr) m.gate = true;
@@ -396,7 +492,7 @@ void Engine::run_arps(double from, double to) {
   }
 }
 void Engine::pressure(int t, int note, float p) {
-  if (auto* s = track(t).source()) s->pressure(note, p);
+  lean_on(track(t), note, p);
   for (auto& r : rec_open_) if (r.t == t && r.note == note) { hold_press(r); r.p = static_cast<uint8_t>(std::lround(std::clamp(p, 0.0f, 1.0f) * 255)); }
 }
 
@@ -405,6 +501,11 @@ void Engine::hold_press(RecNote& r) {
   const double sd = track(r.t).pattern.step_beats();
   const int to = std::clamp(static_cast<int>((beat_ - r.start) / sd * kLeanRes), 0, static_cast<int>(r.press.size()));
   while (r.n < to) r.press[static_cast<size_t>(r.n++)] = r.p;
+}
+
+void Engine::lean_on(Track& tr, int note, float p) {
+  if (auto* s = tr.source()) s->pressure(note, p);
+  for (auto& j : tr.joining) if (j.on && j.note == note) j.press = std::clamp(p, 0.0f, 1.0f);
 }
 
 void Engine::lean(Track& tr, const Step& s, int note, double at, double len) {
@@ -419,7 +520,7 @@ void Engine::run_leans(double at) {
       if (!q.on) continue;
       const double x = (at - q.at) / q.len;
       if (x >= 1) { q.on = false; continue; }
-      if (auto* s = tr.source(); s && x >= 0) s->pressure(q.note, q.s.pressure(static_cast<float>(x)));
+      if (x >= 0) lean_on(tr, q.note, q.s.pressure(static_cast<float>(x)));
     }
 }
 
@@ -428,7 +529,7 @@ void Engine::pitch_bend(int t, float x) { if (auto* s = track(t).source()) s->be
 void Engine::settle() {
   for (int t = 0; t < kTracks; ++t) {
     auto& tr = track(t);
-    if (auto* src = tr.source()) for (const auto& p : tr.pending_off) { src->note_off(p.note); emit(t, p.note, 0, false, false); }
+    if (tr.source()) for (const auto& p : tr.pending_off) { src_off(tr, p.note); emit(t, p.note, 0, false, false); }
     tr.pending_off.clear(); tr.pending_on.clear();
     for (auto& q : tr.leaning) q.on = false;
   }
@@ -490,7 +591,7 @@ void Engine::play(int count_in_beats) {
 }
 void Engine::stop() {
   if (!playing_) {  // twice stops all audio, here and on what we play
-    for (int t = 0; t < kTracks; ++t) { if (track(t).source()) track(t).source()->all_off(); out_off(t); }
+    for (int t = 0; t < kTracks; ++t) { src_all_off(track(t)); out_off(t); }
   } else if (midi.clock_out == kSyncClock) emit_raw(0xFC);  // MTC has no stop: its quarter frames end
   for (int t = 0; t < kTracks; ++t) end_take(t);
   playing_ = false;
@@ -952,11 +1053,22 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         c.in_l = main_prev_l_.data(); c.in_r = main_prev_r_.data();
       }
       tr.lane[0]->process(l, r, n, c);
+      if (auto* two = tr.second(); two && !tr.bypass[1]) {
+        const float was = tr.join_gain * two->join[dsp::kJoinLevel], f0 = tr.first_gain;
+        run_second(tr, n);
+        const float now = tr.join_gain * two->join[dsp::kJoinLevel], f1 = tr.first_gain;
+        std::array<float, kBlock> l2{}, r2{};
+        two->process(l2.data(), r2.data(), n, c);
+        for (int s = 0; s < n; ++s) {
+          const float x = static_cast<float>(s) / static_cast<float>(n), up = dsp::lerp(was, now, x), f = dsp::lerp(f0, f1, x);
+          l[s] = l[s] * f + l2[static_cast<size_t>(s)] * up; r[s] = r[s] * f + r2[static_cast<size_t>(s)] * up;
+        }
+      }
       c.in_l = in_l ? in_l : zeros_.data(); c.in_r = in_r ? in_r : zeros_.data();
     }
     if (tr.hush > 0) {  // just pressed: the tape has it now
       for (int s = 0; s < n; ++s) { const float h = static_cast<float>(std::max(0, tr.hush--)) / kTapeFade; l[s] *= h; r[s] *= h; }
-      if (tr.hush <= 0) { tr.hush = 0; tr.lane[0]->kill(); }
+      if (tr.hush <= 0) { tr.hush = 0; tr.lane[0]->kill(); if (auto* two = tr.second()) two->kill(); for (auto& j : tr.joining) j.on = false; }
     }
     if (playing_ && !counting) {
       if (n == kBlock) tr.heard.add(l, r, beat_ - top_, beats);
@@ -964,7 +1076,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     }
     for (int s = 0; s < n; ++s) { l[s] += tr.route_l[static_cast<size_t>(s)]; r[s] += tr.route_r[static_cast<size_t>(s)]; }
     if (tr.mix.monitor && in_l) for (int s = 0; s < n; ++s) { l[s] += in_l[s]; r[s] += in_r[s]; }
-    for (size_t i = 1; i < tr.lane.size(); ++i)
+    for (size_t i = tr.second() ? 2 : 1; i < tr.lane.size(); ++i)
       if (!tr.bypass[i]) tr.lane[i]->process(l, r, n, c);
     if (tr.joined && n > 0) { tr.seam_l = tr.last_l - l[0]; tr.seam_r = tr.last_r - r[0]; tr.joined = false; }  // carry on from the last sound's final sample, and let the difference die away in 3 ms
     if (std::fabs(tr.seam_l) + std::fabs(tr.seam_r) > 1e-5f)
@@ -1205,6 +1317,8 @@ void Engine::set_lane(Track& tr, const std::vector<SceneDevice>& want) {
     }
     for (size_t i = before; i < tr.spare.size(); ++i) if (tr.spare[i].d) tr.spare[i].d->kill();
     for (size_t i = 0; i < tr.spare.size();) { if (tr.spare[i].d) { ++i; continue; } if (i + 1 < tr.spare.size()) tr.spare[i] = std::move(tr.spare.back()); tr.spare.pop_back(); }
+    for (auto& j : tr.joining) j.on = false;
+    tr.join_gain = 0; tr.first_gain = 1;
     tr.joined = true;
   }
   for (size_t i = 0; i < want.size(); ++i) {
@@ -1220,12 +1334,16 @@ void Engine::set_lane(Track& tr, const std::vector<SceneDevice>& want) {
 void Engine::stock() {
   for (int t = 0; t < kTracks; ++t) {
     auto& tr = track(t);
-    auto in_lane = [&](std::string_view id) { for (const auto& d : tr.lane) if (d->id() == id) return true; return false; };
+    // counted, because a track can have the same engine twice
+    auto in_lane = [&](std::string_view id) { int n = 0; for (const auto& d : tr.lane) n += d->id() == id; return n; };
     std::vector<std::string_view> need;
     for (const auto& sc : scenes_) {
       if (!sc.stored) continue;
-      for (const auto& d : sc.devices[static_cast<size_t>(t)])
-        if (!in_lane(d.id) && std::find(need.begin(), need.end(), d.id) == need.end()) need.push_back(d.id);
+      const auto& ds = sc.devices[static_cast<size_t>(t)];
+      for (const auto& d : ds) {
+        const auto wants = std::count_if(ds.begin(), ds.end(), [&](const SceneDevice& x) { return x.id == d.id; });
+        while (std::count(need.begin(), need.end(), std::string_view(d.id)) + in_lane(d.id) < wants) need.push_back(d.id);
+      }
     }
     std::vector<Spare> keep;
     for (auto& s : tr.spare) {
@@ -1261,7 +1379,7 @@ int Engine::everywhere(int t, std::vector<SceneSound>* before, int* over) {
           if (l.pos < 0 || l.pos == kGenPos) continue;
           int to = -1;
           if (l.pos < static_cast<int>(sc.devices[k].size()))
-            for (size_t d = 0; d < tr.lane.size(); ++d) if (tr.lane[d]->id() == sc.devices[k][static_cast<size_t>(l.pos)].id) to = static_cast<int>(d);
+            for (size_t d = 0; d < tr.lane.size(); ++d) if (tr.lane[d]->id() == sc.devices[k][static_cast<size_t>(l.pos)].id && (l.pos == 0) == (d == 0)) to = static_cast<int>(d);
           if (to < 0) l = Lock{}; else l.pos = to;
         }
     sc.devices[k].clear();
@@ -1318,8 +1436,13 @@ void Engine::apply_scene(const Scene& a, const Scene* b, float t) {
     for (auto& d : tr.lane) {
       const dsp::Settings* va = nullptr;
       const dsp::Settings* vb = nullptr;
-      for (const auto& x : a.devices[static_cast<size_t>(tr_i)]) if (x.id == d->id()) va = &x.s;
-      if (b) for (const auto& x : b->devices[static_cast<size_t>(tr_i)]) if (x.id == d->id()) vb = &x.s;
+      auto find = [&](const std::vector<SceneDevice>& ds) -> const dsp::Settings* {
+        const bool first = d.get() == tr.source(), engine = d->spec().kind == params::DeviceKind::Source;
+        for (size_t i = 0; i < ds.size(); ++i) if (ds[i].id == d->id() && (!engine || (i == 0) == first)) return &ds[i].s;
+        return nullptr;
+      };
+      va = find(a.devices[static_cast<size_t>(tr_i)]);
+      if (b) vb = find(b->devices[static_cast<size_t>(tr_i)]);
       if (va) d->write(*va, vb, t);
     }
     Mix m = a.mix[static_cast<size_t>(tr_i)];
@@ -1376,7 +1499,7 @@ void Engine::change_scene(int i, double at) {
       static_cast<ArpSettings&>(tr.arp) = sc.arp[k];
       if (arp_was && !tr.arp.on) tr.arp.clear();
       tr.heard.forget();
-      for (const auto& p : tr.pending_off) { if (auto* src = tr.source()) src->note_off(p.note); emit(t, p.note, 0, false, false); }
+      for (const auto& p : tr.pending_off) { src_off(tr, p.note); emit(t, p.note, 0, false, false); }
       tr.pending_off.clear(); tr.pending_on.clear();
       release_locks(t);
       if (sc.steps[k]) tr.pattern = *sc.steps[k];

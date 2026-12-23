@@ -188,6 +188,11 @@ struct Track {
   std::array<float, dsp::kBlock> tap_l{}, tap_r{};  // the lane's output before the mixer, for other tracks to record
   int64_t lock_k = -1;   // the step (absolute) whose locks are applied now
   bool locked = false;   // any lane device has locks applied
+  // The second sound, always in place 1, and the notes the hand is holding down for it.
+  struct Joining { bool on = false, in = false; int note = 0, as = 0; float vel = 0, press = 0, age = 0; };
+  std::array<Joining, 16> joining{};
+  float join_gain = 0, first_gain = 1;
+  dsp::Device* second() const { return lane.size() > 1 && lane[1]->spec().kind == params::DeviceKind::Source ? lane[1].get() : nullptr; }
   dsp::Device* source() const { return lane.empty() ? nullptr : lane[0].get(); }
 };
 
@@ -242,6 +247,10 @@ class Engine {
   bool remove(int t, int pos);                       // inserts only
   bool move(int t, int pos, int dir);                // never into or out of position 0
   void toggle_bypass(int t, int pos);
+  // A second sound on the track: an engine that takes notes. "" takes it away again.
+  static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler"; }
+  bool set_second(int t, std::string_view id);
+  float join_age(int t, float* press) const;  // the newest held note, for the picture; -1: none
   int insert_count(int t) const;
   bool has_room(int t) const;
 
@@ -398,12 +407,17 @@ class Engine {
   void run_sequencer(double from, double to);
   void apply_modulation(int n);
   void apply_scene(const Scene& s, const Scene* b, float t);
+  void src_on(Track& tr, int note, float vel);   // every note into a track's sounds goes through these
+  void src_off(Track& tr, int note);
+  void src_all_off(Track& tr);
+  void run_second(Track& tr, int n);
   void set_lane(Track& tr, const std::vector<SceneDevice>& want);
   void change_scene(int i, double at);
   void song_at(double beat);
   void grow_take(Track& tr, int64_t k);
   void lean(Track& tr, const Step& s, int note, double at, double len);
   void run_leans(double at);
+  void lean_on(Track& tr, int note, float p);
   bool has_steps(const Track& tr) const;
 
   std::mutex m_;

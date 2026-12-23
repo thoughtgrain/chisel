@@ -21,6 +21,7 @@ void Device::set(int i, float n) {
 void Device::read(Settings& s) {
   for (int k = 0; k < count(); ++k) s.v[static_cast<size_t>(k)] = get(k);
   s.touch = touch;
+  s.join = join;
   int n = 0;
   if (const float* m = touch_more(&n)) std::copy_n(m, n, s.into.begin());
   if (const float* m = drums(&n)) std::copy_n(m, n, s.drums.begin());
@@ -33,6 +34,7 @@ void Device::write(const Settings& a, const Settings* b, float t) {
   for (int k = 0; k < count(); ++k)
     if (!per_drum(k)) set(k, mix(a.v[static_cast<size_t>(k)], to.v[static_cast<size_t>(k)]));
   for (size_t k = 0; k < touch.size(); ++k) touch[k] = k == 0 ? pick(a.touch[k], to.touch[k]) : mix(a.touch[k], to.touch[k]);
+  for (size_t k = 0; k < join.size(); ++k) join[k] = k == kJoinBy || k == kJoinKind ? pick(a.join[k], to.join[k]) : mix(a.join[k], to.join[k]);
   int n = 0;
   if (float* m = touch_more(&n)) for (int k = 0; k < n; ++k) m[k] = pick(a.into[static_cast<size_t>(k)], to.into[static_cast<size_t>(k)]);
   if (float* m = drums(&n)) for (int k = 0; k < n; ++k) m[k] = k % 8 == 1 ? pick(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]) : mix(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]);

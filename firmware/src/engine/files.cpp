@@ -236,7 +236,8 @@ void write_mods(std::ostream& o, const std::array<engine::Modulator, engine::kMo
   }
 }
 // The settings a plain list of knobs doesn't hold: TOUCH, and STRIKE's eight drums.
-void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Settings& s) {
+void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Settings& s, bool second) {
+  if (second) { o << "join"; for (float x : s.join) o << " " << x; o << "\n"; }
   const bool strike = std::string_view(spec.id) == "strike";
   if (strike || std::string_view(spec.id) == "lattice" || std::string_view(spec.id) == "wavetable" || std::string_view(spec.id) == "swarm") {
     o << "touch";
@@ -306,7 +307,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       o << "\n";
       dsp::Settings all;
       d.read(all);
-      write_more(o, d.spec(), all);
+      write_more(o, d.spec(), all, i == 1 && tr.second());
       const auto held = d.held() ? d.held() : d.disk() ? nullptr : d.sample();  // a take still running: as it is now
       if (!sample_line(o, held, d.disk())) return false;
     }
@@ -331,7 +332,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
         o << "sdev " << d.id;
         for (float x : d.s.v) o << " " << x;
         o << " " << d.bypass << "\n";
-        write_more(o, *spec, d.s);
+        write_more(o, *spec, d.s, &d == &sc.devices[t].front() + 1 && spec->kind == params::DeviceKind::Source);
         if (!sample_line(o, d.sample, d.disk)) return false;
       }
       write_mods(o, sc.mods[t]);
@@ -417,7 +418,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       scene_skip = false;
       for (float& x : d.s.v) in >> x;
       in >> d.bypass;
-      if (sc->devices[static_cast<size_t>(t)].size() < static_cast<size_t>(params::kLaneMax)) sc->devices[static_cast<size_t>(t)].push_back(std::move(d));
+      if (sc->devices[static_cast<size_t>(t)].size() < static_cast<size_t>(params::kLaneMax) + 1) sc->devices[static_cast<size_t>(t)].push_back(std::move(d));
     }
     else if (key == "gen") {
       auto& g = sc ? sc->gen[static_cast<size_t>(t)] : e.track(t).gen;
@@ -445,12 +446,13 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
       tr.lane.push_back(std::move(dev));
       tr.bypass.push_back(bypass != 0);
-    } else if (sc && (key == "touch" || key == "drums" || key == "sample")) {  // more about the scene's last device
+    } else if (sc && (key == "touch" || key == "drums" || key == "join" || key == "sample")) {  // more about the scene's last device
       auto& devs = sc->devices[static_cast<size_t>(t)];
       if (devs.empty() || scene_skip) continue;
       auto& d = devs.back();
       auto fill = [&](float* m, size_t n) { for (size_t k = 0; k < n; ++k) { float v = 0; if (in >> v) m[k] = std::clamp(v, 0.0f, 1.0f); } };
       if (key == "touch") { fill(d.s.touch.data(), d.s.touch.size()); fill(d.s.into.data(), d.s.into.size()); }
+      else if (key == "join") fill(d.s.join.data(), d.s.join.size());
       else if (key == "drums") fill(d.s.drums.data(), d.s.drums.size());
       else {
         std::string path;
@@ -460,6 +462,8 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
         const auto& a = fetch(path, d.id, tape >= 0 ? static_cast<double>(params::to_real(spec.params[tape], d.s.v[static_cast<size_t>(tape)])) : 0);
         d.sample = a.sample; d.disk = a.disk;
       }
+    } else if (key == "join") {
+      if (!e.track(t).lane.empty()) for (float& x : e.track(t).lane.back()->join) { float v = 0; if (in >> v) x = std::clamp(v, 0.0f, 1.0f); }
     } else if (key == "drums") {
       auto& tr = e.track(t);
       int n = 0;

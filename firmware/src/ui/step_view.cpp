@@ -410,7 +410,7 @@ void App::step_model(screen::Model& m) {
     const double len = static_cast<double>(engine::kGates[std::clamp(st.gate, 0, engine::kGateCount - 1)]);
     m.index = static_cast<int>(std::ceil(len));
     m.visual_big = "STEP " + std::to_string(step_sel_ + 1) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + std::string(kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)]) + (len > 1 ? " STEPS" : " STEP"));
-    m.acts_wide = "ENCODER PICKS A STEP · OR SEQ RECORD AND LEAN";
+    m.acts_wide = "ENCODER: STEP · OR SEQ RECORD AND LEAN";
     m.right = "";
     return;
   }
