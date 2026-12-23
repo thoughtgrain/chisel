@@ -379,9 +379,11 @@ int run_guide(const std::filesystem::path& out) {
 
   auto calm = [&] { run(1.7); };  // let a message fade, when the step isn't about the message
   shot("home");                                                       // SOUND, track 1, STRIKE
-  feed(cc(18, 127)); run(0.1); shot("catch");                         // K3 isn't at TUNE's value yet
-  for (int v = 120; v >= 64; v -= 8) feed(cc(18, v));
-  feed(cc(18, 84)); calm(); shot("caught");                          // it caught, then followed
+  feed(cc(18, 30)); for (int v = 34; v <= 74; v += 4) feed(cc(18, static_cast<uint8_t>(v)));
+  calm(); shot("turn");                                               // TUNE moves from where it is; the marker is the knob
+  for (int v = 70; v >= 0; v -= 5) feed(cc(18, static_cast<uint8_t>(v)));
+  for (int v = 4; v <= 84; v += 4) feed(cc(18, static_cast<uint8_t>(v)));
+  calm(); shot("met");                                                // they met, and it follows
   feed(btn(Button::Shift, true)); shot("shift-row"); feed(btn(Button::Shift, false));
   feed(press(Button::Play)); calm(); shot("play");                    // the beat
   feed(press(Button::PadBank)); calm(); shot("empty-track");          // track 2 is empty

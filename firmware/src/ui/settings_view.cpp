@@ -247,7 +247,7 @@ void App::save_settings() {  // engine lock held
   std::ostringstream o;
   o << "# CHISEL settings: written by CHISEL, safe to delete\n";
   o << midi_.to_text();
-  o << "takeover " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
+  o << "takeover2 " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
   o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << ' ' << e_.rec_length << '\n';
   o << "ease " << large_ << ' ' << pad_touch_ << '\n';
   o << "speak " << midi_.speak << '\n';
@@ -276,7 +276,8 @@ void App::load_settings() {
     std::string key;
     ls >> key;
     if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
-    else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
+    else if (key == "takeover2") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
+    else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { if (a > 0) take_knobs_ = static_cast<Takeover>(std::min(a, 2)); if (b > 0) take_fader_ = static_cast<Takeover>(std::min(b, 2)); } }  // before SCALED was the default, 0 only meant nobody had chosen
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); } }
     else if (key == "ease") { int big = 0, feel = 1; if (ls >> big >> feel) { large_ = big; pad_touch_ = std::clamp(feel, 0, 2); } }
     else if (key == "speak") { int on = 0; if (ls >> on) midi_.speak = on; }

@@ -856,20 +856,21 @@ bool App::catches(Pickup& p, const KnobTarget& k, float& pos01, Takeover how) {
   constexpr float kNear = 0.02f;
   if (how == Takeover::Instant) { p = Pickup{k.key, k.idx, pos01, true, k.cur}; return true; }
   if (p.target != k.key || p.idx != k.idx) {
-    p = Pickup{k.key, k.idx, pos01, std::fabs(pos01 - k.cur) < kNear, k.cur};
+    p = Pickup{k.key, k.idx, pos01, std::fabs(pos01 - k.cur) < kNear, k.cur, k.cur};
     return p.locked;
   }
   p.cur = k.cur;
   const float knob = pos01;
   if (!p.locked) {
-    const float a = p.last - k.cur, b = knob - k.cur;
+    const float cur = how == Takeover::Scaled ? p.val : k.cur;  // a setting with four choices would round small turns away
+    const float a = p.last - cur, b = knob - cur;
     if (std::fabs(b) < kNear || (a < 0) != (b < 0)) p.locked = true;  // reached or crossed it
     else if (how == Takeover::Scaled && knob != p.last) {
       // the value covers the room left on its side in the same proportion as the knob
-      const float room_k = knob > p.last ? 1.0f - p.last : p.last, room_v = knob > p.last ? 1.0f - k.cur : k.cur;
-      const float v = room_k > 1e-4f ? k.cur + (knob - p.last) * room_v / room_k : knob;
+      const float room_k = knob > p.last ? 1.0f - p.last : p.last, room_v = knob > p.last ? 1.0f - cur : cur;
+      const float v = room_k > 1e-4f ? cur + (knob - p.last) * room_v / room_k : knob;
       p.last = knob;
-      pos01 = std::clamp(v, 0.0f, 1.0f);
+      pos01 = p.val = std::clamp(v, 0.0f, 1.0f);
       if (std::fabs(pos01 - knob) < kNear) p.locked = true;
       return true;
     }
@@ -1014,6 +1015,7 @@ void App::absolute(surface::Control c, int value) {
     if (auto k = knob_target(col); k && k->key) {
       k->cur = std::clamp(k->cur, 0.0f, 1.0f);  // a value from outside this knob's range (another engine's note) is caught at the end
       auto& p = knob_[static_cast<size_t>(col)];
+      if (take_knobs_ == Takeover::Scaled && (p.target != k->key || p.idx != k->idx) && std::fabs(delta) > 0) p = Pickup{k->key, k->idx, pos01 - delta, false, k->cur, k->cur};  // where the knob was is known, so the first click counts too
       if (!catches(p, *k, pos01, take_knobs_)) {
         const std::string kn = col == 0 ? "K1" : col == 1 ? "K2" : "K3";
         say(kn + (k->cur > pos01 ? " · TURN UP TO CATCH" : " · TURN DOWN TO CATCH"), 700);

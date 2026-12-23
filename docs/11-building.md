@@ -27,7 +27,7 @@ The panel protocol is documented in [mpc-sample-lab](https://github.com/gospodin
 | --- | --- | --- |
 | Pads | Note on, channel 10, velocity; **poly aftertouch** per pad, sent on change | APX on aftertouch works per pad, exactly as specced |
 | Buttons | Note on/off, channel 1, 24 buttons | Everything CHISEL needs, including SHIFT tap vs hold, is decidable in software |
-| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps, so CHISEL uses Catch takeover |
+| K1–K3 | CC 16–18, absolute, 0–127 | Only 128 steps and hard ends, so a knob is rarely where the value is: SCALED takeover by default |
 | FADER | CC 20, absolute, 0–127 | Same takeover rule as the knobs when the view changes its job |
 | ENCODER | CC 100, relative ±1 | Endless, as the spec assumed |
 | MAIN VOLUME | CC 19 | It's just a knob. The app does the volume, so CHISEL has to implement main level itself |

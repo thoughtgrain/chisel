@@ -24,7 +24,7 @@ flowchart LR
 4. **The ENCODER is the cursor, the pads are shortcuts.** Every job on the pads is also reachable with the ENCODER, its push, B1–B3 and SHIFT. That's on purpose: CHISEL may move to other hardware one day, and an instrument that needs sixteen pads to find its way around doesn't travel well.
 5. **B1–B3 are this screen's buttons.** Their jobs print along the top of the screen, above each one.
 6. **The fader has one job everywhere**, picked with SHIFT + pad 9 (FADER), as on stock.
-7. **Nothing jumps.** Knobs and the fader use the takeover you choose in MIDI CONFIG; Catch by default.
+7. **Nothing jumps.** Knobs and the fader use the takeover you choose in MIDI CONFIG: SCALED for the knobs by default, CATCH for the fader.
 8. **Red is only for recording.**
 9. **Pads and knobs never change the screen.** Buttons take me places; pads play or pick what the screen says they do, and knobs change the setting above them. The two exceptions ask first or say so: an EMPTY track's pads open the list of sounds, and SHIFT + a pad does the job printed under it. Turn a knob with SHIFT held and the pads go back to playing until I let go, so I can hear the bottom row as I set it.
 10. **SHIFT only means the bottom row, or the printed label.** Turning the ENCODER with SHIFT held does nothing, because my hand is right beside it when I'm reaching for K1–K3.
@@ -37,11 +37,13 @@ K1–K3 and the fader are absolute pots, so after a page or view change they're 
 
 | Takeover | What a turn does |
 | --- | --- |
-| **CATCH** (default) | Nothing until the knob reaches the value or passes it; from then on the value follows the knob exactly |
-| **SCALED** | The value moves toward the knob in proportion to the travel left on each side, until they meet |
+| **CATCH** (the fader's default) | Nothing until the knob reaches the value or passes it; from then on the value follows the knob exactly |
+| **SCALED** (the knobs' default, as on stock) | The value moves toward the knob in proportion to the travel left on each side, until they meet |
 | **INSTANT** | The value jumps to the knob |
 
-I default to Catch because it's one predictable rule. While a knob hasn't caught, a hollow marker on that value's bar shows where the knob physically is, and the screen says which way to go: `K1 · TURN DOWN TO CATCH`. Scaled is there because stock uses it for the knobs, and some people's hands are used to it.
+The knobs default to SCALED because every turn should do something. I started with CATCH, and it made a knob feel dead: each press of SHIFT gives K1–K3 new settings, so each one asked me to go and find the value first. With SCALED the value starts moving at once, from where it is, and the knob and the value meet by the end of the turn. The fader stays on CATCH, because it's mostly a level and I want it to follow my finger exactly.
+
+While they haven't met, a hollow marker on that value's bar shows where the knob physically is. On CATCH the screen also says which way to go: `K1 · TURN DOWN TO CATCH`.
 
 ```
 scaled, on knob move (pos, last):

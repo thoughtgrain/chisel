@@ -11,7 +11,7 @@ If CHISEL isn't on your unit yet, [Building it](11-building.md#how-it-gets-onto-
 
 ## 1. Home: SOUND
 
-![SOUND screen for track 1, STRIKE: eight voice bars, then VOICE 1 BD, MODEL ANALOG and TUNE +0 on the top row, DECAY, TONE and SNAP below](img/start-01-home.png)
+![SOUND screen for track 1, STRIKE: eight voice bars, then VOICE 1 BD, MODEL ANALOG and TUNE +0 on the top row, DECAY, LEVEL and APX below](img/start-01-home.png)
 
 CHISEL opens on **SOUND**, the home screen, on track 1 (△). A new project has one sound, a STRIKE drum kit with a beat already in it, and three empty tracks. I kept it that way on purpose: a project that starts with four busy tracks is noise to dig out of.
 
@@ -23,35 +23,33 @@ What's on screen, top to bottom:
 - Six settings. The highlighted top row is what K1–K3 turn right now.
 - The bottom line says what the pads do here.
 
-## 2. Turn a knob: Catch
+## 2. Turn a knob
 
-**Turn K3 all the way up.**
+**Turn K3 up.**
 
-![K3 · TURN DOWN TO CATCH: a hollow marker on TUNE's bar shows where the knob physically is](img/start-02-catch.png)
+![TUNE up from the middle, with a hollow marker further along its bar showing where the knob physically is](img/start-02-turn.png)
 
-Nothing changed, and the screen says why: `K3 · TURN DOWN TO CATCH`. K1–K3 are ordinary knobs, so after a page or track change they're rarely sitting where the value is. Instead of jumping the sound, CHISEL waits until the knob reaches the value. The small hollow box on TUNE's bar is where the knob physically is.
+TUNE goes up at once. K1–K3 are ordinary knobs with ends, so after a page or track change they're rarely sitting where the value is. Instead of jumping the sound to the knob, CHISEL moves the value from where it is, in proportion to how far the knob has left to go. The small hollow box on the bar is the knob; keep turning one way and the two meet.
 
-**Turn it back down past the middle, then up a little.**
+![TUNE after turning back down: the value has met the knob, and the marker is gone](img/start-03-met.png)
 
-![TUNE now reads +8](img/start-03-caught.png)
-
-Once the knob passes the value it catches, and from then on the value follows it exactly. If you'd rather the knobs jump or scale, MIDI CONFIG has a TAKEOVER setting for each ([Navigation](04-navigation.md#knob-takeover)).
+From then on the value follows the knob exactly. MIDI CONFIG has a TAKEOVER setting if you'd rather it waited or jumped ([Navigation](04-navigation.md#knob-takeover)).
 
 ## 3. Hold SHIFT for the next three
 
 **Hold SHIFT.**
 
-![With SHIFT held, the bottom row DECAY, TONE, SNAP is highlighted](img/start-04-shift-row.png)
+![With SHIFT held, the bottom row DECAY, LEVEL, APX is highlighted](img/start-04-shift-row.png)
 
-While SHIFT is down, the bottom row lights up and K1–K3 turn DECAY, TONE and SNAP instead. That's the whole page system: three settings on the knobs, three more with SHIFT, and B1/B2 (or the ENCODER) for the next page. The bottom line also reminds you that SHIFT + a pad does what's printed under that pad.
+While SHIFT is down, the bottom row lights up and K1–K3 turn DECAY, LEVEL and APX instead: this drum's own length, volume and grit. That's the whole page system: three settings on the knobs, three more with SHIFT, and B1/B2 (or the ENCODER) for the next page. The bottom line also reminds you that SHIFT + a pad does what's printed under that pad.
 
 ## 4. Play
 
 **Press PLAY.**
 
-![STRIKE playing: the voice bars light as they hit, the selected voice follows the beat](img/start-05-play.png)
+![STRIKE playing: the voice bars light as they hit, the drum I picked stays picked](img/start-05-play.png)
 
-The beat runs. The voice bars light as each one hits, and the screen follows the voice that just played, so the knobs always reach what you're hearing.
+The beat runs. The voice bars light as each one hits. The outlined one is the drum the knobs edit: hit a pad to pick another. The beat never changes it, so you can work on the snare while everything plays.
 
 ## 5. Add a synth on track 2
 
@@ -101,7 +99,7 @@ Drums have it too: hold the cowbell and a hand stops it, hold the snare and lean
 
 **Press B1 once more, turn K1 up, and lean on a pad.**
 
-![LEAN for LATTICE: FILTER +76, a line rising from the finger to the filter with a marker where it is now, FILTER OPENS 76](img/start-13-lean.png)
+![LEAN for LATTICE: FILTER +88, a line rising from the finger to the filter with a marker where it is now, FILTER OPENS 88](img/start-13-lean.png)
 
 This page is **LEAN**: leaning moves other things on the track. With FILTER turned up the sound is closed until you lean into it. ECHO, REVERB, DRIVE and GRAINS work the same way, so you can throw one note into the echo and leave the rest dry. SHIFT + − takes it back.
 
@@ -147,15 +145,15 @@ CHORUS lands at the end of the chain as slot 6. To move it, hold the ENCODER's p
 
 **Hold B2 and turn K1.**
 
-![MAP △: MOD △ → RATE 94](img/start-20-map.png)
+![MAP △: MOD △ → RATE 100](img/start-20-map.png)
 
 B2 is **MODS**. Holding it while turning a knob ties modulator △ to that setting, here CHORUS's RATE, and how far you turn sets how much it moves it. The header changes to `MAP △` while B2 is held, so it's clear the knobs are mapping, not setting.
 
 **Let go, then tap B2.**
 
-![MOD △ WAVE: a sine wave, CHORUS RATE +94; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
+![MOD △ WAVE: a sine wave, CHORUS RATE +100; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
 
-A tap on B2 shows the modulators themselves. △ is a sine wave at 1/4, moving CHORUS RATE by +94. The ENCODER picks the other three modulators (□ ⬡ ○), K1 changes the type (WAVE, RANDOM, FOLLOW, ADSR, SEQ), and B2 again goes back to the chain.
+A tap on B2 shows the modulators themselves. △ is a sine wave at 1/4, moving CHORUS RATE by +100. The ENCODER picks the other three modulators (□ ⬡ ○), K1 changes the type (WAVE, RANDOM, FOLLOW, ADSR, SEQ), and B2 again goes back to the chain.
 
 ## 10. Load a sample on track 3
 

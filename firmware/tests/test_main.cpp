@@ -374,6 +374,7 @@ void test_app() {
   }
   {  // knobs: Catch. Nothing moves until the knob reaches the value, then it follows exactly
     Rig r;
+    r.app.take_knobs(App::Takeover::Catch);
     r.send(join({tap(Button::KnobFx), slot_pad(2)}));       // GRAINS
     auto g0 = r.e.lock();
     auto* d = r.e.track(0).lane[1].get();
@@ -391,6 +392,7 @@ void test_app() {
   }
   {  // Catch is the same in every view: Mix levels, and the fader
     Rig r;
+    r.app.take_knobs(App::Takeover::Catch);
     r.send(tap(Button::Mute));
     r.send({0xB0, 16, 0}); r.send({0xB0, 16, 30});     // track 1 sits at 0 dB, high on the knob: no change
     { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db == 0.0f); }
@@ -1467,7 +1469,7 @@ void test_parity() {
     r.send(join({down(Button::Shift), pad(8), up(Button::Shift)}));
     for (int i = 0; i < 13; ++i) r.send({0xB0, 100, 0x01});
     CHECK(r.app.model().items[static_cast<size_t>(r.app.model().index)] == "KNOB TAKEOVER");
-    r.send(tap(Button::B3)); r.send(tap(Button::B3));
+    r.send(tap(Button::B3));  // SCALED → INSTANT
     r.send(tap(Button::B1));
     const float start = [&] { auto g = r.e.lock(); return r.e.track(0).lane[0]->get(r.e.track(0).lane[0]->spec().params[0].slot >= 0 ? 0 : 0); }();
     const int far = start > 0.5f ? 0 : 127;
@@ -1476,7 +1478,7 @@ void test_parity() {
     // saved to the card, and a fresh start reads it back
     std::string text;
     if (FILE* f = std::fopen((root + "/CHISEL/settings.txt").c_str(), "r")) { char b[1024]; size_t n = std::fread(b, 1, sizeof b, f); text.assign(b, n); std::fclose(f); }
-    CHECK(text.find("takeover 2 0") != std::string::npos);
+    CHECK(text.find("takeover2 2 0") != std::string::npos);
     Rig r2;
     r2.app.start();
     const float s2 = [&] { auto g = r2.e.lock(); return r2.e.track(0).lane[0]->get(0); }();
@@ -1487,7 +1489,7 @@ void test_parity() {
     Rig r;
     r.send(join({down(Button::Shift), pad(8), up(Button::Shift)}));
     for (int i = 0; i < 13; ++i) r.send({0xB0, 100, 0x01});
-    r.send(tap(Button::B3));  // CATCH → SCALED
+    CHECK(r.app.model().notes.empty() || r.app.model().notes[static_cast<size_t>(r.app.model().index)] == "SCALED");  // the default
     r.send(tap(Button::B1));
     auto* d = r.e.track(0).lane[0].get();
     { auto g = r.e.lock(); d->set(0, 0.5f); }
@@ -1506,7 +1508,22 @@ void test_parity() {
     const float start = [&] { auto g = r.e.lock(); return r.e.track(0).lane[0]->get(0); }();
     const int far = start > 0.5f ? 0 : 127;
     r.send({0xB0, 16, static_cast<uint8_t>(far)});
-    { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).lane[0]->get(0) - start) < 1e-6f); }  // CATCH: nothing yet
+    { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).lane[0]->get(0) - start) < 1e-6f); }  // no jump
+    // SHIFT + K1-K3 turn the second row, and the first click counts, on a setting with four choices too
+    Rig q; q.app.start();
+    auto* st = static_cast<dsp::Strike*>(q.e.track(0).source());
+    for (int k = 0; k < 3; ++k) q.send({0xB0, static_cast<uint8_t>(16 + k), 64});
+    for (int k = 0; k < 3; ++k) {
+      const auto was = q.app.model();
+      q.send(down(Button::Shift));
+      for (int v = 63; v >= 40; --v) q.send({0xB0, static_cast<uint8_t>(16 + k), static_cast<uint8_t>(v)});
+      const auto m = q.app.model();
+      CHECK(m.rows[1][static_cast<size_t>(k)].value != was.rows[1][static_cast<size_t>(k)].value && m.rows[0][static_cast<size_t>(k)].value == was.rows[0][static_cast<size_t>(k)].value);
+      q.send(up(Button::Shift));
+    }
+    const std::string model = st->text(1);
+    for (int v = 40; v <= 100; ++v) q.send({0xB0, 17, static_cast<uint8_t>(v)});
+    CHECK(st->text(1) != model);
   }
 }
 
@@ -2917,8 +2934,8 @@ void test_flow() {
     r.send(pad(16)); CHECK(r.app.view() == View::Sound);
     r.send(up(Button::Shift));
     for (int d = 0; d < 8; ++d) if (d != 1) { st->select(d); CHECK(st->get(lvl) == was[static_cast<size_t>(d)]); }
-    // another drum: the knob catches its value before it changes anything
-    st->select(1); r.send(pad(4)); r.send(join({down(Button::Shift), turn(1, 20, 24), up(Button::Shift)})); CHECK(st->get(lvl) == was[3]);
+    // another drum: its own value moves from where it is, without a jump
+    st->select(1); r.send(pad(4)); r.send(join({down(Button::Shift), turn(1, 20, 24), up(Button::Shift)})); CHECK(std::fabs(st->get(lvl) - was[3]) < 0.05f);
     // SEQ: the steps of the drum I hit last
     { auto g = r.e.lock(); r.e.track(0).pattern = engine::Pattern{}; }
     r.send(pad(3)); r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Step);
