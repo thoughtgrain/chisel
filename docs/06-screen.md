@@ -70,7 +70,7 @@ Hold a slot in EFFECTS and the picture becomes the chain, as a row of boxes with
 
 The first thing in the MENU is HELP. The picture and settings zones become one drawing of the panel: controls with a job here are outlined, the one I pressed is filled, and its name and job are underneath.
 
-![HELP: a drawing of the panel with K2 filled, and what K2 does](img/start-34-help.png)
+![HELP: a drawing of the panel with K2 filled, and what K2 does](img/start-35-help.png)
 
 ## In words
 
