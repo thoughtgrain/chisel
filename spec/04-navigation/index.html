@@ -235,8 +235,39 @@
 </tr>
 </tbody>
 </table>
-<p>Any drum can have DAMP, ROLL, BOUNCE, STIR, BEND or FREEZE instead. RATE is strokes a second, and AFTER how long a press still counts as a tap. In the sequencer a step is a tap, unless its LENGTH runs past the step: then it’s held, so rolls and damped hits can be written as well as played. Pressure isn’t written into steps; pressing to tape keeps it, because the tape is sound.</p>
+<p>Any drum can have DAMP, ROLL, BOUNCE, STIR, BEND or FREEZE instead. RATE is strokes a second, and AFTER how long a press still counts as a tap. In the sequencer a step is a tap, unless its LENGTH runs past the step: then it’s held, so rolls and damped hits can be written as well as played. SEQ RECORD writes the pressure as well, and it can be drawn on STEPS (B3 twice).</p>
 <p>The picture draws the note: dim for a tap, bright for a hold, a marker for the note under the finger and a bar for how hard it’s pressed. At 0 everything is as it was, and projects from before TOUCH load that way.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="2nd-a-second-sound-that-comes-in">2ND: a second sound that comes in</h4><a class="sl-anchor-link" href="#2nd-a-second-sound-that-comes-in"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “2ND: a second sound that comes in”</span></a></div>
+<p>The page before TOUCH, on every engine that plays notes (B1 twice from the first page). TOUCH changes the note under the finger; 2ND keeps that note as it is and <strong>can</strong> bring another one in beside it, when it’s held or leaned on. A tap never does. So a kalimba stays a kalimba, and a glitchy pad arrives under the notes I stay on.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td>2ND</td>
+<td>BY</td>
+<td>AFTER</td>
+</tr>
+<tr>
+<td>SHIFT</td>
+<td>LEVEL</td>
+<td>FIRST</td>
+<td>GLITCH</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2ND</strong> is OFF, PAD, GLITCH, GLASS, DRONE or SAMPLE. <strong>BY</strong> is what brings it in: HOLD, LEAN or EITHER. <strong>AFTER</strong> is how long a hold has to be (0.15 to 3 s). When leaning brings it in, how hard I lean is how loud it gets. <strong>FIRST</strong> is how much of the first sound stays: STAYS is all of it, and lower lets the second take over. <strong>GLITCH</strong> is its APX.</p>
+<p>It’s decided note by note, so one held note in a run of taps is the only one that gets it. The second sound follows the first’s TUNING and ROOT, and on STRIKE it plays the root under the drum.</p>
+<p>The five choices are only starting points. The second sound is a whole engine, in slot 2 of EFFECTS, so every setting, TOUCH page, lock and modulator works on it, and a push there swaps it for LATTICE, WAVETABLE, SWARM or SAMPLER. For SAMPLE, SAMPLE SELECT loads into it when I’m on this page (B2 says <strong>TO: 2ND</strong>). Both sounds go through the track’s effects and onto its tape, and it doesn’t use up an effect slot.</p>
+<p>Picking one turns TOUCH’s HOLD and PRESS down on the first sound, because the point is that it stays what it is. Turn them back up to have both.</p>
+<p>In the sequencer it follows the step: a short one is a tap, and a long or leaned-on one brings it in.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="pad-modes">Pad modes</h4><a class="sl-anchor-link" href="#pad-modes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pad modes”</span></a></div>
 <ul>
 <li><strong>16 LEVELS</strong> lays the pads out as a scale with ROOT, OCTAVE, VELOCITY and APX on the knobs, B1/B2 for octaves and B3 for the next tuning. <strong>SHIFT + 16 LEVELS is TYPE</strong>, as on stock: <strong>SCALE</strong>, <strong>VELOCITY</strong> (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or <strong>TUNE</strong> (the last note, −8 to +7 from it).</li>
@@ -372,11 +403,14 @@
 </table>
 <p>Hold a pad for as long as you want it. Without pads: the ENCODER (or B1/B2) picks one and a push or B3 holds it on until the next push. PAD FX again goes back to the macros.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="scenes--seq">SCENES · SEQ</h3><a class="sl-anchor-link" href="#scenes--seq"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “SCENES · SEQ”</span></a></div>
-<p>128 scenes, 16 per bank, PAD BANK through banks A–H. A scene is a section of a song: every track’s sounds, mix, mutes, steps, GEN and tape. <strong>You’re always in one, and what you change belongs to it.</strong> Going to another scene keeps this one as it is now, so a verse and a chorus can each have their own part without storing anything twice. (Changes made by MORPH or TEMP aren’t kept, because they’re meant to go away again.) Engines and effects are the track’s, shared by all its scenes.</p>
-<p>Tap an empty pad to store, which starts the new scene as a copy of this one; tap a stored one to cue it, and it launches at the next bar, beat or straight away (<strong>B2</strong> picks). The ENCODER moves a cursor across the cells and a push does the same; ERASE + push (or ERASE + pad) clears one. <strong>B3 RANDOM</strong> cues any stored one. The knobs set the focused track’s LENGTH, SPEED and SWING, and the TEMPO. With the fader on SCENE MORPH, it crossfades every setting from the playing scene to the cued one.</p>
+<p>128 scenes, 16 per bank, PAD BANK through banks A–H. A scene is a section of a song: every track’s engine, effects, modulators, arp, samples, mix, mutes, steps, GEN and tape. <strong>You’re always in one, and what you change belongs to it.</strong> Going to another scene keeps this one as it is now, so a verse and a chorus can each have their own part without storing anything twice. (Changes made by MORPH or TEMP aren’t kept, because they’re meant to go away again.)</p>
+<p>Each scene starts from the top: its patterns and tapes begin at their first step on the bar it launches. An effect both scenes use keeps ringing across the change. One that only the old scene had stops there, echo and all.</p>
+<p>When a sound should be the same all through the song, <strong>SHIFT + B2, SOUND TO ALL</strong>, copies the focused track’s engine and effects into every scene. SHIFT + − gives them their own back. A scene with too little DSP left keeps what it had, and the message says so.</p>
+<p>If a track is recording into LOOPER or STREAM when the scene changes, it carries on, and joins in again at the next change. What it recorded belongs to the scene it began in.</p>
+<p>Tap an empty pad to store, which starts the new scene as a copy of this one; tap a stored one to cue it, and it launches at the next bar, beat or straight away (<strong>B2</strong> picks). The ENCODER moves a cursor across the cells and a push does the same; ERASE + push (or ERASE + pad) clears one. <strong>B3 RANDOM</strong> cues any stored one. The knobs set the focused track’s LENGTH, SPEED and SWING, and the TEMPO. With the fader on SCENE MORPH, it crossfades every setting from the playing scene to the cued one. Engines and effects can’t be halfway between two kinds, so ones that differ change when the fader arrives. Bring it back down to start the next one.</p>
 <p><strong>B1 SONG</strong> puts scenes in order. Tap them one after another, with K1 setting how many bars the next one lasts (1–32), and press B1 again when it’s done. PLAY then starts from the top, the bottom line shows the parts to come, and the song stops at the end. B1 twice turns it off.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="steps--shift--seq">STEPS · SHIFT + SEQ</h3><a class="sl-anchor-link" href="#steps--shift--seq"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “STEPS · SHIFT + SEQ”</span></a></div>
-<p>STEP EDIT is printed under SEQ. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 64 steps with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.</p>
+<p>STEP EDIT is printed under SEQ. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.</p>
 <p>The pads are 16 steps; <strong>B1</strong> turns to the next 16 (SHIFT + B1 is ROWS: every row, or 4, 2 or 1 larger). On STRIKE, −/+ pick the voice row. The ENCODER selects a step, and <strong>a push toggles it</strong>, so a pattern can be written without a pad.</p>
 <table>
 <thead>
@@ -408,15 +442,28 @@
 </tr>
 <tr>
 <td>B3 MORE + SHIFT</td>
-<td>LENGTH</td>
+<td>STEPS</td>
 <td>SPEED</td>
 <td>SWING</td>
+</tr>
+<tr>
+<td>B3 again, PRESSURE</td>
+<td>PRESS</td>
+<td>SHAPE</td>
+<td>LENGTH</td>
 </tr>
 </tbody>
 </table>
 <p>COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass A of every B). SHIFT + B3 is FILL. CHORD stacks up to three more notes, scaled to the track’s tuning.</p>
+<p><strong>Pressure.</strong> Each step can lean on its note while it lasts, as a finger does on a pad, and the picture draws how. SEQ RECORD writes it as PLAYED. Without pressure pads, PRESS sets how hard and SHAPE is RISE, FALL, SWELL or WAVES. What leaning does is up to TOUCH and 2ND. A drum step has to be longer than 1, because a tap can’t lean.</p>
 <p><strong>Locks.</strong> Hold a step (its pad, or <strong>the ENCODER’s push</strong>) and turn a knob: that value is locked on that step for the focused lane device. Turning the ENCODER while holding a pad picks the device. Up to 8 locks a step; a step with locks and no note changes the sound without playing. ERASE + a knob while holding removes one.</p>
-<p><strong>Live recording.</strong> SEQ RECORD arms it, and says how many bars the pattern has, because notes past its end wrap round to the start (SHIFT + pad 3 doubles it). While playing, pads write notes, notes inside one step become a chord, and knob moves write locks. <strong>REC QUANTIZE</strong> (SHIFT + pad 10, or in METRONOME) puts notes on the nearest step, or, off, keeps how early or late they were as NUDGE. <strong>TIME CORRECT</strong> (SHIFT + pad 14) puts every note of the track back on its step. With COUNT-IN on, PLAY counts a bar in first. SHIFT + SEQ RECORD records the main output to a file instead.</p>
+<p><strong>Live recording.</strong> SEQ RECORD arms it. <strong>REC LENGTH</strong> (in METRONOME) decides how long a first take is:</p>
+<ul>
+<li><strong>AUTO</strong>: drums go round at the pattern’s length, so I can add hits each time. Anything else runs on until I press SEQ RECORD again or STOP, up to 8 bars, and ends at 1, 2, 4 or 8. If I’ve set STEPS to something other than 16 myself, that’s kept.</li>
+<li><strong>PATTERN</strong>: always goes round.</li>
+<li><strong>AS PLAYED</strong>: always runs on, drums too.</li>
+</ul>
+<p>A take lines up with the longest loop already playing, so PLAY starts them together. Recording over a pattern that has steps always goes round. While playing, pads write notes and their pressure, notes inside one step become a chord, and knob moves write locks. <strong>REC QUANTIZE</strong> (SHIFT + pad 10, or in METRONOME) puts notes on the nearest step, or, off, keeps how early or late they were as NUDGE. <strong>TIME CORRECT</strong> (SHIFT + pad 14) puts every note of the track back on its step. With COUNT-IN on, PLAY counts a bar in first. SHIFT + SEQ RECORD records the main output to a file instead.</p>
 <p><strong>Taking it back.</strong> SHIFT + − undoes a recorded take (a pause of four seconds starts a new one), a toggled or cleared step, a paste and a press to tape. ERASE + SEQ clears all of the track’s steps at once.</p>
 <p><strong>GEN.</strong> B2 opens GEN, the track’s algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1, the ENCODER or −/+ turn them):</p>
 <table>
@@ -511,7 +558,7 @@
 <p><strong>GEN locks.</strong> Hold a step on the GEN page and turn a knob: that GEN setting is locked on that step like any other lock.</p>
 <p>GEN plays on SAMPLER around middle C, on the synths in degrees of their tuning, and on STRIKE across the eight voices (ACCENT over 50% plays the accented voices on strong beats). It feeds the arp like the sequencer does, and its settings are saved with the project.</p>
 <p><strong>PRINT.</strong> SHIFT + B3 on the GEN page (the label says PRINT while SHIFT is held) writes what GEN and my steps play together into plain steps, and turns GEN off. It prints the pass that’s playing, or the first pass when stopped, so what I hear is what I keep. Each step is worked out the way the sequencer does it: its GEN locks first, then MODE. Steps MODE silenced are cleared, and their locks go with them unless GEN plays there. GEN’s notes become the step’s note and chord (up to four notes, kept exactly, even off the chord list), or STRIKE voices with their accents, along with its velocity, gate and TIMING as micro-timing. Repeats that all fit inside the step become a ratchet; longer ones are written onto the later steps they land on, with their OFFSET, as long as those steps are free. The GEN locks are folded in and removed.</p>
-<p>Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH first if I want more of it: a 64-step pattern catches four cycles of a 16-step GEN, and its harmony moving. SHIFT + − undoes a print, and SHIFT + + redoes it.</p>
+<p>Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH first if I want more of it: a 128-step pattern catches eight cycles of a 16-step GEN, and its harmony moving. SHIFT + − undoes a print, and SHIFT + + redoes it.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="mix--mute">MIX · MUTE</h3><a class="sl-anchor-link" href="#mix--mute"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “MIX · MUTE”</span></a></div>
 <p>The ENCODER picks the track. <strong>B1 MUTE</strong> and <strong>B2 SOLO</strong> act on it, <strong>B3</strong> switches between the track’s strip and MAIN. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks; MAIN has the main level, the compressor and the DSP load. The pads are shortcuts: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track. A solo silences every track that isn’t soloed. SHIFT + MUTE is UNMUTE ALL.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="record-and-tape--sample-record">RECORD and TAPE · SAMPLE RECORD</h3><a class="sl-anchor-link" href="#record-and-tape--sample-record"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “RECORD and TAPE · SAMPLE RECORD”</span></a></div>
