@@ -119,13 +119,13 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Why one parameter and not four:</strong> a single control gives you a performable gesture. Turn the ENCODER (where APX lives) or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE’s DRIFT and STRIKE’s TUNE and DECAY, when you want one ingredient without the others.</p>
+<p><strong>Why one parameter and not four:</strong> a single control gives you a performable gesture. Turn APX or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE’s DRIFT and STRIKE’s TUNE and DECAY, when you want one ingredient without the others.</p>
 <p><strong>Where it lives:</strong></p>
 <ul>
-<li><strong>LATTICE, WAVETABLE, SWARM:</strong> page 1, row 2, ENCODER column. Per patch.</li>
-<li><strong>STRIKE:</strong> page 1, row 2, ENCODER column, <strong>per voice</strong>, so the hats can glitch while the kick stays solid. Page 2 adds <strong>APX ALL</strong>, a bipolar offset that pushes every voice up or down together.</li>
+<li><strong>LATTICE, WAVETABLE, SWARM:</strong> on the engine’s own pages, for the whole sound.</li>
+<li><strong>STRIKE:</strong> <strong>per voice</strong>, so the hats can glitch while the kick stays solid. <strong>APX ALL</strong> is an offset that pushes every voice up or down together.</li>
 <li><strong>Pressure:</strong> what leaning on a pad does is TOUCH’s choice (<a href="/chisel/spec/04-navigation/#touch">Navigation</a>). INTO BREAK sends it to APX on the synths, so pressing harder pushes that one note further out.</li>
-<li><strong>Randomness:</strong> APX has two modes, like any S-4 parameter with modes. Push the ENCODER and turn it to switch: <strong>FREE</strong> gives new randomness every note, and <strong>HOLD</strong> keeps one seed so a glitch you like repeats exactly. Switching back to HOLD rolls a new seed.</li>
+<li><strong>Randomness:</strong> new every note. HOLD, on the synths’ ⬡ action pad, keeps one seed, so a glitch I like repeats exactly.</li>
 <li><strong>Mapping:</strong> APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="strike-drum-synth">STRIKE: drum synth</h2><a class="sl-anchor-link" href="#strike-drum-synth"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “STRIKE: drum synth”</span></a></div>
@@ -188,52 +188,48 @@
 <thead>
 <tr>
 <th>Page</th>
-<th>Row</th>
 <th>K1</th>
 <th>K2</th>
 <th>K3</th>
-<th>ENCODER</th>
+<th>SHIFT + K1</th>
+<th>SHIFT + K2</th>
+<th>SHIFT + K3</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1 voice</td>
 <td>1</td>
 <td>VOICE</td>
 <td>MODEL</td>
 <td>TUNE</td>
 <td>DECAY</td>
-</tr>
-<tr>
-<td>1 voice</td>
-<td>2</td>
 <td>TONE</td>
 <td>SNAP</td>
-<td>LEVEL</td>
-<td><strong>APX</strong></td>
 </tr>
 <tr>
-<td>2 kit</td>
-<td>1</td>
+<td>2</td>
+<td>LEVEL</td>
+<td><strong>APX</strong></td>
 <td>ACCENT</td>
 <td><strong>APX ALL</strong></td>
 <td>SWING</td>
 <td>RATCHET</td>
 </tr>
 <tr>
-<td>2 kit</td>
-<td>2</td>
+<td>3</td>
 <td>CHOKE</td>
 <td>DRIVE</td>
 <td>COMP</td>
 <td>KIT LVL</td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table>
 <p>TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal’s brightness and SNAP is the attack transient.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="playing-it">Playing it</h3><a class="sl-anchor-link" href="#playing-it"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
 <ul>
-<li><strong>Keys (16 LEVELS):</strong> pads 1–8 play voices 1–8, and pads 9–16 play the same voices accented. NOTE REPEAT works.</li>
+<li><strong>Pads:</strong> 1–8 play the voices, and 9–16 play the same voices accented. NOTE REPEAT works.</li>
 <li><strong>Step (SHIFT + SEQ):</strong> 16 steps for the selected voice. B1 changes voice, B2 opens GEN (SHIFT + B2 accents the next step tapped), and SHIFT + PAD 2 / 3 halve or double the length.</li>
 <li><strong>Actions:</strong> △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.</li>
 <li><strong>MIDI:</strong> notes 36–43 on the track’s channel play voices 1–8, and 44–51 play them accented.</li>
@@ -370,17 +366,18 @@
 </tr>
 </tbody>
 </table>
-<p>The screen shows each table’s short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad, which also opens the .scl browser.</p>
+<p>The screen shows each table’s short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad.</p>
+<p><strong>Your own tunings.</strong> Put Scala files (<code dir="auto">.scl</code>) in <code dir="auto">CHISEL/tunings</code> on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track I’m on switches to it. There are thousands of them <a href="https://www.huygens-fokker.org/scala/downloads.html">in the Scala archive</a>. There’s one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.</p>
 <p><strong>DRIFT</strong> is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. It’s the controlled version of APX’s first stage. <strong>DETUNE</strong> spreads unison voices.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="playing-it-1">Playing it</h3><a class="sl-anchor-link" href="#playing-it-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
 <ul>
-<li><strong>Keys (16 LEVELS):</strong> the pads are 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that’s most of an octave; in 12-TET it’s 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. PAD BANK moves one period up or down.</li>
+<li><strong>Pads:</strong> they’re 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that’s most of an octave; in 12-TET it’s 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.</li>
 <li><strong>Step (SHIFT + SEQ):</strong> 16 note triggers; K1 sets the degree of the step you’re holding.</li>
 <li><strong>Actions:</strong> △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.</li>
 <li><strong>MIDI:</strong> incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="wavetable-animated-wavetable-synth">WAVETABLE: animated wavetable synth</h2><a class="sl-anchor-link" href="#wavetable-animated-wavetable-synth"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “WAVETABLE: animated wavetable synth”</span></a></div>
-<p>An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE’s tuning tables and has APX on the ENCODER, like every CHISEL synth.</p>
+<p>An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE’s tuning tables, and has APX like every CHISEL synth.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="pages-2">Pages</h3><a class="sl-anchor-link" href="#pages-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pages”</span></a></div>
 <table>
 <thead>
@@ -426,13 +423,14 @@
 </table>
 <div class="sl-heading-wrapper level-h3"><h3 id="tables-and-animations">Tables and animations</h3><a class="sl-anchor-link" href="#tables-and-animations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Tables and animations”</span></a></div>
 <ul>
-<li><strong>Tables:</strong> GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER for your own tables from the microSD card.</li>
+<li><strong>Tables:</strong> GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER, which is your own.</li>
+<li><strong>Your own wavetables:</strong> put <code dir="auto">.wav</code> files in <code dir="auto">CHISEL/wavetables</code> and pick one with MENU → YOUR WAVETABLES. The file is single waves end to end, 2048 samples each, which is what most synths export; one short wave on its own works too. POS moves through them. They’re trimmed to the harmonics the table can play cleanly, and the project keeps its own copy.</li>
 <li><strong>Animations</strong> (ANIMATE), each moving the table position over time at A.RATE: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.</li>
 </ul>
 <p>The animation is the motion; APX is the damage. Together they cover “alive” and “falling apart” with two controls in the same row.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="playing-it-2">Playing it</h3><a class="sl-anchor-link" href="#playing-it-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
 <ul>
-<li><strong>Keys and Step:</strong> as LATTICE, on the same tuning tables.</li>
+<li><strong>Pads and STEPS:</strong> as LATTICE, on the same tuning tables.</li>
 <li><strong>Actions:</strong> △ TABLE (next table on oscillator A), □ TUNING, ⬡ HOLD (drone latch), ○ TRIG.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="swarm-detuned-wavetable-stack">SWARM: detuned wavetable stack</h2><a class="sl-anchor-link" href="#swarm-detuned-wavetable-stack"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “SWARM: detuned wavetable stack”</span></a></div>
@@ -442,7 +440,7 @@
 <li><strong>DETUNE</strong> sets how far apart they drift.</li>
 <li><strong>NOISE</strong> adds breath under the stack.</li>
 <li><strong>ANIMATE</strong> and <strong>A.RATE</strong> move the table position, so the stack never sits still.</li>
-<li><strong>APX</strong> on the ENCODER takes it from lush to broken.</li>
+<li><strong>APX</strong> takes it from lush to broken.</li>
 </ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="pages-3">Pages</h3><a class="sl-anchor-link" href="#pages-3"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pages”</span></a></div>
 <table>
@@ -499,9 +497,9 @@
 <p>BLEND balances the main oscillator against the swarm. PHASE M is phase modulation between them, for an edge without a filter. RETRIG restarts the oscillators’ phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="playing-it-3">Playing it</h3><a class="sl-anchor-link" href="#playing-it-3"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Playing it”</span></a></div>
 <ul>
-<li><strong>Keys and Step:</strong> as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.</li>
+<li><strong>Pads and STEPS:</strong> as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.</li>
 <li><strong>Actions:</strong> △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="cost">Cost</h2><a class="sl-anchor-link" href="#cost"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Cost”</span></a></div>
-<p>Estimated costs are in <a href="/chisel/spec/07-devices/">Devices</a>. STRIKE costs about what SAMPLER does. LATTICE varies by model: FM and PLUCK are cheap, SOFT is in the middle, and KEYS (a modal piano) is the most expensive, so it may cap at 4 voices on hardware. SWARM is the heaviest instrument, because 16 oscillators per voice adds up: it may need its voice count capped at high SWARM settings. APX’s glitch stage needs a small per-voice buffer, about 0.5 s, for stutters and reverses.</p>
+<p>The figures in the lists and in <a href="/chisel/spec/07-devices/">Devices</a> are estimates. <strong>MEASURE DSP</strong>, in the MENU, plays each device on the unit itself, times it, and writes <code dir="auto">CHISEL/dsp-costs.txt</code> with the real figure beside the listed one. Once I have that file from a real unit, the lists will use it.</p>
 </div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/thoughtgrain/chisel/blob/main/docs/08-instruments.md" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/chisel/spec/07-devices/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>07 Devices</span></span></a><a href="/chisel/spec/09-accessibility/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>09 Accessibility</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

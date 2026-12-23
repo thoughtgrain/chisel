@@ -84,6 +84,9 @@ aside p{color:var(--mute);margin:6px 0}
 #ownmsg{font:15px "JetBrains Mono",monospace;margin-top:8px;min-height:1.6em}
 #ownmsg.bad::before{content:"✕ "}#ownmsg.good::before{content:"✓ "}
 #ownmsg.bad{border-left:4px solid var(--ink);padding-left:10px}
+#talk[aria-pressed=true]{background:var(--lit);color:#111;border-color:var(--lit)}
+.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px}.ownbar .tick input{width:20px;height:20px;min-height:0;accent-color:var(--lit)}
+#words{font-size:17px;line-height:1.5;min-height:3em;max-width:66ch}
 .own :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 @media(max-width:760px){.upper,.lower{grid-template-columns:minmax(0,1fr)}.lower .pads{order:-1}.knob{max-width:52px}}
 @media(prefers-reduced-motion:reduce){.btn,.pad{transition:none}}
@@ -125,6 +128,15 @@ aside p{color:var(--mute);margin:6px 0}
         </div>
       </div>
       <div id="msg" role="status">Loading CHISEL…</div>
+      <section class="own" aria-labelledby="talkh">
+        <h2 id="talkh">Hear the screen</h2>
+        <p>CHISEL can say what's on its screen, and then only what you change. If you use a screen reader, leave the voice off and yours will read it.</p>
+        <div class="ownbar">
+          <button type="button" id="talk" aria-pressed="false">Describe the screen</button>
+          <label class="tick"><input type="checkbox" id="voice"> Use the browser's voice</label>
+        </div>
+        <div id="words" role="status" aria-live="polite"></div>
+      </section>
       <section class="own" aria-labelledby="ownh">
         <h2 id="ownh">Write your own</h2>
         <p>A synth (<b>.syn</b>) or an effect (<b>.efx</b>) is a small text file. Change it here, press Play it, and it goes onto the track you're on. When you like it, save the file and put it in <b>CHISEL/modules</b> on the card.</p>
@@ -327,6 +339,28 @@ $('go').addEventListener('click', async () => {
   } catch (err) { msg('This browser blocked audio: ' + err.message); }
 });
 
+// reading the screen aloud: the same words the unit sends to the companion page
+let talk = false, heard = 0;
+$('talk').addEventListener('click', () => {
+  if (!x) return;
+  talk = !talk;
+  $('talk').setAttribute('aria-pressed', String(talk));
+  x.chisel_speak(talk ? 1 : 0);
+  if (!talk) { window.speechSynthesis?.cancel(); $('words').textContent = ''; }
+});
+$('voice').addEventListener('change', () => { if (!$('voice').checked) window.speechSynthesis?.cancel(); });
+function listen() {
+  if (!talk) return;
+  const n = x.chisel_spoken_count();
+  if (n === heard) return;
+  heard = n;
+  const p = x.chisel_spoken(), a = new Uint8Array(mem.buffer);
+  let e = p; while (a[e]) e++;
+  const words = new TextDecoder().decode(a.slice(p, e));
+  $('words').textContent = words;
+  if ($('voice').checked && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(words); u.rate = 1.15; speechSynthesis.speak(u); }
+}
+
 // screen, lights and pads, every frame
 const ctx = $('scr').getContext('2d'), img = ctx.createImageData(320, 240);
 const btnEls = [...document.querySelectorAll('.btn[data-b]')], padEls = [...document.querySelectorAll('.pad')], bankEls = [...$('bank').children];
@@ -349,6 +383,7 @@ function frame() {
       el.style.color = r * .3 + g * .59 + b * .11 > 120 ? '#111' : '';
     });
   }
+  listen();
   if (x.chisel_quit()) { msg('CHISEL quit (SHIFT + STOP held). Reload the page to start again.'); return; }
   requestAnimationFrame(frame);
 }
