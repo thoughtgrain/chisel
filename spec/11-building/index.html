@@ -136,7 +136,7 @@
 <tr>
 <td>K1–K3</td>
 <td>CC 16–18, absolute, 0–127</td>
-<td>Only 128 steps, so CHISEL uses Catch takeover and <strong>SHIFT + turn becomes fine adjustment</strong>, as the printed “(fine)” suggests</td>
+<td>Only 128 steps and hard ends, so a knob is rarely where the value is: SCALED takeover by default</td>
 </tr>
 <tr>
 <td>FADER</td>
@@ -302,7 +302,7 @@
 <li><strong>The screen is confirmed at 320 × 240.</strong> Every size in <a href="/chisel/spec/06-screen/">Screen</a> stands. It’s a colour panel, so the monochrome palette is a choice the firmware makes, and it costs nothing.</li>
 <li><strong>Frame rate.</strong> Animations (meters, playheads, grain blocks) update small regions at most 20 times a second.</li>
 <li><strong>B1–B3 have no lights.</strong> The inverted label on screen is the only on-state, which the design already does.</li>
-<li><strong>K1–K3 and the fader are 7-bit.</strong> SHIFT + turn is fine adjustment.</li>
+<li><strong>K1–K3 and the fader are 7-bit.</strong> 128 positions is all there is, so long ranges move in small jumps.</li>
 <li><strong>MAIN VOLUME is software.</strong> CHISEL owns main level.</li>
 <li><strong>GRAINS at 64 grains on four tracks is the main CPU risk.</strong> For a sense of scale, the open-mpc porting brief measured a stompbox chain and a neural amp model at about 25% of one core each on this chip. I’d default GRAINS to 32 grains and make 64 a per-track option, then let profiling decide.</li>
 </ul>

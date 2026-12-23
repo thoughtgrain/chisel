@@ -70,7 +70,7 @@
 <tr>
 <td>ENCODER</td>
 <td>Endless, with a push</td>
-<td>The cursor: steps through what the screen is a list of, push does it. SHIFT + turn: the track. SHIFT + push: the MENU</td>
+<td>The cursor: steps through what the screen is a list of, push does it. Hold PAD BANK and turn: the track. SHIFT + push: the MENU</td>
 </tr>
 <tr>
 <td>− / +</td>
@@ -119,8 +119,8 @@
 <tr>
 <td><strong>SEQ</strong></td>
 <td>STEP EDIT</td>
-<td><strong>SCENES</strong>: 128 scenes, cue and morph. SHIFT: <strong>STEPS</strong></td>
-<td>close (stock’s SEQ is one sequence)</td>
+<td><strong>STEPS</strong>: this track’s pattern. Again: <strong>SCENES</strong>. SHIFT: <strong>STEP EDIT</strong>, one step in detail</td>
+<td>yes</td>
 </tr>
 <tr>
 <td><strong>PAD FX</strong></td>
@@ -314,7 +314,7 @@
 </table>
 <p>Every one of these is also in the <strong>MENU</strong> (SHIFT + ENCODER PUSH) by name, with its shortcut beside it.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="without-the-pads">Without the pads</h2><a class="sl-anchor-link" href="#without-the-pads"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Without the pads”</span></a></div>
-<p>CHISEL may move to other hardware one day, so I don’t want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: SHIFT + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The <a href="/chisel/spec/04-navigation/">Navigation</a> chapter has each screen’s details. What’s specific to this panel (note numbers, CCs, LEDs) lives in one file, <code dir="auto">src/hal/surface.cpp</code>.</p>
+<p>CHISEL may move to other hardware one day, so I don’t want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: PAD BANK held + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The <a href="/chisel/spec/04-navigation/">Navigation</a> chapter has each screen’s details. What’s specific to this panel (note numbers, CCs, LEDs) lives in one file, <code dir="auto">src/hal/surface.cpp</code>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="what-chisel-doesnt-do-that-stock-does">What CHISEL doesn’t do that stock does</h2><a class="sl-anchor-link" href="#what-chisel-doesnt-do-that-stock-does"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What CHISEL doesn’t do that stock does”</span></a></div>
 <ul>
 <li><strong>Akai’s Knob FX plugins.</strong> They’re loaded by the stock app, which CHISEL replaces. The effects list names them so it’s clear.</li>
