@@ -390,6 +390,8 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::EncoderPush));
   feed(pad(1, 110)); run(0.3); feed(pad(5, 90)); run(0.3); feed(pad(3, 100)); calm();
   shot("lattice");
+  feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
+  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); feed(press(Button::B2)); run(1.0);
   feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
   for (int i = 0; i < 3; ++i) feed(cw);
   feed(press(Button::B3)); run(0.3); shot("echo-on");
@@ -410,7 +412,10 @@ int run_guide(const std::filesystem::path& out) {
   run(1.5); shot("steps");                                            // four steps, no pads
   feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
+  feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
+  feed(press(Button::SampleRecord)); calm(); shot("tape");
   feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
+  feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
   feed(shifted(press(Button::EncoderPush))); shot("menu");
   feed(press(Button::EncoderPush)); feed(cc(17, 64)); shot("help");   // HELP: what K2 does here

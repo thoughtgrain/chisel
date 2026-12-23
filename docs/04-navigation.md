@@ -70,9 +70,48 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 | STRETCH | Slices with CHOP |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
-Pressure adds APX. ENCODER PUSH on a sample engine **zooms** its picture: x2, x4, x8, x16, then the whole sample again. LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is **INPUT CONFIG** (below).
+Pressure does what TOUCH says (below). ENCODER PUSH on a sample engine **zooms** its picture: x2, x4, x8, x16, then the whole sample again. LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is **INPUT CONFIG** (below).
 
-Three buttons light up and change what the pads play; press the lit one again to turn it off:
+Three buttons light up and change what the pads play; press the lit one again to turn it off. They're under Pad modes, after TOUCH.
+
+#### TOUCH
+
+SOUND's last page on STRIKE, LATTICE, WAVETABLE and SWARM: press B1 from the first page. It's how a sound answers the hand, note by note:
+
+| | K1 | K2 | K3 |
+| --- | --- | --- | --- |
+| | INTO | HOLD | TIME (STRIKE: RATE) |
+| SHIFT | HIT | PRESS | TAIL (STRIKE: AFTER) |
+
+The first press and its force decide how a note starts: **HIT** is how much a harder hit is brighter and snappier, not only louder. What happens next is a path from there to somewhere else, and **INTO** is where. **HOLD** is how far time alone takes it, over **TIME**; **PRESS** is how far leaning takes it, straight away. **TAIL** makes a tap stop short and a long hold ring on. I kept those apart on purpose, so a pluck that grows into a pad is one setting of it and not the only thing it can do.
+
+| INTO | Where a held or leaned-on note goes |
+| --- | --- |
+| PAD | A pluck underneath, two warm detuned voices rising out of it to each side |
+| BRIGHT, DARK | The tone opens or closes |
+| GROWL | It folds and drives |
+| SWELL | It starts quiet and rises |
+| VIBRTO | It starts to shake |
+| OCTAVE | An octave above fades in |
+| BREAK | It moves up through APX |
+
+On STRIKE, INTO is chosen **per drum**, and **NATURL** does what the player's stick, mallet or hand would do there:
+
+| Drum | Held |
+| --- | --- |
+| BD | The beater stays on the head: shorter and drier |
+| SD | A press roll that dies away unless I lean on it, and swells as I do; BRUSH stirs the head |
+| TOM | A hand leans on the head: shorter, and higher the harder it leans |
+| RIM | The stick bounces, sooner and softer each time |
+| Hats | The foot or a hand closes them |
+| CLAP | More hands join in |
+| PERC | COWBEL and BELL are held and damped, ZAP repeats, GLITCH sticks |
+
+Any drum can have DAMP, ROLL, BOUNCE, STIR, BEND or FREEZE instead. RATE is strokes a second, and AFTER how long a press still counts as a tap. In the sequencer a step is a tap, unless its LENGTH runs past the step: then it's held, so rolls and damped hits can be written as well as played. Pressure isn't written into steps; pressing to tape keeps it, because the tape is sound.
+
+The picture draws the note: dim for a tap, bright for a hold, a marker for the note under the finger and a bar for how hard it's pressed. At 0 everything is as it was, and projects from before TOUCH load that way.
+
+#### Pad modes
 
 - **16 LEVELS** lays the pads out as a scale with ROOT, OCTAVE, VELOCITY and APX on the knobs, B1/B2 for octaves and B3 for the next tuning. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
 - **CHOP** puts 4, 8 or 16 slices of a SAMPLER or STRETCH sample on the pads (B1–B3 pick how many; K2/K3 are START and LENGTH). **SHIFT + CHOP is NOTE ON**: slices play while held, or play out to their end.
@@ -124,7 +163,11 @@ Hold a pad for as long as you want it. Without pads: the ENCODER (or B1/B2) pick
 
 ### SCENES · SEQ
 
-128 scenes, 16 per bank, PAD BANK through banks A–H. A scene stores every track's settings. Tap an empty pad to store, a stored one to cue it; it launches at the next bar, beat or straight away (**B2** picks). The ENCODER moves a cursor across the cells and turns the bank as it goes; push cues a stored scene or stores an empty one, and ERASE + push (or ERASE + pad) clears one. **B1 SONG** chains scenes in the order tapped, **B3 RANDOM** cues any stored one. The knobs set the focused track's LENGTH, SPEED and SWING, and the TEMPO. With the fader on SCENE MORPH, it crossfades every setting from the playing scene to the cued one.
+128 scenes, 16 per bank, PAD BANK through banks A–H. A scene is a section of a song: every track's sounds, mix, mutes, steps, GEN and tape. **You're always in one, and what you change belongs to it.** Going to another scene keeps this one as it is now, so a verse and a chorus can each have their own part without storing anything twice. (Changes made by MORPH or TEMP aren't kept, because they're meant to go away again.) Engines and effects are the track's, shared by all its scenes.
+
+Tap an empty pad to store, which starts the new scene as a copy of this one; tap a stored one to cue it, and it launches at the next bar, beat or straight away (**B2** picks). The ENCODER moves a cursor across the cells and a push does the same; ERASE + push (or ERASE + pad) clears one. **B3 RANDOM** cues any stored one. The knobs set the focused track's LENGTH, SPEED and SWING, and the TEMPO. With the fader on SCENE MORPH, it crossfades every setting from the playing scene to the cued one.
+
+**B1 SONG** puts scenes in order. Tap them one after another, with K1 setting how many bars the next one lasts (1–32), and press B1 again when it's done. PLAY then starts from the top, the bottom line shows the parts to come, and the song stops at the end. B1 twice turns it off.
 
 ### STEPS · SHIFT + SEQ
 
@@ -143,7 +186,9 @@ COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass 
 
 **Locks.** Hold a step (its pad, or **the ENCODER's push**) and turn a knob: that value is locked on that step for the focused lane device. Turning the ENCODER while holding a pad picks the device. Up to 8 locks a step; a step with locks and no note changes the sound without playing. ERASE + a knob while holding removes one.
 
-**Live recording.** SEQ RECORD arms it. While playing, pads write notes, notes inside one step become a chord, and knob moves write locks. **REC QUANTIZE** (SHIFT + pad 10, or in METRONOME) puts notes on the nearest step, or, off, keeps how early or late they were as NUDGE. **TIME CORRECT** (SHIFT + pad 14) puts every note of the track back on its step. With COUNT-IN on, PLAY counts a bar in first. SHIFT + SEQ RECORD records the main output to a file instead.
+**Live recording.** SEQ RECORD arms it, and says how many bars the pattern has, because notes past its end wrap round to the start (SHIFT + pad 3 doubles it). While playing, pads write notes, notes inside one step become a chord, and knob moves write locks. **REC QUANTIZE** (SHIFT + pad 10, or in METRONOME) puts notes on the nearest step, or, off, keeps how early or late they were as NUDGE. **TIME CORRECT** (SHIFT + pad 14) puts every note of the track back on its step. With COUNT-IN on, PLAY counts a bar in first. SHIFT + SEQ RECORD records the main output to a file instead.
+
+**Taking it back.** SHIFT + − undoes a recorded take (a pause of four seconds starts a new one), a toggled or cleared step, a paste and a press to tape. ERASE + SEQ clears all of the track's steps at once.
 
 **GEN.** B2 opens GEN, the track's algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1, the ENCODER or −/+ turn them):
 
@@ -183,15 +228,39 @@ Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH
 
 The ENCODER picks the track. **B1 MUTE** and **B2 SOLO** act on it, **B3** switches between the track's strip and MAIN. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks; MAIN has the main level, the compressor and the DSP load. The pads are shortcuts: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track. A solo silences every track that isn't soloed. SHIFT + MUTE is UNMUTE ALL.
 
-### RECORD · SAMPLE RECORD
+### RECORD and TAPE · SAMPLE RECORD
 
-The ENCODER picks the track to record into and a push starts or stops the take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take. **B1 MONITOR** hears the input through the track. A track can't record itself.
+Every track has a **tape**: a loop that plays beside its engine, before the effects. The idea is to loop on something quickly. I pick drums, play or sequence a beat, and press it. The beat goes on, and the engine is free for a layer over the top, or for another sound altogether on the same track.
+
+| | |
+| --- | --- |
+| **LOOP**, or **B3 PRESS** here | The last bars the track played go onto the tape. Its steps and GEN come off the engine |
+| Again | Another layer on top |
+| **B2 LIFT**, or SHIFT + − | The last layer comes off, and its steps go back |
+| **ERASE + B2** | Wipes the tape (B2 brings it back) |
+| K2 BARS | AUTO, 1, 2, 4 or 8 |
+| K3 TAPE | Its level, down to OFF |
+
+Nothing has to be armed: CHISEL keeps the last 32 seconds of every engine, with the beat each moment fell on. So a press can come late, in the middle of a bar, and the loop is still in time. AUTO takes as many bars as the steps need, or for something played by hand, from the bar the first note fell in to the one the last did.
+
+```
+press(track):
+  bars  = steps ? shortest of 1,2,4,8 the pattern fits a whole number of times
+                : bars from the first note played to the last, rounded up to 1,2,4,8
+  loop  = the last `bars` of what the engine played, each sample placed by its beat
+  tape  = tape + loop          # the shorter one repeats
+  steps, GEN, held notes: off the engine, kept for LIFT
+```
+
+The tape runs with the song, and like tape, changing the tempo changes its pitch. Effects stay live on it. STREAM, LOOPER and STRETCH play by themselves, so pressing one leaves the track EMPTY with the loop on its tape. On SAMPLER and STRETCH the LOOP button loops the sample, as on stock, so B3 here is the way to press those.
+
+**Recording from outside.** The ENCODER picks the track, and a push starts or stops a take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take. **B1 MONITOR** hears the input through the track. A track can't record itself.
 
 **SHIFT + SAMPLE RECORD is RECALL**, as on stock. CHISEL always keeps the last 25 seconds of input, so a take I didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
 
 ### BROWSE · SAMPLE SELECT
 
-SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick into the focused STREAM, LOOPER, SAMPLER or STRETCH. SHIFT + SAMPLE SELECT saves the track's sample.
+SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. SHIFT + SAMPLE SELECT saves the track's sample.
 
 **Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything CHISEL does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
 
@@ -233,7 +302,7 @@ The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port 
 | STREAM, LOOPER | 36–51 are the 16 slices |
 | SAMPLER, STRETCH with CHOP | 36 up are the slices |
 
-Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, drives APX as pad pressure does.
+Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, works like leaning on the pad (TOUCH), and how long a key is held counts too.
 
 **Controllers.** The pitch wheel bends the whole track, 2 semitones each way, or 2 degrees of the tuning on LATTICE, WAVETABLE and SWARM. CC 1 (the mod wheel) rides the selected macro. **MIDI LEARN** ties any other controller to any setting: choose MIDI LEARN, turn the knob I want, then move the controller. FORGET LEARNED clears every tie. **Program change** cues scenes 1–128 when PROGRAM CHANGE is on.
 
@@ -260,7 +329,9 @@ One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse
 | Play, continue, stop | PLAY, SHIFT + PLAY, STOP |
 | Metronome and count-in | SHIFT + TAP TEMPO |
 | Record the sequencer | SEQ RECORD |
-| Record the main output | SHIFT + SEQ RECORD |
+| Press a track to its tape | LOOP, or B3 on RECORD |
+| Record the main output | SHIFT + SEQ RECORD: starts at PLAY, saves two seconds after the music stops |
+| Clear a track's steps | ERASE + SEQ |
 | Record into a track | SAMPLE RECORD |
 | The last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
 | The track, from any screen | PAD BANK, or SHIFT + turn the ENCODER |

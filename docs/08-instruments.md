@@ -30,7 +30,7 @@ APX runs 0–100 through four stages. Each stage fades in over its quarter of th
 
 - **LATTICE, WAVETABLE, SWARM:** page 1, row 2, ENCODER column. Per patch.
 - **STRIKE:** page 1, row 2, ENCODER column, **per voice**, so the hats can glitch while the kick stays solid. Page 2 adds **APX ALL**, a bipolar offset that pushes every voice up or down together.
-- **Pressure:** aftertouch defaults to APX on all four, so pressing harder into a pad in Keys pushes that one note further out.
+- **Pressure:** what leaning on a pad does is TOUCH's choice ([Navigation](04-navigation.md#touch)). INTO BREAK sends it to APX on the synths, so pressing harder pushes that one note further out.
 - **Randomness:** APX has two modes, like any S-4 parameter with modes. Push the ENCODER and turn it to switch: **FREE** gives new randomness every note, and **HOLD** keeps one seed so a glitch you like repeats exactly. Switching back to HOLD rolls a new seed.
 - **Mapping:** APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.
 

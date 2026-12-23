@@ -26,7 +26,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends | yes |
 | **16 LEVELS** | TYPE | The pads as a scale. SHIFT: SCALE, VELOCITY or TUNE | yes |
 | **CHOP** | NOTE ON | Slices on the pads. SHIFT: slices held or played out | yes |
-| **LOOP** | REVERSE | Loop on or off; SHIFT reverses | yes |
+| **LOOP** | REVERSE | Loops the sample on SAMPLER and STRETCH; on every other engine, presses what the track just played onto its tape. SHIFT reverses | yes, and more |
 | **NOTE REPEAT** | (triplet) | The track's arp, plain note repeat by default; SHIFT swaps straight and triplet | yes, and more |
 | **PAD BANK** | (previous) | The track, A–D; scene banks in SCENES | different (stock: pad banks) |
 | **ERASE** | COPY | Clear or reset; SHIFT copies, again on the target pastes | yes |
