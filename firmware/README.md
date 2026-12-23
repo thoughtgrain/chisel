@@ -6,6 +6,12 @@ This is CHISEL itself: the whole design from [the spec](../docs/README.md), as o
 
 > **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. CHISEL never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
 
+## Let GitHub build it
+
+I don't want you to need a compiler just to try this, so [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `chisel-0.5-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
+
+The tests run beside the build, not before it, because they take much longer. That means a zip can be there while the tests are still going: wait for the green tick before you put it on a card.
+
 ## Install it on a unit
 
 `make package` builds `chisel-0.5-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `CHISEL-README.txt` inside it has the steps for each.
