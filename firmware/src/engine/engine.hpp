@@ -168,7 +168,15 @@ struct Scene {
   // per track: each lane device's id and its 16 knob positions, plus mix
   std::array<std::vector<std::pair<std::string, std::array<float, 16>>>, kTracks> devices;
   std::array<Mix, kTracks> mix;
+  // What each track plays there: its steps, GEN and tape. Made when the scene is stored,
+  // so the audio thread can swap them in and out without allocating.
+  std::array<std::shared_ptr<Pattern>, kTracks> steps;
+  std::array<Gen, kTracks> gen;
+  std::array<Tape, kTracks> tape;
 };
+// SONG: scenes in order, each for so many bars.
+struct SongPart { int scene = 0, bars = 4; };
+inline constexpr int kSongMax = 64;
 
 class Engine {
  public:
@@ -228,6 +236,20 @@ class Engine {
   void recall_scene(int i);                // applies at once
   void cue_scene(int i);                   // applies at the next bar (launch quantize)
   void clear_scene(int i) { scenes_[static_cast<size_t>(i)] = Scene{}; }
+  // You're always in a scene, and what changes belongs to it: leaving it for another one
+  // keeps its sounds, steps and tape as they are now. (Not while TEMP or MORPH have hold
+  // of the settings: those are meant to go away again.)
+  void keep_scene();
+  const Scene& scene(int i) const { return scenes_[static_cast<size_t>(i)]; }
+  Scene& scene(int i) { return scenes_[static_cast<size_t>(i)]; }  // for files
+  void set_playing_scene(int i) { playing_scene_ = i; }
+  std::vector<SongPart> song;            // at most kSongMax; plays when song_on
+  bool song_on = false;
+  int song_pos() const { return song_pos_; }
+  int song_left() const { return song_left_; }  // bars left of this part
+  std::array<dsp::SamplePtr, 32> sweep();  // tapes let go of on the audio thread, to be freed on another
+  // Record the main output from the next PLAY; STOP, or the song's end, finishes it.
+  bool main_armed = false;
   void morph(float t);                     // 0 = playing scene, 1 = cued scene; at 1 the cue takes over
   bool scene_stored(int i) const { return scenes_[static_cast<size_t>(i)].stored; }
   int playing_scene() const { return playing_scene_; }
@@ -245,6 +267,7 @@ class Engine {
   // so the audio thread only ever appends without allocating.
   void start_main_record(size_t max_frames);
   void stop_main_record(std::vector<float>& l, std::vector<float>& r);
+  void stop_main_hold() { main_rec_ = false; main_armed = true; }  // ready, waiting for PLAY
   bool main_recording() const { return main_rec_; }
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
@@ -316,7 +339,7 @@ class Engine {
 
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
-  std::array<Scene, kScenes> scenes_;
+  std::vector<Scene> scenes_{static_cast<size_t>(kScenes)};  // on the heap: 128 of them are megabytes
   std::array<float, dsp::kBlock> main_prev_l_{}, main_prev_r_{};  // last period's main output (RESAMPLE from MAIN)
   Scene temp_, temp_from_;
   bool temp_fading_ = false;
@@ -326,6 +349,12 @@ class Engine {
   std::vector<float> rec_l_, rec_r_;
   std::array<Macro, kMacros> macros_{};
   int playing_scene_ = 0, cued_scene_ = -1;
+  bool morphed_ = false;
+  int song_pos_ = 0, song_left_ = 0;
+  void song_start();
+  void song_bar();
+  std::array<dsp::SamplePtr, 32> trash_;
+  void drop(dsp::SamplePtr& s);
   struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; };
   std::array<RecNote, 16> rec_open_{};   // notes being held while recording
   std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)

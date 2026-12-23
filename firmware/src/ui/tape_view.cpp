@@ -36,9 +36,13 @@ void App::press_tape() {
   if (!made) { say("NOTHING TO PRESS · THIS TRACK'S ENGINE WAS SILENT", 1800); return; }
   e_.press_done(p);
   edit_target_ = nullptr;
+  Edit u;
+  u.t = t; u.lift = true;
+  undo_.push_back(std::move(u));
+  redo_.clear();
   held_notes_.fill(-9999);
   const auto& tp = e_.track(t).tape;
-  say("PRESSED " + bars_text(p.beats) + (tp.layers > 1 ? " · LAYER " + std::to_string(tp.layers) : "") + " · B2 ON RECORD LIFTS IT", 1600);
+  say("PRESSED " + bars_text(p.beats) + (tp.layers > 1 ? " · LAYER " + std::to_string(tp.layers) : "") + " · SHIFT + − LIFTS IT", 1600);
 }
 
 void App::lift_tape() {

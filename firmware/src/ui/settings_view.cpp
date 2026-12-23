@@ -187,7 +187,7 @@ void App::recall_take() {
   }
   const int t = t_;
   g.unlock();
-  std::string err, path = files::samples_dir() + "/RECALL-T" + std::to_string(t + 1) + "-" + std::to_string(now_ / 1000) + ".wav";
+  std::string err, path = files::samples_dir() + "/" + files::free_name(files::samples_dir(), "RECALL-T" + std::to_string(t + 1) + "-", ".wav");
   const bool saved = files::save_wav(path, l, r, &err);
   auto smp = std::make_shared<dsp::Sample>();
   smp->l = std::move(l); smp->r = std::move(r);

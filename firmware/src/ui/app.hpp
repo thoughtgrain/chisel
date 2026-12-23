@@ -82,6 +82,8 @@ class App {
     int t = 0, pos = 0; std::string id; std::array<float, 16> before{};
     std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
     std::vector<float> touch;
+    const char* what = "PRINT";  // what the pattern undo undoes
+    bool lift = false;           // a press to tape
   };
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
 
@@ -190,6 +192,10 @@ class App {
   std::vector<screen::Cell> device_cells(const dsp::Device* d) const;
   void open_touch();
   void press_tape();
+  void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
+  void clear_steps();
+  void play_note(int note, float vel);   // plays it, and records it when SEQ RECORD is on
+  void finish_main_record(std::unique_lock<std::mutex>& g);
   void lift_tape();
   void load_to(const std::string& path);
   void tape_model(screen::Model& m);
@@ -218,8 +224,10 @@ class App {
   // per-screen state
   int scene_bank_ = 0, macro_sel_ = 0, mod_sel_ = 0, mix_page_ = 0, keys_oct_ = 0, step_sel_ = 0, strike_row_ = 0;
   bool chain_ = false, latch_ = false;
-  std::vector<int> chain_list_;
-  size_t chain_pos_ = 0;
+  std::string project_;        // the one last saved or loaded, for SAVE
+  int song_bars_ = 4;          // SONG: how long the next scene tapped lasts
+  int64_t rec_last_ = -1;      // when a note was last recorded, so a take is one undo
+  int64_t main_stop_ = -1;     // the transport stopped while the main output was recording
   std::array<bool, engine::kScenes> locked_{};
   std::array<int, 16> held_notes_{};          // SOUND: note per pad while held (-9999 = none)
   std::array<float, 16> held_vel_{};

@@ -424,6 +424,8 @@ void Engine::play(int count_in_beats) {
   preroll_ = std::max(0, count_in_beats);
   trim_ = 1;
   settle();  // the clock jumps to the song's
+  if (song_on && !song.empty()) song_start();
+  if (main_armed) { main_armed = false; main_rec_ = true; }
   for (auto& tr : tracks_) tr.heard.forget();
   if (preroll_ <= 0) sync_start(0xFA);
   for (auto& tr : tracks_) tr.arp.resync();
@@ -783,13 +785,14 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     run_arps(from, from + beats);
     free_ += beats;
   }
-  if (playing_ && cued_scene_ >= 0) {  // launch quantize: a bar, a beat, or at once
+  if (playing_ && cued_scene_ >= 0 && !(song_on && !song.empty())) {  // launch quantize: a bar, a beat, or at once
     double q = launch_quantize == 0 ? 4.0 : 1.0;
     if (launch_quantize == 2 || std::floor((beat_ + beats) / q) > std::floor(beat_ / q) || beat_ == 0) {
       recall_scene(cued_scene_);
       cued_scene_ = -1;
     }
   }
+  if (song_on && !song.empty() && playing_ && !counting && song_left_ > 0 && beat_ > 0 && std::floor((beat_ + beats) / 4) > std::floor(beat_ / 4)) song_bar();
   apply_modulation(n);
 
   dsp::Ctx c;
@@ -969,8 +972,51 @@ bool Engine::take_recall(std::vector<float>& l, std::vector<float>& r) const {
 
 /* ---------------------------------------------------------------- scenes */
 
+void Engine::keep_scene() {
+  auto& sc = scenes_[static_cast<size_t>(playing_scene_)];
+  if (!sc.stored) return;
+  const bool settings = !morphed_ && !temp_.stored && !temp_fading_;
+  for (size_t t = 0; t < kTracks; ++t) {
+    auto& tr = tracks_[t];
+    if (sc.steps[t]) *sc.steps[t] = tr.pattern;
+    sc.gen[t] = tr.gen;
+    drop(sc.tape[t].audio);
+    sc.tape[t].audio = tr.tape.audio; sc.tape[t].beats = tr.tape.beats; sc.tape[t].layers = tr.tape.layers;
+    sc.tape[t].level = tr.tape.level; sc.tape[t].on = tr.tape.on;
+    if (!settings) continue;
+    if (sc.devices[t].capacity() >= tr.lane.size()) {
+      sc.devices[t].resize(tr.lane.size());
+      for (size_t d = 0; d < tr.lane.size(); ++d) {
+        sc.devices[t][d].first.assign(tr.lane[d]->id());
+        for (int k = 0; k < tr.lane[d]->count(); ++k) sc.devices[t][d].second[static_cast<size_t>(k)] = tr.lane[d]->get(k);
+      }
+    }
+    sc.mix[t] = tr.mix;
+  }
+}
+
+void Engine::drop(dsp::SamplePtr& s) {
+  if (s) for (auto& slot : trash_) if (!slot) { slot = std::move(s); break; }
+  s.reset();
+}
+std::array<dsp::SamplePtr, 32> Engine::sweep() {
+  std::array<dsp::SamplePtr, 32> out;
+  out.swap(trash_);
+  return out;
+}
+
 void Engine::store_scene(int i) {
+  if (i != playing_scene_) keep_scene();
+  morphed_ = false;
   auto& sc = scenes_[static_cast<size_t>(i)];
+  for (size_t t = 0; t < kTracks; ++t) {
+    sc.steps[t] = std::make_shared<Pattern>(tracks_[t].pattern);
+    sc.gen[t] = tracks_[t].gen;
+    sc.tape[t] = Tape{};
+    sc.tape[t].audio = tracks_[t].tape.audio; sc.tape[t].beats = tracks_[t].tape.beats; sc.tape[t].layers = tracks_[t].tape.layers;
+    sc.tape[t].level = tracks_[t].tape.level; sc.tape[t].on = tracks_[t].tape.on;
+    sc.devices[t].reserve(static_cast<size_t>(params::kLaneMax) + 1);
+  }
   sc.stored = true;
   for (int t = 0; t < kTracks; ++t) {
     auto& tr = tracks_[static_cast<size_t>(t)];
@@ -1016,8 +1062,45 @@ void Engine::apply_scene(const Scene& a, const Scene* b, float t) {
 void Engine::recall_scene(int i) {
   const auto& sc = scenes_[static_cast<size_t>(i)];
   if (!sc.stored) return;
+  const bool move = i != playing_scene_;
+  if (move) keep_scene();
+  morphed_ = false;
   apply_scene(sc, nullptr, 0);
+  for (size_t t = 0; t < kTracks; ++t) tracks_[t].mix.mute = sc.mix[t].mute;
+  if (move)
+    for (int t = 0; t < kTracks; ++t) {
+      auto& tr = track(t);
+      const auto k = static_cast<size_t>(t);
+      for (const auto& p : tr.pending_off) { if (auto* src = tr.source()) src->note_off(p.note); emit(t, p.note, 0, false, false); }
+      tr.pending_off.clear(); tr.pending_on.clear();
+      release_locks(t);
+      if (sc.steps[k]) tr.pattern = *sc.steps[k];
+      tr.gen = sc.gen[k];
+      if (tr.tape.audio != sc.tape[k].audio) {
+        drop(tr.tape.audio); drop(tr.tape.was);
+        tr.tape.audio = sc.tape[k].audio;
+        tr.tape.fade = 0; tr.tape_gain = 0;  // comes up over a few milliseconds
+        tr.lift.engine.clear();
+      }
+      tr.tape.beats = sc.tape[k].beats; tr.tape.layers = sc.tape[k].layers; tr.tape.level = sc.tape[k].level; tr.tape.on = sc.tape[k].on;
+      rec_k_[k] = -1;
+    }
   playing_scene_ = i;
+}
+
+/* ---------------------------------------------------------------- SONG */
+
+void Engine::song_start() {
+  song_pos_ = 0;
+  song_left_ = song.empty() ? 0 : song[0].bars;
+  cued_scene_ = -1;
+  if (!song.empty()) recall_scene(song[0].scene);
+}
+void Engine::song_bar() {  // a bar has gone by
+  if (--song_left_ > 0) return;
+  if (++song_pos_ >= static_cast<int>(song.size())) { song_pos_ = 0; stop(); return; }  // the end
+  song_left_ = song[static_cast<size_t>(song_pos_)].bars;
+  recall_scene(song[static_cast<size_t>(song_pos_)].scene);
 }
 
 void Engine::cue_scene(int i) {
@@ -1035,6 +1118,8 @@ void Engine::morph(float t) {
     }
   }
   if (target < 0 || target == playing_scene_ || !scenes_[static_cast<size_t>(playing_scene_)].stored) return;
+  if (!morphed_) keep_scene();  // from here as it is now
+  morphed_ = true;
   apply_scene(scenes_[static_cast<size_t>(playing_scene_)], &scenes_[static_cast<size_t>(target)], dsp::clampf(t, 0, 1));
   if (t >= 0.999f) { playing_scene_ = target; cued_scene_ = -1; }
 }
@@ -1042,10 +1127,12 @@ void Engine::morph(float t) {
 Scene Engine::capture() {  // the current state, without touching the stored scenes
   int keep = playing_scene_;
   Scene saved = scenes_[0];
+  const bool m = morphed_;
+  playing_scene_ = 0;  // so storing keeps nothing over another scene
   store_scene(0);
   Scene now = scenes_[0];
   scenes_[0] = saved;
-  playing_scene_ = keep;
+  playing_scene_ = keep; morphed_ = m;
   return now;
 }
 

@@ -1837,6 +1837,115 @@ void test_tape() {
   }
 }
 
+// Making a song: scenes that hold what they play, a song that plays and ends, everything
+// saved, and mistakes that can be taken back.
+void test_song() {
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto run = [&](engine::Engine& e, double beats) {
+    double end;
+    { auto g = e.lock(); end = e.beat() + beats; }
+    for (int guard = 0; guard < 200000; ++guard) {
+      { auto g = e.lock(); if (e.beat() >= end || !e.playing()) break; }
+      e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock);
+    }
+  };
+  auto count = [](const engine::Pattern& p) { int n = 0; for (auto& row : p.rows) for (auto& s : row) n += s.on; return n; };
+  {  // a scene keeps its steps, tape, mutes and sounds; another scene has its own
+    engine::Engine e;
+    int verse;
+    { auto g = e.lock(); verse = count(e.track(0).pattern); CHECK(verse > 0); e.play(); }
+    run(e, 8.1);
+    auto g = e.lock();
+    e.store_scene(1);                                   // the chorus begins as the verse
+    CHECK(e.press(0) && count(e.track(0).pattern) == 0);
+    e.track(1).mix.mute = true;
+    e.track(0).source()->set(3, 0.9f);
+    e.stop();
+    e.cue_scene(0);
+    CHECK(e.playing_scene() == 0 && count(e.track(0).pattern) == verse && e.track(0).tape.empty() && !e.track(1).mix.mute);
+    CHECK(std::fabs(e.track(0).source()->get(3) - 0.9f) > 0.01f);
+    e.track(0).pattern.rows[7][5].on = true;            // a change to the verse stays in the verse
+    e.cue_scene(1);
+    CHECK(count(e.track(0).pattern) == 0 && !e.track(0).tape.empty() && e.track(1).mix.mute && std::fabs(e.track(0).source()->get(3) - 0.9f) < 0.01f);
+    e.cue_scene(0);
+    CHECK(count(e.track(0).pattern) == verse + 1);
+    // saved and loaded, all of it, with the tape stored once
+    e.song = {{0, 2}, {1, 1}}; e.song_on = true;
+    std::string err;
+    CHECK(files::save_project(e, "song-test", &err));
+    engine::Engine b;
+    CHECK(files::load_project(b, "song-test", &err));
+    CHECK(b.scene_stored(0) && b.scene_stored(1) && !b.scene_stored(2) && b.playing_scene() == 0 && b.song.size() == 2 && b.song[0].bars == 2 && b.song_on);
+    CHECK(count(b.track(0).pattern) == verse + 1);
+    b.cue_scene(1);
+    CHECK(count(b.track(0).pattern) == 0 && !b.track(0).tape.empty() && b.track(1).mix.mute && std::fabs(b.track(0).source()->get(3) - 0.9f) < 0.01f);
+    CHECK(std::filesystem::exists(files::projects_dir() + "/song-test/tape1.wav") && !std::filesystem::exists(files::projects_dir() + "/song-test/tape2.wav"));
+    CHECK(files::save_project(b, "song-test", &err));  // over itself: the tape is written again, not lost
+    engine::Engine c;
+    CHECK(files::load_project(c, "song-test", &err));
+    c.cue_scene(1);
+    CHECK(!c.track(0).tape.empty() && c.track(0).tape.audio->frames() == b.track(0).tape.audio->frames());
+    // morphing on the way somewhere isn't kept
+    b.cue_scene(0);
+    const float was = b.track(0).source()->get(3);
+    b.morph(1.0f);
+    b.cue_scene(1); b.cue_scene(0);
+    CHECK(std::fabs(b.track(0).source()->get(3) - was) < 1e-4f);
+  }
+  {  // the song: from the top, each part its bars, and it ends
+    engine::Engine e;
+    { auto g = e.lock(); e.store_scene(1); e.song = {{0, 2}, {1, 1}}; e.song_on = true; e.play(); CHECK(e.playing_scene() == 0); }
+    run(e, 7.9); { auto g = e.lock(); CHECK(e.playing_scene() == 0); }
+    run(e, 0.3); { auto g = e.lock(); CHECK(e.playing_scene() == 1 && e.playing()); }
+    run(e, 8); { auto g = e.lock(); CHECK(!e.playing()); }
+  }
+  {  // on the panel: undo a take, clear, SONG, + ADD's B3, and the recording that waits for PLAY
+    Rig rg;
+    int n0;
+    { auto g = rg.e.lock(); n0 = count(rg.e.track(0).pattern); }
+    rg.send(join({tap(Button::SeqRecord), tap(Button::Play)}));
+    for (int k = 0; k < 4; ++k) { run(rg.e, 0.31); rg.send(pad(8)); }
+    { auto g = rg.e.lock(); CHECK(count(rg.e.track(0).pattern) > n0); }
+    const auto undo = join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)});
+    rg.send(undo);
+    { auto g = rg.e.lock(); CHECK(count(rg.e.track(0).pattern) == n0); }
+    rg.send(tap(Button::SeqRecord));
+    rg.send(join({down(Button::Erase), tap(Button::Seq), up(Button::Erase)}));
+    { auto g = rg.e.lock(); CHECK(count(rg.e.track(0).pattern) == 0); }
+    CHECK(rg.app.view() == View::Sound);
+    rg.send(undo);
+    { auto g = rg.e.lock(); CHECK(count(rg.e.track(0).pattern) == n0); }
+    run(rg.e, 5);
+    rg.send(tap(Button::Loop));
+    rg.send(undo);  // undo takes a press back too
+    { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.empty() && count(rg.e.track(0).pattern) == n0); }
+    rg.send(tap(Button::Stop));
+    rg.send(tap(Button::KnobFx));
+    for (int i = 0; i < 12; ++i) rg.send({0xB0, 100, 0x01});
+    CHECK(rg.app.model().b[2] == "ADD");
+    rg.send(tap(Button::B3));
+    CHECK(rg.app.model().vis == chisel::screen::Model::Vis::List);
+    rg.send(tap(Button::B1));
+    rg.send(tap(Button::Seq));
+    rg.send(pad(2));                                    // store scene 2
+    rg.send(tap(Button::B1));
+    rg.send({0xB0, 16, 0}); rg.send({0xB0, 16, 127}); rg.send({0xB0, 16, 0});  // K1: one bar each
+    rg.send(pad(1)); rg.send(pad(2)); rg.send(pad(3));  // 3 is empty: not part of it
+    rg.send(tap(Button::B1));
+    { auto g = rg.e.lock(); CHECK(rg.e.song_on && rg.e.song.size() == 2 && rg.e.song[0].bars == 1); }
+    rg.send(join({down(Button::Shift), tap(Button::SeqRecord), up(Button::Shift)}));
+    { auto g = rg.e.lock(); CHECK(rg.e.main_armed && !rg.e.main_recording()); }
+    rg.send(tap(Button::Play));
+    { auto g = rg.e.lock(); CHECK(rg.e.main_recording() && rg.e.playing()); }
+    run(rg.e, 9);
+    { auto g = rg.e.lock(); CHECK(!rg.e.playing()); }
+    const auto before = files::list_dir(files::samples_dir()).size();
+    rg.app.tick(1000000); rg.app.tick(1003000);         // two seconds on, it's on the card
+    { auto g = rg.e.lock(); CHECK(!rg.e.main_recording()); }
+    CHECK(files::list_dir(files::samples_dir()).size() == before + 1);
+  }
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -1867,6 +1976,7 @@ int main() {
   test_midi_sync();
   test_touch();
   test_tape();
+  test_song();
   test_parity();
   test_engine_lanes();
   test_engine_audio();

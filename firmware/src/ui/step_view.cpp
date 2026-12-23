@@ -79,6 +79,7 @@ void App::step_pad(int p, bool down) {
     if (idx >= pat.length) { say("PAST THE END · LENGTH " + std::to_string(pat.length)); return; }
     step_sel_ = idx;
     if (erase_) {
+      keep_steps("ERASE");
       pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)] = engine::Step{};
       bool any = false;
       for (const auto& r : pat.rows) any |= r[static_cast<size_t>(idx)].on;
@@ -96,6 +97,7 @@ void App::step_pad(int p, bool down) {
   if (!e_.playing()) e_.release_locks(t_);  // stopped: the audition ends when you let go
   if (held_edited_ || now_ - held_step_t_ > kPressMs) return;  // a hold for locks doesn't toggle
   auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(idx)];
+  keep_steps("STEP");
   st.on = !st.on;
   if (st.on) {
     if (!strike) {

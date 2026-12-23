@@ -563,9 +563,90 @@ int run_touch(const std::filesystem::path& out) {
   return 0;
 }
 
+// Making a song from a cold start with nothing but the panel, printing what each press
+// did: for finding the places where the flow stops making sense.
+int run_song(const std::filesystem::path& out) {
+  namespace E = chisel::engine;
+  std::filesystem::create_directories(out / "sd/CHISEL/samples");
+  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  E::Engine e;
+  chisel::surface::LoopbackPort port;
+  chisel::App app{e, port};
+  int64_t t_ms = 0, samples = 0;
+  chisel::midi::Parser parser{[&](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
+  app.start();
+  auto run = [&](double secs) {
+    float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
+    for (int k = 0; k < secs * 44100 / chisel::dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, chisel::dsp::kBlock); samples += chisel::dsp::kBlock; t_ms = samples * 1000 / 44100; if (k % 17 == 0) app.tick(t_ms); }
+  };
+  int presses = 0;
+  auto steps = [&](int t) { int n = 0; auto g = e.lock(); for (auto& row : e.track(t).pattern.rows) for (auto& s : row) n += s.on; return n; };
+  auto act = [&](const char* what, const std::vector<uint8_t>& b, int cost, double wait = 0.15) {
+    parser.feed(b); presses += cost; run(wait);
+    const auto m = app.model();
+    std::string tr;
+    for (int t = 0; t < 4; ++t) { int n = steps(t); auto g = e.lock(); tr += std::string(" ") + e.track(t).source()->spec().name + (n ? ":" + std::to_string(n) : "") + (e.track(t).tape.empty() ? "" : "+tape" + std::to_string(e.track(t).tape.layers)); }
+    std::printf("%-34s| %-26s| %-52s|%s\n", what, (m.view + " " + m.device).substr(0, 26).c_str(), app.overlay().substr(0, 60).c_str(), tr.c_str());
+  };
+  auto sh = [&](std::vector<uint8_t> v) { return cat({btn(Button::Shift, true), v, btn(Button::Shift, false)}); };
+  auto er = [&](std::vector<uint8_t> v) { return cat({btn(Button::Erase, true), v, btn(Button::Erase, false)}); };
+  auto to_bar = [&] { double b; { auto g = e.lock(); b = 4 - std::fmod(e.beat(), 4.0); } run(b * 60 / 92 - 0.01); };
+  const auto cw = cc(100, 0x01);
+  act("(power on)", {}, 0);
+  act("ERASE + SEQ (clear the steps?)", er(press(Button::Seq)), 2);
+  act("SEQ RECORD", press(Button::SeqRecord), 1);
+  act("PLAY", press(Button::Play), 1);
+  for (int p : {1, 5, 2, 5}) act("  pad", pad(p, 100), 1, 0.65);
+  act("SHIFT + - (undo the take)", sh(press(Button::Minus)), 2);
+  for (int p : {1, 5, 2, 5}) act("  pad", pad(p, 100), 1, 0.65);
+  act("SEQ RECORD (off)", press(Button::SeqRecord), 1, 2.7);
+  act("LOOP (press to tape)", press(Button::Loop), 1);
+  act("PAD BANK", press(Button::PadBank), 1);
+  act("pad 1 (add a sound)", pad(1, 100), 1);
+  for (int i = 0; i < 5; ++i) parser.feed(cw);
+  act("ENCODER x5, push", press(Button::EncoderPush), 2);
+  act("B1 (TOUCH)", press(Button::B1), 1);
+  to_bar();
+  for (int p : {1, 6, 10, 8}) { parser.feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[p - 1], 100}); run(1.1); parser.feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[p - 1], 0}); ++presses; run(0.2); }
+  act("(played four long notes)", {}, 0, 0);
+  act("LOOP (press)", press(Button::Loop), 1);
+  act("B3 (another engine, same track)", press(Button::B3), 1);
+  for (int i = 0; i < 2; ++i) parser.feed(cw);
+  act("ENCODER, push", press(Button::EncoderPush), 2);
+  act("KNOB FX", press(Button::KnobFx), 1);
+  for (int i = 0; i < 3; ++i) parser.feed(cw);
+  act("ENCODER to ECHO", {}, 1);
+  act("B3 (ECHO on)", press(Button::B3), 1);
+  act("SEQ", press(Button::Seq), 1);
+  parser.feed(cw);
+  act("ENCODER, push (store scene 2)", press(Button::EncoderPush), 2);
+  act("MUTE", press(Button::Mute), 1);
+  act("pad 1 (mute drums)", pad(1, 100), 1);
+  act("SEQ", press(Button::Seq), 1);
+  act("pad 3 (store: no drums)", pad(3, 100), 1);
+  act("B1 (SONG)", press(Button::B1), 1);
+  act("pad 3", pad(3, 100), 1); act("pad 2", pad(2, 100), 1); act("pad 3", pad(3, 100), 1);
+  act("B1 (DONE)", press(Button::B1), 1);
+  run(3);
+  act("(3 s later, stopped or not?)", {}, 0);
+  { auto g = e.lock(); std::printf("  playing scene %d, drums muted %d, chain?\n", e.playing_scene() + 1, e.track(0).mix.mute); }
+  act("STOP", press(Button::Stop), 1);
+  act("SHIFT + SEQ RECORD (record main)", sh(press(Button::SeqRecord)), 2);
+  act("PLAY (the song)", press(Button::Play), 1, 3);
+  run(28);
+  act("(28 s later)", {}, 0);
+  run(8);
+  act("(the song has ended)", {}, 0);
+  act("SHIFT + pad 16", sh(pad(16)), 2);
+  act("push (save)", press(Button::EncoderPush), 1);
+  std::printf("%d presses\n", presses);
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc > 2 && std::string(argv[1]) == "--tour") return run_tour(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--seq") return run_seq(argv[2]);
+  if (argc > 2 && std::string(argv[1]) == "--song") return run_song(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--touch") return run_touch(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--guide") return run_guide(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--title") {  // the SampleBoot menu image
