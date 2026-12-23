@@ -237,7 +237,7 @@
 <li><strong>A real unit</strong>, over SSH, through the <code dir="auto">systemd-run</code> swap above.</li>
 </ol>
 <div class="sl-heading-wrapper level-h2"><h2 id="build-order">Build order</h2><a class="sl-anchor-link" href="#build-order"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Build order”</span></a></div>
-<p>All six milestones are built. None has run on a unit yet.</p>
+<p>All seven milestones are built. None has run on a unit yet.</p>
 <table>
 <thead>
 <tr>
@@ -282,6 +282,11 @@
 <td>The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths</td>
 <td>built</td>
 </tr>
+<tr>
+<td><strong>M7 · Hands and songs</strong></td>
+<td>TOUCH (force, hold and pressure on STRIKE and the synths), TAPE, scenes that hold steps and tapes, SONG with bars and an end, scenes and song saved with the project, undo for takes, MTC and position-locked sync</td>
+<td>built</td>
+</tr>
 </tbody>
 </table>
 <p>What’s simplified or still to come is listed in <a href="https://github.com/thoughtgrain/chisel/blob/main/firmware/README.md#not-in-this-version"><code dir="auto">firmware/README.md</code></a>.</p>
@@ -304,6 +309,7 @@
 <li>CHISEL never ships Akai firmware, binaries or factory content.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="still-unknown">Still unknown</h2><a class="sl-anchor-link" href="#still-unknown"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Still unknown”</span></a></div>
+<p><em>Checked December 22, 2026: Akai’s updater still offers 1.4.0.8, the version CHISEL is built for, and Developer Mode’s <code dir="auto">autorun.sh</code> works as described here. The MPC Plugin Builder SDK builds effects that run inside the stock app, so it doesn’t change how CHISEL runs. It could carry CHISEL’s effects to people who stay on stock.</em></p>
 <ul>
 <li>Whether turning on Developer Mode is recorded permanently on the unit (SampleBoot’s README says so; Akai hasn’t confirmed).</li>
 <li>SampleBoot has an open black-screen issue on real 1.4 hardware.</li>
