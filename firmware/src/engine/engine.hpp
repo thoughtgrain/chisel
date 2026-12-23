@@ -15,9 +15,10 @@
 #include "engine/arp.hpp"
 #include "engine/gen.hpp"
 
+namespace chisel::dsp { class SampleSource; }
 namespace chisel::engine {
 
-inline constexpr int kTracks = 4, kSteps = 64, kPageSteps = 16, kScenes = 128, kMods = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
+inline constexpr int kTracks = 4, kSteps = 128, kPageSteps = 16, kScenes = 128, kMods = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
 inline constexpr int kLocks = 8;      // parameter locks per step
 inline constexpr int kChord = 4;      // notes per step (the step's note + 3 more)
 inline constexpr int kSeqSteps = 16;  // SEQ modulator values
@@ -37,8 +38,8 @@ inline constexpr const char* kSpeedNames[] = {"1/4X", "1/2X", "3/4X", "1X", "3/2
 inline constexpr int kSpeedCount = 6;
 
 // Gate lengths a step can have, in steps.
-inline constexpr float kGates[] = {0.125f, 0.25f, 0.5f, 0.75f, 0.9f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 12.0f, 16.0f};
-inline constexpr int kGateCount = 14;
+inline constexpr float kGates[] = {0.125f, 0.25f, 0.5f, 0.75f, 0.9f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 12.0f, 16.0f, 24.0f, 32.0f, 48.0f, 64.0f};
+inline constexpr int kGateCount = 18;
 
 // Chord shapes in 12-TET semitones above the step's note (converted to the
 // track's tuning when chosen). REC marks notes played in by live recording.
@@ -55,6 +56,11 @@ inline constexpr const char* kTempFadeNames[] = {"NOW", "1 BEAT", "2 BEATS", "1 
 inline constexpr const char* kFlexNames[] = {"OFF", "REPEAT 1/4", "REPEAT 1/8", "REPEAT 1/16", "REPEAT 1/32", "REVERSE", "HALF SPEED", "TAPE STOP", "GATE"};
 inline constexpr int kTempFadeCount = 7;
 
+// PRESSURE: how a step leans on its note while it's held, as a finger does on a pad.
+// Recorded with the note, or one of these shapes, for playing without pressure pads.
+inline constexpr const char* kLeans[] = {"PLAYED", "RISE", "FALL", "SWELL", "WAVES"};
+inline constexpr int kLeanCount = 5, kLeanPoints = 32;
+
 struct Step {
   bool on = false;
   bool accent = false;
@@ -67,6 +73,10 @@ struct Step {
   int cond = 0;                    // index into kConds
   int micro = 0;                   // -12..+12, in 24ths of a step
   int ratchet = 1;                 // 1-8 hits inside the step
+  int lean = 0;                    // pressure, percent: 0 = none
+  int lean_shape = 0;              // index into kLeans
+  std::array<uint8_t, kLeanPoints> curve{};  // PLAYED: what the finger did, across the note
+  float pressure(float x) const;   // 0-1, x = how far through the note
 };
 
 // A parameter lock: one lane device's parameter held at a value while its step plays.
@@ -136,7 +146,25 @@ struct Mix {
 // What PRESS took off the engine, so LIFT can put it back.
 struct Lift { std::shared_ptr<Pattern> pattern; int gen_mode = 0; std::string engine; };
 
+// A step's pressure while its note sounds.
+struct Leaning { bool on = false; int note = 0; double at = 0, len = 1; Step s; };
+
+// A device another scene uses on this track, waiting for it. One of each kind is enough:
+// scenes hold the settings, so changing scene is a matter of moving a few pointers.
+struct Spare { std::unique_ptr<dsp::Device> d; bool stale = false; };  // stale: it may still hold an echo from when it last played
+
 struct Track {
+  std::vector<Spare> spare;
+  int home = -1;          // recording when the scene changed: it sat that out, and is still this scene's part (-1: the playing one's)
+  bool joined = false;    // the sound just changed: smooth over the first moment
+  float last_l = 0, last_r = 0, seam_l = 0, seam_r = 0;
+  std::array<Leaning, 12> leaning{};
+  double from = 0;        // the beat its steps count from: where the scene or the take began
+  std::array<int64_t, 8> skip{{-1, -1, -1, -1, -1, -1, -1, -1}};  // the step just recorded, already heard, per row
+  // A take that isn't as long as anything yet: the pattern grows a bar at a time until it ends.
+  bool open = false;
+  double take_last = 0;   // beats into it: the last note to begin or be let go
+  int take_was = 16;      // the length before
   Tape tape;      // a loop beside the engine (engine/tape.hpp)
   Heard heard;
   Lift lift;
@@ -160,13 +188,27 @@ struct Track {
   std::array<float, dsp::kBlock> tap_l{}, tap_r{};  // the lane's output before the mixer, for other tracks to record
   int64_t lock_k = -1;   // the step (absolute) whose locks are applied now
   bool locked = false;   // any lane device has locks applied
+  // The second sound, always in place 1, and the notes the hand is holding down for it.
+  struct Joining { bool on = false, in = false; int note = 0, as = 0; float vel = 0, press = 0, age = 0; };
+  std::array<Joining, 16> joining{};
+  float join_gain = 0, first_gain = 1;
+  dsp::Device* second() const { return lane.size() > 1 && lane[1]->spec().kind == params::DeviceKind::Source ? lane[1].get() : nullptr; }
   dsp::Device* source() const { return lane.empty() ? nullptr : lane[0].get(); }
 };
 
+struct SceneDevice {
+  std::string id;
+  bool bypass = false;
+  dsp::Settings s;
+  dsp::SamplePtr sample;
+  dsp::DiskPtr disk;
+};
 struct Scene {
   bool stored = false;
-  // per track: each lane device's id and its 16 knob positions, plus mix
-  std::array<std::vector<std::pair<std::string, std::array<float, 16>>>, kTracks> devices;
+  // per track: the engine and its effects with everything they're set to, what moves them, and the mix
+  std::array<std::vector<SceneDevice>, kTracks> devices;
+  std::array<std::array<Modulator, kMods>, kTracks> mods;
+  std::array<ArpSettings, kTracks> arp;
   std::array<Mix, kTracks> mix;
   // What each track plays there: its steps, GEN and tape. Made when the scene is stored,
   // so the audio thread can swap them in and out without allocating.
@@ -175,6 +217,14 @@ struct Scene {
   std::array<Tape, kTracks> tape;
 };
 // SONG: scenes in order, each for so many bars.
+// One track's sound in one scene, as it was before EVERYWHERE changed it.
+struct SceneSound {
+  int scene = 0, track = 0;
+  std::vector<SceneDevice> devices;
+  std::array<Modulator, kMods> mods;
+  ArpSettings arp;
+  std::shared_ptr<Pattern> steps;
+};
 struct SongPart { int scene = 0, bars = 4; };
 inline constexpr int kSongMax = 64;
 
@@ -197,6 +247,10 @@ class Engine {
   bool remove(int t, int pos);                       // inserts only
   bool move(int t, int pos, int dir);                // never into or out of position 0
   void toggle_bypass(int t, int pos);
+  // A second sound on the track: an engine that takes notes. "" takes it away again.
+  static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler"; }
+  bool set_second(int t, std::string_view id);
+  float join_age(int t, float* press) const;  // the newest held note, for the picture; -1: none
   int insert_count(int t) const;
   bool has_room(int t) const;
 
@@ -214,6 +268,7 @@ class Engine {
   float bpm() const { return bpm_; }
   void set_bpm(float b) { bpm_ = dsp::clampf(b, 40.0f, 240.0f); }
   double beat() const { return beat_; }
+  double top() const { return top_; }      // the beat this scene began on
   int step_index() const;  // current 1/16 step since play, -1 when stopped
   int track_step(int t) const;
   int64_t track_k(int t) const;  // the absolute step track t is on since PLAY, -1 when stopped  // the step track t is on in its own pattern (length, speed), -1 when stopped
@@ -229,13 +284,29 @@ class Engine {
   void record_note(int t, int note, float vel);
   void record_release(int t, int note);
   void record_lock(int t, int pos, int param, int voice, float value);
+  // How long a first take is: AUTO loops the pattern for drums and runs on for the rest.
+  enum { kRecAuto = 0, kRecLoop, kRecPlayed };
+  int rec_length = kRecAuto;
+  bool runs_on(int t) const;   // would a take started now on this track run on?
+  void end_take(int t);        // it's as long as what was played: 1, 2, 4 or 8 bars
   void release_locks(int t);  // drop applied locks (stop, edits)
 
   // scenes
   void store_scene(int i);
   void recall_scene(int i);                // applies at once
   void cue_scene(int i);                   // applies at the next bar (launch quantize)
-  void clear_scene(int i) { scenes_[static_cast<size_t>(i)] = Scene{}; }
+  void clear_scene(int i) { scenes_[static_cast<size_t>(i)] = Scene{}; stock(); }
+  void stock();                            // have a device waiting for every one the scenes use, and no others
+  // The focused sound in every scene. before: what it replaced, for undo. Returns how many
+  // scenes took it; over: how many had no DSP left for it.
+  int everywhere(int t, std::vector<SceneSound>* before, int* over);
+  void put_back(const std::vector<SceneSound>& was);
+  // Housekeeping for the UI thread: recordings that need a copy, spares that need clearing.
+  dsp::SampleSource* to_settle();
+  bool stale_spare(int* t, std::string* id) const;
+  std::unique_ptr<dsp::Device> freshen(int t, std::unique_ptr<dsp::Device> d);
+  void settle_all();                       // recordings, all at once with the lock held (before saving)
+  int made_late = 0;                       // devices the audio thread had to make itself: should stay 0
   // You're always in a scene, and what changes belongs to it: leaving it for another one
   // keeps its sounds, steps and tape as they are now. (Not while TEMP or MORPH have hold
   // of the settings: those are meant to go away again.)
@@ -336,6 +407,18 @@ class Engine {
   void run_sequencer(double from, double to);
   void apply_modulation(int n);
   void apply_scene(const Scene& s, const Scene* b, float t);
+  void src_on(Track& tr, int note, float vel);   // every note into a track's sounds goes through these
+  void src_off(Track& tr, int note);
+  void src_all_off(Track& tr);
+  void run_second(Track& tr, int n);
+  void set_lane(Track& tr, const std::vector<SceneDevice>& want);
+  void change_scene(int i, double at);
+  void song_at(double beat);
+  void grow_take(Track& tr, int64_t k);
+  void lean(Track& tr, const Step& s, int note, double at, double len);
+  void run_leans(double at);
+  void lean_on(Track& tr, int note, float p);
+  bool has_steps(const Track& tr) const;
 
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
@@ -349,13 +432,16 @@ class Engine {
   std::vector<float> rec_l_, rec_r_;
   std::array<Macro, kMacros> macros_{};
   int playing_scene_ = 0, cued_scene_ = -1;
-  bool morphed_ = false;
+  bool morphed_ = false, arrived_ = false;  // arrived_: MORPH got there; the fader has to come back before it leaves again
   int song_pos_ = 0, song_left_ = 0;
+  double top_ = 0;
   void song_start();
-  void song_bar();
+  void song_bar(double at);
   std::array<dsp::SamplePtr, 32> trash_;
   void drop(dsp::SamplePtr& s);
-  struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; };
+  static constexpr int kLeanRes = 8;     // pressure readings a step, while recording
+  struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; int n = 0; uint8_t p = 0; std::array<uint8_t, kSteps * kLeanRes> press{}; };
+  void hold_press(RecNote& r);
   std::array<RecNote, 16> rec_open_{};   // notes being held while recording
   std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)
   void apply_locks(Track& tr, int step);

@@ -1,5 +1,6 @@
 #include "dsp/device.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 
@@ -15,6 +16,28 @@ Device::Device(const params::DeviceSpec& s) : spec_(s) {
 void Device::set(int i, float n) {
   if (i < 0 || i >= spec_.count) return;
   norm_[static_cast<size_t>(i)] = std::clamp(n, 0.0f, 1.0f);
+}
+
+void Device::read(Settings& s) {
+  for (int k = 0; k < count(); ++k) s.v[static_cast<size_t>(k)] = get(k);
+  s.touch = touch;
+  s.join = join;
+  int n = 0;
+  if (const float* m = touch_more(&n)) std::copy_n(m, n, s.into.begin());
+  if (const float* m = drums(&n)) std::copy_n(m, n, s.drums.begin());
+}
+
+void Device::write(const Settings& a, const Settings* b, float t) {
+  auto mix = [&](float x, float y) { return b ? lerp(x, y, t) : x; };
+  auto pick = [&](float x, float y) { return b && t >= 0.5f ? y : x; };  // a choice from a list: one or the other
+  const Settings& to = b ? *b : a;
+  for (int k = 0; k < count(); ++k)
+    if (!per_drum(k)) set(k, mix(a.v[static_cast<size_t>(k)], to.v[static_cast<size_t>(k)]));
+  for (size_t k = 0; k < touch.size(); ++k) touch[k] = k == 0 ? pick(a.touch[k], to.touch[k]) : mix(a.touch[k], to.touch[k]);
+  for (size_t k = 0; k < join.size(); ++k) join[k] = k == kJoinBy || k == kJoinKind ? pick(a.join[k], to.join[k]) : mix(a.join[k], to.join[k]);
+  int n = 0;
+  if (float* m = touch_more(&n)) for (int k = 0; k < n; ++k) m[k] = pick(a.into[static_cast<size_t>(k)], to.into[static_cast<size_t>(k)]);
+  if (float* m = drums(&n)) for (int k = 0; k < n; ++k) m[k] = k % 8 == 1 ? pick(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]) : mix(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]);
 }
 
 int Device::P(std::string_view label) const {

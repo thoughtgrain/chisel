@@ -38,6 +38,7 @@ class App {
   void start();
   void shutdown();
   void handle(const surface::Event& ev, int64_t now_ms);
+  void housekeeping();
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
   bool quit_requested() const { return quit_; }
@@ -79,9 +80,9 @@ class App {
   // An undo entry: a device's settings before an edit, or (PRINT) the whole pattern
   // and GEN's MODE before it was printed.
   struct Edit {
-    int t = 0, pos = 0; std::string id; std::array<float, 16> before{};
+    int t = 0, pos = 0; std::string id; dsp::Settings before;
     std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
-    std::vector<float> touch;
+    std::shared_ptr<std::vector<engine::SceneSound>> sounds;  // EVERYWHERE: what the other scenes had
     const char* what = "PRINT";  // what the pattern undo undoes
     bool lift = false;           // a press to tape
   };
@@ -191,9 +192,20 @@ class App {
   bool on_touch(const dsp::Device* d) const;
   std::vector<screen::Cell> device_cells(const dsp::Device* d) const;
   void open_touch();
+  // 2ND: a second sound that comes in when a note is held or leaned on (second_view.cpp)
+  bool on_second(const dsp::Device* d) const;
+  bool has_second_page(const dsp::Device* d) const;
+  std::vector<screen::Cell> second_cells() const;
+  std::optional<KnobTarget> second_target(int k);
+  void second_knob(int k, float pos01);
+  void second_visual(dsp::Visual& v);
+  void open_second();
+  void open_slot_list();                // what can go in the selected slot
   void press_tape();
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
   void clear_steps();
+  void sound_everywhere();               // SCENES, SHIFT + B2: this track's sound in every scene
+  void say_take(int t);
   void play_note(int note, float vel);   // plays it, and records it when SEQ RECORD is on
   void finish_main_record(std::unique_lock<std::mutex>& g);
   void lift_tape();
@@ -247,7 +259,8 @@ class App {
   int rec_src_ = 0;      // RECORD: what the next take records (engine::kFrom...)
   // STEPS: page of 16, the step pad held for locks
   int step_page_ = 0, held_step_ = -1;
-  bool step_more_ = false;  // B3 MORE: RATCHET CHORD ACCENT / LENGTH SPEED SWING
+  int step_more_ = 0;  // B3 MORE: 1 = RATCHET CHORD ACCENT / STEPS SPEED SWING, 2 = PRESSURE
+  bool take_open_ = false; // a take is running on: say so when it ends
   int64_t held_step_t_ = 0;
   bool held_edited_ = false, lock_latched_ = false;
   int step_rows_ = 0;

@@ -298,6 +298,7 @@ void App::sound_model(screen::Model& m) {
   d->visual(m.dv);
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
   if (on_touch(d)) { m.view = "TOUCH"; m.dv = dsp::Visual{}; d->touch_visual(m.dv); }
+  if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
   std::string pads = runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
@@ -433,7 +434,7 @@ screen::Model App::view_model() {  // engine lock held
       m.view = "SCENES";
       m.device = std::string("BANK ") + "ABCDEFGH"[scene_bank_];
       const char* q[3] = {"LAUNCH 1 BAR", "LAUNCH BEAT", "LAUNCH NOW"};
-      m.b = {chain_ ? "DONE" : e_.song_on ? "SONG ON" : "SONG", q[e_.launch_quantize], "RANDOM"};
+      m.b = {chain_ ? "DONE" : e_.song_on ? "SONG ON" : "SONG", shift() ? "SOUND TO ALL" : q[e_.launch_quantize], "RANDOM"};
       m.b_on = chain_ || e_.song_on ? 0 : -1;
       m.vis = screen::Model::Vis::Scenes;
       m.tag = std::string(1, "ABCDEFGH"[scene_bank_]);
@@ -526,7 +527,7 @@ screen::Model App::view_model() {  // engine lock held
     m.device = list_.title;
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
     m.b = {"BACK", "—", list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
-    if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
+    if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC", "TO: 2ND"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
     if (list_.mode == ListState::Mode::Menu) {
@@ -556,12 +557,12 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"PAGE −", "The previous page of settings."}, {"PAGE +", "The next page of settings."}, {"ENGINE", "Choose this track's engine."},
     {"BYPASS", "Bypass this effect; press again to bring it back."}, {"BYPASSED", "This effect is bypassed; press to bring it back."},
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
-    {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."},
+    {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},
     {"RESET", "Every macro back to zero."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
     {"PRESS", "Press the last bars this track played onto its tape. The steps come off the engine, so it's free for another layer."},
     {"ADD", "Pick an effect to add at the end of the chain."}, {"DONE", "Finish the song. PLAY starts it from the top; it stops at the end."}, {"LIFT", "Take the last layer off the tape, and put its steps back. ERASE + B2 wipes the tape."},
-    {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},
+    {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: 2ND", "Where the file goes: the second sound, which comes in when a note is held or leaned on."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},
     {"PAGE", "The next page of settings."}, {"MODS", "Tap: the modulators, picked with the ENCODER. Hold it and turn a knob to map the selected one."},
     {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked."},
     {"TUNING", "The next tuning."}, {"PREV", "The previous Flex Beat."}, {"NEXT", "The next Flex Beat."}, {"HOLD", "Turn the picked Flex Beat on until you press again."},
@@ -569,9 +570,10 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"BIPOLAR", "Moves both ways. Press for one way."}, {"UNIPOLAR", "Moves one way. Press for both ways."},
     {"OCT −", "Down an octave, or one tuning period."}, {"OCT +", "Up an octave, or one tuning period."}, {"TYPE", "The next tuning."},
     {"TRACK", "Level, pan, filter and sends for the track PAD BANK picked."}, {"MAIN", "The main level and compressor."},
-    {"MONITOR", "Hear the input through this track."}, {"GEN", "Open GEN, this track's algorithmic sequencer."}, {"MORE", "Ratchet, chord and accent; SHIFT for length, speed and swing."}};
+    {"MONITOR", "Hear the input through this track."}, {"GEN", "Open GEN, this track's algorithmic sequencer."}, {"MORE", "Ratchet, chord and accent; SHIFT for length, speed and swing. Again: pressure."}, {"PRESSURE", "How the step leans on its note: how hard, and in what shape. SEQ RECORD writes it from the pads."}};
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
+    {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH in METRONOME). SHIFT: record the main output."},
     {"SEQ", "SCENES: store, cue and morph scenes. SHIFT: STEPS, the step sequencer."},
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the chain on pads 1-12, modulators on 13-16. SHIFT: choose the effect for the selected slot."},

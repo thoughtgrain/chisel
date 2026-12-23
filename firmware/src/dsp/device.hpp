@@ -45,6 +45,15 @@ struct DiskSink {
 };
 using SinkPtr = std::shared_ptr<DiskSink>;
 
+// Everything a device is set to, for scenes, projects and undo to keep.
+struct Settings {
+  std::array<float, 16> v{};
+  TouchSet touch{};
+  std::array<float, 8> into{};    // STRIKE: TOUCH's INTO, a drum each
+  std::array<float, 64> drums{};  // STRIKE: its eight drums, eight settings each
+  std::array<float, 5> join{};    // a second sound: how it comes in (see Join)
+};
+
 // What the engine passes to every device each period.
 struct Ctx {
   int frames = kBlock;
@@ -60,6 +69,14 @@ struct Ctx {
 // A small description of the device's picture, filled on the UI thread and
 // drawn by the screen renderer (docs/06-screen.md, device pictures).
 class Device;
+
+// A second sound on a track: another engine beside the first, that comes in when a note is
+// held or leaned on. The first keeps sounding (FIRST turns it down underneath, if I want that).
+// A tap never brings it in.
+enum JoinParam { kJoinBy = 0, kJoinAfter, kJoinLevel, kJoinFirst, kJoinKind };
+enum JoinBy { kByHold = 0, kByLean, kByEither, kByCount };
+inline constexpr const char* kJoinByNames[] = {"HOLD", "LEAN", "EITHER"};
+inline float join_seconds(float x) { return 0.15f * std::pow(20.0f, x); }  // 0.15 to 3 s
 
 struct Visual {
   enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch } kind = Kind::None;
@@ -106,7 +123,16 @@ class Device {
   float value(int i) const { return v(i); }      // real value, modulation included
   int index(int i) const { return vi(i); }
 
+  // Settings that belong to one of STRIKE's drums: get and set only reach the selected one.
+  virtual bool per_drum(int /*i*/) const { return false; }
+  virtual float* drums(int* n) { *n = 0; return nullptr; }
+  // All of it at once. b and t: part of the way to another set (MORPH).
+  void read(Settings& s);
+  void write(const Settings& a, const Settings* b = nullptr, float t = 0);
+
   // Sample-based sources.
+  virtual SamplePtr held() const { return nullptr; }  // what it plays, without copying; null while it's an unsaved recording
+  virtual bool unsettled() const { return false; }    // holds audio nothing else has a copy of yet
   virtual bool uses_sample() const { return false; }
   virtual void set_sample(SamplePtr) {}
   virtual bool set_disk(DiskPtr) { return false; }  // only STREAM plays from the card
@@ -142,6 +168,7 @@ class Device {
   virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
   virtual void touch_set(int i, float x) { touch[static_cast<size_t>(i)] = std::clamp(x, 0.0f, 1.0f); }
   virtual float* touch_more(int* n) { *n = 0; return nullptr; }  // settings beyond the six, to save (STRIKE's per-drum INTO)
+  std::array<float, 5> join{pick_at(kByEither, kByCount), 0.3f, 0.7f, 1.0f, 0.0f};
   std::string touch_label(int i) const;
   std::string touch_text(int i) const;
   void touch_visual(Visual& v) const;          // the picture: a tap, a hold, and the note under the finger

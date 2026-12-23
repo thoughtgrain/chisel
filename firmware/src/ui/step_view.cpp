@@ -3,6 +3,7 @@
 //   pads 1-16     the steps on this page; tap to toggle, hold to lock
 //   K1-K3         NOTE VEL LENGTH; SHIFT: CHANCE COND NUDGE
 //                 with B3 MORE: RATCHET CHORD ACCENT; SHIFT: STEPS SPEED SWING
+//                 B3 again, PRESSURE: how hard the step leans on its note, and the SHAPE
 //   ENCODER       select a step;  −/+  the STRIKE voice
 //   B1 B2 B3      STEPS 1-16 / 17-32... · GEN · MORE
 //   SHIFT + B1    ROWS: the grid shows every row, or 4, 2 or 1 larger
@@ -26,7 +27,7 @@ namespace chisel {
 namespace {
 screen::Cell cell(std::string label, std::string value, float bar = -1) { return {std::move(label), std::move(value), bar}; }
 std::string signed_num(int v) { return (v > 0 ? "+" : "") + std::to_string(v); }
-constexpr const char* kGateNames[engine::kGateCount] = {"1/8", "1/4", "1/2", "3/4", "90%", "1", "1.5", "2", "3", "4", "6", "8", "12", "16"};
+constexpr const char* kGateNames[engine::kGateCount] = {"1/8", "1/4", "1/2", "3/4", "90%", "1", "1.5", "2", "3", "4", "6", "8", "12", "16", "24", "32", "48", "64"};
 constexpr const char* kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 constexpr int kPressMs = 500;  // shorter than this, with no knob turned, toggles the step
 }  // namespace
@@ -120,6 +121,12 @@ std::optional<App::KnobTarget> App::step_knob_target(int col) {
   auto& pat = tr.pattern;
   auto norm = [](float v, float lo, float hi) { return (v - lo) / (hi - lo); };
   const bool strike = src->id() == "strike";
+  if (step_more_ == 2) {
+    if (slot(col) == 0) return KnobTarget{&st.lean, 0, static_cast<float>(st.lean) / 100.0f};
+    if (slot(col) == 1) return KnobTarget{&st.lean_shape, 0, norm(static_cast<float>(st.lean_shape), 0, engine::kLeanCount - 1)};
+    if (slot(col) == 2) return KnobTarget{&st.gate, 0, norm(static_cast<float>(st.gate), 0, engine::kGateCount - 1)};
+    return std::nullopt;
+  }
   switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: if (strike || src->id() == "stretch") return std::nullopt;
             return KnobTarget{&st.note, 0, norm(static_cast<float>(st.note), src->tuning() >= 0 ? -12.0f : 36.0f, src->tuning() >= 0 ? 36.0f : 84.0f)};
@@ -164,6 +171,22 @@ void App::step_knob(int col, float pos01, float delta) {
   }
   auto& st = sel_step();
   const bool strike = src->id() == "strike";
+  if (step_more_ == 2) {
+    if (!st.on) { say("PRESSURE: PICK A STEP THAT PLAYS"); return; }
+    const bool played = std::any_of(st.curve.begin(), st.curve.end(), [](uint8_t c) { return c > 0; });
+    if (slot(col) == 0) {
+      st.lean = static_cast<int>(std::lround(pos01 * 100));
+      if (!played && st.lean_shape == 0) st.lean_shape = 1;  // nothing recorded to scale: start with a rise
+      if (strike && engine::kGates[st.gate] <= 1.0f) say("A TAP CAN'T LEAN · TURN LENGTH PAST 1", 1200);
+    }
+    if (slot(col) == 1) {
+      const int s = static_cast<int>(std::lround(pos01 * (engine::kLeanCount - 1)));
+      if (s == 0 && !played) say("NOTHING PLAYED HERE · SEQ RECORD WRITES IT", 1200);
+      st.lean_shape = s == 0 && !played ? 1 : s;
+    }
+    if (slot(col) == 2) st.gate = static_cast<int>(std::lround(pos01 * (engine::kGateCount - 1)));
+    return;
+  }
   switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: {  // NOTE
       if (strike) { say("STRIKE: −/+ PICKS THE VOICE"); break; }
@@ -255,7 +278,7 @@ void App::step_b(int i) {
     return;
   }
   if (i == 2 && sh) { e_.fill = !e_.fill; say(e_.fill ? "FILL ON" : "FILL OFF"); return; }
-  if (i == 2) { step_more_ = !step_more_; for (auto& k : knob_) k = Pickup{}; }
+  if (i == 2) { step_more_ = (step_more_ + 1) % 3; for (auto& k : knob_) k = Pickup{}; }
 }
 
 void App::step_minus_plus(int dir) {
@@ -319,11 +342,11 @@ void App::step_model(screen::Model& m) {
   m.right = e_.fill ? "FILL" : "";  // REC shows in red in the status bar
   const std::string rows_label = step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL");
   const std::string page_label = "STEPS " + std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16));
-  m.b = {shift() ? rows_label : page_label, tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN"), shift() ? (e_.fill ? "FILL ON" : "FILL") : (step_more_ ? "MORE ON" : "MORE")};
+  m.b = {shift() ? rows_label : page_label, tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN"), shift() ? (e_.fill ? "FILL ON" : "FILL") : (step_more_ == 2 ? "PRESSURE" : step_more_ ? "MORE ON" : "MORE")};
   m.b_on = step_more_ ? 2 : -1;
   m.acts_wide = strike ? "PADS STEPS · HOLD + KNOB LOCKS · −/+ VOICE" : "PADS STEPS · HOLD ONE + TURN A KNOB: LOCK";
-  // The grid shows more than the page under your fingers: all four pages of a synth
-  // pattern (64 steps), or all eight STRIKE voices on the current page.
+  // The grid shows more than the page under your fingers: every page of a synth
+  // pattern (four to a screen, or eight once it's longer than that), or all eight STRIKE voices on the current page.
   m.vis = screen::Model::Vis::Grid;
   const int row = step_row(), ph = e_.track_step(t_);
   const bool gen_on = tr.gen.on() && tr.gen.v[0] != engine::kGenAnd && tr.gen.v[0] != engine::kGenMask;
@@ -350,11 +373,11 @@ void App::step_model(screen::Model& m) {
     m.grid_row_sel = row - first;
   } else {
     const int pages_all = engine::kSteps / engine::kPageSteps;
-    const int n = step_rows_ ? std::min(step_rows_, pages_all) : pages_all;
+    const int n = step_rows_ ? std::min(step_rows_, pages_all) : pat.length > pages_all / 2 * engine::kPageSteps ? pages_all : pages_all / 2;
     const int first = std::clamp(step_page_ - (n - 1) / 2, 0, pages_all - n);
     m.grid_rows = n;
     for (int pg = first; pg < first + n; ++pg) {
-      m.grid_labels.push_back(std::to_string(pg * engine::kPageSteps + 1));
+      if (n <= 4) m.grid_labels.push_back(std::to_string(pg * engine::kPageSteps + 1));
       for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(0, pg * engine::kPageSteps + i, true));
     }
     m.grid_row_sel = step_page_ - first;
@@ -379,6 +402,18 @@ void App::step_model(screen::Model& m) {
       cell("LENGTH", kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)], static_cast<float>(st.gate) / (engine::kGateCount - 1)),
       cell("CHANCE", std::to_string(st.prob) + "%", static_cast<float>(st.prob) / 100), cell("COND", engine::kConds[std::clamp(st.cond, 0, engine::kCondCount - 1)], -1),
       cell("NUDGE", signed_num(st.micro), (static_cast<float>(st.micro) + 12) / 24)};
+  if (step_more_ == 2) {  // the step's note from start to end, and how hard it's leaned on
+    fill_six(m, {cell("PRESS", st.lean ? std::to_string(st.lean) : "OFF", static_cast<float>(st.lean) / 100), cell("SHAPE", engine::kLeans[std::clamp(st.lean_shape, 0, engine::kLeanCount - 1)], -1),
+                 cell("LENGTH", kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)], static_cast<float>(st.gate) / (engine::kGateCount - 1))}, 0);
+    m.vis = screen::Model::Vis::Press;
+    for (size_t i = 0; i < m.dv.wave.size(); ++i) m.dv.wave[i] = st.on ? st.pressure(static_cast<float>(i) / static_cast<float>(m.dv.wave.size() - 1)) : 0;
+    const double len = static_cast<double>(engine::kGates[std::clamp(st.gate, 0, engine::kGateCount - 1)]);
+    m.index = static_cast<int>(std::ceil(len));
+    m.visual_big = "STEP " + std::to_string(step_sel_ + 1) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + std::string(kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)]) + (len > 1 ? " STEPS" : " STEP"));
+    m.acts_wide = "ENCODER: STEP · OR SEQ RECORD AND LEAN";
+    m.right = "";
+    return;
+  }
   fill_six(m, six, 0);
   m.right = (e_.fill ? std::string("FILL · ") : std::string()) + std::to_string(locks) + " LOCKS";
 }

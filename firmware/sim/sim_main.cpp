@@ -391,7 +391,12 @@ int run_guide(const std::filesystem::path& out) {
   feed(pad(1, 110)); run(0.3); feed(pad(5, 90)); run(0.3); feed(pad(3, 100)); calm();
   shot("lattice");
   feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
-  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); feed(press(Button::B2)); run(1.0);
+  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); run(0.6);
+  feed(press(Button::B1)); for (int v : {0, 127, 52}) feed(cc(16, static_cast<uint8_t>(v)));  // 2ND: a glitchy pad joins a held note
+  calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(0.9); shot("second");
+  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); run(0.6);
+  for (int v : {52, 0}) feed(cc(16, static_cast<uint8_t>(v)));
+  feed(press(Button::B2)); feed(press(Button::B2)); run(1.0);
   feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
   for (int i = 0; i < 3; ++i) feed(cw);
   feed(press(Button::B3)); run(0.3); shot("echo-on");
@@ -427,6 +432,8 @@ int run_guide(const std::filesystem::path& out) {
 
 // TOUCH and TAPE, to hear and to see: WAVs and screens from real panel input, pressure
 // included. Prints where in each file every example starts.
+std::vector<uint8_t> join_shift(Button b) { return cat({btn(Button::Shift, true), press(b), btn(Button::Shift, false)}); }
+
 int run_touch(const std::filesystem::path& out) {
   namespace E = chisel::engine;
   namespace D = chisel::dsp;
@@ -564,6 +571,64 @@ int run_touch(const std::filesystem::path& out) {
     s.run(8.6);
     s.feed(press(Button::B2)); mark(s, "LIFT: the second layer comes off"); s.run(5.2);
     save(s, "5-tape.wav");
+  }
+  auto knob = [](Session& s, int k, double x) { for (int v : {0, 127, static_cast<int>(x * 127)}) s.feed({0xB0, static_cast<uint8_t>(16 + k), static_cast<uint8_t>(v)}); };
+  auto kalimba = [&](Session& s, int t) {  // LATTICE's PLUCK, short and round
+    auto g = s.e.lock();
+    s.e.replace(t, 0, "lattice");
+    auto& d = s.src(t);
+    for (auto [label, v] : {std::pair{"MODEL", 3.0f}, {"COLOR", 22.0f}, {"MORPH", 10.0f}, {"DECAY", 900.0f}, {"RELEASE", 700.0f}, {"APX", 0.0f}, {"TUNING", 0.0f}, {"DRIFT", 3.0f}}) {
+      const int i = chisel::params::param_index(d.spec(), label);
+      d.set(i, chisel::params::to_norm(d.spec().params[i], v));
+    }
+  };
+  {
+    std::printf("7-second-sound.wav\n");
+    Session s;
+    kalimba(s, 0);
+    { auto g = s.e.lock(); s.e.track(0).pattern = E::Pattern{}; }
+    s.feed(press(Button::B1)); s.feed(press(Button::B1));  // 2ND
+    s.run(0.05); s.wl.clear(); s.wr.clear(); s.samples = 0;
+    auto tune = [&](double hold) { for (int p : {8, 13, 10}) { s.down(p, 100); s.run(0.08); s.up(p); s.run(0.27); } s.down(5, 105); s.run(hold); };
+    knob(s, 0, 2.5 / 6);
+    mark(s, "kalimba, tapped: only the kalimba"); tune(0.08); s.up(5); s.run(0.9); tune(0.08); s.up(5); s.run(1.2);
+    mark(s, "the same, last note held: a glitchy pad comes in, the kalimba rings on"); tune(1.4); shot(s, "second"); s.run(1.6); s.up(5); s.run(1.8);
+    knob(s, 1, 0.5);
+    mark(s, "BY LEAN: held but not leaned on, then pressed twice"); s.down(5, 105); s.run(1.2, [&](double) { s.press(5, 0); });
+    s.run(4.0, [&](double x) { s.press(5, 0.5 - 0.5 * std::cos(x * 4 * 3.14159)); }); s.up(5); s.run(1.5);
+    knob(s, 1, 0.9);
+    for (auto [name, k] : {std::pair{"PAD", 1}, {"GLASS", 3}, {"DRONE", 4}}) { knob(s, 0, (k + 0.5) / 6); mark(s, name); tune(2.6); s.up(5); s.run(1.7); }
+    { auto g = s.e.lock(); s.e.replace(0, 0, "strike"); set_drum(s, 2, 2, 3, 500); }
+    knob(s, 0, 2.5 / 6);
+    mark(s, "a conga: two taps, then held"); for (int i = 0; i < 2; ++i) { s.down(3, 100); s.run(0.03); s.up(3); s.run(0.5); } s.down(3, 110); s.run(2.6); s.up(3); s.run(1.8);
+    save(s, "7-second-sound.wav");
+  }
+  {
+    std::printf("8-scenes-and-takes.wav  (92 BPM, made on the panel)\n");
+    Session s;
+    kalimba(s, 1);
+    s.feed(press(Button::PadBank));
+    s.feed(press(Button::B1)); s.feed(press(Button::B1)); knob(s, 0, 2.5 / 6);
+    s.feed(press(Button::SeqRecord)); s.run(0.05);
+    s.wl.clear(); s.wr.clear(); s.samples = 0;
+    s.feed(press(Button::Play));
+    const double b = 60.0 / 92;
+    mark(s, "a take: two bars, tapped, then one note held and leaned on");
+    for (int p : {8, 13, 10, 8}) { s.down(p, 95); s.run(0.1); s.up(p); s.run(b - 0.1); }
+    s.down(5, 105); s.run(3.3 * b, [&](double x) { s.press(5, 0.2 + 0.8 * x); }); s.up(5); s.run(0.4 * b);
+    s.feed(press(Button::SeqRecord)); shot(s, "take"); s.run(0.3 * b);
+    mark(s, "the sequencer plays it back, lean and all"); s.run(8 * b);
+    { auto g = s.e.lock(); s.e.store_scene(1);  // the chorus: another engine on the same track, more drums
+      s.e.set_second(1, ""); s.e.replace(1, 0, "swarm");
+      for (int k = 2; k < 16; k += 4) s.e.track(0).pattern.rows[1][static_cast<size_t>(k)].on = true; }
+    mark(s, "scene 2: the same track is a SWARM here"); s.run(8 * b);
+    { auto g = s.e.lock(); s.e.cue_scene(0); }
+    s.run(4 * b);
+    mark(s, "back to scene 1: the kalimba again (within a bar)"); s.run(8 * b);
+    s.feed(join_shift(Button::Seq)); s.feed(press(Button::B3)); s.feed(press(Button::B3));
+    { auto g = s.e.lock(); } for (int i = 0; i < 16; ++i) s.feed({0xB0, 100, 0x01}); shot(s, "pressure");
+    s.feed(press(Button::Stop)); s.run(1);
+    save(s, "8-scenes-and-takes.wav");
   }
   return 0;
 }

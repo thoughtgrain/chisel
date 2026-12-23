@@ -103,11 +103,16 @@ size_t memory_in_use(const engine::Engine& e) {
   size_t bytes = 0;
   std::set<const dsp::Sample*> seen;
   auto tape = [&](const dsp::SamplePtr& p) { if (p && seen.insert(p.get()).second) bytes += p->frames() * 8; };
+  auto device = [&](const dsp::Device& d) { if (auto s = d.held()) tape(s); else bytes += d.memory_bytes(); };
   for (int t = 0; t < engine::kTracks; ++t) {
-    for (const auto& d : e.track(t).lane) bytes += d->memory_bytes();
+    for (const auto& d : e.track(t).lane) device(*d);
+    for (const auto& s : e.track(t).spare) device(*s.d);
     tape(e.track(t).tape.audio); tape(e.track(t).tape.was);
   }
-  for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) for (const auto& tp : e.scene(i).tape) tape(tp.audio);
+  for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) {
+    for (const auto& tp : e.scene(i).tape) tape(tp.audio);
+    for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) tape(d.sample);
+  }
   return bytes;
 }
 
@@ -205,6 +210,7 @@ void write_steps(std::ostream& o, const engine::Pattern& pat) {
         << " " << st.micro << " " << st.ratchet << " " << st.shape;
       for (int c : st.chord) o << " " << c;
       o << "\n";
+      if (st.lean > 0) { o << "lean " << row << " " << s << " " << st.lean << " " << st.lean_shape; if (st.lean_shape == 0) for (int c : st.curve) o << " " << c; o << "\n"; }
     }
   for (int s = 0; s < engine::kSteps; ++s)
     for (const auto& l : pat.locks[static_cast<size_t>(s)])
@@ -215,44 +221,82 @@ void write_gen(std::ostream& o, const engine::Gen& g) {
   for (int v : g.v) o << " " << v;
   o << "\n";
 }
+void write_arp(std::ostream& o, const engine::ArpSettings& a) {
+  o << "arp " << a.on << " " << a.latch << " " << a.mode << " " << a.rate << " " << a.octaves << " " << a.gate << " " << a.chord << " " << a.repeat << " "
+    << a.humanize << " " << a.hits << " " << a.steps << " " << a.rotate << " " << a.mutate << " " << a.prob << " " << a.random << " " << a.jump << " " << a.loop << "\n";
+}
+void write_mods(std::ostream& o, const std::array<engine::Modulator, engine::kMods>& mods) {
+  for (int m = 0; m < engine::kMods; ++m) {
+    const auto& md = mods[static_cast<size_t>(m)];
+    o << "mod " << m << " " << md.type << " " << md.shape << " " << md.rate << " " << md.depth << " " << md.bipolar;
+    for (const auto& tg : md.targets) o << " " << tg.pos << " " << tg.param << " " << tg.amount;
+    o << " seq " << md.seq_len << " " << md.glide;
+    for (float v : md.steps) o << " " << v;
+    o << "\n";
+  }
+}
+// The settings a plain list of knobs doesn't hold: TOUCH, and STRIKE's eight drums.
+void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Settings& s, bool second) {
+  if (second) { o << "join"; for (float x : s.join) o << " " << x; o << "\n"; }
+  const bool strike = std::string_view(spec.id) == "strike";
+  if (strike || std::string_view(spec.id) == "lattice" || std::string_view(spec.id) == "wavetable" || std::string_view(spec.id) == "swarm") {
+    o << "touch";
+    for (float x : s.touch) o << " " << x;
+    if (strike) for (float x : s.into) o << " " << x;
+    o << "\n";
+  }
+  if (strike) { o << "drums"; for (float x : s.drums) o << " " << x; o << "\n"; }
+}
 }  // namespace
 
 bool save_project(engine::Engine& e, const std::string& name, std::string* error) {
   const std::string dir = projects_dir() + "/" + name;
   if (!mkdirs(dir)) { if (error) *error = "can't create " + dir; return false; }
+  e.settle_all();
   e.keep_scene();
-  // every tape once, however many scenes play it
-  std::map<const dsp::Sample*, std::string> tapes;
-  int n_tapes = 0;
+  // Every recording and tape once, however many scenes play it. Audio loaded from the card and
+  // untouched is only pointed at; anything made here, or that came from a project's own folder,
+  // is written into this one. It's all in memory, so writing over the last save is safe.
+  std::map<const dsp::Sample*, std::string> written;
+  int n_tapes = 0, n_audio = 0;
+  auto place = [&](const dsp::SamplePtr& a, const char* kind, int& n) -> std::string {  // "" = it couldn't be written
+    auto& path = written[a.get()];
+    if (!path.empty()) return path;
+    path = a->path;
+    if (path.empty() || path.find("/CHISEL/projects/") != std::string::npos) {
+      path = dir + "/" + kind + std::to_string(++n) + ".wav";
+      if (!save_wav(path, a->l, a->r, error)) path.clear();
+    }
+    return path;
+  };
   auto tape_line = [&](std::ostream& out, const engine::Tape& tp) {
     if (tp.empty()) return true;
-    auto& path = tapes[tp.audio.get()];
-    if (path.empty()) {
-      path = tp.audio->path;  // loaded from the card and untouched: just where it is
-      if (path.empty() || path.find("/CHISEL/projects/") != std::string::npos) {
-        path = dir + "/tape" + std::to_string(++n_tapes) + ".wav";
-        if (!save_wav(path, tp.audio->l, tp.audio->r, error)) return false;
-      }
-    }
+    const std::string path = place(tp.audio, "tape", n_tapes);
+    if (path.empty()) return false;
     out << "tape " << tp.beats << " " << tp.on << " " << tp.level << " " << tp.layers << " " << path << "\n";
     return true;
   };
+  auto sample_line = [&](std::ostream& out, const dsp::SamplePtr& smp, const dsp::DiskPtr& disk) {
+    if (disk) { out << "sample " << disk->path() << "\n"; return true; }  // from the card: just where it is
+    if (!smp || smp->frames() == 0) return true;
+    const std::string path = place(smp, "audio", n_audio);
+    if (path.empty()) return false;
+    out << "sample " << path << "\n";
+    return true;
+  };
   std::ostringstream o;
-  o << "chisel 1\nbpm " << e.bpm() << "\nmain " << e.main_db << " " << e.main_comp << "\n";
+  o << "chisel 2\nbpm " << e.bpm() << "\nmain " << e.main_db << " " << e.main_comp << "\n";
   for (int t = 0; t < engine::kTracks; ++t) {
     auto& tr = e.track(t);
     o << "track " << t << "\n";
+    if (tr.home >= 0) o << "home " << tr.home << "\n";
     if (tr.rec_from != engine::kFromInput) o << "recfrom " << tr.rec_from << "\n";
     if (tr.gen.on() || tr.gen.seed != 1) {
       o << "gen " << tr.gen.seed;
       for (int g : tr.gen.v) o << " " << g;
       o << "\n";
     }
-    {
-      const auto& a = tr.arp;
-      o << "arp " << a.on << " " << a.latch << " " << a.mode << " " << a.rate << " " << a.octaves << " " << a.gate << " " << a.chord << " " << a.repeat << " "
-        << a.humanize << " " << a.hits << " " << a.steps << " " << a.rotate << " " << a.mutate << " " << a.prob << " " << a.random << " " << a.jump << " " << a.loop << "\n";
-    }
+    write_arp(o, tr.arp);
     o << "mix " << tr.mix.level_db << " " << tr.mix.filter << " " << tr.mix.pan << " " << tr.mix.mute << " " << tr.mix.monitor;
     for (float s : tr.mix.send) o << " " << s;
     o << "\n";
@@ -261,28 +305,15 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       o << "device " << d.id() << " " << (tr.bypass[i] ? 1 : 0);
       for (int k = 0; k < d.count(); ++k) o << " " << d.get(k);
       o << "\n";
-      if (d.has_touch()) { o << "touch"; for (float x : d.touch) o << " " << x; int more = 0; const float* m = d.touch_more(&more); for (int k = 0; k < more; ++k) o << " " << m[k]; o << "\n"; }
-      if (auto disk = d.disk()) { o << "sample " << disk->path() << "\n"; continue; }  // from the card: just where it is
-      if (auto smp = d.sample()) {
-        std::string path = smp->path;
-        if (path.empty() || path == "(init)" || d.recording()) {  // recorded or generated audio is saved with the project
-          path = dir + "/track" + std::to_string(t + 1) + ".wav";
-          if (smp->path != "(init)" && !save_wav(path, smp->l, smp->r, error)) return false;
-          if (smp->path == "(init)") path = "(init)";
-        }
-        o << "sample " << path << "\n";
-      }
+      dsp::Settings all;
+      d.read(all);
+      write_more(o, d.spec(), all, i == 1 && tr.second());
+      const auto held = d.held() ? d.held() : d.disk() ? nullptr : d.sample();  // a take still running: as it is now
+      if (!sample_line(o, held, d.disk())) return false;
     }
     if (!tape_line(o, tr.tape)) return false;
     write_steps(o, tr.pattern);
-    for (int m = 0; m < engine::kMods; ++m) {
-      const auto& md = tr.mods[static_cast<size_t>(m)];
-      o << "mod " << m << " " << md.type << " " << md.shape << " " << md.rate << " " << md.depth << " " << md.bipolar;
-      for (const auto& tg : md.targets) o << " " << tg.pos << " " << tg.param << " " << tg.amount;
-      o << " seq " << md.seq_len << " " << md.glide;
-      for (float v : md.steps) o << " " << v;
-      o << "\n";
-    }
+    write_mods(o, tr.mods);
   }
   for (size_t m = 0; m < e.macros().size(); ++m) {
     o << "macro " << m << " " << e.macros()[m].value;
@@ -295,7 +326,17 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     o << "scene " << i << "\n";
     for (size_t t = 0; t < static_cast<size_t>(engine::kTracks); ++t) {
       o << "strack " << t << "\n";
-      for (const auto& [id, v] : sc.devices[t]) { o << "sdev " << id; for (float x : v) o << " " << x; o << "\n"; }
+      for (const auto& d : sc.devices[t]) {
+        const auto* spec = params::find(d.id);
+        if (!spec) continue;
+        o << "sdev " << d.id;
+        for (float x : d.s.v) o << " " << x;
+        o << " " << d.bypass << "\n";
+        write_more(o, *spec, d.s, &d == &sc.devices[t].front() + 1 && spec->kind == params::DeviceKind::Source);
+        if (!sample_line(o, d.sample, d.disk)) return false;
+      }
+      write_mods(o, sc.mods[t]);
+      write_arp(o, sc.arp[t]);
       const auto& m = sc.mix[t];
       o << "mix " << m.level_db << " " << m.filter << " " << m.pan << " " << m.mute << " " << m.monitor;
       for (float x : m.send) o << " " << x;
@@ -319,12 +360,25 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   std::string line;
   std::getline(f, line);
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
+  const bool own_sounds = line != "chisel 1";  // since 2, each scene has engines and effects of its own
   int t = -1, playing = 0;
   bool lane_reset = false, scenes_saved = false;
+  bool scene_skip = false;
   engine::Scene* sc = nullptr;  // the scene being read, once the tracks are done
   std::map<std::string, dsp::SamplePtr> tapes;  // one copy, however many scenes play it
+  struct Audio { dsp::SamplePtr sample; dsp::DiskPtr disk; };
+  std::map<std::string, Audio> audio;
+  auto fetch = [&](const std::string& path, std::string_view id, double max_s) -> Audio& {
+    auto& a = audio[path + (id == "stream" ? "|stream" : id == "looper" ? "|" + std::to_string(max_s) : "")];
+    if (a.sample || a.disk) return a;
+    if (path == "(init)") { a.sample = engine::make_init_sample(); return a; }
+    const size_t used = memory_in_use(e);
+    auto got = prepare_sample(path, id == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0, max_s);
+    a.sample = got.sample; a.disk = got.disk;
+    return a;
+  };
   e.song.clear(); e.song_on = false;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -348,7 +402,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     else if (key == "arp") {
       engine::Arp a;
       if (in >> a.on >> a.latch >> a.mode >> a.rate >> a.octaves >> a.gate >> a.chord >> a.repeat >> a.humanize >> a.hits >> a.steps >> a.rotate >> a.mutate >> a.prob >> a.random >> a.jump >> a.loop) {
-        auto& d = e.track(t).arp;
+        engine::ArpSettings& d = sc ? sc->arp[static_cast<size_t>(t)] : e.track(t).arp;
         d.on = a.on; d.latch = a.latch;
         d.mode = std::clamp(a.mode, 0, engine::kArpModeCount - 1); d.rate = std::clamp(a.rate, 0, engine::kArpRateCount - 1);
         d.octaves = std::clamp(a.octaves, 1, 4); d.gate = std::clamp(a.gate, 5, 200); d.chord = std::clamp(a.chord, 0, engine::kChordShapeCount - 1);
@@ -358,10 +412,13 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       }
     }
     else if (key == "sdev" && sc) {
-      std::string id; std::array<float, 16> v{};
-      in >> id;
-      for (float& x : v) in >> x;
-      sc->devices[static_cast<size_t>(t)].push_back({id, v});
+      engine::SceneDevice d;
+      in >> d.id;
+      if (!params::find(d.id)) { scene_skip = true; continue; }  // a device this firmware doesn't know
+      scene_skip = false;
+      for (float& x : d.s.v) in >> x;
+      in >> d.bypass;
+      if (sc->devices[static_cast<size_t>(t)].size() < static_cast<size_t>(params::kLaneMax) + 1) sc->devices[static_cast<size_t>(t)].push_back(std::move(d));
     }
     else if (key == "gen") {
       auto& g = sc ? sc->gen[static_cast<size_t>(t)] : e.track(t).gen;
@@ -372,6 +429,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
         g.v[static_cast<size_t>(i)] = std::clamp(x, engine::kGenSpec[i].lo, engine::kGenSpec[i].hi);
       }
     }
+    else if (key == "home") { int h = -1; in >> h; e.track(t).home = std::clamp(h, -1, engine::kScenes - 1); }
     else if (key == "recfrom") { int from = 0; in >> from; e.track(t).rec_from = std::clamp(from, 0, engine::kFromMain); }
     else if (key == "mix") {
       auto& m = sc ? sc->mix[static_cast<size_t>(t)] : e.track(t).mix;
@@ -388,6 +446,28 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
       tr.lane.push_back(std::move(dev));
       tr.bypass.push_back(bypass != 0);
+    } else if (sc && (key == "touch" || key == "drums" || key == "join" || key == "sample")) {  // more about the scene's last device
+      auto& devs = sc->devices[static_cast<size_t>(t)];
+      if (devs.empty() || scene_skip) continue;
+      auto& d = devs.back();
+      auto fill = [&](float* m, size_t n) { for (size_t k = 0; k < n; ++k) { float v = 0; if (in >> v) m[k] = std::clamp(v, 0.0f, 1.0f); } };
+      if (key == "touch") { fill(d.s.touch.data(), d.s.touch.size()); fill(d.s.into.data(), d.s.into.size()); }
+      else if (key == "join") fill(d.s.join.data(), d.s.join.size());
+      else if (key == "drums") fill(d.s.drums.data(), d.s.drums.size());
+      else {
+        std::string path;
+        std::getline(in >> std::ws, path);
+        const auto& spec = *params::find(d.id);
+        const int tape = d.id == "looper" ? params::param_index(spec, "TAPE") : -1;
+        const auto& a = fetch(path, d.id, tape >= 0 ? static_cast<double>(params::to_real(spec.params[tape], d.s.v[static_cast<size_t>(tape)])) : 0);
+        d.sample = a.sample; d.disk = a.disk;
+      }
+    } else if (key == "join") {
+      if (!e.track(t).lane.empty()) for (float& x : e.track(t).lane.back()->join) { float v = 0; if (in >> v) x = std::clamp(v, 0.0f, 1.0f); }
+    } else if (key == "drums") {
+      auto& tr = e.track(t);
+      int n = 0;
+      if (float* m = tr.lane.empty() ? nullptr : tr.lane.back()->drums(&n)) for (int k = 0; k < n; ++k) { float v = 0; if (in >> v) m[k] = std::clamp(v, 0.0f, 1.0f); }
     } else if (key == "touch") {
       auto& tr = e.track(t);
       if (tr.lane.empty()) continue;
@@ -417,11 +497,9 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       auto& tr = e.track(t);
       if (tr.lane.empty() || !tr.lane.back()->uses_sample()) continue;
       auto* d = tr.lane.back().get();
-      if (path == "(init)") { d->set_sample(engine::make_init_sample()); continue; }
-      const size_t used = memory_in_use(e) - d->memory_bytes();
-      auto got = prepare_sample(path, d->id() == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0, d->id() == "looper" ? static_cast<dsp::Looper*>(d)->tape_seconds() : 0);
-      if (got.disk) d->set_disk(got.disk);
-      else if (got.sample) d->set_sample(got.sample);
+      const auto& a = fetch(path, d->id(), d->id() == "looper" ? static_cast<dsp::Looper*>(d)->tape_seconds() : 0);
+      if (a.disk) d->set_disk(a.disk);
+      else if (a.sample) d->set_sample(a.sample);
     } else if (key == "pattern") {
       auto& p = sc ? *sc->steps[static_cast<size_t>(t)] : e.track(t).pattern;
       in >> p.length;
@@ -435,6 +513,12 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       st.gate = std::clamp(st.gate, 0, engine::kGateCount - 1); st.cond = std::clamp(st.cond, 0, engine::kCondCount - 1);
       st.prob = std::clamp(st.prob, 0, 100); st.micro = std::clamp(st.micro, -12, 12); st.ratchet = std::clamp(st.ratchet, 1, 8);
       if (row >= 0 && row < 8 && s >= 0 && s < engine::kSteps) (sc ? *sc->steps[static_cast<size_t>(t)] : e.track(t).pattern).rows[static_cast<size_t>(row)][static_cast<size_t>(s)] = st;
+    } else if (key == "lean") {
+      int row, s, amount, shape;
+      if (!(in >> row >> s >> amount >> shape) || row < 0 || row >= 8 || s < 0 || s >= engine::kSteps) continue;
+      auto& st = (sc ? *sc->steps[static_cast<size_t>(t)] : e.track(t).pattern).rows[static_cast<size_t>(row)][static_cast<size_t>(s)];
+      st.lean = std::clamp(amount, 0, 100); st.lean_shape = std::clamp(shape, 0, engine::kLeanCount - 1);
+      if (st.lean_shape == 0) for (auto& c : st.curve) { int v = 0; if (in >> v) c = static_cast<uint8_t>(std::clamp(v, 0, 255)); }
     } else if (key == "lock") {
       int s; engine::Lock l;
       if (in >> s >> l.pos >> l.param >> l.voice >> l.value && s >= 0 && s < engine::kSteps)
@@ -443,7 +527,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       int m, type;
       in >> m;
       if (m < 0 || m >= engine::kMods) continue;
-      auto& md = e.track(t).mods[static_cast<size_t>(m)];
+      auto& md = (sc ? sc->mods[static_cast<size_t>(t)] : e.track(t).mods)[static_cast<size_t>(m)];
       in >> type >> md.shape >> md.rate >> md.depth >> md.bipolar;
       md.type = static_cast<engine::Modulator::Type>(std::clamp(type, 0, engine::Modulator::kTypes - 1));
       for (auto& tg : md.targets) in >> tg.pos >> tg.param >> tg.amount;
@@ -457,8 +541,38 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   }
   for (int k = 0; k < engine::kTracks; ++k)
     if (e.track(k).lane.empty()) { if (error) *error = "track " + std::to_string(k + 1) + " has no devices"; return false; }
+  if (scenes_saved && !own_sounds) {  // scenes used to share each track's engine and effects: give each its own copy of them
+    for (int i = 0; i < engine::kScenes; ++i) {
+      if (!e.scene_stored(i)) continue;
+      for (int k = 0; k < engine::kTracks; ++k) {
+        auto& tr = e.track(k);
+        const auto old = e.scene(i).devices[static_cast<size_t>(k)];
+        auto& devs = e.scene(i).devices[static_cast<size_t>(k)];
+        devs.clear();
+        for (size_t p = 0; p < tr.lane.size(); ++p) {
+          auto& d = *tr.lane[p];
+          engine::SceneDevice sd;
+          sd.id = d.id(); sd.bypass = tr.bypass[p];
+          d.read(sd.s);
+          sd.sample = d.held(); sd.disk = d.disk();
+          for (const auto& o : old) {
+            if (o.id != sd.id) continue;
+            sd.s.v = o.s.v;
+            if (sd.id == "strike") {  // it only knew the selected drum
+              const auto sel = static_cast<size_t>(std::clamp(std::lround(o.s.v[0] * 7), 0L, 7L));
+              for (size_t q = 1; q < 8; ++q) sd.s.drums[sel * 8 + q] = o.s.v[q];
+            }
+          }
+          devs.push_back(std::move(sd));
+        }
+        e.scene(i).mods[static_cast<size_t>(k)] = tr.mods;
+        e.scene(i).arp[static_cast<size_t>(k)] = tr.arp;
+      }
+    }
+  }
   if (scenes_saved) e.set_playing_scene(playing);
   else { for (int k = 0; k < engine::kScenes; ++k) e.clear_scene(k); e.set_playing_scene(0); e.store_scene(0); }  // projects from before scenes were saved
+  e.stock();
   return true;
 }
 

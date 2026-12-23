@@ -329,6 +329,24 @@ void step_grid(Canvas& c, const Model& m) {
   if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, kVy, cw - 2, 3}, P::kInk);
 }
 
+// A step's pressure over its note: ticks along the floor are steps, and the line is the finger.
+void press_curve(Canvas& c, const Model& m) {
+  text::draw(c, kVx, kVy - 2, m.visual_big, P::kInk, Font::Label);
+  const int top = kVy + 20, h = kVh - 28, floor = top + h;
+  const int n = static_cast<int>(m.dv.wave.size());
+  int py = -1;
+  for (int x = 0; x < kVw; ++x) {
+    const float v = std::clamp(m.dv.wave[static_cast<size_t>(x * (n - 1) / std::max(1, kVw - 1))], 0.0f, 1.0f);
+    const int y = floor - static_cast<int>(std::lround(v * static_cast<float>(h)));
+    if (x % 4 == 0 && y < floor) c.fill({kVx + x, y, 1, floor - y}, P::kFaint);
+    const int a = py < 0 ? y : std::min(py, y), b = py < 0 ? y : std::max(py, y);
+    c.fill({kVx + x, a, 1, b - a + 2}, P::kInk);
+    py = y;
+  }
+  const int steps = std::max(1, m.index);
+  for (int s = 0; s <= steps; ++s) c.fill({kVx + std::min(kVw - 1, s * kVw / steps), floor + 3, 1, s % 4 == 0 ? 5 : 3}, s % 4 == 0 ? P::kInk : P::kDim);
+}
+
 // ARP: the rhythm along the top (hits bright, rests outlined, the playing step boxed),
 // and under it the notes it played over the last 32 steps, newest at the right.
 void arp_view(Canvas& c, const Model& m) {
@@ -430,6 +448,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Scenes: cells(c, m, 16, 4); return;
     case Model::Vis::Steps: cells(c, m, 16, 16); return;
     case Model::Vis::Grid: step_grid(c, m); return;
+    case Model::Vis::Press: press_curve(c, m); return;
     case Model::Vis::Arp: arp_view(c, m); return;
     case Model::Vis::Meters: bars(c, m, 4, true); return;
     case Model::Vis::Macros: bars(c, m, 12, true); return;

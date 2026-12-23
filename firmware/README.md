@@ -61,7 +61,7 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 | `src/dsp/sources.*` | STREAM, LOOPER, SAMPLER, STRETCH, STRIKE, LATTICE, WAVETABLE, SWARM |
 | `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 23 inserts in seven families |
 | `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX's four stages |
-| `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (64-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
+| `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (128-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
 | `src/engine/arp.*` | The arpeggiator: modes, octaves, chords, Euclidean rhythm with MUTATE, chance and LOOP |
 | `src/engine/disk.*` | STREAM's long files from the card: a reader thread, a lock-free ring, seamless loops |
 | `src/engine/files.*` | WAV in (any bit depth and rate) and out, projects as plain text |
@@ -90,7 +90,7 @@ I built everything the views need. A few corners of the spec are simpler than it
 - **MOD:** only the TRACK group. Each modulator has TYPE, RATE, AMOUNT, SHAPE and polarity (plus LENGTH and GLIDE for SEQ), rather than the spec's full eight-parameter pages.
 - **RESONATOR** has 16 bands rather than 48, and **GRAINS** caps at 32 grains, until the CPU is measured.
 - **STRETCH:** FORMANT and TRANSNT are kept in the pages but don't do anything yet.
-- **Not yet:** metronome, MIDI in and out (and MIDI CONFIG), INPUT CONFIG, count-in, SAMPLE RECORD's recall, USB audio, the screen-reader SysEx stream, and using the other cores for DSP. Each shows a message on screen rather than doing nothing silently.
+- **Not yet:** USB audio, the screen-reader SysEx stream, using the other cores for DSP, and SYNC OUT on the analogue jack (the launcher logs what a unit offers).
 
 ## Licence
 
