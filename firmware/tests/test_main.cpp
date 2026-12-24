@@ -3033,6 +3033,35 @@ void test_flow() {
     { auto g = r.e.lock(); r.e.cue_scene(0); r.e.cue_scene(1); }
     CHECK(r.app.model().page == "2/5");
   }
+  {  // recording into a STREAM whose OFFSET is below zero stays inside its memory (make test checks that)
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); e.replace(0, 0, "stream"); auto* st = e.track(0).source(); auto a = std::make_shared<dsp::Sample>(); a->l.assign(8000, 0.1f); a->r = a->l; st->set_sample(a);
+      st->set(params::param_index(st->spec(), "OFFSET"), 0.0f); st->action(3, true, 1); e.play(); }
+    std::vector<float> l(dsp::kBlock), rr(dsp::kBlock), in(dsp::kBlock, 0.2f);
+    for (int k = 0; k < 400; ++k) e.render(l.data(), rr.data(), in.data(), in.data(), dsp::kBlock);
+    auto g = e.lock(); float peak = 0; for (float x : e.track(0).source()->sample()->l) peak = std::max(peak, x); CHECK(peak > 0.15f);
+  }
+  {  // every animation of WAVETABLE and SWARM moves, stays in range, and stays smooth
+    for (const char* id : {"wavetable", "swarm"}) {
+      auto highs = [&](int mode) {
+        auto d = dsp::make_device(id);
+        const auto& sp = d->spec();
+        const int mi = params::param_index(sp, "ANIMATE");
+        d->set(mi, static_cast<float>(mode) / static_cast<float>(sp.params[mi].count - 1));
+        for (const char* off : {"APX", "NOISE", "DETUNE"}) if (const int q = params::param_index(sp, off); q >= 0) d->set(q, 0);
+        d->note_on(0, 0.9f);
+        dsp::Ctx c; c.bpm = 120;
+        std::array<float, dsp::kBlock> l{}, r{};
+        dsp::OnePole hp; hp.set_hz(9000); double hi = 0, all = 0; bool ok = true;
+        for (int k = 0; k < 8 * 44100 / dsp::kBlock; ++k) { l.fill(0); r.fill(0); d->process(l.data(), r.data(), dsp::kBlock, c); c.beat += dsp::kBlock * 2.0 / 44100; for (float x : l) { ok &= std::isfinite(x) && std::fabs(x) < 4; const float h = hp.hp(x); hi += static_cast<double>(h) * h; all += static_cast<double>(x) * x; } }
+        CHECK(ok && all > 0);
+        return hi / all;
+      };
+      const int n = params::find(id)->params[params::param_index(*params::find(id), "ANIMATE")].count;
+      CHECK(n == 12);
+      for (int m = 0; m < n; ++m) CHECK(highs(m) < 0.01);  // stepping about every sample would put a tenth of it above 9 kHz
+    }
+  }
   {  // the panel always sends whole messages: a lost byte is dropped, never guessed at
     int got = 0;
     midi::Parser p([&](const midi::Message&) { ++got; }, false);

@@ -320,7 +320,9 @@ void Stream::process(float* l, float* r, int n, const Ctx& c) {
       b = lerp(b, sread(buf_r_, p - region), t);
     }
     if (record_ && c.in_l) {
-      auto w = static_cast<size_t>(std::fmod(p, frames));
+      double at = std::fmod(p, frames);
+      if (at < 0) at += frames;  // OFFSET below zero starts before the sample, which is its end
+      const size_t w = std::min(static_cast<size_t>(at), buf_l_.size() - 1);
       buf_l_[w] = buf_l_[w] * sos + c.in_l[s];
       buf_r_[w] = buf_r_[w] * sos + c.in_r[s];
     }
@@ -988,6 +990,14 @@ int table_index(std::string_view name) {
 }
 
 // Animations move table positions over time: returns an offset in -0.5..0.5.
+// Where RANDOM and CHAOS go at the start of a cycle. CHAOS is the logistic map: each place decides
+// the next, so it wanders in patterns that almost repeat.
+constexpr int kChaos = 11;
+float next_place(int mode, float held, Rng& rng) {
+  if (mode != kChaos) return rng.uni();
+  const float x = clampf(held, 0.03f, 0.97f);
+  return 3.9f * x * (1 - x);
+}
 float animate(int mode, float phase, float note_age_beats, float held, Rng& rng, float& state) {
   float p = phase - std::floor(phase);
   switch (mode) {
@@ -1002,7 +1012,7 @@ float animate(int mode, float phase, float note_age_beats, float held, Rng& rng,
     case 8: return std::min(0.5f, note_age_beats / 8);                   // RISE
     case 9: return -std::min(0.5f, note_age_beats / 8);                  // FALL
     case 10: return p < 0.5f ? 0.4f : -0.4f;                             // PULSE
-    default: state = 3.9f * (state + 0.5f) * (0.5f - state); return clampf(state, -0.5f, 0.5f);  // CHAOS: logistic map
+    default: state += (clampf(held, 0, 1) - 0.5f - state) * 0.0008f; return state;  // CHAOS: a new place each cycle, and a glide to it
   }
 }
 }  // namespace
@@ -1320,7 +1330,7 @@ void Wavetable::process(float* l, float* r, int n, const Ctx& c) {
   for (auto& vc : voices_) if (vc.env.active()) { vc.hand.begin(touch, vc.on, vc.vel, vc.press, n); vc.apx.amount = clampf(v(apx_) + vc.hand.apx, 0, 100); }
   for (int s = 0; s < n; ++s) {
     anim_phase_ += rate;
-    if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = rng_.uni(); }
+    if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = next_place(mode, anim_held_, rng_); }
     for (auto& vc : voices_) {
       if (!vc.env.active()) continue;
       float age_beats = static_cast<float>(vc.age++) / c.samples_per_beat();
@@ -1432,7 +1442,7 @@ void Swarm::process(float* l, float* r, int n, const Ctx& c) {
   for (auto& vc : voices_) if (vc.env.active()) { vc.hand.begin(touch, vc.on, vc.vel, vc.press, n); vc.apx.amount = clampf(v(apx_) + vc.hand.apx, 0, 100); }
   for (int s = 0; s < n; ++s) {
     anim_phase_ += rate;
-    if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = rng_.uni(); }
+    if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = next_place(mode, anim_held_, rng_); }
     for (auto& vc : voices_) {
       if (!vc.env.active()) continue;
       float pos = clampf(base_pos + vc.hand.bright * 0.6f + animate(mode, anim_phase_, static_cast<float>(vc.age++) / c.samples_per_beat(), anim_held_, rng_, anim_state_), 0, 1);

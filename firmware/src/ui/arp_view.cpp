@@ -85,7 +85,7 @@ void App::arp_model(screen::Model& m) {
       if (p.k >= 0 && k - p.k < 32)
         m.trail.push_back({31 - static_cast<int>(k - p.k), hi > lo ? static_cast<float>(p.note - lo) / static_cast<float>(hi - lo) : 0.5f});
     auto name = [&](int n) {
-      if (drums) return std::string(params::kStrikeVoices[n % 8].name).substr(0, 3);
+      if (drums) return std::string(params::kStrikeVoices[((n % 8) + 8) % 8].name).substr(0, 3);
       return std::string(n > 0 ? "+" : "") + std::to_string(n);
     };
     m.trail_lo = name(lo); m.trail_hi = name(hi);
