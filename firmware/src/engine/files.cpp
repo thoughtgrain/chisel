@@ -383,7 +383,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; tone = e.main_tone; tone_name = e.main_name; }
     o << "chisel 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\ntone";
     for (float x : tone.eq) o << " " << x;
-    o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\n";
+    o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\nott " << tone.ott << " " << tone.ott_time << " " << tone.ott_color << "\n";
   o << "scales 2\n";
   }
   std::set<std::string> used;
@@ -546,6 +546,10 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     in >> key;
     if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
     else if (key == "main") in >> e.main_db >> e.main_comp;
+    else if (key == "ott") {
+      float a, time, c;
+      if (in >> a >> time >> c) { e.main_tone.ott = std::clamp(a, 0.0f, 1.0f); e.main_tone.ott_time = std::clamp(time, 0.1f, 10.0f); e.main_tone.ott_color = std::clamp(c, -1.0f, 1.0f); }
+    }
     else if (key == "tone") {
       dsp::MainTone m;
       for (float& x : m.eq) { in >> x; x = std::clamp(x, -12.0f, 12.0f); }

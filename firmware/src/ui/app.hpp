@@ -316,6 +316,9 @@ class App {
   void main_knob(int k, float pos01);
   void main_button(int i);
   void main_model(screen::Model& m);
+  void behind(dsp::Visual& v, const dsp::Scope& s);  // the sound behind an EQ: up at once, down slowly
+  std::array<float, 64> seen_{};
+  const void* seen_of_ = nullptr;
   void scan_mains();
   bool main_is(const std::string& name) const;  // nothing's been turned since it was picked
   void open_main_presets();

@@ -226,19 +226,24 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
     }
     case K::Eq: {  // what it does to each frequency, 20 Hz to 20 kHz, up to 15 dB either way
       const int hh = h - 9, mid = y + hh / 2;
+      for (int i = 0; i < w && v.nb > 1; ++i) {  // the sound, behind it
+        const float p = static_cast<float>(i) / static_cast<float>(w - 1) * static_cast<float>(v.nb - 1);
+        const auto k = static_cast<size_t>(std::min(p, static_cast<float>(v.nb - 2)));
+        const int up = static_cast<int>(dsp::lerp(v.b[k], v.b[k + 1], p - static_cast<float>(k)) * static_cast<float>(hh));
+        c.fill({x + i, y + hh - up, 1, up}, P::kFaint);
+      }
       for (const auto& [hz, name] : {std::pair{100.0f, "100"}, {1000.0f, "1K"}, {10000.0f, "10K"}}) {
         const int at = x + static_cast<int>(std::log(hz / 20.0f) / std::log(1000.0f) * static_cast<float>(w - 1));
-        c.fill({at, y, 1, hh}, P::kFaint);
+        for (int yy = y; yy < y + hh; yy += 4) c.fill({at, yy, 1, 1}, P::kDim);
         text::draw(c, at + 3, y + hh - 1, name, P::kDim, Font::Label);
       }
-      c.fill({x, mid, w, 1}, P::kDim);
+      for (int i = 0; i < w; i += 3) c.fill({x + i, mid, 1, 1}, P::kDim);
       int was = mid;
       for (int i = 0; i < w; ++i) {
         const float p = static_cast<float>(i) / static_cast<float>(w - 1) * static_cast<float>(v.na - 1);
         const auto k = static_cast<size_t>(std::min(p, static_cast<float>(v.na - 2)));
         const float db = std::clamp(dsp::lerp(v.a[k], v.a[k + 1], p - static_cast<float>(k)), -15.0f, 15.0f);
         const int yy = mid - static_cast<int>(std::lround(db / 15 * static_cast<float>(hh / 2)));
-        c.fill({x + i, std::min(yy, mid), 1, std::abs(yy - mid)}, P::kFaint);
         if (i > 0) line(c, x + i - 1, was, x + i, yy, P::kInk);
         if (i > 0) line(c, x + i - 1, was + 1, x + i, yy + 1, P::kInk);
         was = yy;

@@ -20,8 +20,8 @@ drum(1);
 h.pad_on(11); h.wait(0.4); h.dial(0, 2, "-5"); h.shot("one-kick"); h.pad_off(11); h.wait(0.3);
 // its EQ, a drum at a time
 auto to_page = [&](const char* view) { for (int k = 0; k < 8 && h.app.model().view != view; ++k) h.press(Button::B2); if (h.app.model().view != view) std::printf("  !! NO %s PAGE\n", view); };
-h.press(Button::Sample); h.pad(1); to_page("EQ"); h.dial(0, 0, "3"); h.dial(0, 1, "-5"); h.dial(1, 1, "350"); h.calm(); h.shot("kick-eq");
-h.pad(5); h.dial(1, 0, "400"); h.calm(); h.shot("hat-eq");
+h.press(Button::Sample); h.pad(1); to_page("EQ"); h.dial(0, 0, "3"); h.dial(0, 1, "-5"); h.dial(1, 1, "350"); h.calm(); h.pad(1); h.wait(0.05); h.shot("kick-eq");
+h.pad(5); h.dial(1, 0, "400"); h.calm(); h.pad_on(5); h.wait(0.03); h.shot("hat-eq"); h.pad_off(5); h.wait(0.2);
 h.record("1-drums", 4);
 // onto the tape, and hand drums over the top
 h.press(Button::Play); h.wait(4.2); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("pressed"); h.press(Button::Stop);
@@ -71,7 +71,7 @@ auto chord = [&](std::vector<int> ps, int len) { for (int p : ps) h.pad_on(p); h
 chord({1, 3, 5, 7}, 8); chord({2, 4, 6, 8}, 8); chord({3, 5, 7, 9}, 8); chord({2, 5, 6, 9}, 8);
 h.calm(); h.shot("pads-steps"); h.press(Button::SeqRecord); h.calm();
 h.press(Button::B3); h.press(Button::B1); h.calm(); h.shot("pads-pressure"); h.press(Button::B3); h.press(Button::B3);
-h.press(Button::Sample); h.calm(); to_page("EQ"); h.dial(1, 0, "250"); h.calm(); h.shot("pads-eq");
+h.press(Button::Sample); h.calm(); to_page("EQ"); h.dial(1, 0, "250"); h.calm(); h.pad_on(1); h.pad_on(3); h.pad_on(5); h.wait(1.0); h.shot("pads-eq"); h.pad_off(1); h.pad_off(3); h.pad_off(5); h.wait(0.2);
 h.press(Button::KnobFx); h.clicks(3); h.with(Button::Shift, Button::B3); h.calm(); h.choose("HALL"); h.calm(); h.shot("pads-reverb");
 h.record("5-pads", 4);
 // 6. mix, scenes, save
@@ -81,7 +81,7 @@ track(3); h.dial(0, 0, "+5"); h.dial(0, 1, "25"); track(2); h.dial(0, 0, "1"); t
 h.press(Button::Play); h.wait(3); h.shot("mix"); h.press(Button::Stop);
 // the whole mix
 h.press(Button::B3); h.press(Button::B2); h.calm(); h.choose("PUNCH", false); h.wait(0.2); h.shot("main-presets"); h.press(Button::EncoderPush); h.calm();
-h.press(Button::B1); h.dial(1, 1, "2.5"); h.calm(); h.shot("main-eq"); h.press(Button::B3);
+h.press(Button::B1); h.dial(1, 1, "2.5"); h.calm(); h.press(Button::Play); h.wait(3.3); h.shot("main-eq"); h.press(Button::B1); h.dial(0, 0, "20"); h.wait(2.6); h.shot("main-ott"); h.press(Button::Stop); h.press(Button::B3);
 h.record("6-mixed", 4);
 // 7. scene 2: a breakdown, with GEN's drums and a cloud of the pads
 h.press(Button::Seq); h.press(Button::Seq); h.calm(); h.shot("scenes"); h.pad(2); h.calm(); h.shot("scene-2");
