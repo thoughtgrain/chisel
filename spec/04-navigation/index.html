@@ -65,9 +65,16 @@
 <li><strong>Nothing jumps.</strong> Knobs and the fader use the takeover you choose in MIDI CONFIG: SCALED for the knobs by default, CATCH for the fader.</li>
 <li><strong>Red is only for recording.</strong></li>
 <li><strong>Pads and knobs never change the screen.</strong> Buttons take me places; pads play or pick what the screen says they do, and knobs change the setting above them. The two exceptions ask first or say so: an EMPTY track’s pads open the list of sounds, and SHIFT + a pad does the job printed under it. Turn a knob with SHIFT held and the pads go back to playing until I let go, so I can hear the bottom row as I set it.</li>
-<li><strong>SHIFT only means the bottom row, or the printed label.</strong> Turning the ENCODER with SHIFT held does nothing, because my hand is right beside it when I’m reaching for K1–K3.</li>
+<li><strong>SHIFT only means the bottom row, or the printed label.</strong> Turning the ENCODER with SHIFT held does nothing.</li>
+<li><strong>An accident does nothing.</strong> Hands are bigger than buttons, so:
+<ul>
+<li>While K1–K3 are turning, and for a quarter of a second after, no button or ENCODER click can turn the page or change the screen. SHIFT, ERASE, PLAY, STOP, TAP and SEQ RECORD still work, because those belong with a turning knob.</li>
+<li><strong>B1–B3 and PAD BANK act when I let go</strong>, and not at all if I used something else meanwhile. A finger resting on PAGE − while I turn K1 used to take K1’s setting away.</li>
+<li>While a pad is held, and for a moment after a hit, the ENCODER and −/+ are off, because they sit right beside the pads. In STEPS they stay on: holding a step and turning picks what to lock.</li>
+</ul>
+</li>
 </ol>
-<p>Rules 9 and 10 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing.</p>
+<p>Rules 9 to 11 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="knob-takeover">Knob takeover</h3><a class="sl-anchor-link" href="#knob-takeover"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Knob takeover”</span></a></div>
 <p>K1–K3 and the fader are absolute pots, so after a page or view change they’re almost never sitting where the value is. MIDI CONFIG has the stock firmware’s three choices, separately for the knobs and the fader:</p>
 <table>
@@ -133,8 +140,8 @@
 </tr>
 </tbody>
 </table>
-<p>Pressure does what TOUCH says (below). ENCODER PUSH opens the engine list, as it does on a slot in EFFECTS. On a sample engine it <strong>zooms</strong> the picture instead: x2, x4, x8, x16, then the whole sample again (B3 has the list). LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is <strong>INPUT CONFIG</strong> (below).</p>
-<p>The last pages are the same on every engine that plays notes, so they’re always the same number of presses back from the first: <strong>B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE</strong>. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.</p>
+<p>Pressure does what TOUCH says (below). <strong>SAMPLE again</strong> goes to the sound’s first page, from wherever I was in it. On a sample engine ENCODER PUSH <strong>zooms</strong> the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where I can’t open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is <strong>INPUT CONFIG</strong> (below).</p>
+<p>The last pages are the same on every synth, so they’re always the same number of presses back from the first: <strong>B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE</strong>. STRIKE has TOUCH and LEAN, because its drums don’t take a second sound and each has its own DECAY. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.</p>
 <p><strong>Your own tunings and wavetables.</strong> MENU → YOUR TUNINGS and YOUR WAVETABLES load a file from the card into USER, for the synths (<a href="/chisel/spec/08-instruments/#tuning-tables">how</a>).</p>
 <p><strong>Presets.</strong> SHIFT + B3 lists this engine’s sounds: twenty of mine, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to <code dir="auto">CHISEL/presets/</code>. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn’t put the track out of tune with the song. On an engine’s slot in EFFECTS it works for the second sound as well.</p>
 <p>Three buttons light up and change what the pads play; press the lit one again to turn it off. They’re under Pad modes, after TOUCH.</p>
@@ -311,6 +318,7 @@
 </tr>
 </tbody>
 </table>
+<p>A drum I’m holding goes on being held through the beat: the pattern can hit it again, but it can’t lift it.</p>
 <p>On STRIKE, INTO is chosen <strong>per drum</strong>, and <strong>NATURL</strong> does what the player’s stick, mallet or hand would do there:</p>
 <table>
 <thead>
@@ -353,7 +361,7 @@
 <p>Any drum can have DAMP, ROLL, BOUNCE, STIR, BEND or FREEZE instead. RATE is strokes a second, and AFTER how long a press still counts as a tap. In the sequencer a step is a tap, unless its LENGTH runs past the step: then it’s held, so rolls and damped hits can be written as well as played. SEQ RECORD writes the pressure as well, and it can be drawn on STEPS (B3 twice).</p>
 <p>The picture draws the note: dim for a tap, bright for a hold, a marker for the note under the finger and a bar for how hard it’s pressed. At 0 everything is as it was, and projects from before TOUCH load that way.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="2nd-a-second-sound-that-comes-in">2ND: a second sound that comes in</h4><a class="sl-anchor-link" href="#2nd-a-second-sound-that-comes-in"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “2ND: a second sound that comes in”</span></a></div>
-<p>The page before TOUCH, on every engine that plays notes (B1 twice from the first page). TOUCH changes the note under the finger; 2ND keeps that note as it is and <strong>can</strong> bring another one in beside it, when it’s held or leaned on. A tap never does. So a kalimba stays a kalimba, and a glitchy pad arrives under the notes I stay on.</p>
+<p>The page before TOUCH, on the synths and SAMPLER (B1 twice from the first page). Not on STRIKE: a held drum does what a held drum does, and a synth under it was never what I wanted. TOUCH changes the note under the finger; 2ND keeps that note as it is and <strong>can</strong> bring another one in beside it, when it’s held or leaned on. A tap never does. So a kalimba stays a kalimba, and a glitchy pad arrives under the notes I stay on.</p>
 <table>
 <thead>
 <tr>
@@ -379,7 +387,7 @@
 </tbody>
 </table>
 <p><strong>2ND</strong> is OFF, PAD, GLITCH, GLASS, DRONE or SAMPLE. <strong>BY</strong> is what brings it in: HOLD, LEAN or EITHER. <strong>AFTER</strong> is how long a hold has to be (0.15 to 3 s). When leaning brings it in, how hard I lean is how loud it gets. <strong>FIRST</strong> is how much of the first sound stays: STAYS is all of it, and lower lets the second take over. <strong>GLITCH</strong> is its APX.</p>
-<p>It’s decided note by note, so one held note in a run of taps is the only one that gets it. The second sound follows the first’s TUNING and ROOT, and on STRIKE it plays the root under the drum.</p>
+<p>It’s decided note by note, so one held note in a run of taps is the only one that gets it. The second sound follows the first’s TUNING and ROOT.</p>
 <p>The five choices are only starting points. The second sound is a whole engine, in slot 2 of EFFECTS, so every setting, TOUCH page, lock and modulator works on it, and a push there swaps it for LATTICE, WAVETABLE, SWARM or SAMPLER. For SAMPLE, SAMPLE SELECT loads into it when I’m on this page (B2 says <strong>TO: 2ND</strong>). Both sounds go through the track’s effects and onto its tape, and it doesn’t use up an effect slot.</p>
 <p>Picking one turns TOUCH’s HOLD and PRESS down on the first sound, because the point is that it stays what it is. Turn them back up to have both.</p>
 <p>In the sequencer it follows the step: a short one is a tap, and a long or leaned-on one brings it in.</p>
