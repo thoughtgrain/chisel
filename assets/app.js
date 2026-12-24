@@ -46,6 +46,20 @@
     });
   }
 
+  /* On a phone each row is a card, with the column's name beside each value. Styling a table that
+     way makes some browsers forget it's a table, so its roles are written out for screen readers. */
+  function nameCells() {
+    document.querySelectorAll('.table-box table').forEach(function (t) {
+      var heads = [].map.call(t.querySelectorAll('thead th'), function (h) { h.setAttribute('role', 'columnheader'); return h.textContent; });
+      t.setAttribute('role', 'table');
+      t.querySelectorAll('thead, tbody').forEach(function (g) { g.setAttribute('role', 'rowgroup'); });
+      t.querySelectorAll('tr').forEach(function (r) { r.setAttribute('role', 'row'); });
+      t.querySelectorAll('tbody tr').forEach(function (r) {
+        [].forEach.call(r.children, function (c, i) { c.setAttribute('role', c.tagName === 'TH' ? 'rowheader' : 'cell'); c.setAttribute('data-h', heads[i] || ''); });
+      });
+    });
+  }
+
   /* ------------------------------------------------- device library */
   // Sources first, then the core effects, then the insert library by group.
   function renderLibrary() {
@@ -124,7 +138,7 @@
     attempt(renderHero);
     fetch('docs/data/magpie-map.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (json) { MAP = json; [renderLabels, buildApx, renderLibrary].forEach(attempt); })
+      .then(function (json) { MAP = json; [renderLabels, nameCells, buildApx, renderLibrary].forEach(attempt); })
       .catch(function (e) { console.error('MAGPIE: could not load the map. If you opened this file straight from disk, serve the folder instead (python3 -m http.server).', e); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
