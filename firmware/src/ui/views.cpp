@@ -120,7 +120,7 @@ void App::sound_pad(int p, bool down, float vel) {
     return;
   }
   if (levels_ && levels_type_ == 1 && s->id() == "strike") {  // STRIKE: the last voice at sixteen velocities
-    const int voice = last_key_note_ != -9999 && last_key_note_ != engine::kNoNote ? last_key_note_ % 8 : 0;
+    const int voice = last_key_note_ != -9999 && last_key_note_ != engine::kNoNote ? ((last_key_note_ % 8) + 8) % 8 : 0;
     note = voice; vel = static_cast<float>(p) / 16.0f;
     play_note(note, vel);
     held_notes_[i] = note; held_vel_[i] = vel;
