@@ -1,4 +1,4 @@
-/* CHISEL docs theme for Starlight, matching the walkthrough site: soft dark by
+/* MAGPIE docs theme for Starlight, matching the walkthrough site: soft dark by
    default, two greys, light type, black-and-white accents, Instrument Sans with
    JetBrains Mono for labels. Every text pairing clears WCAG AA; body text and
    secondary text clear AAA. */
@@ -30,8 +30,8 @@
   --sl-color-hairline-light: #3A3A3A;
   --sl-color-hairline: #2E2E2E;
 
-  --chisel-card: #262626;
-  --chisel-radius: 18px;
+  --magpie-card: #262626;
+  --magpie-radius: 18px;
 }
 
 :root[data-theme='light'] {
@@ -56,7 +56,7 @@
   --sl-color-hairline-light: #D4D4D4;
   --sl-color-hairline: #E2E2E2;
 
-  --chisel-card: #F2F2F2;
+  --magpie-card: #F2F2F2;
 }
 
 /* ---------- type ---------- */
@@ -88,7 +88,7 @@
 /* ---------- tables and code as rounded grey cards ---------- */
 .sl-markdown-content table {
   display: block; overflow-x: auto;
-  border-radius: var(--chisel-radius); background: var(--chisel-card);
+  border-radius: var(--magpie-radius); background: var(--magpie-card);
   border: 0;
 }
 .sl-markdown-content :is(th, td) { border-bottom-color: var(--sl-color-hairline-light); padding: 0.6rem 0.9rem; }
@@ -98,11 +98,11 @@
 }
 .sl-markdown-content tr:last-child td { border-bottom: 0; }
 .sl-markdown-content code:not(pre code) { border-radius: 6px; }
-.expressive-code .frame { --ec-brdRad: var(--chisel-radius); }
+.expressive-code .frame { --ec-brdRad: var(--magpie-radius); }
 
 /* ---------- Mermaid diagrams: one SVG per theme ---------- */
 .mm-fig {
-  margin: 1.5rem 0; padding: 1.5rem; border-radius: var(--chisel-radius); background: var(--chisel-card);
+  margin: 1.5rem 0; padding: 1.5rem; border-radius: var(--magpie-radius); background: var(--magpie-card);
 }
 /* diagrams keep their natural size so labels stay readable; the card scrolls if needed */
 .mm-fig { overflow-x: auto; }
@@ -113,9 +113,9 @@
 .mm-fig summary { cursor: pointer; font: 400 0.8rem var(--sl-font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sl-color-gray-3); }
 
 /* ---------- images ---------- */
-.sl-markdown-content img { border-radius: var(--chisel-radius); }
+.sl-markdown-content img { border-radius: var(--magpie-radius); }
 
 /* ---------- recordings ---------- */
-.listen { margin: 1.5rem 0; padding: 1rem 1.25rem; border-radius: var(--chisel-radius); background: var(--chisel-card); }
+.listen { margin: 1.5rem 0; padding: 1rem 1.25rem; border-radius: var(--magpie-radius); background: var(--magpie-card); }
 .listen figcaption { margin-bottom: 0.6rem; font-weight: 600; color: var(--sl-color-white); }
 .listen audio { display: block; width: 100%; margin: 0; }

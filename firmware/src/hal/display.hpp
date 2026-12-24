@@ -1,13 +1,13 @@
 // The 320 x 240 screen: a CPU-side canvas plus an output that copies changed
 // rectangles to the panel. The panel is SPI and manages about 20 full frames a
-// second, so CHISEL tracks what changed and only sends that.
+// second, so MAGPIE tracks what changed and only sends that.
 #pragma once
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace chisel::display {
+namespace magpie::display {
 
 inline constexpr int kWidth = 320;
 inline constexpr int kHeight = 240;
@@ -51,9 +51,9 @@ class Output {
 // a dumb buffer in XRGB8888 on the panel's CRTC, and DIRTYFB after each change,
 // which is what makes an SPI panel send the pixels. Firmware 1.3 also had the
 // fbdev emulation at /dev/fb0, used if DRM can't be opened.
-// CHISEL_DRM and CHISEL_FB override the paths.
+// MAGPIE_DRM and MAGPIE_FB override the paths.
 std::unique_ptr<Output> open_panel(std::string* error);
 std::unique_ptr<Output> open_drm(std::string* error);
 std::unique_ptr<Output> open_fbdev(std::string* error);
 
-}  // namespace chisel::display
+}  // namespace magpie::display

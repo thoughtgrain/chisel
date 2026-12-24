@@ -9,7 +9,7 @@
 #include "ui/pictures.hpp"
 #include "ui/text.hpp"
 
-namespace chisel::screen {
+namespace magpie::screen {
 
 using display::Canvas;
 using display::Rect;
@@ -783,4 +783,4 @@ void render(Canvas& c, const Model& m) {
   acts(c, m);
 }
 
-}  // namespace chisel::screen
+}  // namespace magpie::screen

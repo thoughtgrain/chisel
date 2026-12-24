@@ -9,7 +9,7 @@
 #include <cstdio>
 #include "dsp/tuning.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 namespace {
 float sread(std::span<const float> d, double pos) {
@@ -1503,4 +1503,4 @@ void Swarm::visual(Visual& v) const {
   v.mark[0] = pct(detune_); v.mark[1] = pct(noise_); v.nmark = 2;
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

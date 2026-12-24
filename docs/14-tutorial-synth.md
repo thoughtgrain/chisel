@@ -4,7 +4,7 @@ By the end of this you'll have made a synthesizer. Not a preset, an actual instr
 
 You don't need to know any code, and you don't need to be good at maths. I'll explain each idea when we get to it. It takes about half an hour, and there's sound after the first five minutes.
 
-You'll also have learned a good part of what programming is. CHISEL's files are their own small language, but the ideas in them are in every language there is, and I'll give you the proper name for each one as it comes up. At the end you'll [make the same sound in JavaScript](#step-7-the-same-thing-in-a-real-programming-language), the language web pages are written in.
+You'll also have learned a good part of what programming is. MAGPIE's files are their own small language, but the ideas in them are in every language there is, and I'll give you the proper name for each one as it comes up. At the end you'll [make the same sound in JavaScript](#step-7-the-same-thing-in-a-real-programming-language), the language web pages are written in.
 
 There are two ways to do it. **By hand** is most of this page, and it's how you'll understand what you made. **With AI** is [at the end](#the-other-way-with-ai), and it goes much better once you've done the first part.
 
@@ -12,7 +12,7 @@ There are two ways to do it. **By hand** is most of this page, and it's how you'
 
 **You need one thing: a web browser.** On a computer is easiest, because there's typing.
 
-1. Open the [playable CHISEL](https://thoughtgrain.github.io/chisel/play/). It's the real thing, running in the page.
+1. Open the [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/). It's the real thing, running in the page.
 2. Press **Start sound**, at the top right.
 3. Scroll down to **Write your own**.
 
@@ -20,7 +20,7 @@ There are two ways to do it. **By hand** is most of this page, and it's how you'
 
 That big box is where you write. **Play it** puts what's in the box onto the instrument above. Then play the pads by clicking them, or with your keyboard: the bottom row, **Z X C V**, is the lowest four notes.
 
-If you have an MPC Sample with CHISEL on it, you'll copy your file over [near the end](#put-it-on-the-real-thing). You don't need it to learn.
+If you have an MPC Sample with MAGPIE on it, you'll copy your file over [near the end](#put-it-on-the-real-thing). You don't need it to learn.
 
 > **Turn your volume down first.** When you make up your own sounds, some of them will be louder than you expect.
 
@@ -36,13 +36,13 @@ Press **Play it** and play some pads.
 
 You made a synth. It's one line long. Here's what it says.
 
-**Sound is something wobbling.** When you pluck a guitar string it wobbles back and forth, that pushes the air, and the air pushes your eardrum. A speaker does it on purpose: CHISEL tells it where to be, 44,100 times every second. 1 is as far forward as it goes, −1 is as far back, 0 is the middle.
+**Sound is something wobbling.** When you pluck a guitar string it wobbles back and forth, that pushes the air, and the air pushes your eardrum. A speaker does it on purpose: MAGPIE tells it where to be, 44,100 times every second. 1 is as far forward as it goes, −1 is as far back, 0 is the middle.
 
 **How fast it wobbles is the note.** Slow is low, fast is high. We count wobbles per second and call them **hertz**, or Hz. The A that orchestras tune to is 440 Hz.
 
 So, reading the line:
 
-- `note` is a number CHISEL gives you: how many times a second to wobble for the pad you hit.
+- `note` is a number MAGPIE gives you: how many times a second to wobble for the pad you hit.
 - `sine( )` is a machine. You put a speed in the brackets and a smooth wobble comes out. A machine like this is called a **function**, and what you put in the brackets is its **argument**.
 - `out =` means "this is what goes to the speaker".
 
@@ -115,7 +115,7 @@ The first two numbers and the last are in **milliseconds** (ms). There are a tho
 
 Change the numbers and see. `envelope(800, 400, 60, fade)` creeps in. `envelope(0, 150, 0, 150)` is a pluck.
 
-> CHISEL also puts an **ENVELOPE** knob on every synth, on the page after your own knobs (B2). Try BELL, or LOOP. You get it for nothing.
+> MAGPIE also puts an **ENVELOPE** knob on every synth, on the page after your own knobs (B2). Try BELL, or LOOP. You get it for nothing.
 
 ## Step 5: make it wobble
 
@@ -151,7 +151,7 @@ Now take that first line in pieces. Programmers do this all day: when a line loo
 
 ## Step 6: make it answer your hands
 
-CHISEL tells you two things about the finger on the pad: `hit` is how hard it landed, and `press` is how hard it's leaning now. Both go from 0 to 1.
+MAGPIE tells you two things about the finger on the pad: `hit` is how hard it landed, and `press` is how hard it's leaning now. Both go from 0 to 1.
 
 This is the finished synth. It's also in the **Start from** list, as First synth:
 
@@ -186,7 +186,7 @@ It will, and that's normal. I made mistakes in this one too. Finding out what's 
 
 ![A mistake: the line with the problem is highlighted, and below it says Line 11: I don't know pich, did you mean pitch?](img/tut-mistake.png)
 
-CHISEL tells you which line and what it didn't understand. The usual ones:
+MAGPIE tells you which line and what it didn't understand. The usual ones:
 
 | It says | What happened |
 | --- | --- |
@@ -195,7 +195,7 @@ CHISEL tells you which line and what it didn't understand. The usual ones:
 | PUT A * BETWEEN A NUMBER AND A NAME | On paper `2x` means 2 times x. Here you write `2 * x` |
 | NOTHING COMES OUT | There's no `out =` line |
 
-When you can't see it, don't stare at the whole thing. **Make it smaller.** Put a `#` in front of a line to switch it off (a line starting with `#` is a **comment**: CHISEL skips it, so it's also where you leave notes to yourself). Or set `out = wave`, and listen to one part alone. When it works again, the last thing you took out is where the problem is.
+When you can't see it, don't stare at the whole thing. **Make it smaller.** Put a `#` in front of a line to switch it off (a line starting with `#` is a **comment**: MAGPIE skips it, so it's also where you leave notes to yourself). Or set `out = wave`, and listen to one part alone. When it works again, the last thing you took out is where the problem is.
 
 If there's no message but there's no sound either, check that you pressed **Start sound**, then turn TONE up.
 
@@ -203,8 +203,8 @@ If there's no message but there's no sound either, check that you pressed **Star
 
 1. Press **Save the file**. You get `mine.syn` on your computer. It's plain text, so you can open it in Notepad or TextEdit.
 2. Switch the MPC Sample off and put its SD card in your computer.
-3. Copy the file into the **CHISEL** folder, then **modules**.
-4. Put the card back, switch on, and start CHISEL.
+3. Copy the file into the **MAGPIE** folder, then **modules**.
+4. Put the card back, switch on, and start MAGPIE.
 5. On **SOUND**, press **B3**. Your synth is in the list, with FILE beside it. Push the ENCODER to load it.
 
 Keep the file name to 11 letters or fewer before the dot.
@@ -223,7 +223,7 @@ Then rename it, because it isn't mine any more. Everything else you can use is i
 
 ## Step 7: the same thing in a real programming language
 
-Everything above was in CHISEL's own language. It does one big thing for you without saying so, and now you can see what.
+Everything above was in MAGPIE's own language. It does one big thing for you without saying so, and now you can see what.
 
 A sound is 44,100 numbers every second. You wrote `wave = saw(note)` once, but something had to work it out 44,100 times. In most languages you'd ask for that yourself, and it's called a **loop**.
 
@@ -268,7 +268,7 @@ document.getElementById("play").onclick = () => {
 
 It looks like much more, but you know most of it already:
 
-| The idea | In CHISEL | In JavaScript |
+| The idea | In MAGPIE | In JavaScript |
 | --- | --- | --- |
 | **Variable**: a name for something you worked out | `wave = saw(note)` | `const wave = saw(hz, time);` |
 | **Function**: a machine you can use | `saw(note)` | `saw(hz, time)` |
@@ -279,7 +279,7 @@ It looks like much more, but you know most of it already:
 
 And three things are new:
 
-- **A loop.** `for (let i = 0; i < sound.length; i++)` means: start `i` at 0, keep going while it's less than the length, add 1 each time. Everything between the `{ }` happens again for every number. CHISEL runs this loop for you.
+- **A loop.** `for (let i = 0; i < sound.length; i++)` means: start `i` at 0, keep going while it's less than the length, add 1 each time. Everything between the `{ }` happens again for every number. MAGPIE runs this loop for you.
 - **Your own function.** `function saw(hz, time) { ... }` is how a machine gets made. You write it once and use it as often as you like. `return` is what comes out.
 - **An array.** `sound` is a list of numbers, 66,150 of them for a second and a half. `sound[i]` is number `i` in the list. Computers start counting at 0.
 
@@ -289,12 +289,12 @@ If that was fun, you're ready for a proper JavaScript course. You already know w
 
 ## The other way: with AI
 
-An AI like Claude or ChatGPT can write these files, but there's a catch: it has never seen this language, because I made it up for CHISEL. Ask it for "a CHISEL synth" and it will invent something that looks right and doesn't work. So first you teach it, by pasting in the rules.
+An AI like Claude or ChatGPT can write these files, but there's a catch: it has never seen this language, because I made it up for MAGPIE. Ask it for "a MAGPIE synth" and it will invent something that looks right and doesn't work. So first you teach it, by pasting in the rules.
 
 **1. Copy all of this into the chat:**
 
 ```text
-You're writing a file for CHISEL, a sampler. It's a small language made for CHISEL,
+You're writing a file for MAGPIE, a sampler. It's a small language made for MAGPIE,
 so use ONLY what's listed here. Don't invent functions. Reply with one code block.
 
 FILES

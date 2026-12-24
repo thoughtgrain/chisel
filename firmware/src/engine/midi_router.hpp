@@ -1,4 +1,4 @@
-// External MIDI into CHISEL, following MIDI CONFIG (SHIFT + pad 8):
+// External MIDI into MAGPIE, following MIDI CONFIG (SHIFT + pad 8):
 //
 //   channels      tracks 1-4 listen on their own channels (1-4 by default), or ALL:
 //                 any channel plays the focused track, as stock's "All"
@@ -11,7 +11,7 @@
 //   program       program change cues scenes 1-128 (RECEIVE PROG)
 //   pitch wheel   2 semitones each way, or 2 degrees on a tuned engine
 //   sync          SYNC IN follows MIDI clock (tempo, transport, song position) or MTC
-//                 (transport and position; the tempo stays CHISEL's own)
+//                 (transport and position; the tempo stays MAGPIE's own)
 //
 // The caller holds the engine lock for receive(). Thru and MIDI out are the MIDI
 // thread's job (main.cpp): this only decides what incoming messages do.
@@ -24,7 +24,7 @@
 #include "engine/engine.hpp"
 #include "hal/midi.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 class MidiRouter {
  public:
@@ -86,4 +86,4 @@ class MidiRouter {
   int n_intervals_ = 0, next_interval_ = 0;
 };
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

@@ -1,4 +1,4 @@
-/* CHISEL concept site, v0.4
+/* MAGPIE concept site, v0.4
    Page: soft dark by default, in the spirit of Torso's own site: big rounded
    cards in two grey tones on a near-black page, light-grey type, light mono
    labels, lots of air. A light version (white page, mid-grey cards) is one
@@ -124,9 +124,10 @@ a:hover { text-decoration-thickness: 2px; }
 .hero-in { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 56px; align-items: center; }
 @media (max-width: 860px) { .hero-in { grid-template-columns: 1fr; gap: 40px; } .hero { padding: 56px 0 48px; } }
 .kicker { margin: 0 0 20px; font: 400 13px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
-/* The wide Archivo cut runs ~4.7em for "CHISEL", so the title is sized to its own
+/* The wide Archivo cut runs ~4.7em for "MAGPIE", so the title is sized to its own
    column (container query), never the viewport, so it can't spill into the pad grid. */
 .hero-copy { container-type: inline-size; min-width: 0; }
+.hero .bird { display: block; width: 96px; height: 96px; margin: 0 0 20px; }
 .hero h1 { margin: 0; display: flex; align-items: center; gap: min(5cqw, 28px); flex-wrap: wrap; }
 /* the name in an outlined box with a lowercase descriptor beside it */
 .hero h1 .box {

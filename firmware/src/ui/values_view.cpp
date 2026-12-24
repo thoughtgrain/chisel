@@ -13,7 +13,7 @@
 #include "dsp/sources.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 enum NoteValue { kVel = 0, kLen, kChance, kRatchet, kNudge, kPress, kNoteValues };
@@ -177,4 +177,4 @@ void App::value_model(screen::Model& m) {
   m.acts_wide = "K1 WHICH · PADS OR ENCODER: STEP · K2 SETS";
 }
 
-}  // namespace chisel
+}  // namespace magpie

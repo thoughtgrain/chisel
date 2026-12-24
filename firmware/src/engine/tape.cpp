@@ -4,7 +4,7 @@
 
 #include "engine/engine.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 void tape_read(const dsp::Sample& s, double beats, double at, float& l, float& r) {
   const auto n = static_cast<int64_t>(s.frames());
@@ -231,4 +231,4 @@ void Engine::play_tape(Track& tr, float* l, float* r, int n, double beat, double
   }
 }
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

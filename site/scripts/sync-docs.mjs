@@ -3,7 +3,7 @@
 //
 // For each docs/*.md:
 //   - the first "# NN · Title" heading becomes frontmatter (title + sidebar order)
-//   - links between chapters (02-hardware.md#x) become site routes (/chisel/spec/02-hardware/#x)
+//   - links between chapters (02-hardware.md#x) become site routes (/magpie/spec/02-hardware/#x)
 //   - links to data/ point at the copy the walkthrough site already serves
 //   - images and audio are copied into public/ and relinked; audio gets a player
 //   - any other relative link goes to the file on GitHub
@@ -23,9 +23,9 @@ const SITE = join(here, '..');
 const DOCS = join(SITE, '..', 'docs');
 const OUT = join(SITE, 'src', 'content', 'docs');
 const PUB = join(SITE, 'public');
-const BASE = '/chisel/spec';
-const DATA_URL = '/chisel/docs/data';
-const REPO = 'https://github.com/thoughtgrain/chisel/blob/main';
+const BASE = '/magpie/spec';
+const DATA_URL = '/magpie/docs/data';
+const REPO = 'https://github.com/thoughtgrain/magpie/blob/main';
 
 // Monochrome Mermaid themes that match the site's two greys.
 const MERMAID_THEMES = {
@@ -42,7 +42,7 @@ function slugOf(file) {
   return file === 'README.md' ? '' : basename(file, '.md');
 }
 
-// No highlighter knows CHISEL's own language, so its files are shown as plain text.
+// No highlighter knows MAGPIE's own language, so its files are shown as plain text.
 const plainModules = (md) => md.replace(/^```(syn|efx)$/gm, '```text');
 
 function rewriteLinks(md) {
@@ -73,14 +73,16 @@ function rewriteLinks(md) {
 }
 
 // A link to a recording on a line of its own is a player here. GitHub shows the link.
-const players = (md) => md.replace(/^\[([^\]]+)\]\((\/chisel\/spec\/audio\/[^)]+)\)$/gm, (all, name, url) =>
+const players = (md) => md.replace(/^\[([^\]]+)\]\((\/magpie\/spec\/audio\/[^)]+)\)$/gm, (all, name, url) =>
   `<figure class="listen"><figcaption>${name}</figcaption><audio controls preload="none" src="${url}" aria-label="${name}"></audio></figure>`);
+
+copyFileSync(join(DOCS, '../assets/magpie.svg'), join(PUB, 'favicon.svg'));
 
 let diagramCount = 0;
 function renderMermaid(md, slug) {
   return md.replace(/```mermaid\n([\s\S]*?)```/g, (all, src) => {
     const n = ++diagramCount;
-    const tmp = join(tmpdir(), `chisel-mmd-${process.pid}-${n}`);
+    const tmp = join(tmpdir(), `magpie-mmd-${process.pid}-${n}`);
     mkdirSync(tmp, { recursive: true });
     writeFileSync(join(tmp, 'in.mmd'), src);
     const imgs = [];
@@ -119,7 +121,7 @@ for (const file of files) {
   let body = raw.slice(m[0].length);
   body = renderMermaid(players(rewriteLinks(plainModules(body))), slug);
   const order = slug === '' ? -1 : num ? Number(num) : 99;  // the overview first, then 00 onward
-  const fm = ['---', `title: ${JSON.stringify(slug === '' ? 'CHISEL spec' : title)}`, `sidebar:`, `  order: ${order}`];
+  const fm = ['---', `title: ${JSON.stringify(slug === '' ? 'MAGPIE spec' : title)}`, `sidebar:`, `  order: ${order}`];
   if (num) fm.push(`  label: ${JSON.stringify(num + ' ' + title)}`);
   fm.push(`editUrl: ${JSON.stringify(`${REPO}/docs/${file}`)}`, '---', '');
   writeFileSync(join(OUT, slug === '' ? 'index.md' : file), fm.join('\n') + body);

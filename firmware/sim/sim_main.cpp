@@ -1,8 +1,8 @@
 // Host simulator: drives the real App and Engine with a scripted session,
-// renders a PNG of the screen at each step, logs the MIDI CHISEL sends to the
+// renders a PNG of the screen at each step, logs the MIDI MAGPIE sends to the
 // panel, and writes the audio it made to session.wav. No hardware needed.
 //
-//   build/host/chisel-sim OUT_DIR
+//   build/host/magpie-sim OUT_DIR
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "ui/splash.hpp"
 #include "dsp/sources.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
@@ -21,16 +22,16 @@
 #include "ui/app.hpp"
 #include "ui/screen.hpp"
 
-using chisel::surface::Button;
+using magpie::surface::Button;
 
 namespace {
 std::vector<uint8_t> btn(Button b, bool down) {
-  uint8_t n = chisel::surface::info(b).note;
+  uint8_t n = magpie::surface::info(b).note;
   return down ? std::vector<uint8_t>{0x90, n, 0x7F} : std::vector<uint8_t>{0x80, n, 0x00};
 }
 std::vector<uint8_t> press(Button b) { auto v = btn(b, true); auto u = btn(b, false); v.insert(v.end(), u.begin(), u.end()); return v; }
 std::vector<uint8_t> pad(int p, int vel = 100, bool release = true) {
-  uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)];
+  uint8_t n = magpie::surface::kPadNotes[static_cast<size_t>(p - 1)];
   std::vector<uint8_t> v{0x99, n, static_cast<uint8_t>(vel)};
   if (release) v.insert(v.end(), {0x89, n, 0});
   return v;
@@ -43,7 +44,7 @@ std::vector<uint8_t> cat(std::vector<std::vector<uint8_t>> parts) {
 }
 struct Step {
   std::string name; std::vector<uint8_t> bytes; double seconds = 0.4;
-  std::function<void(chisel::engine::Engine&)> pre = nullptr;  // set up state first (engine locked)
+  std::function<void(magpie::engine::Engine&)> pre = nullptr;  // set up state first (engine locked)
 };
 }  // namespace
 
@@ -51,35 +52,35 @@ struct Step {
 // playing through it, one screen each. Other tracks are silenced and their
 // cores bypassed so the budget never blocks an insert.
 int run_tour(const std::filesystem::path& out) {
-  namespace P = chisel::params;
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
-  chisel::dsp::enable_flush_to_zero();
-  chisel::engine::Engine engine;
-  chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port); app.guard(false);
+  namespace P = magpie::params;
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
+  magpie::dsp::enable_flush_to_zero();
+  magpie::engine::Engine engine;
+  magpie::surface::LoopbackPort port;
+  magpie::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
-  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
-    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  magpie::midi::Parser parser([&](const magpie::midi::Message& m) {
+    if (auto e = magpie::surface::decode(m)) app.handle(*e, t_ms);
   });
   app.start();
   {
     auto g = engine.lock();
-    for (int t = 0; t < chisel::engine::kTracks; ++t) {
+    for (int t = 0; t < magpie::engine::kTracks; ++t) {
       auto& tr = engine.track(t);
-      tr.pattern = chisel::engine::Pattern{};
+      tr.pattern = magpie::engine::Pattern{};
       if (t > 0) for (size_t i = 1; i < tr.bypass.size(); ++i) tr.bypass[i] = true;
     }
   }
   std::vector<float> wav_l, wav_r;
-  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
-  chisel::display::Canvas canvas;
+  float l[magpie::dsp::kBlock], r[magpie::dsp::kBlock];
+  magpie::display::Canvas canvas;
   // A short phrase: drum voices for STRIKE, a minor arpeggio for the rest.
   const int drums[8] = {36, 38, 42, 36, 39, 42, 37, 46};
   const int tune[8] = {48, 55, 60, 63, 67, 63, 60, 55};
   auto play = [&](double seconds, bool is_drums) {
-    const int periods = static_cast<int>(seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
-    const int per_note = static_cast<int>(0.18 * chisel::dsp::kSr / chisel::dsp::kBlock);
+    const int periods = static_cast<int>(seconds * magpie::dsp::kSr / magpie::dsp::kBlock);
+    const int per_note = static_cast<int>(0.18 * magpie::dsp::kSr / magpie::dsp::kBlock);
     int last = -1;
     for (int k = 0; k < periods; ++k) {
       if (k % per_note == 0) {
@@ -89,10 +90,10 @@ int run_tour(const std::filesystem::path& out) {
         last = is_drums ? drums[i] : tune[i];
         engine.note_on(0, last, 0.6f + 0.05f * static_cast<float>(i % 4));
       }
-      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
-      wav_l.insert(wav_l.end(), l, l + chisel::dsp::kBlock);
-      wav_r.insert(wav_r.end(), r, r + chisel::dsp::kBlock);
-      samples += chisel::dsp::kBlock;
+      engine.render(l, r, nullptr, nullptr, magpie::dsp::kBlock);
+      wav_l.insert(wav_l.end(), l, l + magpie::dsp::kBlock);
+      wav_r.insert(wav_r.end(), r, r + magpie::dsp::kBlock);
+      samples += magpie::dsp::kBlock;
       t_ms = static_cast<int64_t>(samples * 1000 / 44100);
       if (k % 17 == 0) app.tick(t_ms);
     }
@@ -105,7 +106,7 @@ int run_tour(const std::filesystem::path& out) {
   };
   auto shot = [&](int n, const std::string& id) {
     app.tick(t_ms);
-    chisel::screen::render(canvas, app.model());
+    magpie::screen::render(canvas, app.model());
     char name[96];
     std::snprintf(name, sizeof name, "%02d-%s.png", n, id.c_str());
     canvas.save_png((out / name).string());
@@ -120,7 +121,7 @@ int run_tour(const std::filesystem::path& out) {
       {"paraeq", "GAIN 1", 6}, {"paraeq", "GAIN 2", -8}, {"paraeq", "Q 2", 2.0f},
       {"shifter", "RATE", 6}, {"shifter", "DEPTH", 60}, {"crush", "BITS", 4}, {"crush", "RATE", 4000},
   };
-  auto tweak = [&](chisel::dsp::Device* dev) {
+  auto tweak = [&](magpie::dsp::Device* dev) {
     for (const auto& t : kTweaks) {
       if (dev->id() != t.id) continue;
       int i = P::param_index(dev->spec(), t.label);
@@ -187,7 +188,7 @@ int run_tour(const std::filesystem::path& out) {
     shot(++n, d.id);
   }
   std::string err;
-  chisel::files::save_wav((out / "tour.wav").string(), wav_l, wav_r, &err);
+  magpie::files::save_wav((out / "tour.wav").string(), wav_l, wav_r, &err);
   std::printf("tour: %d screens, %.1f s of audio\n", n, static_cast<double>(wav_l.size()) / 44100.0);
   return 0;
 }
@@ -195,21 +196,21 @@ int run_tour(const std::filesystem::path& out) {
 // Sequencer tour: STEP view's pages, knob rows and locks, STRIKE and a free-running
 // STREAM, live recording, the SEQ modulator, TEMP FADE and list scrolling.
 int run_seq(const std::filesystem::path& out) {
-  namespace E = chisel::engine;
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
-  chisel::dsp::enable_flush_to_zero();
+  namespace E = magpie::engine;
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
+  magpie::dsp::enable_flush_to_zero();
   E::Engine engine;
-  chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port); app.guard(false);
+  magpie::surface::LoopbackPort port;
+  magpie::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
-  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
-    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  magpie::midi::Parser parser([&](const magpie::midi::Message& m) {
+    if (auto e = magpie::surface::decode(m)) app.handle(*e, t_ms);
   });
   app.start();
   auto shift_seq = press(Button::Seq);
-  auto hold = [](int p) { uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x99, n, 100}; };
-  auto lift = [](int p) { uint8_t n = chisel::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x89, n, 0}; };
+  auto hold = [](int p) { uint8_t n = magpie::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x99, n, 100}; };
+  auto lift = [](int p) { uint8_t n = magpie::surface::kPadNotes[static_cast<size_t>(p - 1)]; return std::vector<uint8_t>{0x89, n, 0}; };
   const std::vector<Step> steps = {
       {"01-step-lattice", cat({press(Button::Sample), pad(14), shift_seq, press(Button::Play)}), 1.2, [](E::Engine& e) {
          auto& p = e.track(1).pattern;
@@ -237,7 +238,7 @@ int run_seq(const std::filesystem::path& out) {
       {"17-step-rows4", cat({press(Button::SampleRecord), press(Button::Sample), pad(13), shift_seq, btn(Button::Shift, true), press(Button::B1), btn(Button::Shift, false)}), 0.8},
       {"18-step-rows1", cat({press(Button::Sample), pad(14), shift_seq, press(Button::B1), press(Button::B1)}), 0.6},
       {"21-zoom-sampler", cat({press(Button::Sample), pad(15), pad(9), press(Button::EncoderPush), press(Button::EncoderPush)}), 0.6,
-       [](E::Engine& e) { e.replace(2, 0, "sampler"); auto* d = e.track(2).source(); d->set(chisel::params::param_index(d->spec(), "START"), 0.3f); d->set(chisel::params::param_index(d->spec(), "LENGTH"), 0.2f); }},
+       [](E::Engine& e) { e.replace(2, 0, "sampler"); auto* d = e.track(2).source(); d->set(magpie::params::param_index(d->spec(), "START"), 0.3f); d->set(magpie::params::param_index(d->spec(), "LENGTH"), 0.2f); }},
       {"22-zoom-stream", cat({pad(10), pad(9), press(Button::EncoderPush), press(Button::EncoderPush), press(Button::EncoderPush)}), 1.0,
        [](E::Engine& e) { e.replace(2, 0, "stream"); }},
       // the arp: held pads on LATTICE, then the same ideas on STRIKE
@@ -256,8 +257,8 @@ int run_seq(const std::filesystem::path& out) {
          auto* d = e.track(2).source();
          d->set_sample(nullptr);
          e.track(2).rec_from = 2;  // record track 2's arp
-         auto pi = [&](const char* l) { return chisel::params::param_index(d->spec(), l); };
-         d->set(pi("TAPE"), chisel::params::to_norm(d->spec().params[pi("TAPE")], 360));
+         auto pi = [&](const char* l) { return magpie::params::param_index(d->spec(), l); };
+         d->set(pi("TAPE"), magpie::params::to_norm(d->spec().params[pi("TAPE")], 360));
          d->set(pi("LENGTH"), 1.0f);  // FREE
        }},
       {"30-looper-free-set", press(Button::SampleRecord), 1.0},
@@ -286,27 +287,27 @@ int run_seq(const std::filesystem::path& out) {
       {"40-catch", cat({press(Button::Sample), pad(10), cc(16, 127), cc(16, 115)}), 0.4, [](E::Engine& e) { e.track(0).lane[1]->set(0, 0.3f); }},
   };
   std::vector<float> wav_l, wav_r;
-  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
-  chisel::display::Canvas canvas;
+  float l[magpie::dsp::kBlock], r[magpie::dsp::kBlock];
+  magpie::display::Canvas canvas;
   for (const auto& s : steps) {
     if (s.pre) { auto g = engine.lock(); s.pre(engine); }
     parser.feed(s.bytes);
-    const int periods = static_cast<int>(s.seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
+    const int periods = static_cast<int>(s.seconds * magpie::dsp::kSr / magpie::dsp::kBlock);
     for (int k = 0; k < periods; ++k) {
-      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
-      wav_l.insert(wav_l.end(), l, l + chisel::dsp::kBlock);
-      wav_r.insert(wav_r.end(), r, r + chisel::dsp::kBlock);
-      samples += chisel::dsp::kBlock;
+      engine.render(l, r, nullptr, nullptr, magpie::dsp::kBlock);
+      wav_l.insert(wav_l.end(), l, l + magpie::dsp::kBlock);
+      wav_r.insert(wav_r.end(), r, r + magpie::dsp::kBlock);
+      samples += magpie::dsp::kBlock;
       t_ms = static_cast<int64_t>(samples * 1000 / 44100);
       if (k % 17 == 0) app.tick(t_ms);
     }
     app.tick(t_ms);
-    chisel::screen::render(canvas, app.model());
+    magpie::screen::render(canvas, app.model());
     canvas.save_png((out / (s.name + ".png")).string());
     std::printf("%-22s view=%d track=%d  %s\n", s.name.c_str(), static_cast<int>(app.view()), app.track(), app.overlay().c_str());
   }
   std::string err;
-  chisel::files::save_wav((out / "seq.wav").string(), wav_l, wav_r, &err);
+  magpie::files::save_wav((out / "seq.wav").string(), wav_l, wav_r, &err);
   return 0;
 }
 
@@ -314,19 +315,19 @@ int run_seq(const std::filesystem::path& out) {
 // Getting started: a first session from the default project, one screen per step,
 // for docs/00-getting-started.md. Every step is real panel input into the real App.
 int run_guide(const std::filesystem::path& out) {
-  namespace E = chisel::engine;
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
-  chisel::dsp::enable_flush_to_zero();
+  namespace E = magpie::engine;
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
+  magpie::dsp::enable_flush_to_zero();
   {  // a two-bar break on the card, so BROWSE has something to load
-    const int n = static_cast<int>(chisel::dsp::kSr * 4);
+    const int n = static_cast<int>(magpie::dsp::kSr * 4);
     std::vector<float> l(static_cast<size_t>(n)), r(static_cast<size_t>(n));
     uint32_t seed = 1;
     const int step = n / 16;
     const int kick[16] = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0}, snare[16] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
     for (int i = 0; i < n; ++i) {
       const int st = i / step, k = i % step;
-      const float t = static_cast<float>(k) / chisel::dsp::kSr;
+      const float t = static_cast<float>(k) / magpie::dsp::kSr;
       seed = seed * 1664525u + 1013904223u;
       const float noise = static_cast<float>(seed >> 9) / 4194304.0f - 1.0f;
       float v = 0.08f * noise * std::exp(-t * 60.0f);  // hats on every step
@@ -335,24 +336,24 @@ int run_guide(const std::filesystem::path& out) {
       l[static_cast<size_t>(i)] = r[static_cast<size_t>(i)] = std::clamp(v, -1.0f, 1.0f);
     }
     std::string err;
-    chisel::files::save_wav((out / "sd/CHISEL/samples/break.wav").string(), l, r, &err);
+    magpie::files::save_wav((out / "sd/MAGPIE/samples/break.wav").string(), l, r, &err);
   }
   E::Engine engine;
-  chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port); app.guard(false);
+  magpie::surface::LoopbackPort port;
+  magpie::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
-  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
-    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  magpie::midi::Parser parser([&](const magpie::midi::Message& m) {
+    if (auto e = magpie::surface::decode(m)) app.handle(*e, t_ms);
   });
   app.start();
-  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
-  chisel::display::Canvas canvas;
+  float l[magpie::dsp::kBlock], r[magpie::dsp::kBlock];
+  magpie::display::Canvas canvas;
   auto feed = [&](const std::vector<uint8_t>& b) { parser.feed(b); };
   auto run = [&](double seconds) {
-    const int periods = static_cast<int>(seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
+    const int periods = static_cast<int>(seconds * magpie::dsp::kSr / magpie::dsp::kBlock);
     for (int k = 0; k < periods; ++k) {
-      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
-      samples += chisel::dsp::kBlock;
+      engine.render(l, r, nullptr, nullptr, magpie::dsp::kBlock);
+      samples += magpie::dsp::kBlock;
       t_ms = static_cast<int64_t>(samples * 1000 / 44100);
       if (k % 17 == 0) app.tick(t_ms);
     }
@@ -360,7 +361,7 @@ int run_guide(const std::filesystem::path& out) {
   int n = 0;
   auto shot = [&](const std::string& id) {
     app.tick(t_ms);
-    chisel::screen::render(canvas, app.model());
+    magpie::screen::render(canvas, app.model());
     char name[96];
     if (id[0] == '+') std::snprintf(name, sizeof name, "flow-%s.png", id.c_str() + 1);  // beside the walkthrough, not numbered in it
     else std::snprintf(name, sizeof name, "start-%02d-%s.png", ++n, id.c_str());
@@ -395,16 +396,16 @@ int run_guide(const std::filesystem::path& out) {
   shot("lattice");
   feed(shifted(press(Button::B3))); for (int k = 0; k < 4; ++k) feed(cw); feed(pad(5, 100)); calm(); shot("presets");  // each one plays as it's passed
   feed(press(Button::B1)); calm();
-  feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
-  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); run(0.6);
+  feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
+  feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[0], 0}); run(0.6);
   feed(press(Button::B1)); for (int v : {0, 127, 52}) feed(cc(16, static_cast<uint8_t>(v)));  // 2ND: a glitchy pad joins a held note
-  calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[0], 100}); run(0.9); shot("second");
-  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[0], 0}); run(0.6);
+  calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[0], 100}); run(0.9); shot("second");
+  feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[0], 0}); run(0.6);
   for (int v : {52, 0}) feed(cc(16, static_cast<uint8_t>(v)));
-  auto lean = [&](int v) { feed({0xA9, chisel::surface::kPadNotes[4], static_cast<uint8_t>(v)}); };
+  auto lean = [&](int v) { feed({0xA9, magpie::surface::kPadNotes[4], static_cast<uint8_t>(v)}); };
   feed(press(Button::B1)); for (int v = 0; v <= 112; v += 8) feed(cc(16, static_cast<uint8_t>(v)));  // LEAN: leaning opens the filter
-  calm(); feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[4], 100}); for (int v = 0; v <= 90; v += 10) { lean(v); run(0.05); } run(0.4); shot("lean");
-  feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[4], 0}); run(0.4); feed(shifted(press(Button::Minus))); calm();
+  calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[4], 100}); for (int v = 0; v <= 90; v += 10) { lean(v); run(0.05); } run(0.4); shot("lean");
+  feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[4], 0}); run(0.4); feed(shifted(press(Button::Minus))); calm();
   feed(press(Button::B1)); for (int v = 112; v >= 0; v -= 8) feed(cc(16, static_cast<uint8_t>(v)));
   for (int v : {40, 80, 109}) feed(cc(16, static_cast<uint8_t>(v)));  // ENVELOPE: a bell
   feed(pad(5, 100)); calm(); feed(pad(5, 100)); run(0.05); shot("envelope");
@@ -433,8 +434,8 @@ int run_guide(const std::filesystem::path& out) {
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
   feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(press(Button::Seq));  // one step in detail
   {  // the same screen, further in
-    auto on = [&](int p) { feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[static_cast<size_t>(p - 1)], 100}); };
-    auto off = [&](int p) { feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[static_cast<size_t>(p - 1)], 0}); };
+    auto on = [&](int p) { feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[static_cast<size_t>(p - 1)], 100}); };
+    auto off = [&](int p) { feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[static_cast<size_t>(p - 1)], 0}); };
     feed(cat({btn(Button::Erase, true), press(Button::Seq), btn(Button::Erase, false)}));
     feed(press(Button::Stop)); for (int k = 0; k < 20; ++k) feed(ccw);
     feed(press(Button::SeqRecord)); calm();
@@ -468,19 +469,19 @@ int run_guide(const std::filesystem::path& out) {
 std::vector<uint8_t> join_shift(Button b) { return cat({btn(Button::Shift, true), press(b), btn(Button::Shift, false)}); }
 
 int run_touch(const std::filesystem::path& out) {
-  namespace E = chisel::engine;
-  namespace D = chisel::dsp;
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  namespace E = magpie::engine;
+  namespace D = magpie::dsp;
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
   D::enable_flush_to_zero();
   struct Session {
     E::Engine e;
-    chisel::surface::LoopbackPort port;
-    chisel::App app{e, port};
+    magpie::surface::LoopbackPort port;
+    magpie::App app{e, port};
     bool unguarded = (app.guard(false), true);
     int64_t t_ms = 0, samples = 0;
     std::vector<float> wl, wr;
-    chisel::midi::Parser parser{[this](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
+    magpie::midi::Parser parser{[this](const magpie::midi::Message& m) { if (auto ev = magpie::surface::decode(m)) app.handle(*ev, t_ms); }};
     Session() { app.start(); }
     void feed(const std::vector<uint8_t>& b) { parser.feed(b); }
     void run(double secs, const std::function<void(double)>& each = {}) {
@@ -494,18 +495,18 @@ int run_touch(const std::filesystem::path& out) {
         if (k % 17 == 0) app.tick(t_ms);
       }
     }
-    void down(int p, int vel) { feed({0x99, chisel::surface::kPadNotes[p - 1], static_cast<uint8_t>(vel)}); }
-    void press(int p, double x) { feed({0xA9, chisel::surface::kPadNotes[p - 1], static_cast<uint8_t>(std::clamp(x, 0.0, 1.0) * 127)}); }
-    void up(int p) { feed({0x89, chisel::surface::kPadNotes[p - 1], 0}); }
+    void down(int p, int vel) { feed({0x99, magpie::surface::kPadNotes[p - 1], static_cast<uint8_t>(vel)}); }
+    void press(int p, double x) { feed({0xA9, magpie::surface::kPadNotes[p - 1], static_cast<uint8_t>(std::clamp(x, 0.0, 1.0) * 127)}); }
+    void up(int p) { feed({0x89, magpie::surface::kPadNotes[p - 1], 0}); }
     D::Device& src(int t) { return *e.track(t).source(); }
   };
-  auto save = [&](Session& s, const char* name) { std::string err; chisel::files::save_wav((out / name).string(), s.wl, s.wr, &err); };
+  auto save = [&](Session& s, const char* name) { std::string err; magpie::files::save_wav((out / name).string(), s.wl, s.wr, &err); };
   auto mark = [&](Session& s, const char* what) { std::printf("  %5.1f s  %s\n", static_cast<double>(s.samples) / 44100, what); };
   int shots = 0;
   auto shot = [&](Session& s, const char* id) {
     s.app.tick(s.t_ms);
-    chisel::display::Canvas c;
-    chisel::screen::render(c, s.app.model());
+    magpie::display::Canvas c;
+    magpie::screen::render(c, s.app.model());
     char n[64]; std::snprintf(n, sizeof n, "touch-%02d-%s.png", ++shots, id);
     c.save_png((out / n).string());
   };
@@ -513,8 +514,8 @@ int run_touch(const std::filesystem::path& out) {
     auto& d = static_cast<D::Strike&>(s.src(0));
     d.select(voice);
     d.set(1, count > 1 ? static_cast<float>(model) / static_cast<float>(count - 1) : 0);
-    const int di = chisel::params::param_index(d.spec(), "DECAY");
-    d.set(di, chisel::params::to_norm(d.spec().params[di], decay_ms));
+    const int di = magpie::params::param_index(d.spec(), "DECAY");
+    d.set(di, magpie::params::to_norm(d.spec().params[di], decay_ms));
   };
   {
     std::printf("1-drums.wav\n");
@@ -612,8 +613,8 @@ int run_touch(const std::filesystem::path& out) {
     s.e.replace(t, 0, "lattice");
     auto& d = s.src(t);
     for (auto [label, v] : {std::pair{"MODEL", 3.0f}, {"COLOR", 22.0f}, {"MORPH", 10.0f}, {"DECAY", 900.0f}, {"RELEASE", 700.0f}, {"APX", 0.0f}, {"TUNING", 0.0f}, {"DRIFT", 3.0f}}) {
-      const int i = chisel::params::param_index(d.spec(), label);
-      d.set(i, chisel::params::to_norm(d.spec().params[i], v));
+      const int i = magpie::params::param_index(d.spec(), label);
+      d.set(i, magpie::params::to_norm(d.spec().params[i], v));
     }
   };
   {
@@ -697,18 +698,18 @@ int run_touch(const std::filesystem::path& out) {
 // Making a song from a cold start with nothing but the panel, printing what each press
 // did: for finding the places where the flow stops making sense.
 int run_song(const std::filesystem::path& out) {
-  namespace E = chisel::engine;
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
+  namespace E = magpie::engine;
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
   E::Engine e;
-  chisel::surface::LoopbackPort port;
-  chisel::App app{e, port}; app.guard(false);
+  magpie::surface::LoopbackPort port;
+  magpie::App app{e, port}; app.guard(false);
   int64_t t_ms = 0, samples = 0;
-  chisel::midi::Parser parser{[&](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
+  magpie::midi::Parser parser{[&](const magpie::midi::Message& m) { if (auto ev = magpie::surface::decode(m)) app.handle(*ev, t_ms); }};
   app.start();
   auto run = [&](double secs) {
-    float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
-    for (int k = 0; k < secs * 44100 / chisel::dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, chisel::dsp::kBlock); samples += chisel::dsp::kBlock; t_ms = samples * 1000 / 44100; if (k % 17 == 0) app.tick(t_ms); }
+    float l[magpie::dsp::kBlock], r[magpie::dsp::kBlock];
+    for (int k = 0; k < secs * 44100 / magpie::dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, magpie::dsp::kBlock); samples += magpie::dsp::kBlock; t_ms = samples * 1000 / 44100; if (k % 17 == 0) app.tick(t_ms); }
   };
   int presses = 0;
   auto steps = [&](int t) { int n = 0; auto g = e.lock(); for (auto& row : e.track(t).pattern.rows) for (auto& s : row) n += s.on; return n; };
@@ -738,7 +739,7 @@ int run_song(const std::filesystem::path& out) {
   act("ENCODER x5, push", press(Button::EncoderPush), 2);
   act("B1 (TOUCH)", press(Button::B1), 1);
   to_bar();
-  for (int p : {1, 6, 10, 8}) { parser.feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[p - 1], 100}); run(1.1); parser.feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[p - 1], 0}); ++presses; run(0.2); }
+  for (int p : {1, 6, 10, 8}) { parser.feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[p - 1], 100}); run(1.1); parser.feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[p - 1], 0}); ++presses; run(0.2); }
   act("(played four long notes)", {}, 0, 0);
   act("LOOP (press)", press(Button::Loop), 1);
   act("B3 (another engine, same track)", press(Button::B3), 1);
@@ -781,29 +782,21 @@ int main(int argc, char** argv) {
   if (argc > 2 && std::string(argv[1]) == "--touch") return run_touch(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--guide") return run_guide(argv[2]);
   if (argc > 2 && std::string(argv[1]) == "--title") {  // the SampleBoot menu image
-    chisel::screen::Model m;
-    m.view = "CHISEL";
-    m.device = "SCULPTING SAMPLER";
-    m.vis = chisel::screen::Model::Vis::Text;
-    m.visual_big = "CHISEL";
-    m.visual_lines = {"Inspired with love for the Torso S-4.", "Unofficial firmware for the MPC Sample.", "", "Hold SHIFT + STOP to return to stock."};
-    m.b = {"", "", ""};
-    m.acts_wide = "thoughtgrain.github.io/chisel";
-    chisel::display::Canvas c;
-    chisel::screen::render(c, m);
+    magpie::display::Canvas c;
+    magpie::screen::splash(c, "HOLD SHIFT + STOP TO LEAVE");
     return c.save_png(argv[2]) ? 0 : 1;
   }
   std::filesystem::path out = argc > 1 ? argv[1] : "sim-out";
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
-  chisel::dsp::enable_flush_to_zero();
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
+  magpie::dsp::enable_flush_to_zero();
 
-  chisel::engine::Engine engine;
-  chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port); app.guard(false);
+  magpie::engine::Engine engine;
+  magpie::surface::LoopbackPort port;
+  magpie::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
-  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
-    if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
+  magpie::midi::Parser parser([&](const magpie::midi::Message& m) {
+    if (auto e = magpie::surface::decode(m)) app.handle(*e, t_ms);
   });
   app.start();
 
@@ -821,8 +814,8 @@ int main(int argc, char** argv) {
       {"11-track4-swarm", cat({press(Button::Sample), pad(16), pad(9)}), 1.5},
       {"12-scene-store", cat({press(Button::Seq), press(Button::Seq), pad(2)})},
       {"13-scene-morph", cat({cc(20, 0), cc(20, 64)}), 1.0},
-      {"14-perform", cat({press(Button::PadFx), pad(5, 120, false), {0xA9, chisel::surface::kPadNotes[4], 110}}), 1.5},
-      {"15-mod", cat({std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[4], 0}, press(Button::KnobFx)})},
+      {"14-perform", cat({press(Button::PadFx), pad(5, 120, false), {0xA9, magpie::surface::kPadNotes[4], 110}}), 1.5},
+      {"15-mod", cat({std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[4], 0}, press(Button::KnobFx)})},
       {"16-mix", press(Button::Mute), 1.0},
       {"17-mix-route", press(Button::B3)},
       {"18-step", press(Button::Seq), 1.0},
@@ -836,22 +829,22 @@ int main(int argc, char** argv) {
 
   FILE* log = std::fopen((out / "midi-out.txt").c_str(), "w");
   std::vector<float> wav_l, wav_r;
-  float l[chisel::dsp::kBlock], r[chisel::dsp::kBlock];
-  chisel::display::Canvas canvas;
+  float l[magpie::dsp::kBlock], r[magpie::dsp::kBlock];
+  magpie::display::Canvas canvas;
   for (const auto& s : steps) {
     port.clear_written();
     parser.feed(s.bytes);
-    const int periods = static_cast<int>(s.seconds * chisel::dsp::kSr / chisel::dsp::kBlock);
+    const int periods = static_cast<int>(s.seconds * magpie::dsp::kSr / magpie::dsp::kBlock);
     for (int k = 0; k < periods; ++k) {
-      engine.render(l, r, nullptr, nullptr, chisel::dsp::kBlock);
-      wav_l.insert(wav_l.end(), l, l + chisel::dsp::kBlock);
-      wav_r.insert(wav_r.end(), r, r + chisel::dsp::kBlock);
-      samples += chisel::dsp::kBlock;
+      engine.render(l, r, nullptr, nullptr, magpie::dsp::kBlock);
+      wav_l.insert(wav_l.end(), l, l + magpie::dsp::kBlock);
+      wav_r.insert(wav_r.end(), r, r + magpie::dsp::kBlock);
+      samples += magpie::dsp::kBlock;
       t_ms = static_cast<int64_t>(samples * 1000 / 44100);
       if (k % 17 == 0) app.tick(t_ms);
     }
     app.tick(t_ms);
-    chisel::screen::render(canvas, app.model());
+    magpie::screen::render(canvas, app.model());
     canvas.save_png((out / (s.name + ".png")).string());
     if (log) {
       std::fprintf(log, "%s: %zu bytes\n", s.name.c_str(), port.written().size());
@@ -861,7 +854,7 @@ int main(int argc, char** argv) {
   }
   if (log) std::fclose(log);
   std::string err;
-  chisel::files::save_wav((out / "session.wav").string(), wav_l, wav_r, &err);
+  magpie::files::save_wav((out / "session.wav").string(), wav_l, wav_r, &err);
   std::printf("audio: %.1f s, DSP load on this machine %.1f%%, budget %d%%\n", static_cast<double>(wav_l.size()) / 44100.0,
               static_cast<double>(engine.load() * 100), engine.project_cost());
   return app.quit_requested() ? 0 : 1;

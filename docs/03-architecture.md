@@ -43,7 +43,7 @@ Switching the source to a different device keeps the old device's settings, as o
 
 | Slot | Devices | Notes |
 | --- | --- | --- |
-| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last four are CHISEL's instruments |
+| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last four are MAGPIE's instruments |
 | Core | GRAINS, RESONATOR, DRIVE, ECHO | Granular, resonant filter bank, distortion, delay + reverb |
 | Inserts | 23 effects in 7 groups, and any `.efx` files on the card | Filter, EQ, Modulation, Dynamics, Dirt, Delay, Reverb |
 
@@ -80,7 +80,7 @@ That has to happen between two audio periods, and making an effect takes longer 
 
 ## Voice and DSP budget
 
-The MPC Sample has 32 stereo voices and, from Akai's spec, four effect engines in its stock firmware. CHISEL asks for a lot more than that, so it treats DSP as a **budget**:
+The MPC Sample has 32 stereo voices and, from Akai's spec, four effect engines in its stock firmware. MAGPIE asks for a lot more than that, so it treats DSP as a **budget**:
 
 1. Every device has an estimated **cost**, as a percentage of the DSP. A bypassed device costs nothing. The costs are listed in [Devices](07-devices.md).
 2. The **status bar** shows the project's total. The device list shows each choice's cost and greys out anything that won't fit.

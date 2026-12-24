@@ -1,6 +1,6 @@
 # 13 · Your own synths and effects
 
-A synth or an effect in CHISEL can be a text file. I drop `something.syn` or `something.efx` into **CHISEL/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
+A synth or an effect in MAGPIE can be a text file. I drop `something.syn` or `something.efx` into **MAGPIE/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
@@ -8,18 +8,18 @@ If you've never written code, start with the tutorials instead: [write a synth](
 
 A plug-in for hardware like this is normally a compiled program. That means a toolchain on your computer, a build for the right processor, and a crash that takes the whole instrument down when something's wrong. I wanted something you can write on a phone.
 
-So CHISEL reads the text and turns it into a short list of audio operations. Nothing in a file can loop forever, reach the card or touch memory it shouldn't, because the language has no way to say it. The worst a file can do is sound bad.
+So MAGPIE reads the text and turns it into a short list of audio operations. Nothing in a file can loop forever, reach the card or touch memory it shouldn't, because the language has no way to say it. The worst a file can do is sound bad.
 
 ## Where they go
 
 | | |
 | --- | --- |
-| Synths | `CHISEL/modules/name.syn`: in the engine list (**B3** on SOUND) |
-| Effects | `CHISEL/modules/name.efx`: in the effects list (**push** on a slot in EFFECTS) |
+| Synths | `MAGPIE/modules/name.syn`: in the engine list (**B3** on SOUND) |
+| Effects | `MAGPIE/modules/name.efx`: in the effects list (**push** on a slot in EFFECTS) |
 | File names | 11 letters at most before the dot |
-| After adding one while CHISEL runs | MENU → **READ MODULES AGAIN** |
+| After adding one while MAGPIE runs | MENU → **READ MODULES AGAIN** |
 
-You can try one without a unit: the [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) has a **Write your own** box under the panel. It's the same code that runs on the hardware.
+You can try one without a unit: the [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) has a **Write your own** box under the panel. It's the same code that runs on the hardware.
 
 A file with a mistake stays in the list with its line number. Push it and the screen says what's wrong, like `LINE 11: I DON'T KNOW PICH · DID YOU MEAN PITCH?`
 
@@ -100,7 +100,7 @@ Sound goes from −1 to 1, and percentages from 0 to 100.
 | `reverb(sound, seconds)` | A room, on its own (effects) |
 | `soft(x)`, `hard(x)`, `fold(x)` | Three kinds of distortion |
 | `crush(x, bits)` | Rough, like an old sampler. 16 is clean, 3 isn't |
-| `glitch(x, amount)` | The glitches from CHISEL's own APX: rare from 50, busy near 100 (the part below 50 is about keys, so it does nothing here) |
+| `glitch(x, amount)` | The glitches from MAGPIE's own APX: rare from 50, busy near 100 (the part below 50 is about keys, so it does nothing here) |
 | `mix(a, b, amount)` | All `a` at 0, all `b` at 100 |
 
 | Numbers | |
@@ -113,16 +113,16 @@ Sound goes from −1 to 1, and percentages from 0 to 100.
 | `if(question, yes, no)` | `if(press > 0.5, 2, 1)`. Questions use `< > <= >= == !=`, `and`, `or`, `not` |
 | `pick(choice, a, b, c)` | For a `choice` line: `pick(shape, saw(note), square(note))` |
 
-## What CHISEL adds
+## What MAGPIE adds
 
 You don't write these, they're there:
 
 - **TUNING, ROOT and LEVEL** on every synth, **MIX** on every effect.
 - **ENVELOPE** on every synth: ADSR, ASR, SWELL, LOOP, PLUCK, DRUM, BELL or 1 SHOT, on a page of its own like the built-in engines. If your file calls `envelope()`, it changes what kind that is. If it doesn't, you get ATTACK, DECAY, SUSTAIN and RELEASE too, so the shortest possible synth, `out = saw(note)`, is already playable. ([What each kind does](04-navigation.md#envelope).) If you call your own knobs ATTACK, DECAY, SUSTAIN or RELEASE they move onto that page.
 - **EQ** on every synth, on the page before it: the same six settings as the built-in engines.
-- Being a **second sound**, a different one in every scene, locks in STEPS, modulators, LEAN, presets and undo. As far as the rest of CHISEL knows, it's an engine like any other.
+- Being a **second sound**, a different one in every scene, locks in STEPS, modulators, LEAN, presets and undo. As far as the rest of MAGPIE knows, it's an engine like any other.
 
-If you use one of those names for a knob of your own, yours is used and CHISEL doesn't add its own.
+If you use one of those names for a knob of your own, yours is used and MAGPIE doesn't add its own.
 
 ## Feedback
 
@@ -153,7 +153,7 @@ set APX 0
 second GLITCH
 ```
 
-`set` is any setting by its name on the screen, `touch` is TOUCH's page, and `second` picks a 2ND sound. SHIFT + B3, SAVE THIS SOUND writes the same kind of file into `CHISEL/presets`.
+`set` is any setting by its name on the screen, `touch` is TOUCH's page, and `second` picks a 2ND sound. SHIFT + B3, SAVE THIS SOUND writes the same kind of file into `MAGPIE/presets`.
 
 ## Limits
 

@@ -9,7 +9,7 @@
 #include "dsp/device.hpp"
 #include "dsp/tuning.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 // A recording buffer. calloc, not std::vector: for a big buffer the OS hands back
 // zero pages that only become real memory as they're written, so starting a
@@ -360,4 +360,4 @@ class Swarm final : public Device {
   Rng rng_{31};
 };
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

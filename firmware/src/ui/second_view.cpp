@@ -13,7 +13,7 @@
 
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 enum Kind { kOff = 0, kPad, kGlitch, kGlass, kDrone, kSample };
@@ -164,4 +164,4 @@ void App::open_slot_list() {  // engine lock held
   open_list(kind == params::DeviceKind::Source ? ListState::Mode::Source : kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
 }
 
-}  // namespace chisel
+}  // namespace magpie

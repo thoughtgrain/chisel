@@ -13,7 +13,7 @@
 #include <cstring>
 #include <fstream>
 
-namespace chisel::audio {
+namespace magpie::audio {
 
 namespace {
 snd_mask* mask(snd_pcm_hw_params* p, int n) { return &p->masks[n - SNDRV_PCM_HW_PARAM_FIRST_MASK]; }
@@ -139,7 +139,7 @@ bool Pcm::read(float* l, float* r, int frames) {
 }
 
 int find_card(std::string* error) {
-  if (const char* c = std::getenv("CHISEL_PCM_CARD")) return std::atoi(c);
+  if (const char* c = std::getenv("MAGPIE_PCM_CARD")) return std::atoi(c);
   char link[256] = {};
   ssize_t n = ::readlink("/dev/snd/by-path/platform-sound", link, sizeof link - 1);
   if (n > 0) {  // "../controlC0"
@@ -155,4 +155,4 @@ int find_card(std::string* error) {
   return -1;
 }
 
-}  // namespace chisel::audio
+}  // namespace magpie::audio

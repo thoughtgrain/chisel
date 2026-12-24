@@ -6,7 +6,7 @@
 #include "../../gen/font_label.inc"
 #include "../../gen/font_value.inc"
 
-namespace chisel::text {
+namespace magpie::text {
 
 namespace {
 struct FontData {
@@ -88,4 +88,4 @@ int draw_big(display::Canvas& c, int x, int y, std::string_view s, uint32_t rgb,
   return x;
 }
 
-}  // namespace chisel::text
+}  // namespace magpie::text

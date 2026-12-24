@@ -20,7 +20,7 @@
 #include <cstdio>
 #include <thread>
 
-namespace chisel::display {
+namespace magpie::display {
 
 Rect Rect::united(const Rect& o) const {
   if (empty()) return o;
@@ -197,7 +197,7 @@ class DrmOutput final : public Output {
 }  // namespace
 
 std::unique_ptr<Output> open_drm(std::string* error) {
-  const char* env = std::getenv("CHISEL_DRM");
+  const char* env = std::getenv("MAGPIE_DRM");
   const std::string path = env ? env : "/dev/dri/card0";
   auto fail = [&](const std::string& why, int fd) -> std::unique_ptr<Output> {
     if (error) *error = path + ": " + why;
@@ -273,20 +273,20 @@ std::unique_ptr<Output> open_drm(std::string* error) {
     ::munmap(mem, dumb.size); xioctl(fd, DRM_IOCTL_MODE_RMFB, &add.fb_id); drop_dumb();
     return fail(std::string("can't show the buffer: ") + std::strerror(errno), fd);
   }
-  std::fprintf(stderr, "chisel: screen: DRM %s, connector %u, crtc %u, pitch %u\n", path.c_str(), conn_id, crtc_id, dumb.pitch);
+  std::fprintf(stderr, "magpie: screen: DRM %s, connector %u, crtc %u, pitch %u\n", path.c_str(), conn_id, crtc_id, dumb.pitch);
   return std::make_unique<DrmOutput>(fd, add.fb_id, dumb.handle, static_cast<uint8_t*>(mem), static_cast<size_t>(dumb.size), dumb.pitch);
 }
 
 std::unique_ptr<Output> open_panel(std::string* error) {
   std::string drm_err, fb_err;
   if (auto o = open_drm(&drm_err)) return o;
-  if (auto o = open_fbdev(&fb_err)) { std::fprintf(stderr, "chisel: screen: fbdev (DRM: %s)\n", drm_err.c_str()); return o; }
+  if (auto o = open_fbdev(&fb_err)) { std::fprintf(stderr, "magpie: screen: fbdev (DRM: %s)\n", drm_err.c_str()); return o; }
   if (error) *error = "no screen. " + drm_err + "; " + fb_err;
   return nullptr;
 }
 
 std::unique_ptr<Output> open_fbdev(std::string* error) {
-  const char* env = std::getenv("CHISEL_FB");
+  const char* env = std::getenv("MAGPIE_FB");
   std::string path = env ? env : "/dev/fb0";
   int fd = ::open(path.c_str(), O_RDWR | O_CLOEXEC);
   if (fd < 0) { if (error) *error = "can't open " + path + ": " + std::strerror(errno); return nullptr; }
@@ -299,7 +299,7 @@ std::unique_ptr<Output> open_fbdev(std::string* error) {
   }
   if (var.xres != kWidth || var.yres != kHeight || var.bits_per_pixel != 32) {
     if (error) *error = path + " is " + std::to_string(var.xres) + "x" + std::to_string(var.yres) + " at " +
-                        std::to_string(var.bits_per_pixel) + " bpp; CHISEL expects 320x240 at 32";
+                        std::to_string(var.bits_per_pixel) + " bpp; MAGPIE expects 320x240 at 32";
     ::close(fd);
     return nullptr;
   }
@@ -314,4 +314,4 @@ std::unique_ptr<Output> open_drm(std::string* error) { return open_panel(error);
 std::unique_ptr<Output> open_fbdev(std::string* error) { return open_panel(error); }
 #endif
 
-}  // namespace chisel::display
+}  // namespace magpie::display

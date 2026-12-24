@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 inline constexpr float kSr = 44100.0f;  // the MPC Sample's codec is fixed at 44.1 kHz
 inline constexpr float kPi = 3.14159265358979f;
@@ -261,4 +261,4 @@ inline float window(float t, float contour) {
   return 1.0f;
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

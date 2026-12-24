@@ -1,6 +1,6 @@
 <meta charset="utf-8">
-<title>CHISEL Prototype</title>
-<meta name="claude:search" content="A playable browser prototype of the CHISEL firmware for the Akai MPC Sample. The real firmware runs as WebAssembly inside a drawn hardware panel: press pads, buttons and knobs with the mouse or keyboard, watch the 320 by 240 screen and lights respond, and hear the sound. A side list walks through the four core jobs. Like a hardware simulator or virtual instrument.">
+<title>MAGPIE Prototype</title>
+<meta name="claude:search" content="A playable browser prototype of the MAGPIE firmware for the Akai MPC Sample. The real firmware runs as WebAssembly inside a drawn hardware panel: press pads, buttons and knobs with the mouse or keyboard, watch the 320 by 240 screen and lights respond, and hear the sound. A side list walks through the four core jobs. Like a hardware simulator or virtual instrument.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -95,18 +95,18 @@ aside p{color:var(--mute);margin:6px 0}
 <div class="band">
   <div class="top">
     <div>
-      <h1>CHISEL, playable</h1>
+      <h1>MAGPIE, playable</h1>
       <p>The real firmware running in your browser: the same engine, screens and controls that go on the SD card. Hold a control with a right-click or a long press. Your keyboard plays the pads.</p>
     </div>
     <button id="go" type="button" aria-pressed="false">Start sound</button>
   </div>
   <div class="wrap">
     <div>
-      <div class="unit" id="unit" aria-label="MPC Sample panel running CHISEL">
+      <div class="unit" id="unit" aria-label="MPC Sample panel running MAGPIE">
         <div class="upper">
           <div>
             <div class="bs" id="bs"></div>
-            <div class="screen"><canvas id="scr" width="320" height="240" role="img" aria-label="The CHISEL screen"></canvas></div>
+            <div class="screen"><canvas id="scr" width="320" height="240" role="img" aria-label="The MAGPIE screen"></canvas></div>
           </div>
           <div class="ctl">
             <div class="knobs" id="knobs"></div>
@@ -127,10 +127,10 @@ aside p{color:var(--mute);margin:6px 0}
           </div>
         </div>
       </div>
-      <div id="msg" role="status">Loading CHISEL…</div>
+      <div id="msg" role="status">Loading MAGPIE…</div>
       <section class="own" aria-labelledby="talkh">
         <h2 id="talkh">Hear the screen</h2>
-        <p>CHISEL can say what's on its screen, and then only what you change. If you use a screen reader, leave the voice off and yours will read it.</p>
+        <p>MAGPIE can say what's on its screen, and then only what you change. If you use a screen reader, leave the voice off and yours will read it.</p>
         <div class="ownbar">
           <button type="button" id="talk" aria-pressed="false">Describe the screen</button>
           <label class="tick"><input type="checkbox" id="voice"> Use the browser's voice</label>
@@ -139,7 +139,7 @@ aside p{color:var(--mute);margin:6px 0}
       </section>
       <section class="own" aria-labelledby="ownh">
         <h2 id="ownh">Write your own</h2>
-        <p>A synth (<b>.syn</b>) or an effect (<b>.efx</b>) is a small text file. Change it here, press Play it, and it goes onto the track you're on. When you like it, save the file and put it in <b>CHISEL/modules</b> on the card.</p>
+        <p>A synth (<b>.syn</b>) or an effect (<b>.efx</b>) is a small text file. Change it here, press Play it, and it goes onto the track you're on. When you like it, save the file and put it in <b>MAGPIE/modules</b> on the card.</p>
         <div class="ownbar">
           <label for="ownpick">Start from</label><select id="ownpick"></select>
           <label for="ownname">File name</label><input id="ownname" value="first.syn" spellcheck="false" autocapitalize="off">
@@ -203,9 +203,9 @@ $('pads').innerHTML = order.map(p => `<button class="pad" data-p="${p}" aria-lab
     if (!/\.(syn|efx)$/i.test(n)) { n += /\bin\b/.test(text.value) && !/\bnote\b/.test(text.value) ? '.efx' : '.syn'; name.value = n; }
     const bytes = new TextEncoder().encode(n + '\n' + text.value);
     if (bytes.length > 40000) { say.className = 'bad'; say.textContent = 'That file is too long.'; return; }
-    const at = x.chisel_typed();
+    const at = x.magpie_typed();
     new Uint8Array(mem.buffer, at, bytes.length).set(bytes);
-    const back = x.chisel_module(bytes.length), m = new Uint8Array(mem.buffer);
+    const back = x.magpie_module(bytes.length), m = new Uint8Array(mem.buffer);
     let e = back; while (m[e]) e++;
     const reply = new TextDecoder().decode(m.subarray(back, e));
     if (!reply) { say.className = 'good'; say.textContent = audio && audio.state === 'running' ? `${n} is on the track. Play the pads.` : `${n} is on the track. Press Start sound, then play the pads.`; return; }
@@ -225,7 +225,7 @@ $('pads').innerHTML = order.map(p => `<button class="pad" data-p="${p}" aria-lab
     if (window.claude?.use) {
       const say = (s) => { $('ownmsg').textContent = s; };
       if (!viewer) { say('Saving isn\'t available in this view. Copy the text into a file called ' + filename + ' instead.'); return; }
-      try { await viewer.save({filename, data: new Blob([text.value], {type: 'text/plain'})}); say('Saved. Put it in CHISEL/modules on the card.'); }
+      try { await viewer.save({filename, data: new Blob([text.value], {type: 'text/plain'})}); say('Saved. Put it in MAGPIE/modules on the card.'); }
       catch { say('Not saved. You can copy the text into a file called ' + filename + ' instead.'); }
       return;
     }
@@ -239,7 +239,7 @@ $('pads').innerHTML = order.map(p => `<button class="pad" data-p="${p}" aria-lab
 
 let x = null, mem = null, audio = null, proc = null, t0 = performance.now();
 const now = () => performance.now() - t0;
-const send = (type, a, v) => { if (x) x.chisel_event(type, a, v, now()); };
+const send = (type, a, v) => { if (x) x.magpie_event(type, a, v, now()); };
 const msg = s => { $('msg').textContent = s; };
 
 // holding with one mouse: right-click or a long press latches a control down until clicked again
@@ -329,7 +329,7 @@ $('go').addEventListener('click', async () => {
       proc = audio.createScriptProcessor(1024, 0, 2);
       proc.onaudioprocess = ev => {
         const n = ev.outputBuffer.length, L = ev.outputBuffer.getChannelData(0), R = ev.outputBuffer.getChannelData(1);
-        const p = x.chisel_audio(n), a = new Float32Array(mem.buffer, p, n * 2);
+        const p = x.magpie_audio(n), a = new Float32Array(mem.buffer, p, n * 2);
         for (let i = 0; i < n; i++) { L[i] = a[2 * i]; R[i] = a[2 * i + 1]; }
       };
       proc.connect(audio.destination);
@@ -345,16 +345,16 @@ $('talk').addEventListener('click', () => {
   if (!x) return;
   talk = !talk;
   $('talk').setAttribute('aria-pressed', String(talk));
-  x.chisel_speak(talk ? 1 : 0);
+  x.magpie_speak(talk ? 1 : 0);
   if (!talk) { window.speechSynthesis?.cancel(); $('words').textContent = ''; }
 });
 $('voice').addEventListener('change', () => { if (!$('voice').checked) window.speechSynthesis?.cancel(); });
 function listen() {
   if (!talk) return;
-  const n = x.chisel_spoken_count();
+  const n = x.magpie_spoken_count();
   if (n === heard) return;
   heard = n;
-  const p = x.chisel_spoken(), a = new Uint8Array(mem.buffer);
+  const p = x.magpie_spoken(), a = new Uint8Array(mem.buffer);
   let e = p; while (a[e]) e++;
   const words = new TextDecoder().decode(a.slice(p, e));
   $('words').textContent = words;
@@ -366,12 +366,12 @@ const ctx = $('scr').getContext('2d'), img = ctx.createImageData(320, 240);
 const btnEls = [...document.querySelectorAll('.btn[data-b]')], padEls = [...document.querySelectorAll('.pad')], bankEls = [...$('bank').children];
 let lastLights = '';
 function frame() {
-  x.chisel_tick(now());
-  const at = x.chisel_frame();  // the call first: it can grow the memory, which leaves an older mem.buffer empty
+  x.magpie_tick(now());
+  const at = x.magpie_frame();  // the call first: it can grow the memory, which leaves an older mem.buffer empty
   const px = new Uint32Array(mem.buffer, at, 320 * 240), d = img.data;
   for (let i = 0, j = 0; i < px.length; i++, j += 4) { const v = px[i]; d[j] = v >> 16 & 255; d[j + 1] = v >> 8 & 255; d[j + 2] = v & 255; d[j + 3] = 255; }
   ctx.putImageData(img, 0, 0);
-  const lit = x.chisel_lights(), L = new Uint8Array(mem.buffer, lit, 24 + 8 + 48), key = L.join(',');
+  const lit = x.magpie_lights(), L = new Uint8Array(mem.buffer, lit, 24 + 8 + 48), key = L.join(',');
   if (key !== lastLights) {
     lastLights = key;
     btnEls.forEach(el => { el.dataset.l = L[+el.dataset.b]; });
@@ -384,21 +384,21 @@ function frame() {
     });
   }
   listen();
-  if (x.chisel_quit()) { msg('CHISEL quit (SHIFT + STOP held). Reload the page to start again.'); return; }
+  if (x.magpie_quit()) { msg('MAGPIE quit (SHIFT + STOP held). Reload the page to start again.'); return; }
   requestAnimationFrame(frame);
 }
 
 (async () => {
   try {
-    const res = await fetch('chisel.wasm');
-    if (!res.ok) throw new Error('chisel.wasm: ' + res.status);
+    const res = await fetch('magpie.wasm');
+    if (!res.ok) throw new Error('magpie.wasm: ' + res.status);
     const bytes = await res.arrayBuffer();
-    const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: chiselWasi(() => mem) });
+    const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: magpieWasi(() => mem) });
     x = instance.exports; mem = x.memory;
-    x._initialize(); x.chisel_init();
+    x._initialize(); x.magpie_init();
     msg('Running. Press Start sound, then PLAY.');
     requestAnimationFrame(frame);
-  } catch (err) { msg('CHISEL could not start here: ' + err.message); }
+  } catch (err) { msg('MAGPIE could not start here: ' + err.message); }
 })();
 }
 </script>

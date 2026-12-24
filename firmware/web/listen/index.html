@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hear CHISEL's screen</title>
-<meta name="description" content="Reads the CHISEL screen aloud from an MPC Sample connected over USB.">
+<title>Hear MAGPIE's screen</title>
+<meta name="description" content="Reads the MAGPIE screen aloud from an MPC Sample connected over USB.">
 <style>
 /* One job, for people who may not see it: say the words, and let nothing else get in the way.
    Big plain type on the screen's own black, no decoration to describe. */
@@ -30,8 +30,8 @@ ol{padding-left:1.6em}
 </head>
 <body>
 <main>
-  <h1>Hear CHISEL's screen</h1>
-  <p>This page says what's on the screen of an MPC Sample running CHISEL, and then only what you change. The unit sends the words over its USB cable. Nothing leaves this computer.</p>
+  <h1>Hear MAGPIE's screen</h1>
+  <p>This page says what's on the screen of an MPC Sample running MAGPIE, and then only what you change. The unit sends the words over its USB cable. Nothing leaves this computer.</p>
 
   <p id="state" role="status">Not connected.</p>
   <div class="row">
@@ -49,19 +49,19 @@ ol{padding-left:1.6em}
 
   <h2>Setting up</h2>
   <ol>
-    <li>Start CHISEL on the unit, and connect it to this computer with a USB cable.</li>
+    <li>Start MAGPIE on the unit, and connect it to this computer with a USB cable.</li>
     <li>Press Connect here. The browser asks whether this page may use MIDI devices: allow it.</li>
     <li>Turn a knob on the unit. You'll hear its name and value.</li>
   </ol>
-  <p>You don't have to turn anything on at the unit. Connecting does that, and CHISEL remembers it.</p>
+  <p>You don't have to turn anything on at the unit. Connecting does that, and MAGPIE remembers it.</p>
 
   <h2>If it doesn't connect</h2>
   <ul>
     <li>Use Chrome, Edge or Firefox on a computer. Safari can't talk to MIDI devices.</li>
     <li>Try another cable. Some only carry power.</li>
-    <li>In CHISEL, SHIFT and pad 8 opens MIDI CONFIG. Its first line, PORT, should be BOTH or USB.</li>
+    <li>In MAGPIE, SHIFT and pad 8 opens MIDI CONFIG. Its first line, PORT, should be BOTH or USB.</li>
   </ul>
-  <p>Without a unit, the <a href="../play/">playable CHISEL</a> describes its own screen the same way.</p>
+  <p>Without a unit, the <a href="../play/">playable MAGPIE</a> describes its own screen the same way.</p>
 </main>
 <script>
 'use strict';
@@ -92,7 +92,7 @@ function hello() {
 function message(e) {
   const d = e.data;
   if (d.length < 7 || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x43 || d[3] !== 0x48 || d[4] !== 0x01) return;
-  if (!heard) { heard = true; state('Connected to ' + (e.target.name || 'CHISEL') + '.'); }
+  if (!heard) { heard = true; state('Connected to ' + (e.target.name || 'MAGPIE') + '.'); }
   show(String.fromCharCode(...d.slice(5, d.length - 1)));
 }
 function attach() { for (const i of midi.inputs.values()) i.onmidimessage = message; }
@@ -112,7 +112,7 @@ async function connect() {
     if (e.port.state === 'disconnected' && heard) { heard = false; state('The unit was unplugged.'); }
   };
   heard = false;
-  state(hello() ? 'Looking for CHISEL. If nothing is said in a few seconds, check that it\'s running.' : 'No MIDI devices are connected. Plug the unit in.');
+  state(hello() ? 'Looking for MAGPIE. If nothing is said in a few seconds, check that it\'s running.' : 'No MIDI devices are connected. Plug the unit in.');
 }
 $('go').addEventListener('click', connect);
 $('again').addEventListener('click', () => { if (midi) hello(); else connect(); });

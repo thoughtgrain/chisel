@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace chisel::files {
+namespace magpie::files {
 
 namespace {
 uint32_t u32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24); }
@@ -247,4 +247,4 @@ bool DiskRecorder::finish(std::string* error) {
   return ok && bytes_ > 0;
 }
 
-}  // namespace chisel::files
+}  // namespace magpie::files

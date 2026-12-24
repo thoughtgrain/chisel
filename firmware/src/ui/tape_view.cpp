@@ -12,7 +12,7 @@
 #include "engine/files.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 std::string bars_text(double beats) {
@@ -138,4 +138,4 @@ void App::tape_model(screen::Model& m) {
   m.acts_wide = "B3 PRESS · PUSH OR PADS 1-4: RECORD " + engine::rec_from_name(rec_src_);
 }
 
-}  // namespace chisel
+}  // namespace magpie

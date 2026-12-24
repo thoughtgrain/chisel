@@ -1,6 +1,6 @@
 # 08 · Instruments
 
-CHISEL has four instruments in the source slot, alongside STREAM, LOOPER and SAMPLER:
+MAGPIE has four instruments in the source slot, alongside STREAM, LOOPER and SAMPLER:
 
 | Instrument | What it is | Built for |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers 
 
 The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad.
 
-**Your own tunings.** Put Scala files (`.scl`) in `CHISEL/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track I'm on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
+**Your own tunings.** Put Scala files (`.scl`) in `MAGPIE/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track I'm on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
 
 **DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. APX's first stage is the opposite: it never moves. **DETUNE** spreads unison voices.
 
@@ -140,7 +140,7 @@ The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, U
 
 ## WAVETABLE: animated wavetable synth
 
-An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE's tuning tables, and has APX like every CHISEL synth.
+An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE's tuning tables, and has APX like every MAGPIE synth.
 
 ### Pages
 
@@ -153,7 +153,7 @@ An 8-voice synth with two wavetable oscillators. Each oscillator reads a table a
 ### Tables and animations
 
 - **Tables:** GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER, which is your own.
-- **Your own wavetables:** put `.wav` files in `CHISEL/wavetables` and pick one with MENU → YOUR WAVETABLES. The file is single waves end to end, 2048 samples each, which is what most synths export; one short wave on its own works too. POS moves through them. They're trimmed to the harmonics the table can play cleanly, and the project keeps its own copy.
+- **Your own wavetables:** put `.wav` files in `MAGPIE/wavetables` and pick one with MENU → YOUR WAVETABLES. The file is single waves end to end, 2048 samples each, which is what most synths export; one short wave on its own works too. POS moves through them. They're trimmed to the harmonics the table can play cleanly, and the project keeps its own copy.
 - **Animations** (ANIMATE), each moving the table position over time at A.RATE: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.
 
 The animation is the motion; APX is the damage. Together they cover "alive" and "falling apart" with two controls in the same row.
@@ -191,4 +191,4 @@ BLEND balances the main oscillator against the swarm. PHASE M is phase modulatio
 
 ## Cost
 
-The figures in the lists and in [Devices](07-devices.md) are estimates. **MEASURE DSP**, in the MENU, plays each device on the unit itself, times it, and writes `CHISEL/dsp-costs.txt` with the real figure beside the listed one. Once I have that file from a real unit, the lists will use it.
+The figures in the lists and in [Devices](07-devices.md) are estimates. **MEASURE DSP**, in the MENU, plays each device on the unit itself, times it, and writes `MAGPIE/dsp-costs.txt` with the real figure beside the listed one. Once I have that file from a real unit, the lists will use it.

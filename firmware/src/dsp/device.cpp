@@ -7,7 +7,7 @@
 #include "dsp/effects.hpp"
 #include "dsp/sources.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 Device::Device(const params::DeviceSpec& s) : spec_(s) {
   for (int i = 0; i < s.count && i < params::kMaxParams; ++i) norm_[static_cast<size_t>(i)] = params::default_norm(s.params[i]);
@@ -57,7 +57,7 @@ void Device::eq_visual(Visual& v) const {
 int Device::P(std::string_view label) const {
   int i = params::param_index(spec_, label);
   if (i < 0) {  // a label mismatch between the map and the DSP is a programming error
-    std::fprintf(stderr, "chisel: %s has no parameter %.*s\n", spec_.id, static_cast<int>(label.size()), label.data());
+    std::fprintf(stderr, "magpie: %s has no parameter %.*s\n", spec_.id, static_cast<int>(label.size()), label.data());
     std::abort();
   }
   return i;
@@ -91,4 +91,4 @@ void Visual::params_from(const Device& d) {
   }
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

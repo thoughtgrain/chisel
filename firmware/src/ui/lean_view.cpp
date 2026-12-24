@@ -11,7 +11,7 @@
 
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 constexpr const char* kNames[] = {"FILTER", "ECHO", "REVERB", "DRIVE", "GRAINS"};
@@ -114,4 +114,4 @@ void App::map_mix(int k, float delta) {
   say((mod_sel_ == engine::kLeanMod ? std::string("LEAN") : std::string("MOD ") + kGlyphs[mod_sel_]) + " → " + target_text(*to), 900);
 }
 
-}  // namespace chisel
+}  // namespace magpie

@@ -2,7 +2,7 @@
 //
 //   turn     hear each one, on the pads or in the pattern that's playing
 //   push     keep it (SHIFT + − goes back)        B1  back to the sound I had
-//   the first line saves what's there as a new one, into CHISEL/presets
+//   the first line saves what's there as a new one, into MAGPIE/presets
 //
 // TUNING and ROOT stay as they are unless a preset says otherwise: they belong to the song.
 #include <algorithm>
@@ -16,7 +16,7 @@
 #include "engine/files.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 std::string caps(std::string s) { for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); return s; }
@@ -267,4 +267,4 @@ void App::save_preset() {  // engine lock held
   say(ok ? "SAVED " + name + " · RENAME IT IN THE FILE" : "CAN'T WRITE TO THE CARD", 2200);
 }
 
-}  // namespace chisel
+}  // namespace magpie

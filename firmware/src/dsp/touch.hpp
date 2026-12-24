@@ -20,7 +20,7 @@
 
 #include "dsp/common.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 inline constexpr int kTouchParams = 6;
 using TouchSet = std::array<float, kTouchParams>;
@@ -107,4 +107,4 @@ struct Hand {
   void off(Env& env, float now) { from = std::max(now, 1e-4f); env.jump(from); }
 };
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

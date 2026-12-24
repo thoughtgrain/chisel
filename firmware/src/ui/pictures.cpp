@@ -19,7 +19,7 @@
 #include "ui/palette.hpp"
 #include "ui/text.hpp"
 
-namespace chisel::pictures {
+namespace magpie::pictures {
 
 using display::Canvas;
 using display::Rect;
@@ -859,4 +859,4 @@ void sample(Canvas& c, const Visual& v, Rect area) {
   }
 }
 
-}  // namespace chisel::pictures
+}  // namespace magpie::pictures

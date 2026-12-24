@@ -10,7 +10,7 @@
 #include <span>
 #include <vector>
 
-namespace chisel::midi {
+namespace magpie::midi {
 
 enum class Kind : uint8_t { NoteOff, NoteOn, PolyPressure, ControlChange, ProgramChange, ChannelPressure, PitchBend, SysEx,
                              Clock, Start, Continue, Stop,  // real-time bytes, which can arrive anywhere
@@ -53,4 +53,4 @@ std::vector<uint8_t> control_change(uint8_t channel, uint8_t cc, uint8_t value);
 std::vector<uint8_t> note_on(uint8_t channel, uint8_t note, uint8_t velocity);
 std::vector<uint8_t> note_off(uint8_t channel, uint8_t note);
 
-}  // namespace chisel::midi
+}  // namespace magpie::midi

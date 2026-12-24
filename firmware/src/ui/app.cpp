@@ -12,7 +12,7 @@
 #include <sys/stat.h>
 #include "engine/files.hpp"
 
-namespace chisel {
+namespace magpie {
 
 using surface::Button;
 using surface::Event;
@@ -36,7 +36,7 @@ void App::explain(const std::string& id, const std::string& title) {
 void App::start() { scan_modules(); load_settings(); update_lights(); }
 
 void App::shutdown() {
-  if (trace_) for (const auto& [what, n] : phantoms_) std::fprintf(stderr, "chisel: nobody did these, %d times: %s\n", n, what.c_str());
+  if (trace_) for (const auto& [what, n] : phantoms_) std::fprintf(stderr, "magpie: nobody did these, %d times: %s\n", n, what.c_str());
   for (const auto& b : surface::buttons()) { auto bytes = surface::button_light(b.id, surface::Level::Off); if (!bytes.empty()) out_.write(bytes); }
   for (int p = 1; p <= 16; ++p) out_.write(surface::pad_colour(p, 0, 0, 0));
   for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, surface::Level::Off));
@@ -54,7 +54,7 @@ void App::shutdown() {
     }
   }
 #endif
-  if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "chisel: last session not saved: %s\n", err.c_str());
+  if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "magpie: last session not saved: %s\n", err.c_str());
   g.lock();
   for (int t = 0; t < engine::kTracks; ++t) {
     auto* s = e_.track(t).source();
@@ -80,7 +80,7 @@ bool App::stray(const Event& ev, int64_t now) {
     // A value this knob hasn't just had is a turn, however small. A resting pot flickers between two
     // values, and those it has just had.
     auto& v = turn_from_[static_cast<size_t>(c)];
-    if (v[0] < 0) { v = {ev.value, ev.value}; return false; }  // where it was when CHISEL started
+    if (v[0] < 0) { v = {ev.value, ev.value}; return false; }  // where it was when MAGPIE started
     if (ev.value != v[0] && ev.value != v[1]) {
       v = {v[1], ev.value};
       const int64_t gap = now - turned_at_;
@@ -211,13 +211,13 @@ void App::handle(const Event& ev, int64_t now) {
       now_ = now;
       say("IGNORED " + (ev.type == Event::Type::Encoder ? std::string("THE ENCODER") : std::string(surface::info(ev.button).name)) + (now < quiet_at_ ? " · A KNOB WAS TURNING" : " · A PAD WAS HELD"), 1200);
     }
-    if (trace_) std::fprintf(stderr, "chisel: left alone, %d ms after a knob turned: %s\n", static_cast<int>(now - turned_at_), ev.type == Event::Type::Encoder ? "ENCODER" : std::string(surface::info(ev.button).name).c_str());
+    if (trace_) std::fprintf(stderr, "magpie: left alone, %d ms after a knob turned: %s\n", static_cast<int>(now - turned_at_), ev.type == Event::Type::Encoder ? "ENCODER" : std::string(surface::info(ev.button).name).c_str());
     return;
   }
   now_ = now;
   using T = Event::Type;
   input_at_ = now;
-  if (ev.type == T::PadDown || ev.type == T::Absolute) touched_ = true;  // something worth keeping when CHISEL closes
+  if (ev.type == T::PadDown || ev.type == T::Absolute) touched_ = true;  // something worth keeping when MAGPIE closes
   const View was = view_;
   const auto was_list = list_.mode;
   const int was_track = t_, was_page = shown_page();
@@ -245,7 +245,7 @@ void App::handle(const Event& ev, int64_t now) {
     std::string by = ev.type == T::PadDown || ev.type == T::PadUp ? "pad " + std::to_string(ev.pad) : ev.type == T::ButtonDown || ev.type == T::ButtonUp ? std::string(surface::info(ev.button).name) : ev.type == T::Encoder ? "ENCODER" : "a knob";
     if (ev.type == T::PadUp || ev.type == T::ButtonUp) by += " let go";
     for (const auto& b : surface::buttons()) if (held_[static_cast<size_t>(b.id)] && b.id != ev.button) by += " with " + std::string(b.name);
-    std::fprintf(stderr, "chisel: %s track %d page %d%s -> %s track %d page %d%s, by %s\n", kViews[static_cast<int>(was)], was_track + 1, was_page + 1, was_list != ListState::Mode::None ? " list" : "", kViews[static_cast<int>(view_)], t_ + 1,
+    std::fprintf(stderr, "magpie: %s track %d page %d%s -> %s track %d page %d%s, by %s\n", kViews[static_cast<int>(was)], was_track + 1, was_page + 1, was_list != ListState::Mode::None ? " list" : "", kViews[static_cast<int>(view_)], t_ + 1,
                  is_page + 1, list_.mode != ListState::Mode::None ? " list" : "", by.c_str());
   }
   tick(now);
@@ -1227,7 +1227,7 @@ void App::absolute(surface::Control c, int value) {
       auto& p = knob_[static_cast<size_t>(col)];
       if (take_knobs_ == Takeover::Scaled && (p.target != k->key || p.idx != k->idx) && std::fabs(delta) > 0) p = Pickup{k->key, k->idx, pos01 - delta, false, k->cur, k->cur};  // where the knob was is known, so the first click counts too
       if (!catches(p, *k, pos01, take_knobs_)) {
-        if (take_knobs_ == Takeover::Scaled) return;  // the first word from this knob since CHISEL started: from the next click it moves the value
+        if (take_knobs_ == Takeover::Scaled) return;  // the first word from this knob since MAGPIE started: from the next click it moves the value
         const std::string kn = col == 0 ? "K1" : col == 1 ? "K2" : "K3";
         say(kn + (k->cur > pos01 ? " · TURN UP TO CATCH" : " · TURN DOWN TO CATCH"), 700);
         return;
@@ -1548,7 +1548,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
     list_.notes.push_back(std::to_string(s.cost) + "%" + (over ? " OVER" : ""));
     list_.flags.push_back((cur && s.id == cur->id() ? 1 : 0) | (over ? 2 : 0));
   };
-  auto from_files = [&](bool synths, int budget) {  // CHISEL/modules: yours, after the built-in ones
+  auto from_files = [&](bool synths, int budget) {  // MAGPIE/modules: yours, after the built-in ones
     for (const auto& en : modules::Library::get().entries()) {
       if (en.file.ends_with(".syn") != synths) continue;
       if (en.module) {
@@ -1624,7 +1624,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
         if (f.back() == '/') continue;
         list_.items.push_back(f); list_.ids.push_back(dir + "/" + f); list_.notes.push_back(""); list_.flags.push_back(f == now.name ? 1 : 0);
       }
-      if (list_.items.empty()) { list_.items.push_back(scl ? "PUT .SCL IN CHISEL/TUNINGS" : "PUT .WAV IN CHISEL/WAVETABLES"); list_.ids.push_back(""); list_.notes.push_back(""); list_.flags.push_back(0); }
+      if (list_.items.empty()) { list_.items.push_back(scl ? "PUT .SCL IN MAGPIE/TUNINGS" : "PUT .WAV IN MAGPIE/WAVETABLES"); list_.ids.push_back(""); list_.notes.push_back(""); list_.flags.push_back(0); }
       break;
     }
     case ListState::Mode::Project: {
@@ -1960,8 +1960,8 @@ void App::looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g) 
       say(std::string(full ? "CARD FULL · " : "") + "TAKE " + len + " SAVED AS " + name, 2500);
       return;
     }
-    // start: a new file in CHISEL/samples, named for the track and numbered
-    const std::string dir = files::sd_root() + "/CHISEL/samples";
+    // start: a new file in MAGPIE/samples, named for the track and numbered
+    const std::string dir = files::sd_root() + "/MAGPIE/samples";
     std::string path;
     for (int n = 1; n < 10000; ++n) {
       char b[48]; std::snprintf(b, sizeof b, "/TAKE-T%d-%03d.wav", t_ + 1, n);
@@ -1969,7 +1969,7 @@ void App::looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g) 
       if (::stat((dir + b).c_str(), &sb) != 0) { path = dir + b; break; }
     }
     g.unlock();
-    ::mkdir((files::sd_root() + "/CHISEL").c_str(), 0755); ::mkdir(dir.c_str(), 0755);
+    ::mkdir((files::sd_root() + "/MAGPIE").c_str(), 0755); ::mkdir(dir.c_str(), 0755);
     std::string err;
     auto rec = path.empty() ? nullptr : files::DiskRecorder::open(path, &err);
     g.lock();
@@ -1994,4 +1994,4 @@ void App::looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g) 
   else say(s->recording() ? "RECORDING" : "RECORD STOPPED");
 }
 
-}  // namespace chisel
+}  // namespace magpie

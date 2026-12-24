@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put firmware/presets/*.preset into firmware/gen/presets.inc, so CHISEL has them without a card.
+"""Put firmware/presets/*.preset into firmware/gen/presets.inc, so MAGPIE has them without a card.
 
 Usage: python3 tools/gen_presets.py
 """

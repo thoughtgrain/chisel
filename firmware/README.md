@@ -1,38 +1,38 @@
-# CHISEL firmware
+# MAGPIE firmware
 
-This is CHISEL itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
+This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
 > **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes more than 24,000 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
 
-> **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. CHISEL never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
+> **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. MAGPIE never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
 
 ## Let GitHub build it
 
-I don't want you to need a compiler just to try this, so [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `chisel-0.5-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
+I don't want you to need a compiler just to try this, so [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.5-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
 
 The tests run beside the build, not before it, because they take much longer. That means a zip can be there while the tests are still going: wait for the green tick before you put it on a card.
 
 ## Install it on a unit
 
-`make package` builds `chisel-0.5-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `CHISEL-README.txt` inside it has the steps for each.
+`make package` builds `magpie-0.5-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `MAGPIE-README.txt` inside it has the steps for each.
 
 On **firmware 1.4** it uses Akai's own Developer Mode and nothing else:
 
 1. Turn on Developer Mode: SHIFT + pad 8 (MIDI CONFIG) → scroll to the bottom → Dev Enhancements (Beta) → B3 OK, then confirm Developer Mode.
-2. Copy `autorun.sh`, `autorun/` and `CHISEL/` to the top of the card.
-3. Switch on. The stock app starts and asks to run the autorun script; choose Yes, and CHISEL starts a few seconds later.
+2. Copy `autorun.sh`, `autorun/` and `MAGPIE/` to the top of the card.
+3. Switch on. The stock app starts and asks to run the autorun script; choose Yes, and MAGPIE starts a few seconds later.
 
-How that works: on 1.4 the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and runs it through systemd while it carries on starting. CHISEL's `autorun.sh` hands over to `autorun/autorun.sh`, which copies CHISEL to RAM and queues it as its own systemd unit. That unit waits for the stock app to finish starting, stops it, runs CHISEL, and starts the stock app again when CHISEL exits or crashes. I learned the 1.4 entry point from [EPICYCLE](https://github.com/tubedigga/EPICYCLE), which runs this way on 1.4; the launcher is CHISEL's own.
+How that works: on 1.4 the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and runs it through systemd while it carries on starting. MAGPIE's `autorun.sh` hands over to `autorun/autorun.sh`, which copies MAGPIE to RAM and queues it as its own systemd unit. That unit waits for the stock app to finish starting, stops it, runs MAGPIE, and starts the stock app again when MAGPIE exits or crashes. I learned the 1.4 entry point from [EPICYCLE](https://github.com/tubedigga/EPICYCLE), which runs this way on 1.4; the launcher is MAGPIE's own.
 
-On **1.3.0.12** the unit runs `autorun/autorun.sh` itself when `autorun/autorun.check` matches; the packager writes it. With [SampleBoot](https://github.com/pxcm/SampleBoot), the `autorun` folder goes into `autorun/mods/` renamed `CHISEL`.
+On **1.3.0.12** the unit runs `autorun/autorun.sh` itself when `autorun/autorun.check` matches; the packager writes it. With [SampleBoot](https://github.com/pxcm/SampleBoot), the `autorun` folder goes into `autorun/mods/` renamed `MAGPIE`.
 
-Put your samples in `CHISEL/samples/` at the top of the card. Projects save to `CHISEL/projects/`, presets to `CHISEL/presets/`. Synths and effects of your own go in `CHISEL/modules/` as `.syn` and `.efx` text files ([how to write one](../docs/13-modules.md)); a few examples are there already. Scala tunings go in `CHISEL/tunings/` and wavetables in `CHISEL/wavetables/`; both are in the MENU.
+Put your samples in `MAGPIE/samples/` at the top of the card. Projects save to `MAGPIE/projects/`, presets to `MAGPIE/presets/`. Synths and effects of your own go in `MAGPIE/modules/` as `.syn` and `.efx` text files ([how to write one](../docs/13-modules.md)); a few examples are there already. Scala tunings go in `MAGPIE/tunings/` and wavetables in `MAGPIE/wavetables/`; both are in the MENU.
 
-To leave, hold SHIFT + STOP for a second, or pick BACK TO AKAI'S OS in the MENU. What you were doing is kept as LAST-SESSION. If CHISEL ever stops answering for a minute it leaves by itself, and the launcher starts the stock app again.
+To leave, hold SHIFT + STOP for a second, or pick BACK TO AKAI'S OS in the MENU. What you were doing is kept as LAST-SESSION. If MAGPIE ever stops answering for a minute it leaves by itself, and the launcher starts the stock app again.
 
 ## Hear the screen
 
-CHISEL says what's on its screen over USB MIDI. Open [this page](https://thoughtgrain.github.io/chisel/listen/) in Chrome, Edge or Firefox, connect the unit, and press Connect. The page is `web/listen/`, and [Accessibility](../docs/09-accessibility.md#hearing-the-screen) has the details.
+MAGPIE says what's on its screen over USB MIDI. Open [this page](https://thoughtgrain.github.io/magpie/listen/) in Chrome, Edge or Firefox, connect the unit, and press Connect. The page is `web/listen/`, and [Accessibility](../docs/09-accessibility.md#hearing-the-screen) has the details.
 
 ## Build
 
@@ -43,10 +43,10 @@ cd firmware
 make test      # host build with ASan/UBSan; runs the tests
 make sim       # scripted session: build/sim/*.png screens, session.wav audio, midi-out.txt
 make tour      # every device with sound through it (build/tour), and the sequencer (build/seq)
-make device    # build/device/chisel: one static AArch64 binary, nothing to install on the unit
-make package   # build/package/chisel-0.5-sd.zip: the top of the SD card, for 1.4, 1.3 and SampleBoot
+make device    # build/device/magpie: one static AArch64 binary, nothing to install on the unit
+make package   # build/package/magpie-0.5-sd.zip: the top of the SD card, for 1.4, 1.3 and SampleBoot
 make web       # build/web: the same firmware in a browser, with the .syn/.efx editor
-make params    # regenerate gen/devices.inc from docs/data/chisel-map.json
+make params    # regenerate gen/devices.inc from docs/data/magpie-map.json
 make fonts     # regenerate the screen fonts (needs Pillow and npm install in site/)
 ```
 

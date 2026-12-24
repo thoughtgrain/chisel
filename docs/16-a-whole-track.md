@@ -1,6 +1,6 @@
 # 16 · A whole track, start to finish
 
-I wanted to know if CHISEL works as an instrument, not as a list of features. So I started from an empty project and made a song: drums, bass, lead and pads, one per track, with sequencing, modulation, EQ, tape, grains, scenes, GEN and the arp. Every press is here, in order, and every screen is what I saw.
+I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song: drums, bass, lead and pads, one per track, with sequencing, modulation, EQ, tape, grains, scenes, GEN and the arp. Every press is here, in order, and every screen is what I saw.
 
 Here's where it ends up. The beat for four bars, a breakdown for four, the beat again with more on top, and a short ending:
 
@@ -68,7 +68,7 @@ This is what makes four tracks enough. **PLAY**, let it go round, and press **LO
 
 ![The tape on track 1: one bar, one layer, with the drums drawn along it](img/track-pressed.png)
 
-I didn't have to arm anything first. CHISEL always keeps the last 32 seconds, so I press when I've heard something I like.
+I didn't have to arm anything first. MAGPIE always keeps the last 32 seconds, so I press when I've heard something I like.
 
 Now the same track can be another sound. **B3, KITS,** HAND DRUMS, and a few congas and a shaker in the steps, with the first beat playing underneath.
 
@@ -130,7 +130,7 @@ I wanted a longer phrase than one bar, so in STEPS I pressed **+** (it asks), an
 
 ### Sequence the sound, not only the notes
 
-This is the part I use CHISEL for. In **VALUES**, B1 and B2 (or K1) go through everything a step can hold: every setting of the sound and of each effect. On POS A I gave four notes their own value, and the rest follow K3. The tone changes note by note, like a line of filter moves drawn by hand.
+This is the part I use MAGPIE for. In **VALUES**, B1 and B2 (or K1) go through everything a step can hold: every setting of the sound and of each effect. On POS A I gave four notes their own value, and the rest follow K3. The tone changes note by note, like a line of filter moves drawn by hand.
 
 ![VALUES for POS A: four bars of different heights, and a thin line where steps follow the rest](img/track-lead-drawn.png)
 
@@ -300,4 +300,4 @@ Playing one song through found more than the thousands of small tests had, becau
 
 - [Getting started](00-getting-started.md) goes slower, if this went fast.
 - [Navigation](04-navigation.md) has every page in full.
-- The [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) runs in a browser, so you can follow along without a unit.
+- The [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) runs in a browser, so you can follow along without a unit.

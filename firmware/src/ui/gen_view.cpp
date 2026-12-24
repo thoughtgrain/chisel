@@ -17,7 +17,7 @@
 #include "core/params.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 screen::Cell cell(std::string label, std::string value, float bar = -1) { return {std::move(label), std::move(value), bar}; }
@@ -131,4 +131,4 @@ void App::gen_model(screen::Model& m) {
   fill_six(m, cells, gen_page_n_);
 }
 
-}  // namespace chisel
+}  // namespace magpie

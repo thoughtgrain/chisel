@@ -1,7 +1,7 @@
 """Which tests a change needs: `make check` runs these and nothing else.
 
 I give it the files that changed (or it asks git, against --since), and it prints the names to
-hand to chisel-tests, then after a | the engines whose random sessions are worth walking. "ALL"
+hand to magpie-tests, then after a | the engines whose random sessions are worth walking. "ALL"
 means the change is under everything, like the tests' own runner, so there's no smaller answer.
 """
 import subprocess
@@ -22,7 +22,7 @@ MAP = [  # the first that fits, most particular first
     ("firmware/src/ui/app", "app flow steps erase button_pass screens:sound screens:effects screens:steps"),
     ("firmware/src/hal/midi", "midi_and_panel midi_router midi_sync"), ("firmware/src/hal/surface", "midi_and_panel flow"),
     ("firmware/src/hal/", "midi_and_panel"), ("firmware/src/main.cpp", ""),
-    ("firmware/src/engine/files", "files loading user_files tails_and_saving scene_sounds"),
+    ("firmware/src/engine/files", "files loading user_files tails_and_saving scene_sounds renamed"),
     ("firmware/src/engine/gen", "gen gen_print gen_engines"), ("firmware/src/engine/midi", "midi_router midi_sync"),
     ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song tape files"),
     ("firmware/src/dsp/scales", "scales"), ("firmware/src/dsp/tuning", "tuning apx scales"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace chisel::params {
+namespace magpie::params {
 
 namespace {
 float clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
@@ -122,4 +122,4 @@ float div_beats(std::string_view s) {
 
 float db_to_gain(float db) { return db <= -59.9f ? 0.0f : std::pow(10.0f, db / 20.0f); }
 
-}  // namespace chisel::params
+}  // namespace magpie::params

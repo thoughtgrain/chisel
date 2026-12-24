@@ -9,7 +9,7 @@
 
 #include "dsp/tuning.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 struct Scale { const char* cell; const char* name; int n; std::array<int, 12> semis; };  // cell: six characters at most
 inline constexpr Scale kScales[] = {
@@ -88,4 +88,4 @@ inline std::string scale_text(int scale_i) {
   return out;
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

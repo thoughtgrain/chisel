@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render CHISEL's two screen fonts into C++ headers.
+"""Render MAGPIE's two screen fonts into C++ headers.
 
 The device has no font renderer, so the glyphs are baked at build time:
   label: JetBrains Mono 400 at 11 px (labels, B buttons, status bar)
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FILES = ROOT / "site/node_modules/@fontsource/jetbrains-mono/files"
 OUT = ROOT / "firmware/gen"
 
-# ASCII printable, plus the few non-ASCII characters CHISEL's labels use.
+# ASCII printable, plus the few non-ASCII characters MAGPIE's labels use.
 EXTRA = "·−◎—→△□⬡○"
 CHARS = [chr(c) for c in range(32, 127)] + list(EXTRA)
 
@@ -88,7 +88,7 @@ def render(files: Path, name: str, weight_file: str, size: int) -> str:
         "#pragma once",
         "#include <cstdint>",
         "",
-        f"namespace chisel::fonts::{name} {{",
+        f"namespace magpie::fonts::{name} {{",
         f"inline constexpr int kCellW = {cell_w};",
         f"inline constexpr int kCellH = {cell_h};",
         f"inline constexpr int kAscent = {ascent};",
@@ -101,7 +101,7 @@ def render(files: Path, name: str, weight_file: str, size: int) -> str:
     for ch, data in rows:
         label = repr(ch)
         lines.append(f"  /* {label} */ {{" + ",".join(str(v) for v in data) + "},")
-    lines += ["};", f"}}  // namespace chisel::fonts::{name}", ""]
+    lines += ["};", f"}}  // namespace magpie::fonts::{name}", ""]
     return "\n".join(lines)
 
 

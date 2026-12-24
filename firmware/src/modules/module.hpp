@@ -1,4 +1,4 @@
-// Synths and effects from text files on the card: CHISEL/modules/*.syn and *.efx.
+// Synths and effects from text files on the card: MAGPIE/modules/*.syn and *.efx.
 //
 //   name  WOBBLE
 //   knob  SPEED  0.1 to 10  start 2  hz
@@ -23,7 +23,7 @@
 #include "dsp/device.hpp"
 #include "dsp/tuning.hpp"
 
-namespace chisel::modules {
+namespace magpie::modules {
 
 inline constexpr int kOwnKnobs = 18;     // a file's own; TUNING, ROOT, LEVEL or MIX come after them
 inline constexpr int kMaxOps = 240;
@@ -68,7 +68,7 @@ struct Module {
   bool stereo = false, shaped = false;            // shaped: it calls envelope()
   int tuning = -1, root = -1, level = -1, mix = -1;
   int envelope = -1;                              // the ENVELOPE setting's number: which kind every envelope is
-  std::array<int, 4> adsr{-1, -1, -1, -1};        // the ones CHISEL adds to a synth that has no envelope() of its own
+  std::array<int, 4> adsr{-1, -1, -1, -1};        // the ones MAGPIE adds to a synth that has no envelope() of its own
   std::array<int, 4> shape{-1, -1, -1, -1};       // the slots its first envelope() reads, for the picture
 };
 
@@ -106,4 +106,4 @@ class Library {
   std::vector<Preset> factory_, yours_;
 };
 
-}  // namespace chisel::modules
+}  // namespace magpie::modules

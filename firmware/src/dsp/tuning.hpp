@@ -6,7 +6,7 @@
 
 #include "dsp/common.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 // A tuning is a list of cents for one period (the last entry is the period).
 struct Tuning {
@@ -25,7 +25,7 @@ bool load_scl(const std::string& path, std::string* error);  // both at once
 // USER in WAVETABLE and SWARM: single waves from a file. frames are any length; each is cut to the
 // harmonics the table can hold, so it doesn't alias, and the 32 positions are spread across them.
 std::vector<float> make_user_table(const std::vector<std::vector<float>>& frames);  // slow: without the lock
-void set_user_table(const std::vector<float>& table);  // with it; empty: CHISEL's own, a saw that becomes a square
+void set_user_table(const std::vector<float>& table);  // with it; empty: MAGPIE's own, a saw that becomes a square
 int degrees_per_period(int index);
 // How far the pitch wheel moves a degree: 2 degrees of its own tuning at full bend.
 float bend_ratio(int index, int degree, float bend);
@@ -59,4 +59,4 @@ struct Apx {
   int len_ = 0, pos_ = 0, k_ = 0, left_ = 0, since_ = 0;  // k_: samples since the glitch began; since_: since the note did
 };
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

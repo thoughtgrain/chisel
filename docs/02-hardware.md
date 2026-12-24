@@ -1,10 +1,10 @@
 # 02 · Hardware and labels
 
-The rule here is simple: **a button does what's printed on it, and SHIFT + a control does what's printed under it.** I took the labels from Akai's MPC Sample guide for firmware 1.4, shift functions included, and checked each one against what the stock firmware does with it. Where CHISEL's job matches stock, muscle memory transfers. Where it can't (stock has things CHISEL doesn't), the screen says so instead of doing something else under the same name.
+The rule here is simple: **a button does what's printed on it, and SHIFT + a control does what's printed under it.** I took the labels from Akai's MPC Sample guide for firmware 1.4, shift functions included, and checked each one against what the stock firmware does with it. Where MAGPIE's job matches stock, muscle memory transfers. Where it can't (stock has things MAGPIE doesn't), the screen says so instead of doing something else under the same name.
 
 ## Control inventory
 
-| Control | MPC Sample | CHISEL |
+| Control | MPC Sample | MAGPIE |
 | --- | --- | --- |
 | Screen | Color LCD, B1–B3 directly above it | Monochrome soft white; B1–B3's jobs print along the top edge |
 | K1–K3 | Absolute knobs | Three settings; SHIFT + K1–K3 the next three |
@@ -17,7 +17,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 
 ## Every label, mapped
 
-| MPC label | SHIFT label | CHISEL | Matches stock |
+| MPC label | SHIFT label | MAGPIE | Matches stock |
 | --- | --- | --- | --- |
 | **SAMPLE** | INPUT CONFIG | **SOUND**: the pads play the track, the knobs shape its engine. SHIFT: input, gain and monitoring | yes |
 | **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. SHIFT: **STEP EDIT**, one step in detail | yes |
@@ -40,7 +40,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 
 ## SHIFT + pad, as printed
 
-| Pad | Printed label | CHISEL |
+| Pad | Printed label | MAGPIE |
 | --- | --- | --- |
 | 1 | FULL LEVEL | Every pad at full velocity |
 | 2 | HALF SEQ | Halve the focused track's pattern |
@@ -63,22 +63,22 @@ Every one of these is also in the **MENU** (SHIFT + ENCODER PUSH) by name, with 
 
 ## Without the pads
 
-CHISEL may move to other hardware one day, so I don't want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: PAD BANK held + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
+MAGPIE may move to other hardware one day, so I don't want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: PAD BANK held + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
 
-## What CHISEL doesn't do that stock does
+## What MAGPIE doesn't do that stock does
 
-- **Akai's Knob FX plugins.** They're loaded by the stock app, which CHISEL replaces. The effects list names them so it's clear.
+- **Akai's Knob FX plugins.** They're loaded by the stock app, which MAGPIE replaces. The effects list names them so it's clear.
 - **SD CARD ACCESS** over USB is the stock app's. PROJECT says how to get there: hold SHIFT + STOP to quit, then use stock's.
 - **The 5 V SYNC OUT pulse.** I haven't found it from Linux yet. MIDI clock and MTC both work, in and out.
-- **Usage Monitor.** MIX's MAIN page shows CHISEL's own DSP load instead.
+- **Usage Monitor.** MIX's MAIN page shows MAGPIE's own DSP load instead.
 
 ## The control surface
 
-Under the panel, the pads, buttons, knobs, fader and LEDs are one microcontroller speaking plain MIDI to the Linux side. Pads send velocity and per-pad poly aftertouch, K1–K3 and the fader are 7-bit absolute, the ENCODER is relative, button LEDs take off, dim or full, B1–B3 have no LEDs, and each pad takes 7-bit RGB. The full table, and what it changes in the design, is in [Building it](11-building.md#the-controls-in-chisels-terms).
+Under the panel, the pads, buttons, knobs, fader and LEDs are one microcontroller speaking plain MIDI to the Linux side. Pads send velocity and per-pad poly aftertouch, K1–K3 and the fader are 7-bit absolute, the ENCODER is relative, button LEDs take off, dim or full, B1–B3 have no LEDs, and each pad takes 7-bit RGB. The full table, and what it changes in the design, is in [Building it](11-building.md#the-controls-in-magpies-terms).
 
 ## Physical layout
 
-![CHISEL on an MPC Sample-style top panel, drawn without logos](img/chisel-device.png)
+![MAGPIE on an MPC Sample-style top panel, drawn without logos](img/magpie-device.png)
 
 This is my own drawing of the panel, traced from a product photo, with no logos. The screen in it is an early STRIKE page at true 320 × 240 pixels.
 

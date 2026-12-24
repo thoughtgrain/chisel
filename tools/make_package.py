@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack CHISEL for the SD card: firmware 1.4, 1.3 and SampleBoot from one zip.
+"""Pack MAGPIE for the SD card: firmware 1.4, 1.3 and SampleBoot from one zip.
 
     tools/make_package.py <device binary> <packaging dir> <title png> <out dir> <version>
 
@@ -7,13 +7,13 @@ The zip is the top of the card:
 
     autorun.sh            firmware 1.4: the stock app runs this (Developer Mode, asks first)
     autorun/autorun.sh    the launcher everything ends up in
-    autorun/autorun.json  firmware 1.3: what to run, and its "Start CHISEL?" question
+    autorun/autorun.json  firmware 1.3: what to run, and its "Start MAGPIE?" question
     autorun/autorun.check firmware 1.3: runs autorun.sh only if this matches
-    autorun/chisel        the program
+    autorun/magpie        the program
     autorun/sampleboot.*  SampleBoot's menu name and picture
-    CHISEL/samples, CHISEL/projects, CHISEL/modules, CHISEL/presets
+    MAGPIE/samples, MAGPIE/projects, MAGPIE/modules, MAGPIE/presets
 
-For SampleBoot, the autorun folder goes into autorun/mods/ renamed CHISEL instead.
+For SampleBoot, the autorun folder goes into autorun/mods/ renamed MAGPIE instead.
 """
 import hashlib
 import shutil
@@ -33,7 +33,7 @@ def main() -> None:
         sys.exit(__doc__)
     binary, pack, title, out = map(Path, sys.argv[1:5])
     version = sys.argv[5]
-    root = out / "CHISEL-SD"
+    root = out / "MAGPIE-SD"
     if root.exists():
         shutil.rmtree(root)
     auto = root / "autorun"
@@ -43,18 +43,18 @@ def main() -> None:
     (auto / "autorun.json").write_bytes(js)
     (auto / "autorun.sh").write_bytes(sh)
     (auto / "autorun.check").write_bytes(hashlib.sha256(js + sh + SALT).hexdigest().encode() + b"\n")
-    shutil.copyfile(binary, auto / "chisel")
+    shutil.copyfile(binary, auto / "magpie")
     shutil.copyfile(title, auto / "sampleboot.png")
-    (auto / "sampleboot.txt").write_text(f"CHISEL {version}\n")
+    (auto / "sampleboot.txt").write_text(f"MAGPIE {version}\n")
     shutil.copyfile(pack / "card-autorun.sh", root / "autorun.sh")
-    shutil.copyfile(pack / "README.txt", root / "CHISEL-README.txt")
+    shutil.copyfile(pack / "README.txt", root / "MAGPIE-README.txt")
     for d in ("samples", "projects", "modules", "presets", "tunings", "wavetables"):
-        (root / "CHISEL" / d).mkdir(parents=True)
+        (root / "MAGPIE" / d).mkdir(parents=True)
     for f in sorted((pack.parent / "modules").glob("*.*")):  # a few to play, open and change
-        shutil.copyfile(f, root / "CHISEL" / "modules" / f.name)
-    (root / "CHISEL" / "samples" / "put-wavs-here.txt").write_text("Put .wav files here (or in folders). CHISEL lists them in Samples.\n")
-    executable = {root / "autorun.sh", auto / "autorun.sh", auto / "chisel"}
-    zpath = out / f"chisel-{version}-sd.zip"
+        shutil.copyfile(f, root / "MAGPIE" / "modules" / f.name)
+    (root / "MAGPIE" / "samples" / "put-wavs-here.txt").write_text("Put .wav files here (or in folders). MAGPIE lists them in Samples.\n")
+    executable = {root / "autorun.sh", auto / "autorun.sh", auto / "magpie"}
+    zpath = out / f"magpie-{version}-sd.zip"
     zpath.unlink(missing_ok=True)
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(root.rglob("*")):

@@ -1,4 +1,4 @@
-// The files on the card, the presets, and how the rest of CHISEL finds them.
+// The files on the card, the presets, and how the rest of MAGPIE finds them.
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -10,7 +10,7 @@
 
 #include "../../gen/presets.inc"
 
-namespace chisel::modules {
+namespace magpie::modules {
 
 namespace {
 std::string upper(std::string s) { for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); return s; }
@@ -105,7 +105,7 @@ Library::Library() {
   // the factory's first: looking something up asks this library, which isn't finished until here
   for (const char* text : kFactoryPresets) {
     Problem p;
-    if (!parse_presets("factory", text, factory_, &p)) std::fprintf(stderr, "chisel: factory preset, line %d: %s\n", p.line, p.text.c_str());
+    if (!parse_presets("factory", text, factory_, &p)) std::fprintf(stderr, "magpie: factory preset, line %d: %s\n", p.line, p.text.c_str());
   }
   params::find_more = [](std::string_view id) -> const params::DeviceSpec* { const auto* m = get().find(id); return m ? &m->spec : nullptr; };
   dsp::make_more = [](std::string_view id) { return get().make(id); };
@@ -117,7 +117,7 @@ const Entry& Library::add(const std::string& file, const std::string& text) {
   if (begins_from(text)) {
     std::vector<Preset> got;
     const auto* what = parse_presets(e.file, text, got, &e.problem) && !got.empty() ? params::find(got[0].engine) : nullptr;
-    if (what && what->kind != params::DeviceKind::Source) e.problem = {1, "PRESETS FOR EFFECTS GO IN CHISEL/PRESETS"};
+    if (what && what->kind != params::DeviceKind::Source) e.problem = {1, "PRESETS FOR EFFECTS GO IN MAGPIE/PRESETS"};
     else if (what) e.preset = std::make_shared<Preset>(got[0]);
     else if (e.problem.text.empty()) e.problem.text = "THERE'S NOTHING IN IT";
   } else {
@@ -177,4 +177,4 @@ std::vector<const Preset*> Library::presets(std::string_view engine) const {
   return out;
 }
 
-}  // namespace chisel::modules
+}  // namespace magpie::modules

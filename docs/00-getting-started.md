@@ -1,19 +1,19 @@
 # 00 · Getting started
 
-This is a first session from the moment CHISEL starts: shape the drum that's already there, add a synth and an effect, give the effect some movement, load a sample, write a pattern without touching a pad, store a scene, and save. Every screen below is CHISEL's real screen, rendered by the simulator from the same panel presses you'd make (`make guide` regenerates them), so if the firmware changes, these pictures change with it.
+This is a first session from the moment MAGPIE starts: shape the drum that's already there, add a synth and an effect, give the effect some movement, load a sample, write a pattern without touching a pad, store a scene, and save. Every screen below is MAGPIE's real screen, rendered by the simulator from the same panel presses you'd make (`make guide` regenerates them), so if the firmware changes, these pictures change with it.
 
 Two habits carry through everything:
 
 - **The ENCODER is the cursor.** Turn it to move through whatever the screen is a list of; push it to do the thing. The pads are shortcuts on top.
 - **B1, B2, B3 are this screen's buttons.** Their jobs are printed along the top of the screen, directly above them.
 
-If CHISEL isn't on your unit yet, [Building it](11-building.md#how-it-gets-onto-a-unit) covers the SD card install.
+If MAGPIE isn't on your unit yet, [Building it](11-building.md#how-it-gets-onto-a-unit) covers the SD card install.
 
 ## 1. Home: SOUND
 
 ![SOUND screen for track 1, STRIKE: eight voice bars, then VOICE 1 BD, MODEL ANALOG and TUNE +0 on the top row, DECAY, LEVEL and APX below](img/start-01-home.png)
 
-CHISEL opens on **SOUND**, the home screen, on track 1 (△). A new project has one sound, a STRIKE drum kit with a beat already in it, and three empty tracks. I kept it that way on purpose: a project that starts with four busy tracks is noise to dig out of.
+MAGPIE opens on **SOUND**, the home screen, on track 1 (△). A new project has one sound, a STRIKE drum kit with a beat already in it, and three empty tracks. I kept it that way on purpose: a project that starts with four busy tracks is noise to dig out of.
 
 What's on screen, top to bottom:
 
@@ -29,7 +29,7 @@ What's on screen, top to bottom:
 
 ![TUNE up from the middle, with a hollow marker further along its bar showing where the knob physically is](img/start-02-turn.png)
 
-TUNE goes up at once. K1–K3 are ordinary knobs with ends, so after a page or track change they're rarely sitting where the value is. Instead of jumping the sound to the knob, CHISEL moves the value from where it is, in proportion to how far the knob has left to go. The small hollow box on the bar is the knob; keep turning one way and the two meet.
+TUNE goes up at once. K1–K3 are ordinary knobs with ends, so after a page or track change they're rarely sitting where the value is. Instead of jumping the sound to the knob, MAGPIE moves the value from where it is, in proportion to how far the knob has left to go. The small hollow box on the bar is the knob; keep turning one way and the two meet.
 
 ![TUNE after turning back down: the value has met the knob, and the marker is gone](img/start-03-met.png)
 
@@ -167,7 +167,7 @@ SAMPLE always brings you back to SOUND. Track 3 (⬡) is now a SAMPLER, holding 
 
 ![BROWSE: the card's samples, break.wav highlighted](img/start-23-browse.png)
 
-**BROWSE** lists the WAVs in `CHISEL/samples/` on the card.
+**BROWSE** lists the WAVs in `MAGPIE/samples/` on the card.
 
 **Push to load, and play a pad.**
 
@@ -223,7 +223,7 @@ To play it in instead, press SEQ RECORD, then PLAY, and play the pads. On a synt
 
 ![RECORD, PRESSED 1 BAR: the steps are on the tape now, and B2 LIFT brings them back](img/start-29-press.png)
 
-Every track has a **tape**: a loop beside its engine. LOOP presses the last bars the track played onto it, in time, and takes the steps off the engine. It sounds the same, but the engine is free now: play something over the loop and press again for a second layer, or pick another sound with B3 and layer that. Nothing has to be armed, because CHISEL always keeps the last half minute.
+Every track has a **tape**: a loop beside its engine. LOOP presses the last bars the track played onto it, in time, and takes the steps off the engine. It sounds the same, but the engine is free now: play something over the loop and press again for a second layer, or pick another sound with B3 and layer that. Nothing has to be armed, because MAGPIE always keeps the last half minute.
 
 **This is the tape** (SAMPLE RECORD opens it from anywhere).
 
@@ -279,7 +279,7 @@ In HELP nothing acts. Every control explains what it does on the screen you're o
 
 ![SAVED PROJECT-1](img/start-37-saved.png)
 
-The project, with its steps, scenes, tapes, song, effects and modulators, is saved to the card under `CHISEL/projects/`. Samples loaded from the card are remembered by where they are; ones recorded in CHISEL are written into the project's own folder. From now on PROJECT offers SAVE PROJECT-1 as well as SAVE AS NEW.
+The project, with its steps, scenes, tapes, song, effects and modulators, is saved to the card under `MAGPIE/projects/`. Samples loaded from the card are remembered by where they are; ones recorded in MAGPIE are written into the project's own folder. From now on PROJECT offers SAVE PROJECT-1 as well as SAVE AS NEW.
 
 ## Where next
 
@@ -287,4 +287,4 @@ The project, with its steps, scenes, tapes, song, effects and modulators, is sav
 - [Navigation](04-navigation.md) has every screen in full: the arp, GEN, Flex Beat, recording, MIDI and the settings pages.
 - [Hardware and labels](02-hardware.md) maps every printed label, SHIFT jobs included.
 - [Write a synth](14-tutorial-synth.md) or [an effect](15-tutorial-effect.md) of your own. No experience needed.
-- To leave CHISEL, hold **SHIFT + STOP** for a second, or pick BACK TO AKAI'S OS at the end of the MENU. What you were doing is kept as LAST-SESSION in PROJECT, and the stock app starts again.
+- To leave MAGPIE, hold **SHIFT + STOP** for a second, or pick BACK TO AKAI'S OS at the end of the MENU. What you were doing is kept as LAST-SESSION in PROJECT, and the stock app starts again.

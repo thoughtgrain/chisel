@@ -6,7 +6,7 @@
 
 #include "modules/module.hpp"
 
-namespace chisel::modules {
+namespace magpie::modules {
 
 namespace {
 
@@ -510,4 +510,4 @@ std::shared_ptr<Module> compile(const std::string& file, const std::string& text
   return ok ? m : nullptr;
 }
 
-}  // namespace chisel::modules
+}  // namespace magpie::modules

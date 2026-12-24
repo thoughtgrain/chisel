@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace chisel {
+namespace magpie {
 
 std::string in_words(const std::string& s) {
   static constexpr struct { const char* from; const char* to; } kWords[] = {
@@ -116,4 +116,4 @@ std::string Speaker::next(const screen::Model& m, const std::string& extra, bool
   return "";
 }
 
-}  // namespace chisel
+}  // namespace magpie

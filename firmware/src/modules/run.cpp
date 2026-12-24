@@ -6,7 +6,7 @@
 
 #include "modules/module.hpp"
 
-namespace chisel::modules {
+namespace magpie::modules {
 
 using dsp::kBlock;
 using dsp::kSr;
@@ -330,4 +330,4 @@ std::unique_ptr<dsp::Device> Library::make(std::string_view id) const {
   return std::make_unique<ModuleEffect>(*m);
 }
 
-}  // namespace chisel::modules
+}  // namespace magpie::modules

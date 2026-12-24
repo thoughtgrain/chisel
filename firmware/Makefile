@@ -1,18 +1,18 @@
-# CHISEL firmware
+# MAGPIE firmware
 #
 #   make test     host build with ASan/UBSan, runs the tests
 #   make sim      host simulator: renders a scripted session to build/sim/*.png
 #   make device   static AArch64 binary for the MPC Sample (needs zig: pip install ziglang)
 #   make package  the SampleBoot folder and zip in build/package
 #   make fonts    regenerate gen/font_*.inc from JetBrains Mono (needs Pillow + site/node_modules)
-#   make params   regenerate gen/devices.inc from docs/data/chisel-map.json
+#   make params   regenerate gen/devices.inc from docs/data/magpie-map.json
 #
 # The device build uses zig as a cross-compiler only: the code is plain C++20.
 
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
-             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/main_view.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
+             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/main_view.cpp src/ui/splash.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
              src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp \
              src/engine/midi_router.cpp src/engine/tape.cpp src/hal/midi_ports.cpp src/modules/compile.cpp src/modules/run.cpp src/modules/library.cpp
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
@@ -22,11 +22,11 @@ HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
 .PHONY: test check walk sim guide journey touch tour device package fonts params clean web
 
-build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
+build/host/magpie-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) $(HOST_DBG) $(SRC) tests/test_main.cpp -o $@ -lpthread
 
-build/host/chisel-sim: $(SRC) sim/sim_main.cpp $(HDRS)
+build/host/magpie-sim: $(SRC) sim/sim_main.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -O2 $(SRC) sim/sim_main.cpp -o $@ -lpthread
 
@@ -35,68 +35,68 @@ build/host/chisel-sim: $(SRC) sim/sim_main.cpp $(HDRS)
 #   make check SINCE=main~3   or from any other
 #   make check ONLY="steps screens:steps"   or just these
 SINCE ?= HEAD
-check: build/host/chisel-tests build/host/chisel-walk
+check: build/host/magpie-tests build/host/magpie-walk
 	@set -e; plan="$(if $(ONLY),$(ONLY) |,$$(python3 tests/changed.py --since $(SINCE)))"; t="$${plan%%|*}"; w="$${plan#*|}"; \
 	echo "tests: $${t:-none}"; echo "random sessions: $${w:-none}"; \
-	case "$$t" in ALL*) ./build/host/chisel-tests ;; *[a-z]*) ./build/host/chisel-tests $$t ;; esac; \
-	for id in $$w; do for how in shaky hands; do ./build/host/chisel-walk $$id 20000 $$how 2>/dev/null; done; done
+	case "$$t" in ALL*) ./build/host/magpie-tests ;; *[a-z]*) ./build/host/magpie-tests $$t ;; esac; \
+	for id in $$w; do for how in shaky hands; do ./build/host/magpie-walk $$id 20000 $$how 2>/dev/null; done; done
 
 # everything
-test: build/host/chisel-tests
-	./build/host/chisel-tests
+test: build/host/magpie-tests
+	./build/host/magpie-tests
 
 # long random sessions on every engine: the screen may only move for a reason, and nothing may crash
-build/host/chisel-walk: $(SRC) tests/walk.cpp $(HDRS)
+build/host/magpie-walk: $(SRC) tests/walk.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -O2 $(SRC) tests/walk.cpp -o $@ -lpthread
 
-walk: build/host/chisel-walk
-	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/chisel-walk $$id 30000 hands 2>/dev/null && ./build/host/chisel-walk $$id 30000 shaky 2>/dev/null && ./build/host/chisel-walk $$id 30000 2>/dev/null || exit 1; done
+walk: build/host/magpie-walk
+	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/magpie-walk $$id 30000 hands 2>/dev/null && ./build/host/magpie-walk $$id 30000 shaky 2>/dev/null && ./build/host/magpie-walk $$id 30000 2>/dev/null || exit 1; done
 
-sim: build/host/chisel-sim
-	./build/host/chisel-sim build/sim
+sim: build/host/magpie-sim
+	./build/host/magpie-sim build/sim
 
 # the screens for docs/00-getting-started.md, at twice the size, into docs/img
-guide: build/host/chisel-sim
-	rm -rf build/guide && ./build/host/chisel-sim --guide build/guide
+guide: build/host/magpie-sim
+	rm -rf build/guide && ./build/host/magpie-sim --guide build/guide
 	python3 ../tools/guide_images.py build/guide ../docs/img
 
 # a whole song, played through the panel: the screens and audio in docs/16-a-whole-track.md (needs ffmpeg)
-build/host/chisel-journey: $(SRC) sim/journey.cpp sim/journey_script.inc $(HDRS)
+build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_script.inc $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
 
-journey: build/host/chisel-journey
-	rm -rf build/journey && ./build/host/chisel-journey build/journey
+journey: build/host/magpie-journey
+	rm -rf build/journey && ./build/host/magpie-journey build/journey
 	python3 ../tools/journey_media.py build/journey ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts
-touch: build/host/chisel-sim
-	rm -rf build/touch && ./build/host/chisel-sim --touch build/touch
+touch: build/host/magpie-sim
+	rm -rf build/touch && ./build/host/magpie-sim --touch build/touch
 
-tour: build/host/chisel-sim
-	./build/host/chisel-sim --tour build/tour
-	./build/host/chisel-sim --seq build/seq
+tour: build/host/magpie-sim
+	./build/host/magpie-sim --tour build/tour
+	./build/host/magpie-sim --seq build/seq
 
-build/device/chisel: $(SRC) src/main.cpp $(HDRS)
+build/device/magpie: $(SRC) src/main.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(ZIG) c++ -target aarch64-linux-musl -static -O2 -s -mcpu=cortex_a55 $(CXXFLAGS) $(SRC) src/main.cpp -o $@
 	@file $@ 2>/dev/null || true
 
-device: build/device/chisel
+device: build/device/magpie
 
-# The SD-card folder for SampleBoot: copy build/package/CHISEL into autorun/mods/
-package: build/device/chisel build/host/chisel-sim
+# The SD-card folder for SampleBoot: copy build/package/MAGPIE into autorun/mods/
+package: build/device/magpie build/host/magpie-sim
 	rm -rf build/package && mkdir -p build/package
-	./build/host/chisel-sim --title build/package/title.png
+	./build/host/magpie-sim --title build/package/title.png
 	sh -n packaging/autorun.sh && sh -n packaging/card-autorun.sh
-	python3 ../tools/make_package.py build/device/chisel packaging build/package/title.png build/package 0.5
+	python3 ../tools/make_package.py build/device/magpie packaging build/package/title.png build/package 0.5
 
 # The browser prototype: the same engine, UI and screen code as WebAssembly (WASI),
 # single-threaded. web/index.html draws the panel around it.
 WEB_SRC := $(filter-out src/hal/audio.cpp,$(SRC)) web/web_main.cpp
-web: build/web/chisel.wasm
-build/web/chisel.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html web/wasi.js
+web: build/web/magpie.wasm
+build/web/magpie.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html web/wasi.js
 	mkdir -p build/web
 	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Isrc -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(WEB_SRC) -o $@ -s
 	cp web/index.html web/wasi.js build/web/

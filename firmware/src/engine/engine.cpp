@@ -9,7 +9,7 @@
 #include "dsp/sources.hpp"
 #include "modules/module.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 using dsp::kBlock;
 using dsp::kSr;
@@ -1876,4 +1876,4 @@ void Engine::stop_main_record(std::vector<float>& l, std::vector<float>& r) {
   rec_l_ = {}; rec_r_ = {};
 }
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

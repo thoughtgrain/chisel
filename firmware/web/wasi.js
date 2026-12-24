@@ -1,7 +1,7 @@
-// A minimal WASI for CHISEL in the browser: no files (the card isn't here), a clock,
-// and stderr to the console. Every file call answers "not here", which CHISEL already
+// A minimal WASI for MAGPIE in the browser: no files (the card isn't here), a clock,
+// and stderr to the console. Every file call answers "not here", which MAGPIE already
 // handles (it says so on screen).
-function chiselWasi(getMemory) {
+function magpieWasi(getMemory) {
   const ENOSYS = 52, EBADF = 8, ENOENT = 44;
   let line = '';
   const view = () => new DataView(getMemory().buffer);
@@ -36,4 +36,4 @@ function chiselWasi(getMemory) {
     proc_exit(code) { throw new Error('exit ' + code); },
   };
 }
-if (typeof module !== 'undefined') module.exports = { chiselWasi };
+if (typeof module !== 'undefined') module.exports = { magpieWasi };

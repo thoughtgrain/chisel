@@ -1,4 +1,4 @@
-// CHISEL docs: the spec in ../docs, published with Starlight at /chisel/spec/.
+// MAGPIE docs: the spec in ../docs, published with Starlight at /magpie/spec/.
 // scripts/sync-docs.mjs copies the markdown in and writes src/sidebar.json first.
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
@@ -8,13 +8,14 @@ const chapters = JSON.parse(readFileSync(new URL('./src/sidebar.json', import.me
 
 export default defineConfig({
   site: 'https://thoughtgrain.github.io',
-  base: '/chisel/spec',
+  base: '/magpie/spec',
   trailingSlash: 'always',
   integrations: [
     starlight({
-      title: 'CHISEL',
-      description: 'The CHISEL design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/thoughtgrain/chisel' }],
+      title: 'MAGPIE',
+      favicon: '/favicon.svg',
+      description: 'The MAGPIE design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/thoughtgrain/magpie' }],
       customCss: [
         '@fontsource-variable/instrument-sans',
         '@fontsource/jetbrains-mono/400.css',
@@ -26,7 +27,7 @@ export default defineConfig({
         ThemeSelect: './src/components/ThemeSelect.astro',
       },
       sidebar: [
-        { label: 'Walkthrough site', link: 'https://thoughtgrain.github.io/chisel/' },
+        { label: 'Walkthrough site', link: 'https://thoughtgrain.github.io/magpie/' },
         { label: 'Spec', items: chapters },
       ],
       lastUpdated: false,
