@@ -3,7 +3,7 @@
 //
 // For each docs/*.md:
 //   - the first "# NN · Title" heading becomes frontmatter (title + sidebar order)
-//   - links between chapters (02-hardware.md#x) become site routes (/magpie/spec/02-hardware/#x)
+//   - links between chapters (02-hardware.md#x) become site routes (/chisel/spec/02-hardware/#x)
 //   - links to data/ point at the copy the walkthrough site already serves
 //   - images and audio are copied into public/ and relinked; audio gets a player
 //   - any other relative link goes to the file on GitHub
@@ -23,9 +23,9 @@ const SITE = join(here, '..');
 const DOCS = join(SITE, '..', 'docs');
 const OUT = join(SITE, 'src', 'content', 'docs');
 const PUB = join(SITE, 'public');
-const BASE = '/magpie/spec';
-const DATA_URL = '/magpie/docs/data';
-const REPO = 'https://github.com/thoughtgrain/magpie/blob/main';
+const BASE = '/chisel/spec';
+const DATA_URL = '/chisel/docs/data';
+const REPO = 'https://github.com/thoughtgrain/chisel/blob/main';
 
 // Monochrome Mermaid themes that match the site's two greys.
 const MERMAID_THEMES = {
@@ -73,7 +73,7 @@ function rewriteLinks(md) {
 }
 
 // A link to a recording on a line of its own is a player here. GitHub shows the link.
-const players = (md) => md.replace(/^\[([^\]]+)\]\((\/magpie\/spec\/audio\/[^)]+)\)$/gm, (all, name, url) =>
+const players = (md) => md.replace(/^\[([^\]]+)\]\((\/chisel\/spec\/audio\/[^)]+)\)$/gm, (all, name, url) =>
   `<figure class="listen"><figcaption>${name}</figcaption><audio controls preload="none" src="${url}" aria-label="${name}"></audio></figure>`);
 
 copyFileSync(join(DOCS, '../assets/magpie.svg'), join(PUB, 'favicon.svg'));

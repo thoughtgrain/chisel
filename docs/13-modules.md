@@ -19,7 +19,7 @@ So MAGPIE reads the text and turns it into a short list of audio operations. Not
 | File names | 11 letters at most before the dot |
 | After adding one while MAGPIE runs | MENU → **READ MODULES AGAIN** |
 
-You can try one without a unit: the [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) has a **Write your own** box under the panel. It's the same code that runs on the hardware.
+You can try one without a unit: the [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) has a **Write your own** box under the panel. It's the same code that runs on the hardware.
 
 A file with a mistake stays in the list with its line number. Push it and the screen says what's wrong, like `LINE 11: I DON'T KNOW PICH · DID YOU MEAN PITCH?`
 

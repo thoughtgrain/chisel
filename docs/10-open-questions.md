@@ -15,7 +15,7 @@
 - [ ] **MIDI port names.** Which ALSA rawmidi name is the TRS jacks and which is USB, on a real unit? It no longer blocks anything: MIDI CONFIG's PORT lists every port by name. `launch.log` will show the names, and which ones the stock app opens, so the guess can be fixed for good.
 - [ ] **USB audio.** Can the unit show up as a sound card over USB-C as well as a MIDI port? It depends on what its kernel was built with, which `launch.log` now records.
 - [ ] **SYNC OUT.** Is the 5 V clock pulse reachable from Linux (a GPIO, or the panel's microcontroller)? `launch.log` now lists the candidates.
-- [x] **Companion app.** Yes: MAGPIE says its screen in words over MIDI SysEx, and [a page in the browser](https://thoughtgrain.github.io/magpie/listen/) reads them out. Still to do: try it on a unit, with people who use a screen reader every day.
+- [x] **Companion app.** Yes: MAGPIE says its screen in words over MIDI SysEx, and [a page in the browser](https://thoughtgrain.github.io/chisel/listen/) reads them out. Still to do: try it on a unit, with people who use a screen reader every day.
 - [x] **Firmware target.** Both 1.3.0.12 and 1.4.0.8, from one SD zip: 1.4 runs `autorun.sh` at the card's root under Developer Mode, 1.3 runs `autorun/autorun.sh` when `autorun.check` matches.
 - [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?
 - [ ] **Official path.** What do the "open to custom coding" units and the NAMM Creator Lab (Jan 28–30, 2027) offer?

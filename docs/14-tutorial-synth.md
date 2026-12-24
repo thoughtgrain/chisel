@@ -12,7 +12,7 @@ There are two ways to do it. **By hand** is most of this page, and it's how you'
 
 **You need one thing: a web browser.** On a computer is easiest, because there's typing.
 
-1. Open the [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/). It's the real thing, running in the page.
+1. Open the [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/). It's the real thing, running in the page.
 2. Press **Start sound**, at the top right.
 3. Scroll down to **Write your own**.
 
