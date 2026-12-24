@@ -4,7 +4,7 @@
 //
 // Which name belongs to which jack isn't documented. TRS JACKS and USB go by a guess from
 // the name, and MIDI CONFIG's PORT also lists every port by its own name, so a wrong
-// guess can be put right on the unit. CHISEL_MIDI (a comma-separated list of device
+// guess can be put right on the unit. MAGPIE_MIDI (a comma-separated list of device
 // paths) overrides the search.
 #pragma once
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace chisel::midi {
+namespace magpie::midi {
 
 struct PortInfo {
   std::string path;   // /dev/snd/midiCnDm
@@ -44,4 +44,4 @@ class Ports {
   std::vector<std::string> failed_;  // couldn't be opened: said once in the log
 };
 
-}  // namespace chisel::midi
+}  // namespace magpie::midi

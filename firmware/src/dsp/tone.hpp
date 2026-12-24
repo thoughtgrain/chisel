@@ -8,7 +8,7 @@
 
 #include "dsp/common.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 // The last 2048 samples of something, for the picture behind an EQ. The screen works out the spectrum.
 struct Scope {
@@ -251,4 +251,4 @@ struct Ott {
   float curve(float hz) const { const size_t b = hz < hz1 ? 0 : hz < hz2 ? 1 : 2; return mix * (db[b] + 20 * std::log10(trim[b])); }
 };
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

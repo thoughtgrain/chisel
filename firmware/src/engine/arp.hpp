@@ -20,7 +20,7 @@
 
 #include "dsp/common.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 inline constexpr const char* kArpModes[] = {"UP", "DOWN", "UP/DN", "ORDER", "RANDOM", "WALK", "CONVRG", "DIVRG", "CHORD"};
 inline constexpr int kArpModeCount = 9;
@@ -82,4 +82,4 @@ class Arp : public ArpSettings {
   dsp::Rng rng_{1234};
 };
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

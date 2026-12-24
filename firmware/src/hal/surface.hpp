@@ -18,7 +18,7 @@
 
 #include "hal/midi.hpp"
 
-namespace chisel::surface {
+namespace magpie::surface {
 
 enum class Button : uint8_t {
   Sample, Seq, PadFx, KnobFx, Shift, PadBank, Erase, NoteRepeat, B1, B2, B3,
@@ -92,7 +92,7 @@ class LoopbackPort final : public Port {
 };
 
 // Finds the rawmidi device named "Control Surface" under /proc/asound and opens
-// it. CHISEL_SURFACE=/dev/snd/midiCxDy overrides the search.
+// it. MAGPIE_SURFACE=/dev/snd/midiCxDy overrides the search.
 std::unique_ptr<Port> open_rawmidi(std::string* error);
 
-}  // namespace chisel::surface
+}  // namespace magpie::surface

@@ -12,7 +12,7 @@
 #include <cstring>
 #include <fstream>
 
-namespace chisel::surface {
+namespace magpie::surface {
 
 namespace {
 using B = Button;
@@ -214,10 +214,10 @@ std::string find_control_surface() {
 }  // namespace
 
 std::unique_ptr<Port> open_rawmidi(std::string* error) {
-  const char* env = std::getenv("CHISEL_SURFACE");
+  const char* env = std::getenv("MAGPIE_SURFACE");
   std::string path = env ? env : find_control_surface();
   if (path.empty()) {
-    if (error) *error = "no rawmidi device named \"Control Surface\" (is this an MPC Sample? set CHISEL_SURFACE to override)";
+    if (error) *error = "no rawmidi device named \"Control Surface\" (is this an MPC Sample? set MAGPIE_SURFACE to override)";
     return nullptr;
   }
   int fd = ::open(path.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
@@ -231,4 +231,4 @@ std::unique_ptr<Port> open_rawmidi(std::string* error) {
 std::unique_ptr<Port> open_rawmidi(std::string* error) { if (error) *error = "no panel in the browser"; return nullptr; }
 #endif
 
-}  // namespace chisel::surface
+}  // namespace magpie::surface

@@ -7,7 +7,7 @@
 
 #include "core/params.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 int MidiRouter::track_for(int channel) const {
   if (all_to_focus) return focus;
@@ -246,4 +246,4 @@ void MidiRouter::from_text(const std::string& line) {
   }
 }
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

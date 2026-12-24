@@ -6,7 +6,7 @@
 
 #include "dsp/effects.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 namespace {
 bool in(std::string_view id, std::initializer_list<const char*> ids) {
@@ -418,4 +418,4 @@ void InsertFx::visual(Visual& v) const {
   v.mark[5] = st_[1];
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

@@ -20,7 +20,7 @@
 #include "dsp/tuning.hpp"
 #include "engine/engine.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 namespace {
 int nearest_gate(float steps) {
@@ -134,4 +134,4 @@ int Engine::print_gen(int t) {
   return written;
 }
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

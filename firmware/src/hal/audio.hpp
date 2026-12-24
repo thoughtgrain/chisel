@@ -1,13 +1,13 @@
 // Audio in and out through ALSA's kernel interface directly (no libasound,
 // so the static binary needs nothing on the unit). The MPC Sample's codec is
 // an AK4558 on I2S, fixed at 44.1 kHz; the stock app runs it at a 128-frame
-// period, S32_LE, stereo, and so does CHISEL.
+// period, S32_LE, stereo, and so does MAGPIE.
 #pragma once
 #include <cstdint>
 #include <memory>
 #include <string>
 
-namespace chisel::audio {
+namespace magpie::audio {
 
 class Pcm {
  public:
@@ -31,7 +31,7 @@ class Pcm {
 
 // The I2S card's number: /dev/snd/by-path/platform-sound points at it (the
 // number changes between boots), with /proc/asound/cards as a fallback.
-// CHISEL_PCM_CARD overrides it.
+// MAGPIE_PCM_CARD overrides it.
 int find_card(std::string* error);
 
-}  // namespace chisel::audio
+}  // namespace magpie::audio

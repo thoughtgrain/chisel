@@ -6,8 +6,8 @@
 #include <memory>
 #include <random>
 #include <filesystem>
-using namespace chisel; using surface::Button; using V=std::vector<uint8_t>;
-int main(int argc,char**argv){ std::string id=argc>1?argv[1]:"strike"; int n=argc>2?atoi(argv[2]):60000; bool hands=argc>3, shaky=hands&&std::string(argv[3])=="shaky"; std::string root="/tmp/walk-"+id+(shaky?"s":hands?"h":""); setenv("CHISEL_ROOT",root.c_str(),1); std::filesystem::remove_all(root); std::filesystem::create_directories(files::projects_dir()); std::filesystem::create_directories(files::samples_dir());
+using namespace magpie; using surface::Button; using V=std::vector<uint8_t>;
+int main(int argc,char**argv){ std::string id=argc>1?argv[1]:"strike"; int n=argc>2?atoi(argv[2]):60000; bool hands=argc>3, shaky=hands&&std::string(argv[3])=="shaky"; std::string root="/tmp/walk-"+id+(shaky?"s":hands?"h":""); setenv("MAGPIE_ROOT",root.c_str(),1); std::filesystem::remove_all(root); std::filesystem::create_directories(files::projects_dir()); std::filesystem::create_directories(files::samples_dir());
  auto ep=std::make_unique<engine::Engine>(); auto&e=*ep; surface::LoopbackPort port; App app{e,port}; std::mt19937 rng(7+n+id.size()*31); auto R=[&](int k){return (int)(rng()%(unsigned)k);};
  const char* all[]={"strike","lattice","wavetable","swarm","sampler","stretch","looper","stream"}; {auto g=e.lock(); e.replace(0,0,id); for(int t=1;t<4;t++)e.replace(t,0,all[(t*3+(int)id.size())%8]); for(int t=0;t<4;t++)if(auto*s=e.track(t).source();s->uses_sample()){auto a=std::make_shared<dsp::Sample>();a->l.assign(8000,.2f);a->r=a->l;s->set_sample(a);} e.store_scene(1); e.play();}
  app.start(); int64_t t=10000; std::array<bool,24> held{}; std::array<int,16> pads{}; std::array<bool,16> job{};  /* job: pressed with SHIFT, so it runs when let go */ std::array<int,3> k{64,64,64}; int64_t kt=-9999; std::vector<float> l(dsp::kBlock),r(dsp::kBlock);

@@ -10,7 +10,7 @@
 #include "ui/app.hpp"
 #include "ui/palette.hpp"
 
-namespace chisel {
+namespace magpie {
 
 using surface::Button;
 using surface::Level;
@@ -735,7 +735,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   }
   if (auto it = kButtons.find(id); it != kButtons.end()) return it->second;
   for (const auto& l : params::kLabelHelp)
-    if (id == l.label) return std::string(l.chisel) + (l.shift[0] ? std::string(". SHIFT: ") + l.shift : "") + ".";
+    if (id == l.label) return std::string(l.magpie) + (l.shift[0] ? std::string(". SHIFT: ") + l.shift : "") + ".";
   return id;
 }
 
@@ -909,4 +909,4 @@ void App::update_lights() {
   }
 }
 
-}  // namespace chisel
+}  // namespace magpie

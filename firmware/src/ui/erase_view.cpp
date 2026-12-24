@@ -11,7 +11,7 @@
 #include "dsp/sources.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 void App::keep_track(const char* what) {  // engine lock held
   auto& tr = e_.track(t_);
@@ -141,4 +141,4 @@ std::string App::erase_text() const {
   return here + " · SEQ: ALL STEPS · KNOB FX: EFFECTS · PAD BANK: THE WHOLE TRACK";
 }
 
-}  // namespace chisel
+}  // namespace magpie

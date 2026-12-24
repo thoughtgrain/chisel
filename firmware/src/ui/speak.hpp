@@ -10,7 +10,7 @@
 
 #include "ui/screen.hpp"
 
-namespace chisel {
+namespace magpie {
 
 // Symbols and short forms as words. Plain ASCII, because it travels as MIDI (SysEx is 7-bit).
 std::string in_words(const std::string& s);
@@ -30,4 +30,4 @@ class Speaker {
   int64_t since_ = 0;
 };
 
-}  // namespace chisel
+}  // namespace magpie

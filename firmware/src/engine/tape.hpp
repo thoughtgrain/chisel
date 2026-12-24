@@ -22,7 +22,7 @@
 
 #include "dsp/device.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 inline constexpr int kHeardSeconds = 32;
 inline constexpr int kHeardBlocks = static_cast<int>(dsp::kSr) * kHeardSeconds / dsp::kBlock;
@@ -71,4 +71,4 @@ int bars_for(double pattern_beats);
 // Bars for a file this long at this tempo: the power of two nearest to its own speed.
 int bars_for_file(double seconds, float bpm);
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

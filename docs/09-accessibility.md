@@ -34,7 +34,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
   | HELP | A toggle, at the top of the MENU |
   | SHIFT + STOP, to leave | MENU → BACK TO AKAI'S OS |
 
-- No double-taps. The S-4 latches TEMP with a double-tap; CHISEL makes TEMP a toggle instead, because timing gestures exclude a lot of players.
+- No double-taps. The S-4 latches TEMP with a double-tap; MAGPIE makes TEMP a toggle instead, because timing gestures exclude a lot of players.
 - **PAD TOUCH** (same page) is LIGHT, NORMAL or FIRM. LIGHT gets a hard hit or a full lean out of much less force. FULL LEVEL (SHIFT + pad 1) plays everything at full strength, however softly it's hit.
 - One-handed reach: I need to check on a unit that SHIFT and ERASE can be held while the other hand works the knobs and pads.
 
@@ -49,13 +49,13 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
 
 ## Hearing the screen
 
-The MPC Sample has no screen reader, so CHISEL says what's on its screen itself.
+The MPC Sample has no screen reader, so MAGPIE says what's on its screen itself.
 
 1. Connect the unit to a computer with a USB cable.
-2. Open [Hear CHISEL's screen](https://thoughtgrain.github.io/chisel/listen/) in Chrome, Edge or Firefox, press Connect, and allow MIDI.
+2. Open [Hear MAGPIE's screen](https://thoughtgrain.github.io/chisel/listen/) in Chrome, Edge or Firefox, press Connect, and allow MIDI.
 3. Turn a knob. You'll hear its name and value.
 
-Pressing Connect is what turns it on, and CHISEL remembers it. That matters: a setting you can only find on the screen is no use to someone who can't see the screen. (It's also in MENU → TEXT AND TOUCH, as SCREEN READER.)
+Pressing Connect is what turns it on, and MAGPIE remembers it. That matters: a setting you can only find on the screen is no use to someone who can't see the screen. (It's also in MENU → TEXT AND TOUCH, as SCREEN READER.)
 
 **What it says.** A new screen is described once: the track, where I am, what the knobs turn and what the three buttons do. After that it only says what I change. Turning a knob says the setting and its value once it stops. Moving through a list says the line I'm on and how many there are. In HELP, every control says what it does.
 
@@ -63,7 +63,7 @@ Pressing Connect is what turns it on, and CHISEL remembers it. That matters: a s
 
 **How it travels.** The words go as MIDI SysEx, `F0 7D 43 48 01 text F7`, so any program that can receive MIDI could use them, and nothing goes over the internet. The code is in `src/ui/speak.cpp`.
 
-The [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) does the same without a unit. I've tested it there and against a stand-in for the unit; it hasn't been tried on a real one, or by enough people who'd rely on it. If that's you, I'd like to know what it gets wrong.
+The [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) does the same without a unit. I've tested it there and against a stand-in for the unit; it hasn't been tried on a real one, or by enough people who'd rely on it. If that's you, I'd like to know what it gets wrong.
 
 ## Photosensitivity
 

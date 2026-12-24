@@ -7,7 +7,7 @@
 #include "dsp/device.hpp"
 #include "hal/display.hpp"
 
-namespace chisel::pictures {
+namespace magpie::pictures {
 
 // The insert named by v.effect. Returns false for an id it doesn't know.
 bool insert(display::Canvas& c, const dsp::Visual& v, display::Rect area);
@@ -15,4 +15,4 @@ bool insert(display::Canvas& c, const dsp::Visual& v, display::Rect area);
 // STREAM, LOOPER, SAMPLER and STRETCH (v.kind says which).
 void sample(display::Canvas& c, const dsp::Visual& v, display::Rect area);
 
-}  // namespace chisel::pictures
+}  // namespace magpie::pictures

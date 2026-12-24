@@ -1,4 +1,4 @@
-// CHISEL docs: the spec in ../docs, published with Starlight at /chisel/spec/.
+// MAGPIE docs: the spec in ../docs, published with Starlight at /chisel/spec/.
 // scripts/sync-docs.mjs copies the markdown in and writes src/sidebar.json first.
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
@@ -12,8 +12,9 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [
     starlight({
-      title: 'CHISEL',
-      description: 'The CHISEL design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
+      title: 'MAGPIE',
+      favicon: '/favicon.svg',
+      description: 'The MAGPIE design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/thoughtgrain/chisel' }],
       customCss: [
         '@fontsource-variable/instrument-sans',

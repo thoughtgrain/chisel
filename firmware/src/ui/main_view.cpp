@@ -5,7 +5,7 @@
 //
 // B1 and B2 page, and B3 is PRESETS. A preset sets the EQ, BASS, WIDTH and WARMTH and leaves
 // LEVEL and COMP alone. It's a place to start: turn any knob and it's mine, and the list's first
-// line saves it to CHISEL/presets as MAIN-1.main.
+// line saves it to MAGPIE/presets as MAIN-1.main.
 #include <algorithm>
 #include <cmath>
 #include <sstream>
@@ -13,7 +13,7 @@
 #include "engine/files.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
 struct Named { const char* name; const char* says; dsp::MainTone t; };
@@ -219,4 +219,4 @@ void App::open_eq() {
   for (auto& k : knob_) k = Pickup{};
 }
 
-}  // namespace chisel
+}  // namespace magpie

@@ -9,7 +9,7 @@
 //
 // A settings page is a list: the ENCODER (or −/+) picks a line, K1 sets it directly,
 // push or B3 steps it on, B2 steps it back, B1 closes. Every change is saved to
-// CHISEL/settings.txt on the card at once.
+// MAGPIE/settings.txt on the card at once.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -18,10 +18,10 @@
 #include "engine/files.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 namespace {
-std::string settings_path() { return files::sd_root() + "/CHISEL/settings.txt"; }
+std::string settings_path() { return files::sd_root() + "/MAGPIE/settings.txt"; }
 
 struct MenuItem { const char* label; const char* how; int code; };  // code: 1-16 a SHIFT pad, 100+ the rest
 constexpr MenuItem kMenu[] = {
@@ -250,7 +250,7 @@ void App::next_tuning() {  // engine lock held
 
 void App::save_settings() {  // engine lock held
   std::ostringstream o;
-  o << "# CHISEL settings: written by CHISEL, safe to delete\n";
+  o << "# MAGPIE settings: written by MAGPIE, safe to delete\n";
   o << midi_.to_text();
   o << "takeover2 " << static_cast<int>(take_knobs_) << ' ' << static_cast<int>(take_fader_) << '\n';
   o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << ' ' << e_.rec_length << '\n';
@@ -259,7 +259,7 @@ void App::save_settings() {  // engine lock held
   o << "input " << e_.input_mode << ' ' << e_.input_gain_db << '\n';
   const std::string text = o.str();
   FILE* f = std::fopen(settings_path().c_str(), "w");
-  if (!f) return;  // no card: the settings last until CHISEL quits
+  if (!f) return;  // no card: the settings last until MAGPIE quits
   std::fwrite(text.data(), 1, text.size(), f);
   std::fclose(f);
 }
@@ -290,4 +290,4 @@ void App::load_settings() {
   }
 }
 
-}  // namespace chisel
+}  // namespace magpie

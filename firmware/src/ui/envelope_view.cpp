@@ -12,7 +12,7 @@
 
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 int App::envelope_page(const dsp::Device* d) const {
   dsp::Device::Shape s;
@@ -117,4 +117,4 @@ void App::envelope_picture(screen::Model& m) {  // engine lock held
   if (behind_id_ == d->id()) { m.dv.wave = behind_hi_; m.dv.under = behind_lo_; }
 }
 
-}  // namespace chisel
+}  // namespace magpie

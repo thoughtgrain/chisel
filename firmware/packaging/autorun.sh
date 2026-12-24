@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts CHISEL from the SD card. Three things can run this script:
+# Starts MAGPIE from the SD card. Three things can run this script:
 #
 #   - firmware 1.4's stock app, through autorun.sh at the card's root (--from-stock)
 #   - firmware 1.3's stock app, which runs autorun/autorun.sh when autorun.check
@@ -7,19 +7,19 @@
 #   - SampleBoot, from autorun/mods/<name>/, after it has stopped the stock app
 #
 # The stock app runs it while it's still starting, so in that case this script
-# only queues CHISEL as its own systemd unit and returns. The unit waits for the
-# stock app to finish starting, stops it, runs CHISEL, and starts the stock app
-# again when CHISEL exits or crashes. Under SampleBoot the stock app is already
-# stopped, so CHISEL runs straight away.
+# only queues MAGPIE as its own systemd unit and returns. The unit waits for the
+# stock app to finish starting, stops it, runs MAGPIE, and starts the stock app
+# again when MAGPIE exits or crashes. Under SampleBoot the stock app is already
+# stopped, so MAGPIE runs straight away.
 #
-# CHISEL runs from RAM (/run): the card is mounted noexec, and nothing is ever
-# written to the unit's flash. Leave CHISEL with SHIFT + STOP held for a second.
+# MAGPIE runs from RAM (/run): the card is mounted noexec, and nothing is ever
+# written to the unit's flash. Leave MAGPIE with SHIFT + STOP held for a second.
 set -u
 HERE=$(cd "$(dirname -- "$0")" && pwd)
 # launch.log on the card: every step, so a start that goes nowhere says where
 TRACE="$HERE/launch.log"
 say() { echo "$(date '+%T') $*" >> "$TRACE" 2>/dev/null; sync 2>/dev/null; }
-echo "CHISEL launcher, $(date) · args: $* · as $(id -u) · from $HERE" > "$TRACE" 2>/dev/null
+echo "MAGPIE launcher, $(date) · args: $* · as $(id -u) · from $HERE" > "$TRACE" 2>/dev/null
 
 # the card's mount point: the longest mount that contains this folder
 CARD=
@@ -33,14 +33,14 @@ while read -r _dev point _rest; do
 done < /proc/mounts
 say "card: ${CARD:-not found} · stock app: $(systemctl is-active ac50.service 2>&1)"
 
-if systemctl is-active --quiet chisel.service 2>/dev/null; then say "already running"; exit 0; fi
-[ -f "$HERE/chisel" ] || { say "no program at $HERE/chisel"; exit 1; }
-cp "$HERE/chisel" /run/chisel && chmod 755 /run/chisel || { say "couldn't copy CHISEL to /run"; exit 1; }
+if systemctl is-active --quiet magpie.service 2>/dev/null; then say "already running"; exit 0; fi
+[ -f "$HERE/magpie" ] || { say "no program at $HERE/magpie"; exit 1; }
+cp "$HERE/magpie" /run/magpie && chmod 755 /run/magpie || { say "couldn't copy MAGPIE to /run"; exit 1; }
 say "copied to /run"
 
-cat > /run/chisel-start.sh <<'RUN'
+cat > /run/magpie-start.sh <<'RUN'
 #!/bin/sh
-# $1: the folder CHISEL came from (for its log), $2: the card, $3: "wait" when
+# $1: the folder MAGPIE came from (for its log), $2: the card, $3: "wait" when
 # the stock app is still starting
 HERE=$1
 tries=0
@@ -67,25 +67,25 @@ say "stock app: $(systemctl is-active ac50.service 2>&1) after $tries s; stoppin
   for p in $(systemctl show -p MainPID --value ac50.service); do ls -l "/proc/$p/fd" | grep -E 'snd|gpio|tty|spi|i2c'; done
 } >> "$HERE/launch.log" 2>&1
 systemctl stop ac50.service 2>/dev/null
-say "stock app: $(systemctl is-active ac50.service 2>&1); running CHISEL"
-[ -n "${2:-}" ] && export CHISEL_ROOT="$2"  # otherwise CHISEL looks for the card itself
-/run/chisel > /run/chisel.log 2>&1
+say "stock app: $(systemctl is-active ac50.service 2>&1); running MAGPIE"
+[ -n "${2:-}" ] && export MAGPIE_ROOT="$2"  # otherwise MAGPIE looks for the card itself
+/run/magpie > /run/magpie.log 2>&1
 code=$?
-say "CHISEL exited with $code; its output is in last-run.log"
-cp /run/chisel.log "$HERE/last-run.log" 2>/dev/null
+say "MAGPIE exited with $code; its output is in last-run.log"
+cp /run/magpie.log "$HERE/last-run.log" 2>/dev/null
 sync
 systemctl start ac50.service
 exit "$code"
 RUN
-chmod 755 /run/chisel-start.sh
+chmod 755 /run/magpie-start.sh
 
 state=$(systemctl is-active ac50.service 2>/dev/null)
 if [ "${1:-}" = --from-stock ] || [ "$state" = active ] || [ "$state" = activating ]; then
-  # the stock app started us: queue CHISEL and let the boot finish
-  say "queueing the chisel unit"
-  systemd-run --unit=chisel --collect --no-block /bin/sh /run/chisel-start.sh "$HERE" "$CARD" wait >> "$TRACE" 2>&1
+  # the stock app started us: queue MAGPIE and let the boot finish
+  say "queueing the magpie unit"
+  systemd-run --unit=magpie --collect --no-block /bin/sh /run/magpie-start.sh "$HERE" "$CARD" wait >> "$TRACE" 2>&1
   say "systemd-run returned $?"
   exit 0
 fi
 say "running now (SampleBoot)"
-exec /bin/sh /run/chisel-start.sh "$HERE" "$CARD"  # SampleBoot: the stock app is already stopped
+exec /bin/sh /run/magpie-start.sh "$HERE" "$CARD"  # SampleBoot: the stock app is already stopped

@@ -1,4 +1,4 @@
-// CHISEL on the device.
+// MAGPIE on the device.
 //
 // Three threads:
 //   audio (SCHED_FIFO, off core 0): read the input, render the engine, write
@@ -10,7 +10,7 @@
 //          engine's outgoing notes and clock are drained to the ports.
 //
 // Exit is always clean, because tools/run-on-device.sh and the SampleBoot entry
-// restart the stock app after CHISEL exits: SIGTERM, SIGINT, or holding
+// restart the stock app after MAGPIE exits: SIGTERM, SIGINT, or holding
 // SHIFT + STOP for a second.
 #include <poll.h>
 #include <pthread.h>
@@ -30,6 +30,8 @@
 #include <thread>
 #include <vector>
 
+#include "engine/files.hpp"
+#include "ui/splash.hpp"
 #include "dsp/common.hpp"
 #include "engine/engine.hpp"
 #include "hal/audio.hpp"
@@ -50,7 +52,7 @@ int64_t now_ms() {
   return static_cast<int64_t>(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
 }
 
-void audio_thread(chisel::engine::Engine* e, chisel::audio::Pcm* out, chisel::audio::Pcm* in, std::atomic<bool>* run) {
+void audio_thread(magpie::engine::Engine* e, magpie::audio::Pcm* out, magpie::audio::Pcm* in, std::atomic<bool>* run) {
   sched_param sp{};
   sp.sched_priority = 70;
   pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);  // fails quietly without root; still works, just less tight
@@ -58,19 +60,19 @@ void audio_thread(chisel::engine::Engine* e, chisel::audio::Pcm* out, chisel::au
   CPU_ZERO(&set);
   for (int c = 1; c < 4; ++c) CPU_SET(c, &set);  // leave core 0 to the UI and Linux
   pthread_setaffinity_np(pthread_self(), sizeof set, &set);
-  chisel::dsp::enable_flush_to_zero();
-  float il[chisel::dsp::kBlock], ir[chisel::dsp::kBlock], ol[chisel::dsp::kBlock], orr[chisel::dsp::kBlock];
+  magpie::dsp::enable_flush_to_zero();
+  float il[magpie::dsp::kBlock], ir[magpie::dsp::kBlock], ol[magpie::dsp::kBlock], orr[magpie::dsp::kBlock];
   while (run->load()) {
-    bool have_in = in && in->read(il, ir, chisel::dsp::kBlock);
-    e->render(ol, orr, have_in ? il : nullptr, have_in ? ir : nullptr, chisel::dsp::kBlock);
-    if (!out->write(ol, orr, chisel::dsp::kBlock)) { std::fprintf(stderr, "chisel: audio output failed\n"); break; }
+    bool have_in = in && in->read(il, ir, magpie::dsp::kBlock);
+    e->render(ol, orr, have_in ? il : nullptr, have_in ? ir : nullptr, magpie::dsp::kBlock);
+    if (!out->write(ol, orr, magpie::dsp::kBlock)) { std::fprintf(stderr, "magpie: audio output failed\n"); break; }
   }
 }
 // External MIDI. Ports come and go: every two seconds, and at once when MIDI CONFIG's PORT
 // changes, this looks again and opens or closes what changed. Each port has its own
 // parser, so two keyboards playing at once can't cut into each other's messages.
-void midi_thread(chisel::engine::Engine* e, chisel::App* app, std::atomic<bool>* run) {
-  using namespace chisel::midi;
+void midi_thread(magpie::engine::Engine* e, magpie::App* app, std::atomic<bool>* run) {
+  using namespace magpie::midi;
   Ports ports;
   auto& router = app->midi();
   auto ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
@@ -117,7 +119,7 @@ void midi_thread(chisel::engine::Engine* e, chisel::App* app, std::atomic<bool>*
           }
         if (pfds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) ports.drop(i);  // unplugged
       }
-    chisel::engine::Engine::MidiOut out;
+    magpie::engine::Engine::MidiOut out;
     uint8_t q[384];
     size_t qn = 0;
     while (qn + sizeof out.b <= sizeof q && e->pop_midi(out)) { std::copy(out.b, out.b + out.n, q + qn); qn += out.n; }
@@ -135,24 +137,31 @@ int main() {
   std::signal(SIGINT, on_signal);
 
   std::string err;
-  auto port = chisel::surface::open_rawmidi(&err);
-  if (!port) { std::fprintf(stderr, "chisel: %s\n", err.c_str()); return 1; }
-  auto screen_out = chisel::display::open_panel(&err);
-  if (!screen_out) { std::fprintf(stderr, "chisel: %s\n", err.c_str()); return 1; }
+  auto port = magpie::surface::open_rawmidi(&err);
+  if (!port) { std::fprintf(stderr, "magpie: %s\n", err.c_str()); return 1; }
+  auto screen_out = magpie::display::open_panel(&err);
+  if (!screen_out) { std::fprintf(stderr, "magpie: %s\n", err.c_str()); return 1; }
 
-  chisel::engine::Engine engine;
-  chisel::App app(engine, *port);
+  magpie::display::Canvas front, back;
+  auto show = [&](const std::string& line) { magpie::screen::splash(front, line); screen_out->present(front, {0, 0, magpie::display::kWidth, magpie::display::kHeight}); };
+  show("");
+  const int64_t shown = now_ms();
+  const auto moved = magpie::files::bring_from_chisel([&](int done, int all) { show("BRINGING YOUR CHISEL FILES · " + std::to_string(done + 1) + " OF " + std::to_string(all)); });
+  if (moved.ran) std::fprintf(stderr, "magpie: from the CHISEL folder: %d copied, %d not\n", moved.copied, moved.failed);
+
+  magpie::engine::Engine engine;
+  magpie::App app(engine, *port);
   app.trace(true);
 
-  std::unique_ptr<chisel::audio::Pcm> pcm_out, pcm_in;
-  int card = chisel::audio::find_card(&err);
+  std::unique_ptr<magpie::audio::Pcm> pcm_out, pcm_in;
+  int card = magpie::audio::find_card(&err);
   if (card >= 0) {
-    pcm_out = chisel::audio::Pcm::open(card, 0, false, chisel::dsp::kBlock, 4, &err);
-    if (!pcm_out) std::fprintf(stderr, "chisel: %s\n", err.c_str());
+    pcm_out = magpie::audio::Pcm::open(card, 0, false, magpie::dsp::kBlock, 4, &err);
+    if (!pcm_out) std::fprintf(stderr, "magpie: %s\n", err.c_str());
     std::string in_err;
-    pcm_in = chisel::audio::Pcm::open(card, 0, true, chisel::dsp::kBlock, 4, &in_err);
-    if (!pcm_in) std::fprintf(stderr, "chisel: no audio input (%s); recording is off\n", in_err.c_str());
-  } else std::fprintf(stderr, "chisel: %s\n", err.c_str());
+    pcm_in = magpie::audio::Pcm::open(card, 0, true, magpie::dsp::kBlock, 4, &in_err);
+    if (!pcm_in) std::fprintf(stderr, "magpie: no audio input (%s); recording is off\n", in_err.c_str());
+  } else std::fprintf(stderr, "magpie: %s\n", err.c_str());
 
   std::atomic<bool> run{true};
   std::thread audio;
@@ -160,7 +169,7 @@ int main() {
   std::thread midi_io(midi_thread, &engine, &app, &run);
 
   int64_t stamp = 0;  // when the message being handled came in
-  chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
+  magpie::midi::Parser parser([&](const magpie::midi::Message& m) {
     // what the panel said just before the screen moved, for last-run.log: if it ever jumps by itself, this says why
     static std::array<std::string, 6> last;
     static size_t at = 0;
@@ -169,22 +178,23 @@ int main() {
     std::snprintf(line, sizeof line, "%d/%d:%d:%d", static_cast<int>(m.kind), m.channel + 1, m.data1, m.data2);
     last[at++ % last.size()] = line;
     const int moves = app.moves();
-    if (auto ev = chisel::surface::decode(m)) app.handle(*ev, stamp);
-    else if (m.kind != chisel::midi::Kind::SysEx && ++unknown <= 40) std::fprintf(stderr, "chisel: the panel sent something new: %s\n", line);
+    if (auto ev = magpie::surface::decode(m)) app.handle(*ev, stamp);
+    else if (m.kind != magpie::midi::Kind::SysEx && ++unknown <= 40) std::fprintf(stderr, "magpie: the panel sent something new: %s\n", line);
     if (app.moves() != moves) {
       std::string all;
       for (size_t i = 0; i < last.size(); ++i) all += " " + last[(at + i) % last.size()];
-      std::fprintf(stderr, "chisel:   after%s\n", all.c_str());
+      std::fprintf(stderr, "magpie:   after%s\n", all.c_str());
     }
   }, false);
 
-  chisel::display::Canvas front, back;
-  screen_out->present(front, {0, 0, chisel::display::kWidth, chisel::display::kHeight});
   app.start();
+  if (moved.failed > 0) app.note("SOME CHISEL FILES DIDN'T COPY · THE CARD MAY BE FULL");
+  else if (moved.copied > 0) app.note(std::to_string(moved.copied) + " FILES BROUGHT FROM CHISEL");
+  while (now_ms() - shown < 900) std::this_thread::sleep_for(std::chrono::milliseconds(20));  // long enough to see the bird
   if (!pcm_out) {  // keep going without sound so the panel can still be explored, and say so
-    std::fprintf(stderr, "chisel: running without audio\n");
+    std::fprintf(stderr, "magpie: running without audio\n");
   }
-  std::fprintf(stderr, "chisel: running. Hold SHIFT + STOP for 1 s to exit.\n");
+  std::fprintf(stderr, "magpie: running. Hold SHIFT + STOP for 1 s to exit.\n");
 
   int64_t next_frame = now_ms();
   // If the screen and buttons ever stop answering for a minute, leave: the launcher starts
@@ -193,7 +203,7 @@ int main() {
   std::thread([&alive] {
     for (;;) {
       std::this_thread::sleep_for(std::chrono::seconds(5));
-      if (now_ms() - alive.load() > 60000) { std::fprintf(stderr, "chisel: stopped answering; leaving\n"); std::_Exit(3); }
+      if (now_ms() - alive.load() > 60000) { std::fprintf(stderr, "magpie: stopped answering; leaving\n"); std::_Exit(3); }
     }
   }).detach();
   // The panel is read by a thread of its own, which notes when each thing came. A frame can take tens
@@ -227,12 +237,12 @@ int main() {
     }
     for (const auto& c : taken) { stamp = c.at; parser.feed({c.bytes.data(), c.n}); }
     taken.clear();
-    if (panel_lost) { std::fprintf(stderr, "chisel: lost the control surface\n"); break; }
+    if (panel_lost) { std::fprintf(stderr, "magpie: lost the control surface\n"); break; }
     int64_t t = now_ms();
     app.tick(t);
     if (t >= next_frame) {
-      chisel::screen::render(back, app.model());
-      auto dirty = chisel::display::diff(back, front);
+      magpie::screen::render(back, app.model());
+      auto dirty = magpie::display::diff(back, front);
       if (!dirty.empty()) { screen_out->present(back, dirty); front = back; }
       next_frame = t + 50;
     }
@@ -245,8 +255,8 @@ int main() {
   if (midi_io.joinable()) midi_io.join();
   alive.store(now_ms());  // saving the session has a minute too
   app.shutdown();
-  front.fill({0, 0, chisel::display::kWidth, chisel::display::kHeight}, 0);
-  screen_out->present(front, {0, 0, chisel::display::kWidth, chisel::display::kHeight});
-  std::fprintf(stderr, "chisel: bye\n");
+  front.fill({0, 0, magpie::display::kWidth, magpie::display::kHeight}, 0);
+  screen_out->present(front, {0, 0, magpie::display::kWidth, magpie::display::kHeight});
+  std::fprintf(stderr, "magpie: bye\n");
   return 0;
 }

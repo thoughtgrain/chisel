@@ -5,7 +5,7 @@
 
 #include "engine/engine.hpp"  // chord shapes
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 namespace {
 // HARMONY: the root's movement through cycles, in semitones (scaled to the tuning).
@@ -209,4 +209,4 @@ void Gen::remember(int64_t k, const GenStep& s) {
   }
 }
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

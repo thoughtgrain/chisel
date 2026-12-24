@@ -31,7 +31,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 inline constexpr int kGenParams = 24;
 inline constexpr int kGenPos = 100;  // lane position meaning "this track's GEN" in a lock
@@ -123,4 +123,4 @@ class Gen {
   int played_pos_ = 0;
 };
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

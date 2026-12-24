@@ -1,11 +1,11 @@
 // Parameters: every device's pages, units, ranges and defaults, generated from
-// docs/data/chisel-map.json by tools/gen_params.py, plus the maths to turn a
+// docs/data/magpie-map.json by tools/gen_params.py, plus the maths to turn a
 // knob position (0-1) into a value the DSP uses and text the screen shows.
 #pragma once
 #include <string>
 #include <string_view>
 
-namespace chisel::params {
+namespace magpie::params {
 
 // Settings a device can have: five pages of six on the screen.
 inline constexpr int kMaxParams = 30;
@@ -42,7 +42,7 @@ struct VoiceModels { const char* name; const char* const* models; int count; };
 
 const DeviceSpec* find(std::string_view id);
 // Devices that aren't in the table above: the ones from files (src/modules). They answer to the
-// same names everywhere, so the rest of CHISEL doesn't know the difference.
+// same names everywhere, so the rest of MAGPIE doesn't know the difference.
 extern const DeviceSpec* (*find_more)(std::string_view id);
 int device_index(std::string_view id);              // into kDevices, -1 if unknown
 int param_index(const DeviceSpec& d, std::string_view label);  // -1 if absent
@@ -59,4 +59,4 @@ std::string format(const ParamSpec& p, float norm);  // at most 6 characters
 float div_beats(std::string_view name);
 float db_to_gain(float db);
 
-}  // namespace chisel::params
+}  // namespace magpie::params

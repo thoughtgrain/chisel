@@ -1,4 +1,4 @@
-// CHISEL's user interface: turns panel events into engine changes and the
+// MAGPIE's user interface: turns panel events into engine changes and the
 // engine's state into a screen model, button lights and pad colours.
 //
 // The screens follow the interaction design (docs/04-navigation.md), built on the
@@ -27,7 +27,7 @@
 #include "ui/screen.hpp"
 #include "ui/speak.hpp"
 
-namespace chisel {
+namespace magpie {
 
 enum class View { Sound, Effects, Perform, Scene, Step, Mix, Record, Project, Browser };
 // What the knobs show on the SOUND screen while a pad-play mode is lit.
@@ -46,6 +46,7 @@ class App {
   screen::Model model();               // takes the engine lock
   void guard(bool on) { guard_ = on; }  // off for tests, which press things faster than hands can
   void take_knobs(Takeover how) { take_knobs_ = how; }
+  void note(const std::string& s) { say(s, 4000); }  // something to know from before the first screen
   void trace(bool on) { trace_ = on; }
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
   std::array<PadLook, 16> pad_lights() { return pad_looks(); }  // engine lock held
@@ -73,7 +74,7 @@ class App {
   // External MIDI: the MIDI thread hands incoming messages to this, with the engine
   // lock held. The App keeps it told which track has focus and which macro is picked.
   engine::MidiRouter& midi() { return midi_; }
-  // Settings kept on the card (CHISEL/settings.txt): MIDI CONFIG, takeover, metronome,
+  // Settings kept on the card (MAGPIE/settings.txt): MIDI CONFIG, takeover, metronome,
   // input. Loaded at start, saved whenever a settings page changes something.
   void load_settings();
   void save_settings();
@@ -337,7 +338,7 @@ class App {
   void apply_preset(const modules::Preset& p, int pos);
   void save_preset();
   void set_view_quietly();
-  void scan_modules();                  // reads CHISEL/modules and CHISEL/presets
+  void scan_modules();                  // reads MAGPIE/modules and MAGPIE/presets
   int preset_pos_ = 0;
   std::shared_ptr<engine::SceneSound> preset_was_;
   std::array<float, engine::kTracks> preset_sends_{};
@@ -483,4 +484,4 @@ class App {
   bool b2_held_ = false, b2_used_ = false;      // EFFECTS and MIX: B2 held maps the selected modulator
 };
 
-}  // namespace chisel
+}  // namespace magpie

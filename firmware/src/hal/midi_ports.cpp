@@ -11,7 +11,7 @@
 #include <unistd.h>
 #endif
 
-namespace chisel::midi {
+namespace magpie::midi {
 
 #ifndef __wasi__
 namespace {
@@ -34,7 +34,7 @@ bool looks_usb(const std::string& name) {
 
 std::vector<PortInfo> find_ports() {
   std::vector<PortInfo> out;
-  if (const char* env = std::getenv("CHISEL_MIDI")) {
+  if (const char* env = std::getenv("MAGPIE_MIDI")) {
     std::string list = env;
     for (size_t at = 0; at <= list.size();) {
       size_t comma = list.find(',', at);
@@ -82,13 +82,13 @@ void Ports::refresh(const std::vector<PortInfo>& found, int which, const std::st
       if (fd < 0) fd = ::open(p.path.c_str(), mode | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) {
       if (std::find(failed_.begin(), failed_.end(), p.path) == failed_.end()) {
-        std::fprintf(stderr, "chisel: MIDI port %s (%s): can't open: %s\n", p.path.c_str(), p.name.c_str(), std::strerror(errno));
+        std::fprintf(stderr, "magpie: MIDI port %s (%s): can't open: %s\n", p.path.c_str(), p.name.c_str(), std::strerror(errno));
         failed_.push_back(p.path);
       }
       continue;
     }
     std::erase(failed_, p.path);
-    std::fprintf(stderr, "chisel: MIDI port %s (%s)%s\n", p.path.c_str(), p.name.c_str(), p.usb ? " [USB]" : "");
+    std::fprintf(stderr, "magpie: MIDI port %s (%s)%s\n", p.path.c_str(), p.name.c_str(), p.usb ? " [USB]" : "");
     ports_.push_back({p, fd});
   }
 }
@@ -129,4 +129,4 @@ void Ports::write(size_t, std::span<const uint8_t>) {}
 void Ports::drop(size_t) {}
 #endif
 
-}  // namespace chisel::midi
+}  // namespace magpie::midi

@@ -3,7 +3,7 @@
 
 #include "dsp/effects.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 /* ---------------------------------------------------------------- GRAINS */
 
@@ -271,4 +271,4 @@ void Echo::visual(Visual& v) const {
   v.mark[0] = pct(decay_); v.mark[1] = pct(reverb_); v.nmark = 2;
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

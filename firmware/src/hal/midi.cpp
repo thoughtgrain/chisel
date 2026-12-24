@@ -1,6 +1,6 @@
 #include "hal/midi.hpp"
 
-namespace chisel::midi {
+namespace magpie::midi {
 
 int data_length(uint8_t status) {
   if (status == 0xF1) return 1;
@@ -100,4 +100,4 @@ std::vector<uint8_t> note_on(uint8_t channel, uint8_t note, uint8_t velocity) {
   return {static_cast<uint8_t>(0x90 | (channel & 0x0F)), static_cast<uint8_t>(note & 0x7F), static_cast<uint8_t>(velocity & 0x7F)};
 }
 
-}  // namespace chisel::midi
+}  // namespace magpie::midi

@@ -1,13 +1,13 @@
-// CHISEL in the browser: the real engine, UI and screen code, driven by a page that
+// MAGPIE in the browser: the real engine, UI and screen code, driven by a page that
 // draws the MPC Sample's panel. The page sends panel events and asks for screen
 // frames, light states and audio; nothing here is browser-specific beyond that.
 //
-//   chisel_init()                          the default project, as on the unit
-//   chisel_event(type, a, value, now_ms)   a pad, button, knob, fader or encoder event
-//   chisel_tick(now_ms)                    timers and lights; call every frame
-//   chisel_frame()                         320 x 240 XRGB pixels of the screen
-//   chisel_lights()                        24 button levels, 8 bank levels, 16 pads x RGB
-//   chisel_audio(frames)                   interleaved stereo float, frames <= 4096
+//   magpie_init()                          the default project, as on the unit
+//   magpie_event(type, a, value, now_ms)   a pad, button, knob, fader or encoder event
+//   magpie_tick(now_ms)                    timers and lights; call every frame
+//   magpie_frame()                         320 x 240 XRGB pixels of the screen
+//   magpie_lights()                        24 button levels, 8 bank levels, 16 pads x RGB
+//   magpie_audio(frames)                   interleaved stereo float, frames <= 4096
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -21,7 +21,7 @@
 #include "ui/screen.hpp"
 
 namespace {
-using namespace chisel;
+using namespace magpie;
 
 // What the app writes to the panel, decoded into light states for the page.
 struct Lights {
@@ -61,7 +61,7 @@ std::array<float, 8192> out{};
 
 #define EXPORT(name) extern "C" __attribute__((export_name(#name)))
 
-EXPORT(chisel_init) void chisel_init() {
+EXPORT(magpie_init) void magpie_init() {
   eng = std::make_unique<engine::Engine>();
   port = std::make_unique<WebPort>();
   app = std::make_unique<App>(*eng, *port);
@@ -71,7 +71,7 @@ EXPORT(chisel_init) void chisel_init() {
 
 // type: 0 pad down, 1 pad up, 2 pad pressure, 3 button down, 4 button up,
 //       5 knob/fader (a: 0-2 K1-K3, 3 main volume, 4 fader; value 0-127), 6 encoder (value = steps)
-EXPORT(chisel_event) void chisel_event(int type, int a, int value, double now) {
+EXPORT(magpie_event) void magpie_event(int type, int a, int value, double now) {
   if (!app) return;
   surface::Event ev;
   using T = surface::Event::Type;
@@ -88,17 +88,17 @@ EXPORT(chisel_event) void chisel_event(int type, int a, int value, double now) {
   app->handle(ev, static_cast<int64_t>(now));
 }
 
-EXPORT(chisel_tick) void chisel_tick(double now) { if (app) app->tick(static_cast<int64_t>(now)); }
-EXPORT(chisel_quit) int chisel_quit() { return app && app->quit_requested() ? 1 : 0; }
+EXPORT(magpie_tick) void magpie_tick(double now) { if (app) app->tick(static_cast<int64_t>(now)); }
+EXPORT(magpie_quit) int magpie_quit() { return app && app->quit_requested() ? 1 : 0; }
 
-EXPORT(chisel_frame) const uint32_t* chisel_frame() {
+EXPORT(magpie_frame) const uint32_t* magpie_frame() {
   if (app) screen::render(canvas, app->model());
   return canvas.data();
 }
 
-EXPORT(chisel_lights) const uint8_t* chisel_lights() { return reinterpret_cast<const uint8_t*>(&lights); }
+EXPORT(magpie_lights) const uint8_t* magpie_lights() { return reinterpret_cast<const uint8_t*>(&lights); }
 
-EXPORT(chisel_audio) const float* chisel_audio(int frames) {
+EXPORT(magpie_audio) const float* magpie_audio(int frames) {
   frames = std::min(frames, 4096);
   for (int at = 0; at < frames; at += dsp::kBlock) {
     const int n = std::min(dsp::kBlock, frames - at);
@@ -110,8 +110,8 @@ EXPORT(chisel_audio) const float* chisel_audio(int frames) {
 
 // A synth or effect as text. The page writes "name.syn\n" and the file into this, then asks for it.
 namespace { std::array<char, 40000> typed{}; std::string answer; }
-EXPORT(chisel_typed) char* chisel_typed() { return typed.data(); }
-EXPORT(chisel_module) const char* chisel_module(int length) {
+EXPORT(magpie_typed) char* magpie_typed() { return typed.data(); }
+EXPORT(magpie_module) const char* magpie_module(int length) {
   const std::string all(typed.data(), static_cast<size_t>(std::clamp(length, 0, static_cast<int>(typed.size()))));
   const auto nl = std::min(all.find('\n'), all.size());
   answer = app ? app->try_module(all.substr(0, nl), all.substr(std::min(nl + 1, all.size()))) : "";
@@ -119,6 +119,6 @@ EXPORT(chisel_module) const char* chisel_module(int length) {
 }
 
 // Reading the screen aloud. The count goes up each time there's something new to say.
-EXPORT(chisel_speak) void chisel_speak(int on) { if (app) app->set_speak(on != 0); }
-EXPORT(chisel_spoken_count) int chisel_spoken_count() { return app ? app->spoken_count() : 0; }
-EXPORT(chisel_spoken) const char* chisel_spoken() { return app ? app->spoken().c_str() : ""; }
+EXPORT(magpie_speak) void magpie_speak(int on) { if (app) app->set_speak(on != 0); }
+EXPORT(magpie_spoken_count) int magpie_spoken_count() { return app ? app->spoken_count() : 0; }
+EXPORT(magpie_spoken) const char* magpie_spoken() { return app ? app->spoken().c_str() : ""; }

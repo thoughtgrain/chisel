@@ -1,4 +1,4 @@
-# CHISEL design spec · v0.4
+# MAGPIE design spec · v0.4
 
 Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's printed labels, adds two instruments (**STRIKE**, a drum synth, and **LATTICE**, a microtonal synth, both with **APX**), and moves the screen to monochrome soft white. Version 0.3 gives every stage and device a plain functional name: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. Version 0.4 turns each track's chain into a reorderable lane with up to 2 insert effects from a 23-effect library, adds the **WAVETABLE** and **SWARM** synths and the **STRETCH** source, and gives every device a DSP cost.
 
@@ -13,7 +13,7 @@ Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's prin
 8. [Instruments](08-instruments.md): STRIKE, LATTICE, WAVETABLE, SWARM and APX
 9. [Accessibility](09-accessibility.md)
 10. [Open questions](10-open-questions.md)
-11. [Building it](11-building.md): the real hardware, how CHISEL runs from RAM, how it gets onto a unit, and the build order
+11. [Building it](11-building.md): the real hardware, how MAGPIE runs from RAM, how it gets onto a unit, and the build order
 12. [Sources](sources.md)
 13. [Your own synths and effects](13-modules.md): the `.syn` and `.efx` files, and everything they can say
 14. [Tutorial: write a synth](14-tutorial-synth.md)
@@ -22,7 +22,7 @@ Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's prin
 
 ## Data
 
-[`data/chisel-map.json`](data/chisel-map.json) is the single source of truth: labels, views, pad grids, devices with their default values, modulators, APX, and the default project. The walkthrough site reads it at runtime, and the device tables in chapter 7 are generated from it.
+[`data/magpie-map.json`](data/magpie-map.json) is the single source of truth: labels, views, pad grids, devices with their default values, modulators, APX, and the default project. The walkthrough site reads it at runtime, and the device tables in chapter 7 are generated from it.
 
 To change it, edit [`tools/build_map.py`](../tools/build_map.py) and run:
 

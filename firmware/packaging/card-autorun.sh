@@ -1,5 +1,5 @@
 #!/bin/sh
-# CHISEL's firmware 1.4 entry: this file sits at the root of the SD card.
+# MAGPIE's firmware 1.4 entry: this file sits at the root of the SD card.
 #
 # On 1.4 with Developer Mode on, the stock app looks for autorun.sh at the root
 # of the card, asks once per boot, and on Yes runs it through systemd while it

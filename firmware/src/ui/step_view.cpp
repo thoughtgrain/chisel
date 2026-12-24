@@ -26,7 +26,7 @@
 #include "dsp/tuning.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 using surface::Button;
 
 namespace {
@@ -704,4 +704,4 @@ void App::mod_seq_pad(int p, bool down, float vel) {
   say("SEQ STEP " + std::to_string(p) + " · " + std::to_string(static_cast<int>(vel * 100)), 700);
 }
 
-}  // namespace chisel
+}  // namespace magpie

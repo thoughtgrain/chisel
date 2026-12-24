@@ -14,7 +14,7 @@
 #include "hal/display.hpp"
 #include "ui/app.hpp"
 
-using namespace chisel;
+using namespace magpie;
 using surface::Button;
 using Bytes = std::vector<uint8_t>;
 
@@ -121,9 +121,9 @@ struct Hands {
 
 int main(int argc, char** argv) {
   const std::filesystem::path out = argc > 1 ? argv[1] : "build/journey";
-  std::filesystem::create_directories(out / "sd/CHISEL/samples");
-  setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
-  setenv("CHISEL_PRESETS", "presets", 0);
+  std::filesystem::create_directories(out / "sd/MAGPIE/samples");
+  setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
+  setenv("MAGPIE_PRESETS", "presets", 0);
   dsp::enable_flush_to_zero();
   Hands h(out);
   h.wait(1);

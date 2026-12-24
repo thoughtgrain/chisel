@@ -1,6 +1,6 @@
 # 04 · Navigation
 
-CHISEL borrows the stock MPC Sample's own grammar, so someone who knows the stock firmware already knows where things are. **A button does what's printed on it, and SHIFT + a control does what's printed under it.** PAD BANK picks the track. K1–K3 reach three settings and SHIFT + K1–K3 the next three. The ENCODER is the cursor: it steps through whatever the screen is a list of, and a push does it. Pressing a lit view button again comes home to SOUND.
+MAGPIE borrows the stock MPC Sample's own grammar, so someone who knows the stock firmware already knows where things are. **A button does what's printed on it, and SHIFT + a control does what's printed under it.** PAD BANK picks the track. K1–K3 reach three settings and SHIFT + K1–K3 the next three. The ENCODER is the cursor: it steps through whatever the screen is a list of, and a push does it. Pressing a lit view button again comes home to SOUND.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
 1. **The printed label wins.** SAMPLE is SOUND, KNOB FX is EFFECTS, PAD FX is PERFORM, SEQ is STEPS and then SCENES (SHIFT: STEP EDIT), MUTE is MIX, SAMPLE RECORD is RECORD, SAMPLE SELECT is BROWSE. The SHIFT labels do what they say too: INPUT CONFIG, FLEX BEAT, METRONOME, RECALL, CONTINUE, NOTE ON, TYPE, and the sixteen pad jobs.
 2. **PAD BANK picks the track.** A–D are the four tracks; hold PAD BANK and tap pad 1–4, or turn the ENCODER, to jump. In SCENES it picks the scene bank instead.
 3. **Six settings a page.** K1–K3 turn the top three and SHIFT + K1–K3 the bottom three, and the active row is drawn inverted so it's clear which three the knobs reach. B1/B2 or the ENCODER turn pages. **LEVEL is always SHIFT + K2 on an engine's first page, and APX beside it on SHIFT + K3**, whatever the engine.
-4. **The ENCODER is the cursor, the pads are shortcuts.** Every job on the pads is also reachable with the ENCODER, its push, B1–B3 and SHIFT. That's on purpose: CHISEL may move to other hardware one day, and an instrument that needs sixteen pads to find its way around doesn't travel well.
+4. **The ENCODER is the cursor, the pads are shortcuts.** Every job on the pads is also reachable with the ENCODER, its push, B1–B3 and SHIFT. That's on purpose: MAGPIE may move to other hardware one day, and an instrument that needs sixteen pads to find its way around doesn't travel well.
 5. **B1–B3 are this screen's buttons.** Their jobs print along the top of the screen, above each one.
 6. **The fader has one job everywhere**, picked with SHIFT + pad 9 (FADER), as on stock.
 7. **Nothing jumps.** Knobs and the fader use the takeover you choose in MIDI CONFIG: SCALED for the knobs by default, CATCH for the fader.
@@ -68,7 +68,7 @@ One job everywhere, as on stock, picked with **SHIFT + pad 9**: TRACK LEVEL (the
 
 ## The flow
 
-One path runs through CHISEL, and the same few rules hold all the way along it: **pick a sound, shape it, sequence it, change single steps, add effects, print it.**
+One path runs through MAGPIE, and the same few rules hold all the way along it: **pick a sound, shape it, sequence it, change single steps, add effects, print it.**
 
 | I want to | I press | What's under my hands |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ It's part of the sound, so it goes onto the tape with a press, and it's saved in
 
 **Finding a sound.** B3 on SOUND starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS and MALLETS, from every engine at once, with the engine's name on the right. The engines themselves are under those. I put it this way round because I know I want a bass long before I know what should make it. Turning plays each one, a push keeps it (and its engine), and B1 goes back to what I had.
 
-**Presets.** SHIFT + B3 lists only this engine's sounds: 28 to 32 of mine, the everyday ones first, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `CHISEL/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
+**Presets.** SHIFT + B3 lists only this engine's sounds: 28 to 32 of mine, the everyday ones first, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `MAGPIE/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
 
 Three buttons light up and change what the pads play; press the lit one again to turn it off. They're under Pad modes, after TOUCH.
 
@@ -263,7 +263,7 @@ The track's chain. The pads keep playing the sound, so I hear what I turn. **Hol
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: CHISEL replaces that app, so it can't host them.
+B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
 
 Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
 
@@ -432,7 +432,7 @@ BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 20
 
 The line in the picture is how far each band is being moved right now. OTT comes **first, before the EQ**, which is where the M8 has it too. If the EQ came first, OTT would hear the boost as too loud and turn it back down. This way I squash first and shape after, and the order of everything is OTT, EQ and BASS, WIDTH, WARMTH, COMP, LEVEL, limiter.
 
-**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `CHISEL/presets/MAIN-1.main`, a small text file.
+**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `MAGPIE/presets/MAIN-1.main`, a small text file.
 
 It belongs to the project, not to a scene, because it's the sound of the record.
 
@@ -449,7 +449,7 @@ Every track has a **tape**: a loop that plays beside its engine, before the effe
 | K2 BARS | AUTO, 1, 2, 4 or 8 |
 | K3 TAPE | Its level, down to OFF |
 
-Nothing has to be armed: CHISEL keeps the last 32 seconds of every engine, with the beat each moment fell on. So a press can come late, in the middle of a bar, and the loop is still in time. AUTO takes as many bars as the steps need, or for something played by hand, from the bar the first note fell in to the one the last did.
+Nothing has to be armed: MAGPIE keeps the last 32 seconds of every engine, with the beat each moment fell on. So a press can come late, in the middle of a bar, and the loop is still in time. AUTO takes as many bars as the steps need, or for something played by hand, from the bar the first note fell in to the one the last did.
 
 ```
 press(track):
@@ -464,21 +464,21 @@ The tape runs with the song, and like tape, changing the tempo changes its pitch
 
 **Recording from outside.** The ENCODER picks the track, and a push starts or stops a take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take; if it has a sound already it says so first, and a second tap goes ahead. **B1 MONITOR** hears the input through the track. A track can't record itself.
 
-**SHIFT + SAMPLE RECORD is RECALL**, as on stock. CHISEL always keeps the last 25 seconds of input, so a take I didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
+**SHIFT + SAMPLE RECORD is RECALL**, as on stock. MAGPIE always keeps the last 25 seconds of input, so a take I didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
 
 ### BROWSE · SAMPLE SELECT
 
-SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps my place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
+SAMPLE SELECT lists the WAVs in `MAGPIE/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps my place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
 
-**Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything CHISEL does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
+**Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything MAGPIE does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
 
 **One copy.** A loaded sample is shared: projects, copy and paste, undo and other tracks all point at the same audio, and engines play it in place. The only time it's copied is the moment you start recording or overdubbing into it on STREAM or LOOPER, so the shared sample never changes underneath anything else.
 
-**A memory budget.** All the samples in memory together get 1 GB of the unit's 2 GB (it has no swap, so running out would end CHISEL, not slow it down). A load that won't fit says what it needs and what's free, and the status after every load says how much is left.
+**A memory budget.** All the samples in memory together get 1 GB of the unit's 2 GB (it has no swap, so running out would end MAGPIE, not slow it down). A load that won't fit says what it needs and what's free, and the status after every load says how much is left.
 
 **Long files on STREAM play from the card.** On STREAM, a file longer than 60 seconds isn't loaded: a reader thread decodes it a few seconds ahead of the playhead and loops the region itself, so an hour-long recording costs a few hundred KB. The picture shows FROM CARD and the file's overview. Because the audio isn't in memory, a card stream plays forward only: REVERSE and recording are off, ZOOM shows the whole file, and FREEZE holds the last quarter beat played. Moving START jumps there with a moment's silence while the reader catches up. Load a file under a minute (or trim it) to get everything back; on the other engines, long files load into memory when they fit the budget.
 
-**STREAM records to the card.** On an empty STREAM, or one playing a file from the card, REC records a **take** straight to the card: `CHISEL/samples/TAKE-T3-001.wav` and on, 24-bit stereo, as long as you like (a WAV tops out at 4 GB, about 4½ hours). The audio thread only copies into a buffer; another thread writes the file, so a slow card drops frames rather than stalling the sound. The picture shows the take's level scrolling in and a tape counter, in red. REC again finishes the file and it plays straight away: from memory if it's under a minute, from the card if it's longer. RESAMPLE works here too, so a take can be another track or the main mix. Quitting mid-take still closes the file properly. A STREAM that already has a short sample in memory records into that sample, as before.
+**STREAM records to the card.** On an empty STREAM, or one playing a file from the card, REC records a **take** straight to the card: `MAGPIE/samples/TAKE-T3-001.wav` and on, 24-bit stereo, as long as you like (a WAV tops out at 4 GB, about 4½ hours). The audio thread only copies into a buffer; another thread writes the file, so a slow card drops frames rather than stalling the sound. The picture shows the take's level scrolling in and a tape counter, in red. REC again finishes the file and it plays straight away: from memory if it's under a minute, from the card if it's longer. RESAMPLE works here too, so a take can be another track or the main mix. Quitting mid-take still closes the file properly. A STREAM that already has a short sample in memory records into that sample, as before.
 
 **LOOPER's TAPE.** TAPE (row 2, K3) sets the longest a loop can be, from 1 second to 6 minutes (default 30 s). LENGTH is in bars at the tempo, from 1/64 up to 64 bars, or **FREE**: REC starts, and the next REC closes the loop at whatever length you played, like a classic looper, while the picture runs a tape counter. A LENGTH that would run past TAPE stops there and shows TAPE MAX, and a loaded file keeps its first TAPE seconds. A new loop is checked against the memory budget before it starts (6 minutes is 127 MB), and a long tape becomes real memory only as it's written, so starting one doesn't interrupt the sound; a FREE loop gives back the tape it didn't use.
 
@@ -503,7 +503,7 @@ There was no way to empty a track before this, and changing its sound left the o
 
 ## Settings pages
 
-Three pages hold the stock firmware's settings, and one is CHISEL's own. Each is a list: the ENCODER or −/+ pick a line, K1 sets it directly, push or B3 steps it on, B2 steps it back, and B1, or the same buttons again, closes it. Every change is saved to `CHISEL/settings.txt` on the card straight away and read back at start.
+Three pages hold the stock firmware's settings, and one is MAGPIE's own. Each is a list: the ENCODER or −/+ pick a line, K1 sets it directly, push or B3 steps it on, B2 steps it back, and B1, or the same buttons again, closes it. Every change is saved to `MAGPIE/settings.txt` on the card straight away and read back at start.
 
 | Page | Opens with | Lines |
 | --- | --- | --- |
@@ -512,11 +512,11 @@ Three pages hold the stock firmware's settings, and one is CHISEL's own. Each is
 | **METRONOME** | SHIFT + TAP TEMPO | CLICK, LEVEL, COUNT-IN, REC QUANTIZE |
 | **TEXT AND TOUCH** | The MENU | TEXT SIZE (LARGE), PAD TOUCH (LIGHT, NORMAL, FIRM), SCREEN READER ([Accessibility](09-accessibility.md)) |
 
-The click plays while the transport runs, with a higher tick on the bar. SD CARD ACCESS is in PROJECT, and says what it is: the stock app's job. I quit CHISEL with SHIFT + STOP held for a second and use stock's.
+The click plays while the transport runs, with a higher tick on the bar. SD CARD ACCESS is in PROJECT, and says what it is: the stock app's job. I quit MAGPIE with SHIFT + STOP held for a second and use stock's.
 
 ## MIDI
 
-The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port on USB-C. PORT picks the TRS jacks, USB, both, or any one port by its own name. The first two go by a guess from the name (Akai doesn't document which is which), so if TRS JACKS turns out to be the wrong one, I pick the right name from the same list. Ports can be plugged in and pulled out at any time; CHISEL notices within two seconds.
+The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port on USB-C. PORT picks the TRS jacks, USB, both, or any one port by its own name. The first two go by a guess from the name (Akai doesn't document which is which), so if TRS JACKS turns out to be the wrong one, I pick the right name from the same list. Ports can be plugged in and pulled out at any time; MAGPIE notices within two seconds.
 
 **Channels.** Tracks 1–4 listen on channels 1–4 by default, each changeable. With MIDI IN set to ALL → FOCUS, any channel plays the focused track, like stock's "All".
 
@@ -534,7 +534,7 @@ Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, wo
 
 **Controllers.** The pitch wheel bends the whole track, 2 semitones each way, or 2 degrees of the tuning on LATTICE, WAVETABLE and SWARM. CC 1 (the mod wheel) rides the selected macro. **MIDI LEARN** ties any other controller to any setting: choose MIDI LEARN, turn the knob I want, then move the controller. FORGET LEARNED clears every tie. **Program change** cues scenes 1–128 when PROGRAM CHANGE is on.
 
-**Notes out.** NOTES OUT sends what plays on each track's channel, mapped the same way as notes in, so a CHISEL track can drive an outside synth or be recorded by a DAW. PLAYED sends what I play on the pads; ALL adds the sequencer, the arp and GEN. Notes that came in over MIDI aren't sent back out (that's what THRU is for), because a DAW would play them twice. Whatever went out is always let go: on STOP, or if I change the engine, the channel or NOTES OUT while a note is held.
+**Notes out.** NOTES OUT sends what plays on each track's channel, mapped the same way as notes in, so a MAGPIE track can drive an outside synth or be recorded by a DAW. PLAYED sends what I play on the pads; ALL adds the sequencer, the arp and GEN. Notes that came in over MIDI aren't sent back out (that's what THRU is for), because a DAW would play them twice. Whatever went out is always let go: on STOP, or if I change the engine, the channel or NOTES OUT while a note is held.
 
 **Sync.** SYNC IN and SYNC OUT are each OFF, MIDI CLOCK or MTC, as on stock.
 
@@ -543,11 +543,11 @@ Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, wo
 | MIDI CLOCK | Tempo (24 ticks a beat), START, STOP, CONTINUE and song position |
 | MTC | Transport and position. MTC carries no tempo, so I set the same BPM on both ends. Out is 30 fps; in follows 24, 25, 29.97 drop-frame and 30 |
 
-Following isn't only matching the tempo: a tempo that's 0.1% off is a sixteenth late after a few minutes. So CHISEL also compares positions, and closes a small gap by running up to 2% fast or slow, which never skips a step. If the source jumps, the song jumps with it. STOP on CHISEL always wins, until the source starts again. With MTC the hour is ignored, because many DAWs start their songs at 01:00:00:00.
+Following isn't only matching the tempo: a tempo that's 0.1% off is a sixteenth late after a few minutes. So MAGPIE also compares positions, and closes a small gap by running up to 2% fast or slow, which never skips a step. If the source jumps, the song jumps with it. STOP on MAGPIE always wins, until the source starts again. With MTC the hour is ignored, because many DAWs start their songs at 01:00:00:00.
 
 **MIDI THRU** copies what comes in to every port's OUT, the jacks' own included, but never back up USB to the computer it came from.
 
-One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse, which I haven't found from Linux. The launcher writes what the unit's Linux shows to `launch.log`, so the first run on a unit should settle it. And the panel itself never appears as MIDI: it's a separate port named "Control Surface" that only CHISEL reads.
+One thing the stock firmware has that MAGPIE doesn't yet: the 5 V SYNC OUT pulse, which I haven't found from Linux. The launcher writes what the unit's Linux shows to `launch.log`, so the first run on a unit should settle it. And the panel itself never appears as MIDI: it's a separate port named "Control Surface" that only MAGPIE reads.
 
 ## Global controls
 
@@ -572,4 +572,4 @@ One thing the stock firmware has that CHISEL doesn't yet: the 5 V SYNC OUT pulse
 
 **Saving never stops the music.** Each part of a project is copied in a moment and written to the card afterwards, so I can save in the middle of a song.
 
-**Leaving never loses anything.** Holding SHIFT + STOP says what's about to happen, and CHISEL keeps what I was doing as **LAST-SESSION** in PROJECT (and the time before that as LAST-SESSION-2) before Akai's app starts again. If I only looked around, it leaves those as they were. A tap of SHIFT + STOP does nothing. If CHISEL ever stops answering for a minute, it leaves by itself, so the unit is never stuck. Nothing about the stock app is changed: its own buttons, settings and projects are as I left them.
+**Leaving never loses anything.** Holding SHIFT + STOP says what's about to happen, and MAGPIE keeps what I was doing as **LAST-SESSION** in PROJECT (and the time before that as LAST-SESSION-2) before Akai's app starts again. If I only looked around, it leaves those as they were. A tap of SHIFT + STOP does nothing. If MAGPIE ever stops answering for a minute, it leaves by itself, so the unit is never stuck. Nothing about the stock app is changed: its own buttons, settings and projects are as I left them.

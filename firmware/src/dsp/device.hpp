@@ -12,7 +12,7 @@
 #include "dsp/tone.hpp"
 #include "dsp/touch.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 // Audio loaded from the SD card or recorded. Stereo, 44.1 kHz, float.
 struct Sample {
@@ -216,4 +216,4 @@ class Device {
 std::unique_ptr<Device> make_device(std::string_view id);
 extern std::unique_ptr<Device> (*make_more)(std::string_view id);  // the ones from files
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

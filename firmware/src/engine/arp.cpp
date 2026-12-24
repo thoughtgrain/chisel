@@ -5,7 +5,7 @@
 
 #include "engine/engine.hpp"
 
-namespace chisel::engine {
+namespace magpie::engine {
 
 void Arp::hold(int note, float vel) {
   if (latch && stale_latch_) { nheld_ = 0; stale_latch_ = false; }  // a fresh chord after letting go
@@ -164,4 +164,4 @@ void Arp::run(double from, double to, int period, bool drums, std::vector<ArpEve
   }
 }
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

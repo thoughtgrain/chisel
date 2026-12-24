@@ -6,7 +6,7 @@ You'll meet some ideas that are in every programming language too, and I'll give
 
 ## Setup
 
-1. Open the [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) in a web browser.
+1. Open the [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) in a web browser.
 2. Press **Start sound**, at the top right, then the **PLAY** button on the instrument. A beat starts. That's what we'll be changing.
 3. Scroll down to **Write your own**.
 4. Clear the box, and set the file name to `mine.efx`. (`.efx` is short for effects.)
@@ -137,7 +137,7 @@ There's a **MIX** knob you didn't write. Every effect gets one: 0 is the sound w
 
 ## When it goes wrong
 
-Finding out why is called **debugging**, and everyone who writes code spends half their time on it. CHISEL tells you which line, and what it didn't understand. The usual ones:
+Finding out why is called **debugging**, and everyone who writes code spends half their time on it. MAGPIE tells you which line, and what it didn't understand. The usual ones:
 
 | It says | What happened |
 | --- | --- |
@@ -146,14 +146,14 @@ Finding out why is called **debugging**, and everyone who writes code spends hal
 | I don't know NOTE · an effect has no notes | `note`, `hit` and `press` are for synths. An effect only has `in` |
 | NOTHING COMES OUT | There's no `out =` line |
 
-If you hear nothing wrong but nothing different, make sure the beat is playing, and turn DEPTH up. Still stuck? Put a `#` in front of a line to switch it off (that makes it a **comment**, a note CHISEL skips), or set `out = shaky` and listen to one part alone.
+If you hear nothing wrong but nothing different, make sure the beat is playing, and turn DEPTH up. Still stuck? Put a `#` in front of a line to switch it off (that makes it a **comment**, a note MAGPIE skips), or set `out = shaky` and listen to one part alone.
 
 ## Put it on the real thing
 
 1. Press **Save the file**, and you get `mine.efx`. It's plain text.
 2. Switch the MPC Sample off and put its SD card in your computer.
-3. Copy the file into the **CHISEL** folder, then **modules**.
-4. Put the card back, switch on, and start CHISEL.
+3. Copy the file into the **MAGPIE** folder, then **modules**.
+4. Put the card back, switch on, and start MAGPIE.
 5. Press **KNOB FX**, and turn the ENCODER past the last effect to **+ ADD**. Push it, and find yours in the list, with FILE beside it.
 
 Keep the file name to 11 letters or fewer before the dot.
@@ -172,7 +172,7 @@ Everything else you can use is in [the reference](13-modules.md).
 
 ## The same echo in JavaScript
 
-CHISEL's files are their own small language, and `delay` does a lot for you. Here's what's inside it, written in JavaScript, the language web pages use:
+MAGPIE's files are their own small language, and `delay` does a lot for you. Here's what's inside it, written in JavaScript, the language web pages use:
 
 ```js
 function echo(input, seconds, repeats) {
@@ -195,11 +195,11 @@ You don't have to be able to write this yet. Just see how much of it you can rea
 
 - **`function echo(input, seconds, repeats)`** makes a machine called `echo`, with three arguments.
 - **`memory`** is an **array**, a long list of numbers. That's all remembering is.
-- **`for (...)`** is a **loop**. Everything between its `{ }` happens once for every number in the sound, 44,100 times a second. CHISEL runs this loop for you, which is why you never saw it.
+- **`for (...)`** is a **loop**. Everything between its `{ }` happens once for every number in the sound, 44,100 times a second. MAGPIE runs this loop for you, which is why you never saw it.
 - **`if (i >= gap)`** is a **condition**. At the very start there's nothing old enough to repeat yet, so it checks first.
 - **`before * repeats / 100`** is your REPEAT knob. It's the same sum you'd have written.
 
-| The idea | In CHISEL | In JavaScript |
+| The idea | In MAGPIE | In JavaScript |
 | --- | --- | --- |
 | **Variable** | `volume = 1 - wave` | `const volume = 1 - wave;` |
 | **Function** | `sine(speed)` | `Math.sin(x)` |
@@ -212,12 +212,12 @@ To hear it, do [step 7 of the synth tutorial](14-tutorial-synth.md#step-7-the-sa
 
 ## The other way: with AI
 
-An AI like Claude or ChatGPT can write these, but it has never seen this language, because I made it up for CHISEL. Ask without explaining and it will invent something that looks right and doesn't work. So you paste in the rules first.
+An AI like Claude or ChatGPT can write these, but it has never seen this language, because I made it up for MAGPIE. Ask without explaining and it will invent something that looks right and doesn't work. So you paste in the rules first.
 
 **1. Copy all of this into the chat:**
 
 ```text
-You're writing a file for CHISEL, a sampler. It's a small language made for CHISEL,
+You're writing a file for MAGPIE, a sampler. It's a small language made for MAGPIE,
 so use ONLY what's listed here. Don't invent functions. Reply with one code block.
 
 FILES

@@ -5,9 +5,11 @@
 #include "engine/disk.hpp"
 #include "dsp/sources.hpp"
 
+#include <filesystem>
 #include <memory>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cmath>
@@ -20,7 +22,7 @@
 #include <set>
 #include <sstream>
 
-namespace chisel::files {
+namespace magpie::files {
 
 namespace {
 uint32_t u32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24); }
@@ -193,16 +195,65 @@ std::vector<std::string> list_dir(const std::string& dir, const std::string& ext
 }
 
 std::string sd_root() {
-  if (const char* r = std::getenv("CHISEL_ROOT")) return r;
+  if (const char* r = std::getenv("MAGPIE_ROOT")) return r;
   for (const char* p : {"/media/MPC SAMPLE", "/media/MPCSD"}) {  // the mount point differs between firmware versions
     struct stat st {};
     if (::stat(p, &st) == 0 && S_ISDIR(st.st_mode)) return p;
   }
   return "/tmp";
 }
-std::string projects_dir() { return sd_root() + "/CHISEL/projects"; }
-std::string modules_dir() { return sd_root() + "/CHISEL/modules"; }
-std::string presets_dir() { return sd_root() + "/CHISEL/presets"; }
+std::string projects_dir() { return sd_root() + "/MAGPIE/projects"; }
+std::string modules_dir() { return sd_root() + "/MAGPIE/modules"; }
+std::string presets_dir() { return sd_root() + "/MAGPIE/presets"; }
+namespace {
+// Where something is now that the folder has another name: in MAGPIE if it's been copied there.
+std::string moved(std::string path) {
+  const auto at = path.find("/CHISEL/");
+  if (at == std::string::npos) return path;
+  std::string now = path;
+  now.replace(at, 8, "/MAGPIE/");
+  struct stat st {};
+  return ::stat(now.c_str(), &st) == 0 ? now : path;
+}
+bool in_projects(const std::string& path) { return path.find("/MAGPIE/projects/") != std::string::npos || path.find("/CHISEL/projects/") != std::string::npos; }
+}  // namespace
+
+#ifdef __wasi__
+Moved bring_from_chisel(const std::function<void(int, int)>&) { return {}; }  // a browser has no card
+#else
+Moved bring_from_chisel(const std::function<void(int, int)>& tell) {
+  namespace fs = std::filesystem;
+  Moved out;
+  std::error_code ec;
+  const fs::path from = sd_root() + "/CHISEL", to = sd_root() + "/MAGPIE", mark = to / "from-chisel.txt";
+  if (!fs::is_directory(from, ec) || fs::exists(mark, ec)) return out;
+  out.ran = true;
+  std::vector<fs::path> all;
+  uintmax_t bytes = 0;
+  for (fs::recursive_directory_iterator it(from, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+    std::error_code e2;
+    if (!it->is_regular_file(e2)) continue;
+    const fs::path rel = it->path().lexically_relative(from);
+    if (rel.filename().string().starts_with("._") || fs::exists(to / rel, e2)) continue;
+    all.push_back(rel);
+    if (const auto n = it->file_size(e2); !e2) bytes += n;
+  }
+  if (ec) { out.failed = 1; return out; }
+  if (const auto room = fs::space(from, ec); !ec && room.available < bytes + (1u << 20)) { out.failed = static_cast<int>(all.size()); return out; }  // the originals still play from where they are
+  for (const auto& rel : all) {
+    if (tell) tell(out.copied + out.failed, static_cast<int>(all.size()));
+    const fs::path there = to / rel, part = there.string() + ".part";  // whole or not at all, if the power goes
+    fs::create_directories(there.parent_path(), ec);
+    std::error_code e2;
+    if (fs::copy_file(from / rel, part, fs::copy_options::overwrite_existing, e2) && !e2) fs::rename(part, there, e2);
+    if (e2) { ++out.failed; fs::remove(part, ec); } else ++out.copied;
+  }
+  if (out.failed == 0) save_text(mark.string(), "Everything in the CHISEL folder was copied here when CHISEL became MAGPIE.\nThe CHISEL folder isn't used any more, and can be deleted. Delete this file to copy it again.\n");
+  ::sync();  // on the card before anything else happens
+  return out;
+}
+#endif
+
 std::string load_text(const std::string& path) {
   std::string s;
   if (FILE* f = std::fopen(path.c_str(), "rb")) {
@@ -216,8 +267,8 @@ bool save_text(const std::string& path, const std::string& text) {
   if (const auto slash = path.rfind('/'); slash != std::string::npos && slash > 0) mkdirs(path.substr(0, slash));
   return write_all(path, text.data(), text.size());
 }
-std::string tunings_dir() { return sd_root() + "/CHISEL/tunings"; }
-std::string wavetables_dir() { return sd_root() + "/CHISEL/wavetables"; }
+std::string tunings_dir() { return sd_root() + "/MAGPIE/tunings"; }
+std::string wavetables_dir() { return sd_root() + "/MAGPIE/wavetables"; }
 
 namespace {
 UserFile g_tuning, g_table;  // USER's: the file itself, so a project can keep a copy
@@ -261,7 +312,7 @@ bool load_table(engine::Engine& e, const std::string& path, std::string* error) 
   return take_table(e, path.substr(path.rfind('/') + 1), std::move(bytes), false, error);
 }
 std::string samples_dir() {
-  std::string s = sd_root() + "/CHISEL/samples";
+  std::string s = sd_root() + "/MAGPIE/samples";
   struct stat st {};
   return ::stat(s.c_str(), &st) == 0 ? s : sd_root();
 }
@@ -354,7 +405,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     auto& path = written[a.get()];
     if (!path.empty()) return path;
     path = a->path;
-    if (path.empty() || path.find("/CHISEL/projects/") != std::string::npos) {
+    if (path.empty() || in_projects(path)) {
       path = dir + "/" + kind + std::to_string(++n) + ".wav";
       to_write.push_back({a, path});
     }
@@ -381,7 +432,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     dsp::MainTone tone;
     std::string tone_name;
     { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; tone = e.main_tone; tone_name = e.main_name; }
-    o << "chisel 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\ntone";
+    o << "magpie 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\ntone";
     for (float x : tone.eq) o << " " << x;
     o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\nott " << tone.ott << " " << tone.ott_time << " " << tone.ott_color << "\n";
   o << "scales 2\n";
@@ -517,9 +568,10 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   std::istringstream f(std::string(raw.begin(), raw.end()));
   std::string line;
   std::getline(f, line);
-  if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
-  const size_t scene_params = line == "chisel 1" || line == "chisel 2" ? 16 : line == "chisel 3" ? 24 : static_cast<size_t>(params::kMaxParams);  // devices used to stop at 16 settings, then 24
-  const bool own_sounds = line != "chisel 1";  // since 2, each scene has engines and effects of its own
+  if (line.rfind("chisel ", 0) == 0) line = "magpie " + line.substr(7);  // saved before it changed its name
+  if (line.rfind("magpie ", 0) != 0) { if (error) *error = "not a MAGPIE project"; return false; }
+  const size_t scene_params = line == "magpie 1" || line == "magpie 2" ? 16 : line == "magpie 3" ? 24 : static_cast<size_t>(params::kMaxParams);  // devices used to stop at 16 settings, then 24
+  const bool own_sounds = line != "magpie 1";  // since 2, each scene has engines and effects of its own
   int t = -1, playing = 0;
   bool new_scales = false;  // RESONATOR had eight scales once, and a choice is saved as how far along the list it is
   bool lane_reset = false, scenes_saved = false;
@@ -528,7 +580,8 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   std::map<std::string, dsp::SamplePtr> tapes;  // one copy, however many scenes play it
   struct Audio { dsp::SamplePtr sample; dsp::DiskPtr disk; };
   std::map<std::string, Audio> audio;
-  auto fetch = [&](const std::string& path, std::string_view id, double max_s) -> Audio& {
+  auto fetch = [&](const std::string& was_at, std::string_view id, double max_s) -> Audio& {
+    const std::string path = moved(was_at);
     auto& a = audio[path + (id == "stream" ? "|stream" : id == "looper" ? "|" + std::to_string(max_s) : "")];
     if (a.sample || a.disk) return a;
     if (path == "(init)") { a.sample = engine::make_init_sample(); return a; }
@@ -809,4 +862,4 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   return true;
 }
 
-}  // namespace chisel::files
+}  // namespace magpie::files

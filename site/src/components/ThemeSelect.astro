@@ -3,14 +3,14 @@
 // circle toggle: soft dark by default, light when pressed. The choice is saved
 // under the same "starlight-theme" key the landing page reads.
 ---
-<chisel-theme-toggle>
-	<button type="button" class="chisel-theme" aria-pressed="false" aria-label="Light theme">
+<magpie-theme-toggle>
+	<button type="button" class="magpie-theme" aria-pressed="false" aria-label="Light theme">
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"></path></svg>
 	</button>
-</chisel-theme-toggle>
+</magpie-theme-toggle>
 
 <script>
-	class ChiselThemeToggle extends HTMLElement {
+	class MagpieThemeToggle extends HTMLElement {
 		constructor() {
 			super();
 			const button = this.querySelector('button');
@@ -25,15 +25,15 @@
 			sync();
 		}
 	}
-	customElements.define('chisel-theme-toggle', ChiselThemeToggle);
+	customElements.define('magpie-theme-toggle', MagpieThemeToggle);
 </script>
 
 <style>
-	.chisel-theme {
+	.magpie-theme {
 		width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--sl-color-white);
 		background: transparent; color: var(--sl-color-white); cursor: pointer;
 		display: inline-flex; align-items: center; justify-content: center;
 	}
-	.chisel-theme svg { width: 1.15rem; height: 1.15rem; }
-	.chisel-theme:hover { background: var(--sl-color-gray-6); }
+	.magpie-theme svg { width: 1.15rem; height: 1.15rem; }
+	.magpie-theme:hover { background: var(--sl-color-gray-6); }
 </style>

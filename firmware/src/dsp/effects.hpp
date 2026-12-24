@@ -6,7 +6,7 @@
 
 #include "dsp/device.hpp"
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 class Grains final : public Device {
  public:
@@ -114,4 +114,4 @@ class InsertFx final : public Device {
   float spb_ = 22050;
 };
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

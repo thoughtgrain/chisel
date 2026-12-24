@@ -17,7 +17,7 @@
 
 #include "dsp/device.hpp"
 
-namespace chisel::files {
+namespace magpie::files {
 
 // What a WAV header says, without reading the audio.
 struct WavInfo {
@@ -95,4 +95,4 @@ class DiskRecorder final : public dsp::DiskSink {
   std::thread thread_;
 };
 
-}  // namespace chisel::files
+}  // namespace magpie::files

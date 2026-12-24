@@ -41,7 +41,7 @@ int g_fail = 0, g_pass = 0;
     else { ++g_fail; std::fprintf(stderr, "FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); }   \
   } while (0)
 
-using namespace chisel;
+using namespace magpie;
 using surface::Button;
 using surface::Event;
 
@@ -96,7 +96,7 @@ void test_tuning() {
   CHECK(dsp::degrees_per_period(3) == 19);
   CHECK(std::fabs(dsp::tuning(3).hz(19, 60) - 2 * dsp::midi_hz(60)) < 0.1f);  // 19-EDO period is an octave
   CHECK(dsp::tuning(0).hz(-1, 60) < dsp::midi_hz(60));
-  auto dir = std::filesystem::temp_directory_path() / "chisel-test";
+  auto dir = std::filesystem::temp_directory_path() / "magpie-test";
   std::filesystem::create_directories(dir);
   {
     FILE* f = std::fopen((dir / "t.scl").c_str(), "w");
@@ -205,9 +205,9 @@ void test_engine_audio() {
 }
 
 void test_files() {
-  auto dir = std::filesystem::temp_directory_path() / "chisel-test";
+  auto dir = std::filesystem::temp_directory_path() / "magpie-test";
   std::filesystem::create_directories(dir);
-  setenv("CHISEL_ROOT", dir.c_str(), 1);
+  setenv("MAGPIE_ROOT", dir.c_str(), 1);
   std::vector<float> l(1000), r(1000);
   for (size_t i = 0; i < l.size(); ++i) { l[i] = std::sin(static_cast<float>(i) * 0.05f) * 0.5f; r[i] = -l[i]; }
   std::string err;
@@ -1054,7 +1054,7 @@ void test_stream_takes() {
   const std::string said = rg.app.overlay();
   CHECK(said.find("TAKE 0:0") != std::string::npos && said.find("SAVED AS TAKE-T3-") != std::string::npos);
   { auto g = e.lock(); CHECK(!st->card_recording()); }
-  const std::string path = files::sd_root() + "/CHISEL/samples/" + said.substr(said.find("TAKE-T3-"));
+  const std::string path = files::sd_root() + "/MAGPIE/samples/" + said.substr(said.find("TAKE-T3-"));
   files::WavInfo info;
   CHECK(files::probe_wav(path, &info, nullptr) && info.bits == 24 && info.channels == 2 && std::fabs(info.seconds() - 3.0) < 0.05);
   auto back = files::load_wav(path, nullptr);
@@ -1187,7 +1187,7 @@ void test_gen_print() {
     tr.pattern.set_lock(1, 0, 0, -1, 0.3f);
     tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 8; tr.gen.v[2] = 3; tr.gen.v[5] = 3; tr.gen.v[8] = 0;  // MAJ chords
     std::array<engine::GenStep, 16> want;
-    for (int i = 0; i < 16; ++i) want[static_cast<size_t>(i)] = tr.gen.at(i, chisel::dsp::degrees_per_period(tr.source()->tuning()), false);
+    for (int i = 0; i < 16; ++i) want[static_cast<size_t>(i)] = tr.gen.at(i, magpie::dsp::degrees_per_period(tr.source()->tuning()), false);
     const int n = e.print_gen(1);
     CHECK(n == 6 && tr.gen.v[0] == engine::kGenOff);
     bool same = true;
@@ -1358,14 +1358,14 @@ void test_midi_router() {
   CHECK(std::abs(ticks - want) <= 3);
 }
 
-// The stock firmware's jobs CHISEL now matches: count-in, continue, the metronome,
+// The stock firmware's jobs MAGPIE now matches: count-in, continue, the metronome,
 // RECALL, Flex Beat, input config, rec quantize, time correct, takeover.
 void test_parity() {
-  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
-  const std::string root = (std::filesystem::temp_directory_path() / "chisel-settings-test").string();
+  const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+  const std::string root = (std::filesystem::temp_directory_path() / "magpie-settings-test").string();
   std::filesystem::remove_all(root);
-  std::filesystem::create_directories(root + "/CHISEL");
-  setenv("CHISEL_ROOT", root.c_str(), 1);
+  std::filesystem::create_directories(root + "/MAGPIE");
+  setenv("MAGPIE_ROOT", root.c_str(), 1);
   std::vector<float> l(dsp::kBlock), rr(dsp::kBlock), il(dsp::kBlock), ir(dsp::kBlock);
   {  // count-in: a bar of clicks before the sequencer moves; CONTINUE keeps the place
     engine::Engine e;
@@ -1440,7 +1440,7 @@ void test_parity() {
     r.send({0xB0, 16, 120});
     { auto g = r.e.lock(); CHECK(r.e.midi.notes_out == 2); }
     r.send(tap(Button::B1));
-    CHECK(r.app.model().vis != chisel::screen::Model::Vis::List);
+    CHECK(r.app.model().vis != magpie::screen::Model::Vis::List);
   }
   {  // every job reachable without a pad: the ENCODER, its push, B1-B3 and SHIFT
     Rig r;
@@ -1453,7 +1453,7 @@ void test_parity() {
     { auto g = r.e.lock(); r.e.replace(1, 0, "empty"); }
     r.send(tap(Button::PadBank));
     r.send(tap(Button::EncoderPush));                            // an empty track: push picks a sound
-    CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+    CHECK(r.app.model().vis == magpie::screen::Model::Vis::List);
     r.send(tap(Button::EncoderPush));
     { auto g = r.e.lock(); CHECK(r.e.track(1).source()->id() != "empty"); }
     // EFFECTS: turn past the chain to + ADD, push picks one; push held and turned moves it; ERASE + push removes
@@ -1463,12 +1463,12 @@ void test_parity() {
     for (int i = 0; i < 12; ++i) r.send(cw);
     CHECK(r.app.model().device == "+ ADD");
     r.send(tap(Button::EncoderPush));
-    CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+    CHECK(r.app.model().vis == magpie::screen::Model::Vis::List);
     r.send(tap(Button::EncoderPush));
     { auto g = r.e.lock(); CHECK(r.e.track(1).lane.size() == n0 + 1); }
     const int added = r.app.pos();
     r.send(join({down(Button::EncoderPush), ccw, up(Button::EncoderPush)}));
-    CHECK(r.app.pos() == added - 1 && r.app.model().vis != chisel::screen::Model::Vis::List);
+    CHECK(r.app.pos() == added - 1 && r.app.model().vis != magpie::screen::Model::Vis::List);
     r.send(join({down(Button::Erase), tap(Button::EncoderPush), up(Button::Erase)}));
     { auto g = r.e.lock(); CHECK(r.e.track(1).lane.size() == n0); }
     // B2 MODS: tap shows the modulators; hold it and turn a knob to map the selected one
@@ -1557,7 +1557,7 @@ void test_parity() {
     { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).lane[0]->get(0) - static_cast<float>(far) / 127.0f) < 0.02f); }
     // saved to the card, and a fresh start reads it back
     std::string text;
-    if (FILE* f = std::fopen((root + "/CHISEL/settings.txt").c_str(), "r")) { char b[1024]; size_t n = std::fread(b, 1, sizeof b, f); text.assign(b, n); std::fclose(f); }
+    if (FILE* f = std::fopen((root + "/MAGPIE/settings.txt").c_str(), "r")) { char b[1024]; size_t n = std::fread(b, 1, sizeof b, f); text.assign(b, n); std::fclose(f); }
     CHECK(text.find("takeover2 2 0") != std::string::npos);
     Rig r2;
     r2.app.start();
@@ -1578,7 +1578,7 @@ void test_parity() {
     { auto g = r.e.lock(); v = d->get(0); }
     CHECK(v > 0.5f && v < 0.65f);
   }
-  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
   std::filesystem::remove_all(root);
   {  // takeover: INSTANT jumps, SCALED moves toward the knob, CATCH waits
     Rig r;
@@ -1658,7 +1658,7 @@ void test_midi_sync() {
     p.feed(std::vector<uint8_t>{0xE1, 0, 64}); CHECK(e.track(1).source()->bend == 0.0f);
     CHECK(e.track(0).source()->bend == 0.0f);
   }
-  for (int sync : {E::kSyncClock, E::kSyncMtc}) {  // one CHISEL leads, another follows, for 30 s
+  for (int sync : {E::kSyncClock, E::kSyncMtc}) {  // one MAGPIE leads, another follows, for 30 s
     E a, b;
     { auto g = a.lock(); a.midi.clock_out = sync; a.set_bpm(117.3f); }
     { auto g = b.lock(); b.midi.clock_in = sync; b.set_bpm(sync == E::kSyncMtc ? 117.3f : 92); }
@@ -1701,10 +1701,10 @@ void test_midi_sync() {
     p.feed(std::vector<uint8_t>{0xF0, 0x7F, 0x7F, 1, 1, 0x61, 0, 10, 0, 0xF7}); CHECK(std::fabs(e.beat() - 20.0) < 1e-6);  // 01:00:10:00
   }
   {  // ports: found, plugged in later, unplugged, picked by name
-    const std::string d = (std::filesystem::temp_directory_path() / "chisel-ports").string();
+    const std::string d = (std::filesystem::temp_directory_path() / "magpie-ports").string();
     std::filesystem::remove_all(d); std::filesystem::create_directories(d);
     const std::string x = d + "/jack", y = d + "/usb0";
-    setenv("CHISEL_MIDI", (x + "," + y).c_str(), 1);
+    setenv("MAGPIE_MIDI", (x + "," + y).c_str(), 1);
     midi::Ports ports;
     CHECK(mkfifo(x.c_str(), 0600) == 0);
     ports.refresh(midi::find_ports(), 2, ""); CHECK(ports.size() == 1);
@@ -1716,7 +1716,7 @@ void test_midi_sync() {
     ports.refresh(midi::find_ports(), 3, x); CHECK(ports.size() == 1 && ports.info(0).path == x);
     std::filesystem::remove(x);
     ports.refresh(midi::find_ports(), 3, x); CHECK(ports.size() == 0);
-    unsetenv("CHISEL_MIDI");
+    unsetenv("MAGPIE_MIDI");
     std::filesystem::remove_all(d);
   }
 }
@@ -1928,10 +1928,10 @@ void test_tape() {
     run(rg.e, 6);
     rg.send(tap(Button::Loop));
     { auto g = rg.e.lock(); CHECK(!rg.e.track(0).tape.empty()); }
-    CHECK(rg.app.model().vis == chisel::screen::Model::Vis::Tape && rg.app.model().b[2] == "PRESS");
+    CHECK(rg.app.model().vis == magpie::screen::Model::Vis::Tape && rg.app.model().b[2] == "PRESS");
     rg.send(tap(Button::B2));
     { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.empty() && rg.e.track(0).pattern.rows[0][0].on); }
-    ::mkdir((files::sd_root() + "/CHISEL").c_str(), 0755); ::mkdir(files::samples_dir().c_str(), 0755);
+    ::mkdir((files::sd_root() + "/MAGPIE").c_str(), 0755); ::mkdir(files::samples_dir().c_str(), 0755);
     std::vector<float> tone(static_cast<size_t>(dsp::kSr * 5.2f), 0.2f);
     std::string err;
     const std::string wav = files::samples_dir() + "/0-loop.wav";
@@ -2004,11 +2004,11 @@ void test_song() {
     CHECK(std::fabs(b.track(0).source()->get(3) - was) < 1e-4f);
   }
   {  // a long message wraps: its last word is on the screen, not lost off the edge
-    chisel::screen::Model m;
-    chisel::display::Canvas a, b;
-    m.overlay = "NOTHING TO PRESS YET · PRESS PLAY AND PLAY SOMETHING"; chisel::screen::render(a, m);
-    m.overlay = "NOTHING TO PRESS YET · PRESS PLAY AND PLAY SOMETHINK"; chisel::screen::render(b, m);
-    CHECK(!chisel::display::diff(a, b).empty());
+    magpie::screen::Model m;
+    magpie::display::Canvas a, b;
+    m.overlay = "NOTHING TO PRESS YET · PRESS PLAY AND PLAY SOMETHING"; magpie::screen::render(a, m);
+    m.overlay = "NOTHING TO PRESS YET · PRESS PLAY AND PLAY SOMETHINK"; magpie::screen::render(b, m);
+    CHECK(!magpie::display::diff(a, b).empty());
   }
   {  // the song: from the top, each part its bars, and it ends
     engine::Engine e;
@@ -2042,7 +2042,7 @@ void test_song() {
     for (int i = 0; i < 12; ++i) rg.send({0xB0, 100, 0x01});
     CHECK(rg.app.model().b[2] == "ADD");
     rg.send(tap(Button::B3));
-    CHECK(rg.app.model().vis == chisel::screen::Model::Vis::List);
+    CHECK(rg.app.model().vis == magpie::screen::Model::Vis::List);
     rg.send(tap(Button::B1));
     rg.send(scenes());
     rg.send(pad(2));                                    // store scene 2
@@ -2207,7 +2207,7 @@ void test_scene_sounds() {
     std::string text;
     { std::ifstream f(files::projects_dir() + "/older/project.txt"); std::string ln; bool in_scene = false;
       while (std::getline(f, ln)) {
-        if (ln == "chisel 4") ln = "chisel 1";
+        if (ln == "magpie 4") ln = "magpie 1";
         if (ln.rfind("scene ", 0) == 0) in_scene = true;
         if (in_scene && (ln.rfind("touch", 0) == 0 || ln.rfind("drums", 0) == 0 || ln.rfind("sample", 0) == 0 || ln.rfind("mod ", 0) == 0 || ln.rfind("arp ", 0) == 0)) continue;
         text += ln + "\n";
@@ -2337,11 +2337,11 @@ void test_scene_sounds() {
     { auto g = rg.e.lock(); CHECK(rg.e.track(1).pattern.length == 32); }
     rg.send(join({tap(Button::Sample), tap(Button::Seq)}));
     rg.send(tap(Button::B3)); rg.send(tap(Button::B1));  // NOTE, and its last page
-    CHECK(rg.app.model().vis == chisel::screen::Model::Vis::Press && rg.app.model().rows[0][0].label == "PRESS");
+    CHECK(rg.app.model().vis == magpie::screen::Model::Vis::Press && rg.app.model().rows[0][0].label == "PRESS");
     rg.send({0xB0, 16, 0}); rg.send({0xB0, 16, 60}); rg.send({0xB0, 16, 100});
     { auto g = rg.e.lock(); const auto& st = rg.e.track(1).pattern.rows[0][2]; bool any = false; for (auto& x : rg.e.track(1).pattern.rows[0]) any |= x.lean > 0; (void)st; CHECK(any || !rg.e.track(1).pattern.rows[0][0].on); }
     rg.send(tap(Button::B3)); rg.send(tap(Button::B3));  // VALUES, and the sound
-    CHECK(rg.app.model().vis == chisel::screen::Model::Vis::Grid);
+    CHECK(rg.app.model().vis == magpie::screen::Model::Vis::Grid);
     rg.send(scenes());
     rg.send(pad(2));
     { auto g = rg.e.lock(); CHECK(rg.e.scene_stored(1) && rg.e.playing_scene() == 1); rg.e.replace(1, 0, "swarm"); }
@@ -2561,7 +2561,7 @@ void test_lean() {
 // Presets: every factory one loads whole, sounds, and isn't another one again.
 void test_presets() {
   std::filesystem::remove_all(files::presets_dir());  // from the last time this ran
-  auto& lib = chisel::modules::Library::get();
+  auto& lib = magpie::modules::Library::get();
   lib.scan_presets(files::presets_dir());
   std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
   for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper"}) {
@@ -2645,9 +2645,9 @@ void test_presets() {
 void test_words() {
   CHECK(in_words("TRACK 2 · LATTICE") == "track 2, lattice"); CHECK(in_words("PAGE −") == "page back"); CHECK(in_words("△1 → □2") == "triangle 1 to square 2"); CHECK(in_words("— ").find("none") != std::string::npos);
   for (const char* s : {"", "·", "\xE2\x96", "+ ADD A SOUND", "ÿ\x01\x7f"}) for (char c : in_words(s)) CHECK(c >= 32 && c < 127);  // it travels as 7-bit MIDI
-  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
-  setenv("CHISEL_ROOT", "/tmp/chisel-words", 1);
-  std::filesystem::remove_all("/tmp/chisel-words"); std::filesystem::create_directories("/tmp/chisel-words/CHISEL");
+  const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+  setenv("MAGPIE_ROOT", "/tmp/magpie-words", 1);
+  std::filesystem::remove_all("/tmp/magpie-words"); std::filesystem::create_directories("/tmp/magpie-words/MAGPIE");
   Rig r; r.app.start();
   auto wait = [&](int ms) { std::string all; for (int i = 0; i < ms / 20; ++i) { const int n = r.app.spoken_count(); r.t += 20; r.app.tick(r.t); if (r.app.spoken_count() != n) all += "[" + r.app.spoken() + "]"; } return all; };
   auto has = [](const std::string& s, const char* w) { return s.find(w) != std::string::npos; };
@@ -2673,7 +2673,7 @@ void test_words() {
     }
   }
   {  // TEXT AND TOUCH: kept, and drawn
-    std::ofstream("/tmp/chisel-words/CHISEL/settings.txt") << "ease 1 0\nspeak 0\n";
+    std::ofstream("/tmp/magpie-words/MAGPIE/settings.txt") << "ease 1 0\nspeak 0\n";
     Rig q; q.app.start(); CHECK(q.app.model().large);
     display::Canvas big, small; auto m = q.app.model(); screen::render(big, m); m.large = false; screen::render(small, m);
     int differ = 0; for (int i = 0; i < display::kWidth * display::kHeight; ++i) differ += big.data()[i] != small.data()[i]; CHECK(differ > 5000);
@@ -2681,7 +2681,7 @@ void test_words() {
     q.send(tap(Button::Seq)); q.send(tap(Button::Seq)); q.send(tap(Button::PadFx)); q.send({0x99, surface::kPadNotes[0], 20}); q.send({0xA9, surface::kPadNotes[0], 32});
     CHECK(q.e.macros()[0].value > 0.4f);  // LIGHT: a quarter of the force is nearly half the value
   }
-  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
 }
 
 // The settings that used to do nothing, and what each is for.
@@ -2781,9 +2781,9 @@ void test_settings_work() {
 // My own tunings and wavetables, loaded from the card and kept with the project.
 void test_user_files() {
   namespace fs = std::filesystem;
-  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
-  setenv("CHISEL_ROOT", "/tmp/chisel-user", 1);
-  fs::remove_all("/tmp/chisel-user"); fs::create_directories(files::tunings_dir()); fs::create_directories(files::wavetables_dir()); fs::create_directories(files::samples_dir());
+  const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+  setenv("MAGPIE_ROOT", "/tmp/magpie-user", 1);
+  fs::remove_all("/tmp/magpie-user"); fs::create_directories(files::tunings_dir()); fs::create_directories(files::wavetables_dir()); fs::create_directories(files::samples_dir());
   std::ofstream(files::tunings_dir() + "/five.scl") << "! five.scl\nFive equal\n 5\n!\n 240.\n 480.\n 720.\n 960.\n 2/1\n";
   std::ofstream(files::tunings_dir() + "/broken.scl") << "Broken\n3\n100.\nhello\n2/1\n";
   std::vector<float> w;  // two frames: a sine, then its third harmonic
@@ -2833,7 +2833,7 @@ void test_user_files() {
   engine::Engine e; err.clear();
   CHECK(files::load_project(e, "mine", &err)); CHECK(err.empty()); CHECK(dsp::tuning(11).size() == 5); CHECK(files::user_table().name == "two.wav");
   dsp::set_user_tuning(plain); dsp::set_user_table({});
-  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
 }
 
 // Leaving a scene doesn't cut its echoes off, and saving doesn't stop the music.
@@ -3055,7 +3055,7 @@ void test_flow() {
     CHECK(roll(true) > 0.7 * roll(false) && roll(false) > 1);
   }
   {  // buttons beside a turning knob, and controls beside the pads: every way I found to be moved by accident
-    auto at = [](Rig& r) { const auto m = r.app.model(); return m.view + " " + m.page + " " + std::to_string(r.app.track()) + (m.vis == chisel::screen::Model::Vis::List ? " list" : ""); };
+    auto at = [](Rig& r) { const auto m = r.app.model(); return m.view + " " + m.page + " " + std::to_string(r.app.track()) + (m.vis == magpie::screen::Model::Vis::List ? " list" : ""); };
     for (const auto& go : std::vector<std::vector<uint8_t>>{{}, tap(Button::B2), tap(Button::KnobFx), tap(Button::PadFx), tap(Button::Mute), tap(Button::SampleRecord), scenes()}) {
       Rig r; r.app.guard(true); r.app.start(); r.send(go, 500);
       r.t += 1000; r.app.tick(r.t);
@@ -3068,15 +3068,15 @@ void test_flow() {
       r.send({0x89, surface::kPadNotes[9], 0}, 10);
     }
     Rig r; r.app.start();
-    r.send(tap(Button::EncoderPush)); CHECK(r.app.model().vis != chisel::screen::Model::Vis::List);  // a push never opens the list that swaps the sound
+    r.send(tap(Button::EncoderPush)); CHECK(r.app.model().vis != magpie::screen::Model::Vis::List);  // a push never opens the list that swaps the sound
     r.send(tap(Button::B2)); r.send(tap(Button::Sample)); CHECK(r.app.model().page == "1/6");      // SAMPLE comes home, to the first page
     r.send(tap(Button::KnobFx)); r.send(down(Button::KnobFx)); r.send({0xB0, 100, 1}); r.send(up(Button::KnobFx)); CHECK(r.app.view() == View::Effects && r.app.pos() == 2);
-    r.send(sh(pad(16))); r.send(sh(pad(16))); CHECK(r.app.view() == View::Sound && r.app.model().vis != chisel::screen::Model::Vis::List);
+    r.send(sh(pad(16))); r.send(sh(pad(16))); CHECK(r.app.view() == View::Sound && r.app.model().vis != magpie::screen::Model::Vis::List);
   }
   {  // a project from when STRIKE could have a second sound opens without it, in every scene too
-    const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
-    setenv("CHISEL_ROOT", "/tmp/chisel-flow", 1);
-    std::filesystem::remove_all("/tmp/chisel-flow"); std::filesystem::create_directories(files::projects_dir());
+    const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+    setenv("MAGPIE_ROOT", "/tmp/magpie-flow", 1);
+    std::filesystem::remove_all("/tmp/magpie-flow"); std::filesystem::create_directories(files::projects_dir());
     std::string err;
     { HeapEngine h; auto& e = *h; { auto g = e.lock(); e.replace(0, 0, "lattice"); CHECK(e.set_second(0, "swarm")); e.track(0).mods[0].targets[0] = {3, 0, 0.5f}; e.store_scene(0); e.store_scene(2); }
       CHECK(files::save_project(e, "old", &err)); }
@@ -3089,7 +3089,7 @@ void test_flow() {
     CHECK(files::load_project(e, "old", &err) && e.track(0).source()->id() == "strike" && !e.track(0).second() && e.track(0).mods[0].targets[0].pos == 2);
     for (int i : {0, 2}) CHECK(e.scene(i).devices[0][0].id == "strike" && e.scene(i).devices[0][1].id == "grains" && e.scene(i).mods[0][0].targets[0].pos == 2);
     e.cue_scene(2); CHECK(!e.track(0).second());
-    if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+    if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
   }
   {  // what the panel sends that nobody did: other firmwares for the MPC Sample met these too
     Rig r; r.app.guard(true); r.app.start();
@@ -3302,9 +3302,9 @@ void test_steps() {
     CHECK(s.on && s.span == 4 && std::fabs(s.steps() - 4) < 0.01f);
     CHECK(s.note == 0 && s.chord[0] == 2 && s.chord[1] == 4);  // the chord I'd just played
     CHECK(!step(r, 0, 5).on);
-    std::string err; setenv("CHISEL_ROOT", "/tmp/chisel-steps", 1); std::filesystem::remove_all("/tmp/chisel-steps"); std::filesystem::create_directories(files::projects_dir());
+    std::string err; setenv("MAGPIE_ROOT", "/tmp/magpie-steps", 1); std::filesystem::remove_all("/tmp/magpie-steps"); std::filesystem::create_directories(files::projects_dir());
     CHECK(files::save_project(r.e, "SPAN", &err)); { auto g = r.e.lock(); r.e.track(0).pattern = engine::Pattern{}; CHECK(files::load_project(r.e, "SPAN", &err)); }
-    CHECK(step(r, 0, 2).span == 4); unsetenv("CHISEL_ROOT");
+    CHECK(step(r, 0, 2).span == 4); unsetenv("MAGPIE_ROOT");
     r.send(on(2), 1000); r.send(on(5), 400); r.send(off(5), 50); r.send(off(2), 50); CHECK(step(r, 0, 2).span == 0 && step(r, 0, 2).on);
     r.send(on(4), 1000); r.send(on(3), 400); r.send(join({off(3), off(4)}), 50); CHECK(!step(r, 0, 3).on && !step(r, 0, 4).on);  // the end isn't before the start
     // across the pages: hold, + for the next sixteen (made), tap
@@ -3437,7 +3437,7 @@ void test_sound_eq() {
   const std::string path = files::projects_dir() + "/eq-try/project.txt"; std::string t = files::load_text(path); CHECK(!t.empty());
   std::istringstream in(t); std::ostringstream old; std::string ln;
   while (std::getline(in, ln)) {
-    if (ln == "chisel 4") ln = "chisel 3";
+    if (ln == "magpie 4") ln = "magpie 3";
     std::istringstream w(ln); std::vector<std::string> v; for (std::string x; w >> x;) v.push_back(x);
     if (v.empty() || v[0] == "tone") { if (v.empty()) old << "\n"; continue; }
     if (v[0] == "sdev") v.erase(v.begin() + 2 + 24, v.begin() + 2 + 30);
@@ -3511,9 +3511,38 @@ void test_ott() {
   CHECK(k.app.model().dv.nb == 64); const auto hat = play(4); const int hat_at = peak(hat); const auto kick = play(0); CHECK(peak(kick) < 25); CHECK(hat_at > 35);
 }
 
+// It was called CHISEL: a card from then comes across whole, once, and its projects open.
+void test_renamed() {
+  namespace fs = std::filesystem;
+  const fs::path sd = files::sd_root(), old = sd / "CHISEL", now = sd / "MAGPIE";
+  fs::remove_all(old); fs::remove(now / "from-chisel.txt"); fs::remove_all(now / "projects/WAS-CHISEL"); fs::remove(now / "samples/was.wav");
+  std::string err; { engine::Engine e; e.main_db = -3; CHECK(files::save_project(e, "WAS-CHISEL", &err)); }
+  std::string t = files::load_text((now / "projects/WAS-CHISEL/project.txt").string()); CHECK(t.rfind("magpie 4", 0) == 0);
+  // back to how CHISEL would have left it, playing a sample from its own folder
+  std::vector<float> tone(4410); for (size_t k = 0; k < tone.size(); ++k) tone[k] = 0.3f * std::sin(static_cast<float>(k) * 0.05f);
+  fs::create_directories(old / "samples"); fs::create_directories(old / "projects/WAS-CHISEL"); fs::create_directories(old / "presets");
+  CHECK(files::save_wav((old / "samples/was.wav").string(), tone, tone, &err));
+  t.replace(0, 6, "chisel"); const auto dev = t.find("\ndevice strike"); CHECK(dev != std::string::npos);
+  CHECK(files::save_text((old / "projects/WAS-CHISEL/project.txt").string(), t)); fs::remove_all(now / "projects/WAS-CHISEL");
+  CHECK(files::save_text((old / "presets/MINE.preset").string(), "old")); CHECK(files::save_text((now / "presets/MINE.preset").string(), "new"));
+  int told = 0; const auto m = files::bring_from_chisel([&](int, int all) { ++told; CHECK(all == 2); });
+  CHECK(m.ran && m.copied == 2 && m.failed == 0 && told == 2);
+  CHECK(fs::exists(now / "samples/was.wav") && fs::exists(old / "samples/was.wav"));       // copied, not moved
+  CHECK(files::load_text((now / "presets/MINE.preset").string()) == "new");                // nothing of MAGPIE's is replaced
+  CHECK(!files::bring_from_chisel().ran);                                                  // once
+  engine::Engine e; CHECK(files::load_project(e, "WAS-CHISEL", &err)); CHECK(std::fabs(e.main_db + 3) < 0.01f);
+  // a sample it names in the old folder plays from the new one, so the old one can go
+  std::string p; { engine::Engine s; s.replace(0, 0, "sampler"); auto got = files::load_wav((now / "samples/was.wav").string(), &err); CHECK(got != nullptr); s.track(0).source()->set_sample(got); CHECK(files::save_project(s, "WAS-SAMPLE", &err)); p = files::load_text((now / "projects/WAS-SAMPLE/project.txt").string()); }
+  const std::string ref = (now / "samples/was.wav").string(), was = (old / "samples/was.wav").string(); CHECK(p.find(ref) != std::string::npos);
+  for (size_t at; (at = p.find(ref)) != std::string::npos;) p.replace(at, ref.size(), was);
+  CHECK(files::save_text((now / "projects/WAS-SAMPLE/project.txt").string(), p)); fs::remove_all(old);
+  engine::Engine b; CHECK(files::load_project(b, "WAS-SAMPLE", &err)); CHECK(b.track(0).source()->held() && b.track(0).source()->held()->path == ref);
+  fs::remove(now / "from-chisel.txt"); fs::remove(now / "presets/MINE.preset");
+}
+
 // Presets for every effect: heard on the way past, on when they were off, and none of them silent or a jump scare.
 void test_fx_presets() {
-  std::filesystem::remove_all(files::presets_dir()); auto& lib = chisel::modules::Library::get(); lib.scan_presets(files::presets_dir());
+  std::filesystem::remove_all(files::presets_dir()); auto& lib = magpie::modules::Library::get(); lib.scan_presets(files::presets_dir());
   std::vector<float> dl, dr;
   {  // a bar of drums with a chord in it
     engine::Engine e; e.replace(0, 0, "strike"); e.replace(1, 0, "swarm"); e.main_comp = 0; std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
@@ -3615,8 +3644,8 @@ void test_scales() {
   }
   CHECK(scale_text(kLydian) == "1 2 3 #4 5 6 7" && scale_text(7) == "1 b2 b3 4 b5 b6 b7");
   CHECK(!takes_scales(8) && !takes_scales(9) && !takes_scales(7) && !takes_scales(10));
-  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
-  setenv("CHISEL_ROOT", "/tmp/chisel-scales", 1); std::filesystem::remove_all("/tmp/chisel-scales"); std::filesystem::create_directories(files::projects_dir());
+  const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+  setenv("MAGPIE_ROOT", "/tmp/magpie-scales", 1); std::filesystem::remove_all("/tmp/magpie-scales"); std::filesystem::create_directories(files::projects_dir());
   {
     Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); r.e.replace(1, 0, "sampler"); for (int t = 0; t < 2; ++t) r.e.track(t).pattern = engine::Pattern{}; } r.app.start();
     auto played = [&](int p) { r.send(pad(p)); r.send(tap(Button::Seq)); r.send(pad(1)); auto g = r.e.lock(); auto& st = r.e.track(r.app.track()).pattern.rows[0][0]; const int n = st.note; st = engine::Step{}; g.unlock(); r.send(tap(Button::Sample)); return n; };
@@ -3646,7 +3675,7 @@ void test_scales() {
     const auto k = text.find("scales 2\n"); CHECK(k != std::string::npos); text.erase(k, 9); { std::ofstream f(path); f << text; }
     auto g = r.e.lock(); CHECK(files::load_project(r.e, "OLD", &err)); CHECK(r.e.track(0).lane[static_cast<size_t>(at)]->text(si) == "WHOLE");
   }
-  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
 }
 
 // APX: every key off by its own amount, always the same one; then glitches of the note itself, with
@@ -3693,9 +3722,9 @@ void test_apx() {
 // Every button does something, or says why not, wherever I am; and there's always a way out.
 void test_button_pass() {
   using V = std::function<void(Rig&)>;
-  const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
-  setenv("CHISEL_ROOT", "/tmp/chisel-buttons", 1);
-  std::filesystem::remove_all("/tmp/chisel-buttons"); std::filesystem::create_directories(files::projects_dir()); std::filesystem::create_directories(files::samples_dir());
+  const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+  setenv("MAGPIE_ROOT", "/tmp/magpie-buttons", 1);
+  std::filesystem::remove_all("/tmp/magpie-buttons"); std::filesystem::create_directories(files::projects_dir()); std::filesystem::create_directories(files::samples_dir());
   auto sh = [](Button b) { return join({down(Button::Shift), tap(b), up(Button::Shift)}); };
   const std::vector<V> places = {[](Rig&) {}, [&](Rig& r) { r.send(tap(Button::KnobFx)); }, [&](Rig& r) { r.send(tap(Button::PadFx)); }, [&](Rig& r) { r.send(sh(Button::PadFx)); }, [&](Rig& r) { r.send(tap(Button::Seq)); }, [&](Rig& r) { r.send(sh(Button::Seq)); }, [&](Rig& r) { r.send(scenes()); },
     [&](Rig& r) { r.send(tap(Button::Mute)); }, [&](Rig& r) { r.send(tap(Button::SampleRecord)); }, [&](Rig& r) { r.send(tap(Button::SampleSelect)); }, [&](Rig& r) { r.send(tap(Button::B3)); }, [&](Rig& r) { r.send(sh(Button::B3)); }, [&](Rig& r) { r.send(sh(Button::EncoderPush)); }, [&](Rig& r) { r.send(sh(Button::TapTempo)); },
@@ -3794,13 +3823,13 @@ void test_button_pass() {
     Rig r; r.app.start();
     CHECK(r.app.try_module("bad.syn", "out = saw(nope)\n").rfind("1", 0) == 0);
   }
-  if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
 }
 
 // Synths and effects from files: what they can say, what they sound like, and every mistake
 // answered with the line it's on.
 void test_modules() {
-  using chisel::modules::Library;
+  using magpie::modules::Library;
   auto& lib = Library::get();
   std::string err;
   std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
@@ -3836,8 +3865,8 @@ void test_modules() {
     for (int k = 0; k < 4000; ++k) {
       std::string t = "out = ";
       for (int n = 0; n < 1 + static_cast<int>(rng.next() % 14); ++n) t += pieces[rng.next() % std::size(pieces)];
-      chisel::modules::Problem p;
-      auto m = chisel::modules::compile("fuzz.syn", t, &p);
+      magpie::modules::Problem p;
+      auto m = magpie::modules::compile("fuzz.syn", t, &p);
       CHECK(m || !p.text.empty());
     }
     for (const char* t : {"out = 1 / 0", "x = x * 3 + 1\nout = x", "out = 1e30 * 1e30 * sine(note)", "out = delay(noise(), -5, 500)", "out = lowpass(noise(), 0/0 - 1e30, 9999)", "out = sine(1e38) ^ 99", "out = pick(1e30, 1, 2, 3) * hold(noise(), -9)", "out = fold(1e20 * noise()) + crush(noise(), -99)", "out = smooth(1e30*1e30, 0) + envelope(-1,-1,-1,-1)"}) {
@@ -3904,7 +3933,7 @@ void test_modules() {
     rg.send(tap(Button::B3));
     CHECK(to("OOPS.SYN"));
     rg.send(tap(Button::EncoderPush));
-    CHECK(rg.app.overlay().find("LINE 2: I DON'T KNOW HITT") == 0 && rg.app.model().vis == chisel::screen::Model::Vis::List);
+    CHECK(rg.app.overlay().find("LINE 2: I DON'T KNOW HITT") == 0 && rg.app.model().vis == magpie::screen::Model::Vis::List);
     rg.send(tap(Button::B1)); rg.send(tap(Button::B3));
     CHECK(to("MY KALIMBA")); rg.send(tap(Button::EncoderPush));
     { auto g = rg.e.lock(); CHECK(rg.e.track(0).source()->id() == "lattice" && rg.e.track(0).source()->text(0) == "PLUCK"); }
@@ -3954,7 +3983,7 @@ void test_default_project() {
   r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)}));
   CHECK(r.app.model().visual_big == "+ ADD A SOUND");
   r.send(pad(7));
-  CHECK(r.app.model().vis == chisel::screen::Model::Vis::List);
+  CHECK(r.app.model().vis == magpie::screen::Model::Vis::List);
   r.send(tap(Button::B3));
   { auto gg = r.e.lock(); CHECK(r.e.track(1).source()->id() != "empty"); }
 }
@@ -3962,8 +3991,8 @@ void test_default_project() {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc > 1) {  // only these: chisel-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  if (argc > 1) {  // only these: magpie-tests steps screens:steps
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -4007,7 +4036,7 @@ int main(int argc, char** argv) {
   test_steps();
   test_erase();
   test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_fx_presets();
+  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_fx_presets();
   test_first_time();
   test_gen_engines();
   test_screens();

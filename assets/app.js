@@ -1,4 +1,4 @@
-/* CHISEL's homepage: the tables and the device library come from docs/data/chisel-map.json,
+/* MAGPIE's homepage: the tables and the device library come from docs/data/magpie-map.json,
    the same file the firmware and the docs are generated from. */
 (function () {
   'use strict';
@@ -34,7 +34,7 @@
       body.appendChild(el('tr', null, [
         el('th', { scope: 'row' }, [el('span', { class: 'lbl', text: l.label })]),
         el('td', null, [l.shift ? el('span', { class: 'lbl sh', text: l.shift }) : '—']),
-        el('td', null, [l.chisel + (l.shiftChisel ? '. SHIFT: ' + l.shiftChisel : '')]),
+        el('td', null, [l.magpie + (l.shiftMagpie ? '. SHIFT: ' + l.shiftMagpie : '')]),
         el('td', { text: l.s4 }),
         el('td', null, [el('span', { class: 'fit ' + l.fit, text: l.fit })])
       ]));
@@ -42,7 +42,7 @@
     var ps = document.getElementById('padshift-rows');
     ps.textContent = '';
     MAP.padShift.forEach(function (p) {
-      ps.appendChild(el('tr', null, [el('th', { scope: 'row', text: String(p.pad) }), el('td', null, [el('span', { class: 'lbl', text: p.label })]), el('td', { text: p.chisel })]));
+      ps.appendChild(el('tr', null, [el('th', { scope: 'row', text: String(p.pad) }), el('td', null, [el('span', { class: 'lbl', text: p.label })]), el('td', { text: p.magpie })]));
     });
   }
 
@@ -118,14 +118,14 @@
   }
 
   /* ----------------------------------------------------------- init */
-  function attempt(f) { try { f(); } catch (e) { console.error('CHISEL:', e); } }
+  function attempt(f) { try { f(); } catch (e) { console.error('MAGPIE:', e); } }
   function init() {
     attempt(buildTheme);
     attempt(renderHero);
-    fetch('docs/data/chisel-map.json', { cache: 'no-cache' })
+    fetch('docs/data/magpie-map.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (json) { MAP = json; [renderLabels, buildApx, renderLibrary].forEach(attempt); })
-      .catch(function (e) { console.error('CHISEL: could not load the map. If you opened this file straight from disk, serve the folder instead (python3 -m http.server).', e); });
+      .catch(function (e) { console.error('MAGPIE: could not load the map. If you opened this file straight from disk, serve the folder instead (python3 -m http.server).', e); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build docs/data/chisel-map.json, the single source of truth for CHISEL.
+"""Build docs/data/magpie-map.json, the single source of truth for MAGPIE.
 
 The walkthrough site reads this file at runtime, and the docs describe it,
 so edit the tables here and re-run:
@@ -18,7 +18,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "docs" / "data" / "chisel-map.json"
+OUT = ROOT / "docs" / "data" / "magpie-map.json"
 
 # ---------------------------------------------------------------- tracks
 # The S-4 identifies tracks and modulators by its action-button shapes.
@@ -61,8 +61,8 @@ def page(*rows):
 
 # --------------------------------------------------------------- devices
 # Core devices follow the parameter shapes of the sculpting sampler that
-# inspired CHISEL, under CHISEL's own plain names. STRIKE and LATTICE are
-# CHISEL's instruments and fit the same 2 pages x 8 parameter shape.
+# inspired MAGPIE, under MAGPIE's own plain names. STRIKE and LATTICE are
+# MAGPIE's instruments and fit the same 2 pages x 8 parameter shape.
 DEVICES = [
     # ---------------- SOURCE
     {"id": "stream", "slot": "source", "name": "STREAM", "kind": "core",
@@ -366,32 +366,32 @@ MODULATORS = {
 }
 
 # ------------------------------------------------------------ label map
-# Every printed MPC Sample label, and what it does in CHISEL.
-# "fit" says how well the printed word already describes the CHISEL job.
+# Every printed MPC Sample label, and what it does in MAGPIE.
+# "fit" says how well the printed word already describes the MAGPIE job.
 LABELS = [
-    {"label": "SAMPLE", "shift": "INPUT CONFIG", "chisel": "SOUND, the home screen: the pads play the track, the knobs shape its engine", "shiftChisel": "which inputs it hears, how loud, and monitoring", "s4": "[TRACK]", "fit": "good"},
-    {"label": "SEQ", "shift": "STEP EDIT", "chisel": "STEPS: this track's pattern, a step to a pad. Again: SCENES, the sections of a song", "shiftChisel": "STEP EDIT, one step in detail", "s4": "[SCENE]", "fit": "good"},
-    {"label": "PAD FX", "shift": "FLEX BEAT", "chisel": "PERFORM: 12 macros set by pressure, and the engine's actions", "shiftChisel": "FLEX BEAT: repeats, reverse, half speed, tape stop and gate", "s4": "[PERFORM]", "fit": "exact"},
-    {"label": "KNOB FX", "shift": "FX SELECT", "chisel": "EFFECTS: the track's chain, and the modulators. Hold it and a pad picks a slot", "shiftChisel": "choose what goes in the selected slot", "s4": "device buttons and [MOD]", "fit": "exact"},
-    {"label": "MUTE", "shift": "UNMUTE ALL", "chisel": "MIX: mute, solo, level, pan, filter and sends", "shiftChisel": "unmute every track", "s4": "[MIX]", "fit": "good"},
-    {"label": "16 LEVELS", "shift": "TYPE", "chisel": "the pads play a scale; on LOOPER and STREAM, the loop at 16 pitches", "shiftChisel": "scale, velocity or tune", "s4": "(MIDI keyboard)", "fit": "good"},
-    {"label": "CHOP", "shift": "NOTE ON", "chisel": "slices of the sample on the pads (SAMPLER, STRETCH)", "shiftChisel": "slices held, or played out", "s4": "(none)", "fit": "exact"},
-    {"label": "LOOP", "shift": "REVERSE", "chisel": "loops the sample on SAMPLER and STRETCH; on anything else, presses what was just played onto the track's tape", "shiftChisel": "reverse", "s4": "REVERSE action", "fit": "exact"},
-    {"label": "SHIFT", "shift": None, "chisel": "hold it for what's printed under each control, and K1-K3's second three", "shiftChisel": None, "s4": "[CTRL]", "fit": "exact"},
-    {"label": "ERASE", "shift": "COPY", "chisel": "hold it and tap a pad or turn a knob to clear or reset", "shiftChisel": "copy, then paste on the target", "s4": "[CLEAR] and [COPY]", "fit": "exact"},
-    {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "chisel": "BROWSE the card's samples", "shiftChisel": "save this track's sample to the card", "s4": "LOAD action", "fit": "exact"},
-    {"label": "NOTE REPEAT", "shift": "TRIPLET", "chisel": "the track's arp: plain note repeat until I ask for more", "shiftChisel": "swap straight and triplet", "s4": "(none)", "fit": "exact"},
-    {"label": "TAP TEMPO", "shift": "METRO", "chisel": "tap the tempo; hold it and turn the ENCODER to set it", "shiftChisel": "METRONOME, count-in and recording length", "s4": "SELECT encoder (tempo)", "fit": "exact"},
-    {"label": "PAD BANK", "shift": "PREVIOUS BANK", "chisel": "the track, A to D; in SCENES, the bank. Hold it and turn, or tap a pad, to pick one", "shiftChisel": "the one before", "s4": "(track buttons)", "fit": "good"},
-    {"label": "B1 B2 B3", "shift": None, "chisel": "this screen's buttons; their jobs print right above them", "shiftChisel": None, "s4": "tapping a device again (pages)", "fit": "exact"},
-    {"label": "K1 K2 K3", "shift": None, "chisel": "the top three settings on the page", "shiftChisel": "the bottom three", "s4": "parameter encoders", "fit": "exact"},
-    {"label": "ENCODER", "shift": None, "chisel": "the cursor: turn to move through what's on the screen, push to do it", "shiftChisel": "push for the MENU", "s4": "SELECT encoder", "fit": "good"},
-    {"label": "- / +", "shift": "UNDO / REDO", "chisel": "one back or one on, like the ENCODER", "shiftChisel": "undo and redo", "s4": "UP / DOWN actions", "fit": "exact"},
-    {"label": "FADER", "shift": None, "chisel": "one job everywhere, picked with SHIFT + pad 9: track level, scene morph, macro, APX or main level", "shiftChisel": None, "s4": "(none)", "fit": "exact"},
-    {"label": "SAMPLE RECORD", "shift": "RECALL", "chisel": "RECORD into a track, from the input, another track or the main output", "shiftChisel": "the last 25 seconds of input, whether or not I'd pressed record", "s4": "RECORD action", "fit": "exact"},
-    {"label": "SEQ RECORD", "shift": "RECALL", "chisel": "record the sequencer: pads write notes and pressure, knobs write locks", "shiftChisel": "record the main output to a file", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
-    {"label": "PLAY", "shift": "CONTINUE", "chisel": "play from the top", "shiftChisel": "play from where it stopped", "s4": "[PLAY/STOP]", "fit": "exact"},
-    {"label": "STOP", "shift": None, "chisel": "stop; again to silence everything", "shiftChisel": "held for a second: back to Akai's OS", "s4": "[PLAY/STOP]", "fit": "exact"},
+    {"label": "SAMPLE", "shift": "INPUT CONFIG", "magpie": "SOUND, the home screen: the pads play the track, the knobs shape its engine", "shiftMagpie": "which inputs it hears, how loud, and monitoring", "s4": "[TRACK]", "fit": "good"},
+    {"label": "SEQ", "shift": "STEP EDIT", "magpie": "STEPS: this track's pattern, a step to a pad. Again: SCENES, the sections of a song", "shiftMagpie": "STEP EDIT, one step in detail", "s4": "[SCENE]", "fit": "good"},
+    {"label": "PAD FX", "shift": "FLEX BEAT", "magpie": "PERFORM: 12 macros set by pressure, and the engine's actions", "shiftMagpie": "FLEX BEAT: repeats, reverse, half speed, tape stop and gate", "s4": "[PERFORM]", "fit": "exact"},
+    {"label": "KNOB FX", "shift": "FX SELECT", "magpie": "EFFECTS: the track's chain, and the modulators. Hold it and a pad picks a slot", "shiftMagpie": "choose what goes in the selected slot", "s4": "device buttons and [MOD]", "fit": "exact"},
+    {"label": "MUTE", "shift": "UNMUTE ALL", "magpie": "MIX: mute, solo, level, pan, filter and sends", "shiftMagpie": "unmute every track", "s4": "[MIX]", "fit": "good"},
+    {"label": "16 LEVELS", "shift": "TYPE", "magpie": "the pads play a scale; on LOOPER and STREAM, the loop at 16 pitches", "shiftMagpie": "scale, velocity or tune", "s4": "(MIDI keyboard)", "fit": "good"},
+    {"label": "CHOP", "shift": "NOTE ON", "magpie": "slices of the sample on the pads (SAMPLER, STRETCH)", "shiftMagpie": "slices held, or played out", "s4": "(none)", "fit": "exact"},
+    {"label": "LOOP", "shift": "REVERSE", "magpie": "loops the sample on SAMPLER and STRETCH; on anything else, presses what was just played onto the track's tape", "shiftMagpie": "reverse", "s4": "REVERSE action", "fit": "exact"},
+    {"label": "SHIFT", "shift": None, "magpie": "hold it for what's printed under each control, and K1-K3's second three", "shiftMagpie": None, "s4": "[CTRL]", "fit": "exact"},
+    {"label": "ERASE", "shift": "COPY", "magpie": "hold it and tap a pad or turn a knob to clear or reset", "shiftMagpie": "copy, then paste on the target", "s4": "[CLEAR] and [COPY]", "fit": "exact"},
+    {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "magpie": "BROWSE the card's samples", "shiftMagpie": "save this track's sample to the card", "s4": "LOAD action", "fit": "exact"},
+    {"label": "NOTE REPEAT", "shift": "TRIPLET", "magpie": "the track's arp: plain note repeat until I ask for more", "shiftMagpie": "swap straight and triplet", "s4": "(none)", "fit": "exact"},
+    {"label": "TAP TEMPO", "shift": "METRO", "magpie": "tap the tempo; hold it and turn the ENCODER to set it", "shiftMagpie": "METRONOME, count-in and recording length", "s4": "SELECT encoder (tempo)", "fit": "exact"},
+    {"label": "PAD BANK", "shift": "PREVIOUS BANK", "magpie": "the track, A to D; in SCENES, the bank. Hold it and turn, or tap a pad, to pick one", "shiftMagpie": "the one before", "s4": "(track buttons)", "fit": "good"},
+    {"label": "B1 B2 B3", "shift": None, "magpie": "this screen's buttons; their jobs print right above them", "shiftMagpie": None, "s4": "tapping a device again (pages)", "fit": "exact"},
+    {"label": "K1 K2 K3", "shift": None, "magpie": "the top three settings on the page", "shiftMagpie": "the bottom three", "s4": "parameter encoders", "fit": "exact"},
+    {"label": "ENCODER", "shift": None, "magpie": "the cursor: turn to move through what's on the screen, push to do it", "shiftMagpie": "push for the MENU", "s4": "SELECT encoder", "fit": "good"},
+    {"label": "- / +", "shift": "UNDO / REDO", "magpie": "one back or one on, like the ENCODER", "shiftMagpie": "undo and redo", "s4": "UP / DOWN actions", "fit": "exact"},
+    {"label": "FADER", "shift": None, "magpie": "one job everywhere, picked with SHIFT + pad 9: track level, scene morph, macro, APX or main level", "shiftMagpie": None, "s4": "(none)", "fit": "exact"},
+    {"label": "SAMPLE RECORD", "shift": "RECALL", "magpie": "RECORD into a track, from the input, another track or the main output", "shiftMagpie": "the last 25 seconds of input, whether or not I'd pressed record", "s4": "RECORD action", "fit": "exact"},
+    {"label": "SEQ RECORD", "shift": "RECALL", "magpie": "record the sequencer: pads write notes and pressure, knobs write locks", "shiftMagpie": "record the main output to a file", "s4": "[CTRL] + [PLAY/STOP]", "fit": "good"},
+    {"label": "PLAY", "shift": "CONTINUE", "magpie": "play from the top", "shiftMagpie": "play from where it stopped", "s4": "[PLAY/STOP]", "fit": "exact"},
+    {"label": "STOP", "shift": None, "magpie": "stop; again to silence everything", "shiftMagpie": "held for a second: back to Akai's OS", "s4": "[PLAY/STOP]", "fit": "exact"},
 ]
 
 # Shift + pad functions, using the label printed under each pad.
@@ -445,7 +445,7 @@ VIEWS = [  # what each does is described in docs/04-navigation.md and docs/05-pa
 ]
 
 DOC = {
-    "$comment": "CHISEL machine-readable map. Generated by tools/build_map.py; edit there. Pad 1 is bottom-left, pad 16 top-right.",
+    "$comment": "MAGPIE machine-readable map. Generated by tools/build_map.py; edit there. Pad 1 is bottom-left, pad 16 top-right.",
     "version": "0.5.0",
     "screen": SCREEN,
     "controls": {
@@ -468,7 +468,7 @@ DOC = {
         },
     },
     "labels": LABELS,
-    "padShift": [{"pad": n, "label": l, "chisel": c} for n, l, c in PAD_SHIFT],
+    "padShift": [{"pad": n, "label": l, "magpie": c} for n, l, c in PAD_SHIFT],
     "tracks": TRACKS,
     "slots": SLOTS,
     "devices": DEVICES,
@@ -521,7 +521,7 @@ def _page_rows(d):
 def devices_chapter():
     """docs/07-devices.md, generated so the tables always match the JSON."""
     out = ["# 07 · Devices", "",
-           "> Generated by `tools/build_map.py` from [`data/chisel-map.json`](data/chisel-map.json). Edit the generator, not this file.", "",
+           "> Generated by `tools/build_map.py` from [`data/magpie-map.json`](data/magpie-map.json). Edit the generator, not this file.", "",
            "Settings are shown six at a time, as on the screen: **K1–K3** turn the top three and **SHIFT + K1–K3** the bottom three. "
            "**B1/B2** or the **ENCODER** turn pages. Values are what a new one starts at. Engines that play notes have "
            "[LEAN, 2ND and TOUCH](04-navigation.md#sound--sample) after these.", "",

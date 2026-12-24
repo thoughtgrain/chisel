@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <sstream>
 
-namespace chisel::dsp {
+namespace magpie::dsp {
 
 namespace {
 float ratio_cents(double r) { return static_cast<float>(1200.0 * std::log2(r)); }
@@ -169,4 +169,4 @@ float Apx::process(float x) {
   return lerp(x, y, mix_ * edge);
 }
 
-}  // namespace chisel::dsp
+}  // namespace magpie::dsp

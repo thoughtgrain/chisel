@@ -1,6 +1,6 @@
-# Builds CHISEL on GitHub and keeps the results on the run's page:
-#   chisel-<version>-sd.zip   the top of the SD card, ready to copy
-#   chisel-web                the playable browser version
+# Builds MAGPIE on GitHub and keeps the results on the run's page:
+#   magpie-<version>-sd.zip   the top of the SD card, ready to copy
+#   magpie-web                the playable browser version
 # Nothing here publishes the site or makes a release.
 name: Build
 
@@ -46,15 +46,15 @@ jobs:
           mkdir -p build/web/listen
           cp web/listen/index.html build/web/listen/
       - name: Check the program is for the MPC Sample
-        run: file build/device/chisel | tee /dev/stderr | grep -q "ARM aarch64.*statically linked"
+        run: file build/device/magpie | tee /dev/stderr | grep -q "ARM aarch64.*statically linked"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: firmware/build/package/chisel-*-sd.zip
+          path: firmware/build/package/magpie-*-sd.zip
           archive: false # it's already a zip: don't wrap it in another
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: chisel-web
+          name: magpie-web
           path: firmware/build/web
           if-no-files-found: error
 

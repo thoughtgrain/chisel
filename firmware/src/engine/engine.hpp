@@ -15,8 +15,8 @@
 #include "engine/arp.hpp"
 #include "engine/gen.hpp"
 
-namespace chisel::dsp { class SampleSource; }
-namespace chisel::engine {
+namespace magpie::dsp { class SampleSource; }
+namespace magpie::engine {
 
 inline constexpr int kTracks = 4, kSteps = 128, kPageSteps = 16, kScenes = 128, kMods = 5, kLeanMod = 4, kMacros = 12, kModTargets = 8;  // macros 1-8 + 4 P-mods
 inline constexpr int kLocks = 8;      // parameter locks per step
@@ -553,4 +553,4 @@ class Engine {
 // A short sample generated at start-up, so SAMPLER and STREAM make sound on a fresh unit.
 dsp::SamplePtr make_init_sample();
 
-}  // namespace chisel::engine
+}  // namespace magpie::engine

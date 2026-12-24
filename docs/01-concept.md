@@ -1,6 +1,6 @@
 # 01 · Concept
 
-CHISEL is another firmware for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks. Each is a sound of its own (a sample, a drum kit, a synth), a chain of effects, and a loop that plays beside them, and it all fits in the MPC's own buttons.
+MAGPIE is another firmware for the Akai MPC Sample, inspired with love for the Torso S-4. It's four tracks. Each is a sound of its own (a sample, a drum kit, a synth), a chain of effects, and a loop that plays beside them, and it all fits in the MPC's own buttons.
 
 I own two S-4s, and what I love about them is that you start with a sound and keep carving. That's the part I wanted here. The rest of this page is what I decided along the way, and why.
 
@@ -12,7 +12,7 @@ I own two S-4s, and what I love about them is that you start with a sound and ke
 4. **Hands are part of the sound.** How hard you hit a pad, how long you hold it and how you lean on it can each change a note, move an effect or bring in a second sound.
 5. **You can get out of anything.** Undo works everywhere, scenes keep themselves, leaving saves what you were doing, and Akai's own OS is always a button press away and never touched.
 6. **The screen is monochrome.** Soft white on black. Shapes and words carry the meaning, colour stays on the pads, and red only ever means recording.
-7. **Nothing is only visual.** Whatever the screen shows, CHISEL can say in words.
+7. **Nothing is only visual.** Whatever the screen shows, MAGPIE can say in words.
 8. **You can add to it.** A synth or an effect can be a text file you write yourself.
 
 ## How it changed

@@ -1,7 +1,7 @@
 // MEASURE DSP: what each device really costs on this unit, against what its list entry says.
 //
 // The figures in the lists are estimates until they've been measured on the hardware, so this plays
-// each device into nothing and writes the times to CHISEL/dsp-costs.txt. It runs beside the music
+// each device into nothing and writes the times to MAGPIE/dsp-costs.txt. It runs beside the music
 // on another core; it's only for finding out, and changes no settings.
 #include <chrono>
 #include <cmath>
@@ -10,14 +10,14 @@
 #include "engine/files.hpp"
 #include "ui/app.hpp"
 
-namespace chisel {
+namespace magpie {
 
 void App::measure_next() {
   if (measuring_ < 0) return;
   if (measuring_ >= params::kDeviceCount) {
     measuring_ = -1;
-    const bool ok = files::save_text(files::sd_root() + "/CHISEL/dsp-costs.txt", "device  measured%  listed%  (of one core, at 128 samples)\n" + measured_);
-    say(ok ? "SAVED CHISEL/DSP-COSTS.TXT" : "COULDN'T WRITE TO THE CARD", 3000);
+    const bool ok = files::save_text(files::sd_root() + "/MAGPIE/dsp-costs.txt", "device  measured%  listed%  (of one core, at 128 samples)\n" + measured_);
+    say(ok ? "SAVED MAGPIE/DSP-COSTS.TXT" : "COULDN'T WRITE TO THE CARD", 3000);
     return;
   }
   const auto& spec = params::kDevices[measuring_++];
@@ -87,4 +87,4 @@ void App::speak_next() {
   out.push_back(0xF7);
 }
 
-}  // namespace chisel
+}  // namespace magpie

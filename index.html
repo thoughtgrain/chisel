@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CHISEL · a sculpting sampler for the MPC Sample</title>
+<title>MAGPIE · a sculpting sampler for the MPC Sample</title>
 <meta name="description" content="Another firmware for the Akai MPC Sample, inspired with love for the Torso S-4: four tracks of synths, samples and loops, played with your hands and carved with effects. Play it in your browser.">
 <meta name="color-scheme" content="dark light">
 <script>
@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css?v=0.5.1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0A'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%2356B4E9'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23F0E442'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23009E73'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23CC79A7'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="assets/magpie.svg">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#main" aria-label="CHISEL, back to top">chisel</a>
+    <a class="brand" href="#main" aria-label="MAGPIE, back to top">magpie</a>
     <div class="top-right">
     <nav aria-label="Sections">
       <ul>
@@ -48,11 +48,12 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div class="hero-copy">
+        <img class="bird" src="assets/magpie.svg" width="96" height="96" alt="">
         <p class="kicker">Firmware · v0.5 · December 2026</p>
-        <h1 id="hero-title"><span class="box">CHISEL</span><span class="desc">sculpting<br>sampler<br>firmware</span></h1>
+        <h1 id="hero-title"><span class="box">MAGPIE</span><span class="desc">sculpting<br>sampler<br>firmware</span></h1>
         <p class="lede">Another firmware for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. Four tracks of synths, samples and loops, played with your hands and carved with effects, on the buttons the MPC already has.</p>
         <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="spec/00-getting-started/">Take the tour</a></p>
-        <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. CHISEL runs from the SD card and leaves Akai's own OS alone. It's early, and it's unofficial, so running it on a unit is at your own risk.</p>
+        <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. MAGPIE runs from the SD card and leaves Akai's own OS alone. It's early, and it's unofficial, so running it on a unit is at your own risk.</p>
       </div>
       <figure class="hero-pads" aria-hidden="true">
         <div class="mini-grid" id="hero-grid"></div>
@@ -66,8 +67,9 @@
       <h2 id="new-title">What's new</h2>
       <p class="intro">The firmware is written, and the version in your browser is the same code. These are the latest parts of it.</p>
       <ul class="news">
+        <li><h3>It's MAGPIE now</h3><p>This used to be called CHISEL. A magpie collects what catches its eye and carries it home, which is what a sampler does. <a href="spec/11-building/#from-chisel">Your files come with you</a>.</p></li>
         <li><h3>Write your own</h3><p>A synth or an effect can be a text file you drop on the card. There's a tutorial for <a href="spec/14-tutorial-synth/">a synth</a> and <a href="spec/15-tutorial-effect/">an effect</a>, and they don't expect you to know any code.</p></li>
-        <li><h3>Hear the screen</h3><p>CHISEL can say what's on its screen, and then only what you change. Connect the unit by USB and open <a href="listen/">the page that reads it aloud</a>.</p></li>
+        <li><h3>Hear the screen</h3><p>MAGPIE can say what's on its screen, and then only what you change. Connect the unit by USB and open <a href="listen/">the page that reads it aloud</a>.</p></li>
         <li><h3>Envelopes you can see</h3><p>Eight kinds, from ADSR to BELL to LOOP, in the same place on every synth. The sound itself is drawn behind the line, so you can see what the envelope takes away.</p></li>
         <li><h3>160 presets</h3><p>Twenty for each engine that plays. Turning the ENCODER plays each one as you pass it.</p></li>
         <li><h3>A second sound</h3><p>Tap for a kalimba. Hold, and a glitchy pad can come in under it while the kalimba stays exactly as it was.</p></li>
@@ -94,7 +96,7 @@
       <p class="num">02</p>
       <h2 id="play-title">Play it now</h2>
       <p class="intro">This isn't a mock-up. The firmware runs in the page: the same sound engine, the same screens, and every button and pad. Your keyboard plays the pads.</p>
-      <p class="ctas"><a class="btn primary" href="play/">Open the playable CHISEL</a><a class="btn" href="spec/00-getting-started/">The guided tour</a></p>
+      <p class="ctas"><a class="btn primary" href="play/">Open the playable MAGPIE</a><a class="btn" href="spec/00-getting-started/">The guided tour</a></p>
       <div class="screens">
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-01-home.png" width="640" height="480" loading="lazy" alt="The home screen, SOUND: STRIKE's eight drum voices, and the settings VOICE, MODEL, TUNE, DECAY, LEVEL and APX"></div>
@@ -123,7 +125,7 @@
       <div class="cols">
         <div class="prose">
           <p>A drummer holding a cymbal makes a different sound from one who lets go. A finger that stays on a string bends it. Pads usually throw all of that away and keep one number: how hard you hit.</p>
-          <p>CHISEL listens for the whole gesture. A tap stays a tap. Hold a snare and lean, and it's a press roll. Hold a cowbell and your hand stops it ringing. Hold a pluck and it can grow into a pad, or keep still while something else arrives beside it.</p>
+          <p>MAGPIE listens for the whole gesture. A tap stays a tap. Hold a snare and lean, and it's a press roll. Hold a cowbell and your hand stops it ringing. Hold a pluck and it can grow into a pad, or keep still while something else arrives beside it.</p>
           <p>The sequencer writes it down too, and you can draw it by hand. If you can't press hard, or would rather not, holding does the same job.</p>
         </div>
         <ol class="goals">
@@ -160,12 +162,12 @@
       <h2 id="labels-title">The printed label wins</h2>
       <p class="intro">A button does what's printed on it, and SHIFT with a control does what's printed under it. If you know Akai's own OS, your hands already know most of this. "Exact" means the printed word describes the job. "Good" means it's close, and the screen says what's happening. The S-4 column is for anyone coming from one.</p>
       <figure class="device-fig">
-        <img src="docs/img/chisel-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos: the screen at the top with B1 to B3 above it and K1 to K3 below, sixteen lit pads, and the buttons on either side.">
+        <img src="docs/img/magpie-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos: the screen at the top with B1 to B3 above it and K1 to K3 below, sixteen lit pads, and the buttons on either side.">
         <figcaption>My drawing of the panel, without logos.</figcaption>
       </figure>
       <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
         <table>
-          <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">CHISEL</th><th scope="col">S-4</th><th scope="col">Fit</th></tr></thead>
+          <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">MAGPIE</th><th scope="col">S-4</th><th scope="col">Fit</th></tr></thead>
           <tbody id="label-rows"><tr><td colspan="5">The label map loads from <a href="spec/02-hardware/">the label map</a>.</td></tr></tbody>
         </table>
       </div>
@@ -173,7 +175,7 @@
         <summary>SHIFT + pad: the labels printed under each pad</summary>
         <div class="table-box" tabindex="0">
           <table>
-            <thead><tr><th scope="col">Pad</th><th scope="col">Printed</th><th scope="col">CHISEL</th></tr></thead>
+            <thead><tr><th scope="col">Pad</th><th scope="col">Printed</th><th scope="col">MAGPIE</th></tr></thead>
             <tbody id="padshift-rows"></tbody>
           </table>
         </div>
@@ -189,7 +191,7 @@
       <p class="intro">Each track is a sound, then a chain of effects: GRAINS, RESONATOR, DRIVE and ECHO to start with, all switched off. A track should sound like its engine until you decide otherwise. Put them in any order, and add two more from a library of <span id="fx-count">23</span>. Each costs some of the DSP, and the screen always says how much is left.</p>
       <figure class="diagram">
         <svg viewBox="0 0 860 340" role="img" aria-labelledby="dia-t dia-d">
-          <title id="dia-t">CHISEL signal flow</title>
+          <title id="dia-t">MAGPIE signal flow</title>
           <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come the core effects GRAINS, RESONATOR, DRIVE and ECHO, which can be reordered and bypassed, plus up to two more effects anywhere after the source. As examples, track 2 runs LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ; track 3 runs SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB; track 4 runs SWARM and the four core effects. All four tracks sum into the mix and the main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
           <rect x="16" y="16" width="640" height="186" rx="8" class="d-box"/>
@@ -236,7 +238,7 @@
       </figure>
       <h3 class="lib-h" id="lib-title">Everything that can go in a lane</h3>
       <p class="aside">Each device with its DSP cost, from the same data the firmware is built from. The full parameter pages are in <a href="spec/07-devices/">Devices</a>.</p>
-      <div class="library" id="library" aria-labelledby="lib-title"><p>The device library loads from <a href="docs/data/chisel-map.json">docs/data/chisel-map.json</a>.</p></div>
+      <div class="library" id="library" aria-labelledby="lib-title"><p>The device library loads from <a href="docs/data/magpie-map.json">docs/data/magpie-map.json</a>.</p></div>
     </div>
   </section>
 
@@ -274,10 +276,10 @@
       <div class="cols">
         <div class="prose">
           <p>This is a whole synthesizer. Save it as <code>mine.syn</code>, put it in a folder on the card, and it's in the list next to the ones I made, with its own knobs, presets and envelopes.</p>
-          <p>I wanted something you could write on a phone, and something a teenager could learn from. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming and not only CHISEL.</p>
+          <p>I wanted something you could write on a phone, and something a teenager could learn from. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming and not only MAGPIE.</p>
           <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write a synth</a><a class="btn" href="spec/15-tutorial-effect/">Write an effect</a></p>
         </div>
-        <pre class="code" tabindex="0" role="region" aria-label="A synth in CHISEL's language"><code>name   MY SYNTH
+        <pre class="code" tabindex="0" role="region" aria-label="A synth in MAGPIE's language"><code>name   MY SYNTH
 
 knob   TONE  100 to 8000  start 1200  hz
 knob   FADE  20 to 4000   start 500   ms
@@ -301,7 +303,7 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
         <li><span style="background:#0A0A0A;box-shadow:0 0 0 1px var(--hair)"></span><b>Ground</b> #0A0A0A</li>
       </ul>
       <div class="cards">
-        <article><h3>By ear</h3><p>CHISEL says its screen in words over USB, and <a href="listen/">a page</a> hands them to your screen reader or speaks them itself. Pressing Connect turns it on, so there's no setting to find first.</p></article>
+        <article><h3>By ear</h3><p>MAGPIE says its screen in words over USB, and <a href="listen/">a page</a> hands them to your screen reader or speaks them itself. Pressing Connect turns it on, so there's no setting to find first.</p></article>
         <article><h3>Large text</h3><p>The three settings you're turning fill the screen, at 36 px. All text clears 7:1 contrast at any size.</p></article>
         <article><h3>Color</h3><p>Pad colors stay distinct across the common kinds of color blindness, and what a pad is doing is brightness, never hue.</p></article>
         <article><h3>Touch</h3><p>A light setting for the pads, and everything that wants pressure can take holding instead. No double-taps, and every hold has another way.</p></article>
@@ -325,11 +327,11 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
     <div class="wrap">
       <p class="num">09</p>
       <h2 id="next-title">On a real unit</h2>
-      <p class="intro">The MPC Sample is a small Linux computer, and on firmware 1.4 Akai's own Developer Mode can start a program from the SD card. That's how CHISEL runs: from memory, in place of Akai's OS until you leave. The steps and the risks are in <a href="spec/11-building/#how-it-gets-onto-a-unit">Building it</a>.</p>
+      <p class="intro">The MPC Sample is a small Linux computer, and on firmware 1.4 Akai's own Developer Mode can start a program from the SD card. That's how MAGPIE runs: from memory, in place of Akai's OS until you leave. The steps and the risks are in <a href="spec/11-building/#how-it-gets-onto-a-unit">Building it</a>.</p>
       <ul class="news">
-        <li><h3>It never writes to the unit</h3><p>Nothing is flashed. Take the card out, or hold SHIFT and STOP, and it's an ordinary MPC Sample again. If CHISEL ever freezes, it closes itself.</p></li>
+        <li><h3>It never writes to the unit</h3><p>Nothing is flashed. Take the card out, or hold SHIFT and STOP, and it's an ordinary MPC Sample again. If MAGPIE ever freezes, it closes itself.</p></li>
         <li><h3>It keeps your work</h3><p>Leaving saves what you were doing. Projects are folders on the card, and mostly plain text.</p></li>
-        <li><h3>What I'm still finding out</h3><p>How much of the processor each effect really uses, and whether the SYNC OUT jack and audio over USB can be reached. CHISEL can measure and log all three on a unit.</p></li>
+        <li><h3>What I'm still finding out</h3><p>How much of the processor each effect really uses, and whether the SYNC OUT jack and audio over USB can be reached. MAGPIE can measure and log all three on a unit.</p></li>
       </ul>
       <p class="aside">The code and everything I've learned are on <a href="https://github.com/thoughtgrain/chisel">GitHub</a>, MIT licensed. The hardware research is built on the community's, above all <a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets</a>.</p>
     </div>
@@ -338,7 +340,7 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
 
 <footer class="foot">
   <div class="wrap">
-    <p>CHISEL is an independent project, inspired with love for the Torso S-4. I own two, and if you like the device, please support <a href="https://torsoelectronics.com/">Torso Electronics</a>. This is just my take. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
+    <p>MAGPIE is an independent project, inspired with love for the Torso S-4. I own two, and if you like the device, please support <a href="https://torsoelectronics.com/">Torso Electronics</a>. This is just my take. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
     <p>Full spec: <a href="https://github.com/thoughtgrain/chisel/tree/main/docs">github.com/thoughtgrain/chisel</a></p>
     <h2 class="foot-h">Sources</h2>
     <ul class="src">
