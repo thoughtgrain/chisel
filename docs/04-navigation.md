@@ -29,11 +29,12 @@ flowchart LR
 9. **Pads and knobs never change the screen.** Buttons take me places; pads play or pick what the screen says they do, and knobs change the setting above them. The two exceptions ask first or say so: an EMPTY track's pads open the list of sounds, and SHIFT + a pad does the job printed under it. Turn a knob with SHIFT held and the pads go back to playing until I let go, so I can hear the bottom row as I set it.
 10. **SHIFT only means the bottom row, or the printed label.** Turning the ENCODER with SHIFT held does nothing.
 11. **An accident does nothing.** Hands are bigger than buttons, so:
-    - While K1–K3 are turning, and for a quarter of a second after, no button or ENCODER click can turn the page or change the screen. SHIFT, ERASE, PLAY, STOP, TAP and SEQ RECORD still work, because those belong with a turning knob.
-    - **B1–B3 and PAD BANK act when I let go**, and not at all if I used something else meanwhile. A finger resting on PAGE − while I turn K1 used to take K1's setting away.
+    - While K1–K3 are turning, no button or ENCODER click can turn the page or change the screen. The wait lasts as long as the turn is slow: 0.3 seconds after quick clicks, up to 1.5 after slow ones. SHIFT, ERASE, PLAY, STOP, TAP and SEQ RECORD still work, because those belong with a turning knob. The screen says what it ignored: `IGNORED B1 · A KNOB WAS TURNING`.
+    - **Buttons that take me somewhere act when I let go**, and not at all if I turned a knob or used something else meanwhile. A finger resting on PAGE − while I turn K1 used to take K1's setting away. (NOTE REPEAT acts at once, because holding it is one of its uses.)
     - While a pad is held, and for a moment after a hit, the ENCODER and −/+ are off, because they sit right beside the pads. In STEPS they stay on: holding a step and turning picks what to lock.
+    - **A turn stays with the setting it began on.** If a scene brings another engine in the middle of one, the knob waits for me to stop, rather than carry on with whatever is there now.
 
-Rules 9 to 11 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing.
+Rules 9 to 11 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing. `make walk` goes further: long random sessions on every engine, where each move of the screen needs a reason.
 
 ### Knob takeover
 

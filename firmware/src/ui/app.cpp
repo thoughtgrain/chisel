@@ -75,9 +75,17 @@ bool App::stray(const Event& ev, int64_t now) {
   if (ev.type == T::Absolute) {
     const int c = ev.control == surface::Control::K1 ? 0 : ev.control == surface::Control::K2 ? 1 : ev.control == surface::Control::K3 ? 2 : -1;
     if (c < 0) return false;
-    auto& at = turn_from_[static_cast<size_t>(c)];
-    if (at < 0) at = ev.value;
-    else if (std::abs(ev.value - at) >= 3) { at = ev.value; turned_at_ = now; turned_ = true; }  // a resting pot can flicker by one or two: that isn't turning
+    // A value this knob hasn't just had is a turn, however small. A resting pot flickers between two
+    // values, and those it has just had.
+    auto& v = turn_from_[static_cast<size_t>(c)];
+    if (v[0] < 0) { v = {ev.value, ev.value}; return false; }  // where it was when CHISEL started
+    if (ev.value != v[0] && ev.value != v[1]) {
+      v = {v[1], ev.value};
+      const int64_t gap = now - turned_at_;
+      turned_ = true;
+      turned_at_ = now;
+      quiet_at_ = now + (gap < 1200 ? std::clamp<int64_t>(gap * 5 / 2, 300, 1500) : 1000);  // a slow turn is still a turn between its clicks. After the first one I can't know how slow it is, so I wait longest; quick clicks shorten it
+    }
     return false;
   }
   if (!guard_) return false;
@@ -88,9 +96,10 @@ bool App::stray(const Event& ev, int64_t now) {
                             (now - pad_at_ < 250 || std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }));
   if (playing_pads && ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
   if (playing_pads && ev.type == T::ButtonDown && (ev.button == Button::EncoderPush || ev.button == Button::Minus || ev.button == Button::Plus)) return stray_[static_cast<size_t>(ev.button)] = true;
-  if (now - turned_at_ > 250) return false;
+  if (now >= quiet_at_) return false;
   if (ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
   if (ev.type != T::ButtonDown) return false;
+  if (ev.button == Button::TapTempo && shift()) return stray_[static_cast<size_t>(ev.button)] = true;  // tapping is fine; SHIFT + TAP opens METRONOME
   switch (ev.button) {
     case Button::B1: case Button::B2: case Button::B3: case Button::EncoderPush: case Button::Minus: case Button::Plus: case Button::PadBank:
     case Button::Sample: case Button::Seq: case Button::PadFx: case Button::KnobFx: case Button::Mute: case Button::SampleSelect: case Button::SampleRecord:
@@ -103,37 +112,62 @@ bool App::stray(const Event& ev, int64_t now) {
 
 bool App::deferred(const Event& ev, int64_t now) {
   using T = Event::Type;
-  const int i = ev.button == Button::B1 ? 0 : ev.button == Button::B2 ? 1 : ev.button == Button::B3 ? 2 : -1;
   const bool is_button = ev.type == T::ButtonDown || ev.type == T::ButtonUp;
-  if (!is_button || i < 0) {  // anything else that happens while one is down spoils it
+  bool taps = false;  // the buttons that take me somewhere
+  if (is_button) switch (ev.button) {
+    case Button::B1: case Button::B2: case Button::B3: case Button::Sample: case Button::Seq: case Button::PadFx: case Button::KnobFx:
+    case Button::Mute: case Button::SampleSelect: case Button::SampleRecord: case Button::Levels16: case Button::Chop: taps = true; break;
+    default: break;
+  }
+  auto press = [&](Button b) {  // as things were when it went down
+    auto& t = taps_[static_cast<size_t>(b)];
+    auto& sh = held_[static_cast<size_t>(Button::Shift)];
+    const bool was_shift = sh, was_erase = erase_;
+    sh = t.shift; erase_ = t.erase;
+    now_ = now;
+    button(b, true, now);
+    sh = was_shift; erase_ = was_erase;
+  };
+  if (!taps) {
+    auto& fx = taps_[static_cast<size_t>(Button::KnobFx)];
+    if (fx.down && !fx.spoiled && !fx_down_ && (ev.type == T::PadDown || ev.type == T::Encoder)) { press(Button::KnobFx); fx_used_ = true; }  // held for a pad or a turn: that's its other use, so it opens now
     if (ev.type == T::PadDown || ev.type == T::Encoder || turned_ || (ev.type == T::ButtonDown && ev.button != Button::Shift && ev.button != Button::Erase))
       for (auto& t : taps_) t.spoiled = true;
+    if (turned_ && push_held_ && view_ == View::Effects) push_used_ = true;
     return false;
   }
-  auto& t = taps_[static_cast<size_t>(i)];
+  auto& t = taps_[static_cast<size_t>(ev.button)];
   if (ev.type == T::ButtonDown) {
+    for (auto& o : taps_) o.spoiled = true;  // two at once: neither, except the last
     // B2 has a use while it's held on these three: mapping, and TEMP's fade
-    if (i == 1 && !help_ && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Mix || view_ == View::Perform)) { t = Tap{}; return false; }
+    if (ev.button == Button::B2 && !help_ && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Mix || view_ == View::Perform)) { t = Tap{}; return false; }
     t = Tap{true, false, shift(), erase_};
     return true;
   }
   if (!t.down) return false;
   t.down = false;
+  if (ev.button == Button::KnobFx && fx_down_) return false;  // it opened already: letting go is its own business
   if (t.spoiled) return true;
-  auto& sh = held_[static_cast<size_t>(Button::Shift)];
-  const bool was_shift = sh, was_erase = erase_;
-  sh = t.shift; erase_ = t.erase;  // as they were when it went down
-  now_ = now;
-  button(ev.button, true, now);
+  press(ev.button);
   button(ev.button, false, now);
-  sh = was_shift; erase_ = was_erase;
   return true;
+}
+
+std::string App::place() const {
+  const auto& tr = e_.track(t_);
+  const auto& d = *tr.lane[static_cast<size_t>(std::clamp(view_ == View::Sound ? 0 : pos_, 0, static_cast<int>(tr.lane.size()) - 1))];
+  return std::to_string(static_cast<int>(view_)) + "/" + std::to_string(t_) + "/" + std::string(d.id()) + "/" + std::to_string(page(&d)) + "/" + std::to_string(static_cast<int>(panel_)) + std::to_string(static_cast<int>(list_.mode)) +
+         std::to_string(mod_edit_ ? 1 + mod_sel_ : 0) + "/" + std::to_string(view_ == View::Step ? step_more_ * 100 + (gen_page_ ? 10 + gen_page_n_ : 0) : view_ == View::Mix ? mix_page_ : view_ == View::Sound ? arp_page_ : 0);
 }
 
 void App::handle(const Event& ev, int64_t now) {
   turned_ = false;
   if (stray(ev, now)) {
     ++moves_;  // so the log shows what the panel sent
+    if (ev.type != Event::Type::ButtonUp) {  // said out loud, so that a press nobody made can be seen
+      now_ = now;
+      say("IGNORED " + (ev.type == Event::Type::Encoder ? std::string("THE ENCODER") : std::string(surface::info(ev.button).name)) + (now < quiet_at_ ? " · A KNOB WAS TURNING" : " · A PAD WAS HELD"), 1200);
+    }
     if (trace_) std::fprintf(stderr, "chisel: left alone, %d ms after a knob turned: %s\n", static_cast<int>(now - turned_at_), ev.type == Event::Type::Encoder ? "ENCODER" : std::string(surface::info(ev.button).name).c_str());
     return;
   }
@@ -270,6 +304,7 @@ void App::set_track(int t) {
   t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
   if (t_ != was) { last_key_note_ = engine::kNoNote; last_key_text_.clear(); }  // a note played on another track means nothing here
   fx_add_ = false;
+  slot_held_ = -1;
   auto g = e_.lock();
   pos_ = view_ == View::Effects && e_.track(t_).lane.size() > 1 ? 1 : 0;
   const auto was_list = list_;
@@ -1065,6 +1100,14 @@ void App::absolute(surface::Control c, int value) {
   knob_pos_[static_cast<size_t>(col)] = pos01;
   if (help_) { std::string k = col == 0 ? "K1" : col == 1 ? "K2" : "K3"; explain(k, k); return; }
   auto g = e_.lock();
+  if (guard_) {  // a turn stays with the setting it began on: if the page has changed under it, the knob waits for me to stop
+    const auto c1 = static_cast<size_t>(col);
+    const std::string here = place();
+    const bool same_turn = now_ - turning_at_[c1] < 400;
+    turning_at_[c1] = now_;
+    if (!same_turn) turning_[c1] = here;
+    else if (turning_[c1] != here) { say("THE PAGE CHANGED · STOP, THEN TURN AGAIN", 900); return; }
+  }
   if (list_.mode == ListState::Mode::Settings) { if (col == 0) settings_knob(pos01); return; }
   if (shift() && pads_play() && std::fabs(delta) > 0) shift_turned_ = true;  // reaching the bottom row: the pads play, so I can hear it
   if (view_ == View::Effects && b2_held_) { b2_used_ = true; mod_held_ = mod_sel_; map_turn(col, delta); return; }  // B2 held: map the selected modulator

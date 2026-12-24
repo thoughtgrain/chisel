@@ -157,6 +157,7 @@ void App::effects_pad(int p, bool down) {
   }
   const int pos = p - 1;
   if (!down) { if (slot_held_ == pos) slot_held_ = -1; return; }
+  if (slot_held_ >= static_cast<int>(tr.lane.size())) slot_held_ = -1;  // an empty slot, or one that has gone since
   if (slot_held_ >= 0 && slot_held_ != pos && !erase_) {  // hold one slot, tap another: move it there
     const int from = slot_held_, n = static_cast<int>(tr.lane.size());
     if (from == 0 || pos == 0) { say("THE ENGINE STAYS FIRST"); return; }
@@ -167,7 +168,7 @@ void App::effects_pad(int p, bool down) {
     say(std::string(tr.lane[static_cast<size_t>(cur)]->spec().name) + " → " + std::to_string(cur + 1), 900);
     return;
   }
-  slot_held_ = pos; slot_moved_ = false;
+  slot_held_ = pos < static_cast<int>(tr.lane.size()) ? pos : -1; slot_moved_ = false;
   effects_slot(pos);
 }
 
@@ -295,7 +296,7 @@ screen::Model App::model() {
   m.rec = e_.seq_rec || e_.main_recording() || e_.main_armed;
   for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source(); s && s->recording()) m.rec = true;
   if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = slot_held_ >= 0; }
-  if (mod_held_ >= 0 && view_ == View::Effects) {  // mapping changes what the knobs do: say so
+  if (mod_held_ >= 0 && view_ == View::Effects && list_.mode == ListState::Mode::None) {  // mapping changes what the knobs do: say so
     m.view = std::string("MAP ") + kGlyph[mod_held_];
     m.acts_wide = "TURN A KNOB TO MAP " + std::string(kGlyph[mod_held_]) + " · LET GO: DONE";
   }

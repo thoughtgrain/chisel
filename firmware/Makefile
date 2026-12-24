@@ -20,7 +20,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test sim guide touch tour device package fonts params clean web
+.PHONY: test walk sim guide touch tour device package fonts params clean web
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -32,6 +32,14 @@ build/host/chisel-sim: $(SRC) sim/sim_main.cpp $(HDRS)
 
 test: build/host/chisel-tests
 	./build/host/chisel-tests
+
+# long random sessions on every engine: the screen may only move for a reason, and nothing may crash
+build/host/chisel-walk: $(SRC) tests/walk.cpp $(HDRS)
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -O2 $(SRC) tests/walk.cpp -o $@ -lpthread
+
+walk: build/host/chisel-walk
+	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/chisel-walk $$id 30000 hands 2>/dev/null && ./build/host/chisel-walk $$id 30000 2>/dev/null || exit 1; done
 
 sim: build/host/chisel-sim
 	./build/host/chisel-sim build/sim

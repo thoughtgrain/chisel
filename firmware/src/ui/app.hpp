@@ -210,14 +210,18 @@ class App {
   int replace_ask_ = -1;       // RECORD: the track whose engine a second tap would swap for a LOOPER
   int64_t replace_at_ = 0;
   int64_t turned_at_ = -100000;               // when K1-K3 last really moved
-  std::array<int, 3> turn_from_{-1, -1, -1};
+  int64_t quiet_at_ = -100000;                // and when it counts as over
+  std::array<std::array<int, 2>, 3> turn_from_{{{-1, -1}, {-1, -1}, {-1, -1}}};  // the last two values of each
   std::array<bool, surface::kButtonCount> stray_{};
   bool stray(const surface::Event& ev, int64_t now);
-  // B1-B3 act when they're let go, and not at all if something else happened meanwhile: a finger
+  // The buttons that take me somewhere act when they're let go, and not at all if something else happened meanwhile: a finger
   // resting on PAGE - while another hand turns K1 must not take K1's setting away.
   struct Tap { bool down = false, spoiled = false, shift = false, erase = false; };
-  std::array<Tap, 3> taps_{};
+  std::array<Tap, surface::kButtonCount> taps_{};
   bool deferred(const surface::Event& ev, int64_t now);
+  std::array<std::string, 3> turning_{};       // what each knob had hold of when its turn began
+  std::array<int64_t, 3> turning_at_{-100000, -100000, -100000};
+  std::string place() const;                   // the screen, track, page and device the knobs reach
   bool turned_ = false;     // this event was a real turn of K1-K3
   int64_t pad_at_ = -100000;
   bool guard_ = true;

@@ -67,3 +67,5 @@ jobs:
         with:
           persist-credentials: false
       - run: make test
+      - name: Long random sessions, where the screen may only move for a reason
+        run: make walk
