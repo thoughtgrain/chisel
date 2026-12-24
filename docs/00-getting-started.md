@@ -61,9 +61,9 @@ PAD BANK is the track button: A–D are the four tracks. Track 2 (□) is empty,
 
 **Push the ENCODER.**
 
-![The ENGINES list, STREAM highlighted, with each engine's DSP cost](img/start-07-engine-list.png)
+![SOUNDS AND ENGINES: KITS, BASSES (highlighted), LEADS, PADS and KEYS, with how many sounds each has](img/start-07-engine-list.png)
 
-That's the list of engines, each with what it costs out of the DSP budget. Anything that wouldn't fit is greyed out.
+The first lines are sounds by what they're for: kits, basses, leads, pads. Pick one of those and turning plays them. Below are the engines that make them, each with what it costs out of the DSP budget, and anything that wouldn't fit is greyed out. We'll start with an engine here, to see what one is.
 
 **Turn the ENCODER to LATTICE.**
 
@@ -77,9 +77,9 @@ LATTICE is loaded. Its pads play degrees of its tuning from ROOT, so the bottom-
 
 **Hold SHIFT and press B3, then turn the ENCODER.**
 
-![PRESETS for LATTICE, with TINE PIANO highlighted, and its settings already on the knobs below](img/start-10-presets.png)
+![PRESETS for LATTICE, with VIBRAPHONE highlighted, and its settings already on the knobs below](img/start-10-presets.png)
 
-Every engine has twenty **presets** to start from, and yours go in the same list. Turning plays each one as you pass it, so you choose with your ears. Push keeps the one you're on, and B1 puts your own sound back. I'm pressing B1 here.
+Every engine has about thirty **presets** to start from, and yours go in the same list. Turning plays each one as you pass it, so you choose with your ears. Push keeps the one you're on, and B1 puts your own sound back. I'm pressing B1 here.
 
 ## 6. How it answers your hand: TOUCH
 
@@ -283,6 +283,7 @@ The project, with its steps, scenes, tapes, song, effects and modulators, is sav
 
 ## Where next
 
+- [A whole track](16-a-whole-track.md) is a song from an empty project to the finished recording, with audio at each stage.
 - [Navigation](04-navigation.md) has every screen in full: the arp, GEN, Flex Beat, recording, MIDI and the settings pages.
 - [Hardware and labels](02-hardware.md) maps every printed label, SHIFT jobs included.
 - [Write a synth](14-tutorial-synth.md) or [an effect](15-tutorial-effect.md) of your own. No experience needed.

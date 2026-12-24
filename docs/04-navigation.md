@@ -102,8 +102,8 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 | Engine | The pads |
 | --- | --- |
 | STRIKE | Voices 1–8, accented on 9–16. The one I hit is the one the knobs edit; a pattern playing never changes that |
-| LATTICE, WAVETABLE, SWARM | Degrees of the tuning from ROOT |
-| SAMPLER | A minor scale, or slices with CHOP |
+| LATTICE, WAVETABLE, SWARM | The scale from ROOT, or every degree of the tuning until I pick one |
+| SAMPLER | A minor scale (or the one picked in 16 LEVELS), or slices with CHOP |
 | STRETCH | Slices with CHOP |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
@@ -113,7 +113,9 @@ The last pages are the same on every synth, so they're always the same number of
 
 **Your own tunings and wavetables.** MENU → YOUR TUNINGS and YOUR WAVETABLES load a file from the card into USER, for the synths ([how](08-instruments.md#tuning-tables)).
 
-**Presets.** SHIFT + B3 lists this engine's sounds: twenty of mine, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `CHISEL/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
+**Finding a sound.** B3 on SOUND starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS and MALLETS, from every engine at once, with the engine's name on the right. The engines themselves are under those. I put it this way round because I know I want a bass long before I know what should make it. Turning plays each one, a push keeps it (and its engine), and B1 goes back to what I had.
+
+**Presets.** SHIFT + B3 lists only this engine's sounds: 28 to 32 of mine, the everyday ones first, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `CHISEL/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
 
 Three buttons light up and change what the pads play; press the lit one again to turn it off. They're under Pad modes, after TOUCH.
 
@@ -217,7 +219,7 @@ In the sequencer it follows the step: a short one is a tap, and a long or leaned
 #### Pad modes
 
 - **16 LEVELS** on **LOOPER and STREAM** moves the loop, because it's already playing: **SCALE** and **TUNE** put it at sixteen pitches (speed and pitch together, like tape) with pad 8 as it was, and **VELOCITY** at sixteen levels with pad 16 as it was. It stays where the last pad put it, and turning 16 LEVELS off puts it back.
-- **16 LEVELS** on everything else lays the pads out as a scale with ROOT, OCTAVE and VELOCITY on the knobs, LEVEL and APX under them where they always are, B1/B2 or the ENCODER for octaves and B3 for the next tuning. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
+- **16 LEVELS** on everything else lays the pads out as a scale: ROOT, SCALE and OCTAVE on the knobs, VELOCITY, LEVEL and APX under them, B1/B2 or the ENCODER for octaves and B3 for the next tuning. There are [22 scales](#scales). **SHIFT + B3 is ALL TRACKS**: this root and scale on every synth, and on any I add later. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
 - **CHOP** puts 4, 8 or 16 slices of a SAMPLER or STRETCH sample on the pads (B1–B3 pick how many; K2/K3 are START and LENGTH). **SHIFT + CHOP is NOTE ON**: slices play while held, or play out to their end.
 - **NOTE REPEAT** is the focused track's arp. Press it to latch the arp, or hold it to play it only while held.
 
@@ -229,7 +231,13 @@ In the sequencer it follows the step: a short one is a tap, and a long or leaned
 | 2 | REPEAT | HUMAN | HITS | STEPS | ROTATE | MUTATE |
 | 3 | PROB | RANDOM | JUMP | LOOP | | |
 
-Out of the box it's plain note repeat (every held note, every 1/16), so it does what the button says. HITS, STEPS and ROTATE are a Euclidean rhythm that MUTATE lets drift; PROB, RANDOM and JUMP add chance, and LOOP replays the same random choices every N steps so a phrase I like comes back. B1/B2 make the rate slower or faster, B3 and SHIFT + NOTE REPEAT swap straight and triplet. The arp takes whatever the track holds: pads, MIDI notes, and the sequencer's notes.
+A synth starts on UP, one held note after another. Drums start on CHORD, everything held on every 1/16, because on drums that's a roll, and it's what the button says. A tap always plays once, however short, and with the sequencer stopped it plays at once instead of waiting for a beat. HITS, STEPS and ROTATE are a Euclidean rhythm that MUTATE lets drift; PROB, RANDOM and JUMP add chance, and LOOP replays the same random choices every N steps so a phrase I like comes back. B1/B2 make the rate slower or faster, B3 and SHIFT + NOTE REPEAT swap straight and triplet. The arp takes whatever the track holds: pads, MIDI notes, and the sequencer's notes.
+
+### Scales
+
+CHROMATIC, MAJOR, MINOR, DORIAN, PHRYGIAN, **LYDIAN**, MIXOLYDIAN, LOCRIAN, HARMONIC MINOR, MELODIC MINOR, LYDIAN DOMINANT, LYDIAN AUGMENTED, PHRYGIAN DOMINANT, DOUBLE HARMONIC, HUNGARIAN MINOR, MAJOR and MINOR PENTATONIC, BLUES, HIRAJOSHI, IN SEN, WHOLE TONE and DIMINISHED.
+
+Turning K2 on 16 LEVELS says what's in each one, so LYDIAN is `1 2 3 #4 5 6 7`. The scale belongs to the track and is saved with it. The pads play it, a step's NOTE knob stops only on its notes, and GEN stays inside it. In a tuning with more notes than twelve, each note is the nearest that tuning has, so LYDIAN in 19-EDO is still Lydian, with that tuning's flavour. The tunings that aren't built on an octave of twelve or more (PELOG, SLENDRO, BOHLEN-PIERCE) are scales already, so they play as they are.
 
 ### EFFECTS · KNOB FX
 
@@ -350,7 +358,7 @@ A take lines up with the longest loop already playing, so PLAY starts them toget
 
 **Taking it back.** SHIFT + − undoes a recorded take (a pause of four seconds starts a new one), a toggled or cleared step, a paste, a press to tape, and anything [ERASE](#erase) cleared.
 
-**GEN.** SHIFT + B3 opens GEN, and SEQ goes back to the steps. It's the track's algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1/B2, the ENCODER or −/+ turn them):
+**GEN.** SHIFT + B3 opens GEN, and SEQ goes back to the steps. It opens **off**, so looking at it changes nothing, and **turning any knob or pressing B3 NEW starts it**. The top right says ON or OFF. It's the track's algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1/B2, the ENCODER or −/+ turn them):
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -378,7 +386,9 @@ AND and MASK don't add notes. They use GEN's rhythm as a gate on mine, which is 
 
 **GEN locks.** Hold a step on the GEN page and turn a knob: that GEN setting is locked on that step like any other lock.
 
-GEN plays on SAMPLER around middle C, on the synths in degrees of their tuning, and on STRIKE across the eight voices (ACCENT over 50% plays the accented voices on strong beats). It feeds the arp like the sequencer does, and its settings are saved with the project.
+GEN plays on SAMPLER around middle C and on the synths in degrees of their tuning. If I've picked a scale, its notes stay in it.
+
+**On STRIKE it writes a beat.** A line of notes spread over a drum kit isn't one, so drums have their own rules: each drum has the places it usually goes in a style, and STYLE (SHIFT + K1) picks HOUSE, BEAT, BREAK, TRAP or LATIN. PULSES is called **HOW BUSY**, and goes from a kick and a snare to a hit on nearly everything. The settings about chords and melody are gone, which leaves 15 on three pages, and the picture is the beat, a row for each drum. JOIN works drum by drum, so I can write the kick and let GEN add hats. GEN feeds the arp like the sequencer does, and its settings are saved with the project.
 
 **PRINT.** SHIFT + B3 on the GEN page (the label says PRINT while SHIFT is held) writes what GEN and my steps play together into plain steps, and turns GEN off. It prints the pass that's playing, or the first pass when stopped, so what I hear is what I keep. Each step is worked out the way the sequencer does it: its GEN locks first, then MODE. Steps MODE silenced are cleared, and their locks go with them unless GEN plays there. GEN's notes become the step's note and chord (up to four notes, kept exactly, even off the chord list), or STRIKE voices with their accents, along with its velocity, gate and TIMING as micro-timing. Repeats that all fit inside the step become a ratchet; longer ones are written onto the later steps they land on, with their OFFSET, as long as those steps are free. The GEN locks are folded in and removed.
 

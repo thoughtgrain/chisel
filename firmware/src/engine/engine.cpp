@@ -1,4 +1,5 @@
 #include "engine/engine.hpp"
+#include "dsp/scales.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -412,7 +413,11 @@ void Engine::play_on(Track& tr, int note, float vel) {
   auto* s = tr.source();
   if (!s) return;
   if (playing_ && preroll_ <= 0) tr.heard.note(beat_ - top_);
-  if (tr.arp.on && sequenced(s)) { tr.arp.hold(note, vel); return; }
+  if (tr.arp.on && sequenced(s)) {
+    if (!playing_ && !tr.arp.busy()) tr.arp.start_at(free_ + 0.02);  // now, give or take the moment it takes to put a chord down
+    tr.arp.hold(note, vel);
+    return;
+  }
   src_on(tr, note, vel);
   emit(static_cast<int>(&tr - tracks_.data()), note, vel, true, by_hand_);
 }
@@ -430,6 +435,36 @@ void Engine::play_off(Track& tr, int note) {
 
 // A track's note as MIDI: STRIKE voices 36-43 (accented 44-51), synths' degrees around 60,
 // SAMPLER's notes as they are. The same map MIDI in uses, so a round trip lands where it left.
+int Track::scale_now() const {
+  if (scale >= 0) return scale;
+  return source() && source()->tuning() >= 0 ? dsp::kChromatic : dsp::kMinorScale;
+}
+
+// JOIN on drums: GEN plays around the drums I placed on this step, not instead of the whole step.
+bool Engine::beside(const Pattern& pat, int step, GenStep& g) {
+  int n = 0;
+  for (int j = 0; j < g.nnotes; ++j) {
+    const auto k = static_cast<size_t>(j);
+    const int d = g.notes[k] & 7;
+    if (pat.rows[static_cast<size_t>(d)][static_cast<size_t>(step)].on) continue;
+    if (d == 4 && pat.rows[5][static_cast<size_t>(step)].on) continue;  // my open hat stays open
+    g.notes[static_cast<size_t>(n)] = g.notes[k]; g.level[static_cast<size_t>(n++)] = g.level[k];
+  }
+  g.nnotes = n;
+  return n > 0;
+}
+
+void Engine::in_key(const Track& tr, GenStep& g) {
+  const auto* s = tr.source();
+  if (tr.scale <= 0 || !s || s->id() == "strike") return;
+  int n = 0;
+  for (int j = 0; j < g.nnotes; ++j) {  // two that land on the same note are one
+    const int note = dsp::scale_snap(tr.scale, s->tuning(), g.notes[static_cast<size_t>(j)]);
+    if (std::find(g.notes.begin(), g.notes.begin() + n, note) == g.notes.begin() + n) g.notes[static_cast<size_t>(n++)] = note;
+  }
+  g.nnotes = n;
+}
+
 int Engine::midi_note(int t, int note) const {
   const auto* s = track(t).source();
   if (!s) return note;
@@ -501,7 +536,7 @@ void Engine::run_pending(double from, double to) {
 void Engine::run_arps(double from, double to) {
   for (auto& tr : tracks_) {
     auto* src = tr.source();
-    if (!tr.arp.on || !sequenced(src) || tr.arp.held() == 0) continue;
+    if (!tr.arp.on || !sequenced(src) || !tr.arp.busy()) continue;
     const bool drums = src->id() == "strike";
     const int period = drums ? 0 : src->tuning() >= 0 ? dsp::degrees_per_period(src->tuning()) : 12;
     arp_events_.clear();
@@ -754,10 +789,11 @@ void Engine::run_sequencer(double song_from, double song_to) {
         tr.gen.clear_locks();
         for (const auto& l : pat.locks[static_cast<size_t>(idx)]) if (l.pos == kGenPos) tr.gen.set_lock(l.param, l.value);
         g = tr.gen.at(k, gen_period, strike != nullptr);
+        in_key(tr, g);
       }
       // MODE: whether the hand-placed steps may play here, and whether GEN's notes do
       const GenMix mix = gen_mix(mode, step_plays, g.hit);
-      const bool steps_ok = mix.steps, gen_plays = mix.gen;
+      const bool steps_ok = mix.steps, gen_plays = strike && mode == kGenJoin ? beside(pat, idx, g) : mix.gen;
       if (gen_plays) {
         const double at = grid + static_cast<double>(g.delay) * sd;
         if (at >= from && at < to) {
@@ -766,8 +802,8 @@ void Engine::run_sequencer(double song_from, double song_to) {
           const int base = strike || src->tuning() >= 0 ? 0 : 60;  // SAMPLER: around middle C
           double gap = sd * static_cast<double>(g.spacing), t_on = at;
           for (int r = 0; r <= g.repeats; ++r) {
-            const float v = g.vel * std::pow(0.85f, static_cast<float>(r));
             for (int j = 0; j < g.nnotes; ++j) {
+              const float v = std::max(0.05f, g.vel * g.level[static_cast<size_t>(j)] * std::pow(0.85f, static_cast<float>(r)));
               const int note = base + g.notes[static_cast<size_t>(j)] + (strike ? 0 : r * g.offset);
               if (r == 0 && t_on < to) play_on(tr, note, v); else tr.pending_on.push_back({note, org + t_on, v});
               tr.pending_off.push_back({note, org + t_on + (strike && g.gate <= 1.0f ? 0.02 : 1.0) * std::max(0.02, static_cast<double>(g.gate) * sd * (g.repeats ? std::min(1.0, static_cast<double>(g.spacing)) : 1.0)), 0});

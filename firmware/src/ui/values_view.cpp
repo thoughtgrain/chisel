@@ -152,9 +152,10 @@ void App::value_model(screen::Model& m) {
   const std::string label = d ? d->label(v.param) : kNames[v.param];
   m.view = "VALUES";
   m.device = std::string(d ? (voice >= 0 ? params::kStrikeVoices[voice].name : d->spec().name) : "NOTES") + " " + label;
-  m.page.clear();
+  m.page = pat.length > engine::kPageSteps ? std::to_string(step_page_ * engine::kPageSteps + 1) + "-" + std::to_string(std::min(pat.length, (step_page_ + 1) * engine::kPageSteps)) : "";
   m.b = {n > 0 ? "BEFORE" : "—", n + 1 < static_cast<int>(all.size()) ? "NEXT" : "—", "SET SOUND"};
-  m.right = std::to_string(n + 1) + "/" + std::to_string(all.size());
+  m.right = m.page.empty() ? std::to_string(n + 1) + "/" + std::to_string(all.size()) : m.page;
+  m.page.clear();
   m.vis = screen::Model::Vis::Values;
   const int ph = e_.track_step(t_);
   m.lane.clear();

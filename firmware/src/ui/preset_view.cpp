@@ -91,7 +91,11 @@ void App::set_view_quietly() {  // engine lock held: whatever was open closes
 void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
   auto& tr = e_.track(t_);
   if (pos >= static_cast<int>(tr.lane.size())) return;
-  if (tr.lane[static_cast<size_t>(pos)]->id() != p.engine && !e_.replace(t_, pos, p.engine)) { say("NOT ENOUGH DSP"); return; }
+  if (tr.lane[static_cast<size_t>(pos)]->id() != p.engine) {
+    if (!e_.replace(t_, pos, p.engine)) { say("NOT ENOUGH DSP"); return; }
+    auto* fresh = tr.lane[static_cast<size_t>(pos)].get();
+    if (const int ri = params::param_index(fresh->spec(), "ROOT"); ri >= 0 && e_.key_root >= 0) fresh->set(ri, static_cast<float>(e_.key_root) / static_cast<float>(fresh->spec().params[ri].count - 1));  // the song's key
+  }
   auto* d = tr.lane[static_cast<size_t>(pos)].get();
   dsp::Settings now, s = as_new(p.engine);
   d->read(now);
@@ -153,21 +157,48 @@ void App::open_presets() {  // engine lock held
   list_.title = "PRESETS";
   auto line = [&](std::string name, std::string id, std::string note) { list_.items.push_back(std::move(name)); list_.ids.push_back(std::move(id)); list_.notes.push_back(std::move(note)); list_.flags.push_back(0); };
   line("SAVE THIS SOUND", "+", "");
-  for (const auto* p : modules::Library::get().presets(d->id())) line(p->name, p->name, p->yours ? "YOURS" : "");
+  found_ = {nullptr};
+  for (const auto* p : modules::Library::get().presets(d->id())) { line(p->name, p->name, p->yours ? "YOURS" : p->kind); found_.push_back(p); }
   preset_pos_ = pos_;
   preset_was_ = std::make_shared<engine::SceneSound>(e_.sound_of(t_));
   preset_sends_ = e_.track(t_).mix.send;
   if (list_.items.size() > 1) say("TURN TO HEAR THEM · PUSH KEEPS · B1 BACK", 1500);
 }
 
+void App::open_kind(const std::string& kind) {  // engine lock held
+  list_ = ListState{};
+  list_.mode = ListState::Mode::Presets;
+  list_.title = kind;
+  found_ = modules::Library::get().of_kind(kind);
+  for (const auto* p : found_) {
+    const auto* spec = params::find(p->engine);
+    list_.items.push_back(p->name); list_.ids.push_back(p->name); list_.notes.push_back(spec ? spec->name : ""); list_.flags.push_back(0);
+  }
+  preset_pos_ = pos_ = 0;
+  preset_was_ = std::make_shared<engine::SceneSound>(e_.sound_of(t_));
+  preset_sends_ = e_.track(t_).mix.send;
+  hear_preset();
+  say("TURN TO HEAR THEM · PUSH KEEPS · B1 BACK", 1500);
+}
+
+void App::audition(int64_t ms) {  // engine lock held
+  if (heard_note_ != -9999) { e_.note_off(heard_track_, heard_note_); heard_note_ = -9999; }
+  auto* s = e_.track(t_).source();
+  if (e_.playing() || any_note_held() || !s || !engine::Engine::sequenced(s) || preset_pos_ != 0) return;
+  heard_track_ = t_;
+  heard_note_ = s->id() == "sampler" ? 60 : 0;
+  heard_until_ = now_ + ms;
+  e_.note_on(t_, heard_note_, 0.75f);
+}
+
 void App::hear_preset() {  // engine lock held: the list moved
   if (list_.mode != ListState::Mode::Presets || !preset_was_) return;
   e_.restore(*preset_was_);
   e_.track(t_).mix.send = preset_sends_;
-  if (list_.index <= 0) return;  // the first line is the sound I came with
-  const auto all = modules::Library::get().presets(e_.track(t_).lane[static_cast<size_t>(preset_pos_)]->id());
-  if (static_cast<size_t>(list_.index - 1) < all.size()) apply_preset(*all[static_cast<size_t>(list_.index - 1)], preset_pos_);
+  if (list_.index <= 0 && !(found_.size() > 0 && found_[0])) return;  // the first line is the sound I came with
+  if (static_cast<size_t>(list_.index) < found_.size() && found_[static_cast<size_t>(list_.index)]) apply_preset(*found_[static_cast<size_t>(list_.index)], preset_pos_);
   overlay_.clear();
+  audition(400);
 }
 
 void App::keep_preset() {  // engine lock held

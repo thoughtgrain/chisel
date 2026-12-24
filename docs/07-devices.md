@@ -87,7 +87,7 @@ A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on micro
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | MODEL `FM` | TIMBRE `2.00` | COLOR `45` | MORPH `20` | LEVEL `0.0` | APX `30` |
-| 2 | TUNING `19-EDO` | ROOT `C` | DRIFT `12` | DETUNE `6` | GLIDE `0` | VOICES `8` |
+| 2 | TUNING `12-TET` | ROOT `C` | DRIFT `12` | DETUNE `6` | GLIDE `0` | VOICES `8` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `3` | DECAY `600` | SUSTAIN `60` | RELEASE `900` | VELOCITY `60` |
 
 **Action pads:** △ MODEL · □ TUNING · ⬡ HOLD · ○ TRIG

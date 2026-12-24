@@ -177,11 +177,17 @@ class App {
   void arp_model(screen::Model& m);
   // GEN on STEPS (gen_view.cpp)
   std::string gen_text(int i, int value) const;
+  void start_gen();
+  bool gen_drums() const { const auto* s = e_.track(t_).source(); return s && s->id() == "strike"; }
+  int gen_index(int slot) const;  // which of GEN's settings a knob has: drums have fewer, in an order of their own
+  int gen_pages() const { return gen_drums() ? 3 : 4; }
   void gen_knob(int col, float pos01, float delta);
   void gen_model(screen::Model& m);
   void looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g);
   void shift_pad(int pad);
   int keys_note(int pad) const;
+  std::string note_name(int note) const;   // C3 where the tuning has twelve notes, or its degree
+  void set_scale(int i);
   screen::Model view_model();
   void fill_help(screen::Model& m);
   std::string help_text(const std::string& id, const screen::Model& base);
@@ -301,6 +307,11 @@ class App {
   void choose_second(int kind);
   // Presets (preset_view.cpp): the list plays each one as it's turned to.
   void open_presets();
+  void open_kind(const std::string& kind);  // every BASS, LEAD... whatever engine makes it
+  void audition(int64_t ms);                // a note of the sound the list is on, while nothing's playing
+  std::vector<const modules::Preset*> found_;
+  int heard_note_ = -9999, heard_track_ = 0;
+  int64_t heard_until_ = 0;
   void hear_preset();
   void keep_preset();                   // whatever's playing stays, with one undo back to what was there
   void apply_preset(const modules::Preset& p, int pos);

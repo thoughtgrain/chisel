@@ -1,7 +1,268 @@
 # WAVETABLE: two tables, moving.
 from WAVETABLE
 
+# The everyday ones first.
+name SUB BASS
+is BASS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 0
+set TABLE B GLASS
+set POS B 0
+set BLEND 0
+set DETUNE 0
+set OCTAVE -2
+set ENVELOPE ADSR
+set ATTACK 3
+set DECAY 300
+set SUSTAIN 90
+set RELEASE 90
+set LEVEL -3.5
+touch HOLD 0
+touch PRESS 0
+
+name SYNTH BASS
+is BASS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 45
+set TABLE B GLASS
+set POS B 0
+set BLEND 35
+set DETUNE 3
+set OCTAVE -1
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 260
+set SUSTAIN 45
+set RELEASE 90
+set LEVEL -1
+touch HOLD 0
+touch PRESS 0
+
+name PLUCK BASS
+is BASS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 30
+set TABLE B GLASS
+set POS B 20
+set BLEND 50
+set DETUNE 0
+set OCTAVE -1
+set ENVELOPE PLUCK
+set ATTACK 1
+set DECAY 340
+set SUSTAIN 0
+set RELEASE 80
+set LEVEL 1
+touch HOLD 0
+touch PRESS 0
+
+name SQUARE LEAD
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 100
+set TABLE B GLASS
+set POS B 60
+set BLEND 40
+set DETUNE 6
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 4
+set DECAY 250
+set SUSTAIN 75
+set RELEASE 160
+set LEVEL -4.5
+touch HOLD 0
+touch PRESS 45
+touch INTO VIBRTO
+
+name BRIGHT LEAD
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 90
+set TABLE B PULSE
+set POS B 40
+set BLEND 40
+set DETUNE 10
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 4
+set DECAY 300
+set SUSTAIN 80
+set RELEASE 200
+set LEVEL 6
+touch HOLD 0
+touch PRESS 45
+touch INTO VIBRTO
+
+name SOFT PAD
+is PAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 20
+set TABLE B ORGAN
+set POS B 0
+set BLEND 30
+set DETUNE 16
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 600
+set DECAY 1500
+set SUSTAIN 80
+set RELEASE 1800
+set LEVEL -2.5
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+name CHOIR PAD
+is PAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A VOCAL
+set POS A 95
+set TABLE B GLASS
+set POS B 10
+set BLEND 40
+set DETUNE 18
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 350
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 1200
+set LEVEL 3
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+name HOUSE ORGAN
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A ORGAN
+set POS A 100
+set TABLE B GLASS
+set POS B 0
+set BLEND 25
+set DETUNE 2
+set OCTAVE +0
+set ENVELOPE ASR
+set ATTACK 2
+set DECAY 400
+set SUSTAIN 100
+set RELEASE 60
+set LEVEL 0
+touch HOLD 0
+touch PRESS 0
+
+name HOUSE STAB
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 60
+set TABLE B ORGAN
+set POS B 100
+set BLEND 45
+set DETUNE 10
+set OCTAVE +0
+set ENVELOPE PLUCK
+set ATTACK 1
+set DECAY 260
+set SUSTAIN 0
+set RELEASE 140
+set LEVEL 5.5
+touch HOLD 0
+touch PRESS 0
+
+name SYNTH BRASS
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 85
+set TABLE B GLASS
+set POS B 80
+set BLEND 45
+set DETUNE 14
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 45
+set DECAY 500
+set SUSTAIN 70
+set RELEASE 220
+set LEVEL 2.5
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+name SYNTH PLUCK
+is PLUCK
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 75
+set TABLE B GLASS
+set POS B 50
+set BLEND 40
+set DETUNE 8
+set OCTAVE +0
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 300
+set SUSTAIN 0
+set RELEASE 220
+set LEVEL 2.5
+touch HOLD 0
+touch PRESS 0
+
+name FLUTE
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 5
+set TABLE B GLASS
+set POS B 0
+set BLEND 20
+set DETUNE 2
+set OCTAVE +1
+set ENVELOPE ADSR
+set ATTACK 70
+set DECAY 300
+set SUSTAIN 85
+set RELEASE 150
+set LEVEL -3.5
+touch HOLD 20
+touch PRESS 40
+touch INTO VIBRTO
+
+# And the ones that show what this engine is good at.
 name SLOW BLOOM
+is PAD
 set TABLE A GLASS
 set POS A 10
 set TABLE B ORGAN
@@ -14,11 +275,13 @@ set DETUNE 18
 set ATTACK 900
 set DECAY 4000
 set RELEASE 3000
+set LEVEL 0.5
 touch INTO BRIGHT
 touch HOLD 40
 touch PRESS 70
 
 name VOWEL PAD
+is PAD
 set TABLE A VOCAL
 set POS A 20
 set TABLE B FORMNT
@@ -31,11 +294,13 @@ set DETUNE 22
 set ATTACK 400
 set DECAY 3000
 set RELEASE 1800
+set LEVEL 6
 touch INTO SWELL
 touch HOLD 40
 touch PRESS 60
 
 name SQUARE BASS
+is BASS
 set TABLE A PULSE
 set POS A 50
 set TABLE B PULSE
@@ -49,11 +314,13 @@ set OCTAVE -1
 set ATTACK 0
 set DECAY 350
 set RELEASE 90
+set LEVEL 6
 touch INTO GROWL
 touch HOLD 0
 touch PRESS 80
 
 name WOBBLE BASS
+is BASS
 set TABLE A FORMNT
 set POS A 30
 set TABLE B PULSE
@@ -67,11 +334,13 @@ set OCTAVE -1
 set ATTACK 4
 set DECAY 2000
 set RELEASE 160
+set LEVEL 3
 touch INTO GROWL
 touch HOLD 40
 touch PRESS 90
 
 name BELL TREE
+is MALLET
 set TABLE A BELL
 set POS A 35
 set TABLE B GLASS
@@ -85,10 +354,12 @@ set OCTAVE +1
 set ATTACK 0
 set DECAY 1600
 set RELEASE 2600
+set LEVEL -1
 touch HOLD 0
 touch PRESS 0
 
 name METAL LEAD
+is LEAD
 set TABLE A METAL
 set POS A 45
 set TABLE B PULSE
@@ -101,11 +372,13 @@ set DETUNE 14
 set ATTACK 6
 set DECAY 1200
 set RELEASE 240
+set LEVEL 0
 touch INTO VIBRTO
 touch HOLD 40
 touch PRESS 80
 
 name CHURCH
+is KEYS
 set TABLE A ORGAN
 set POS A 60
 set TABLE B ORGAN
@@ -118,12 +391,14 @@ set DETUNE 9
 set ATTACK 60
 set DECAY 9000
 set RELEASE 700
+set LEVEL 1.5
 touch INTO OCTAVE
 touch HOLD 0
 touch PRESS 90
 lean REVERB 60
 
 name DUST CHOIR
+is PAD
 set TABLE A VOCAL
 set POS A 55
 set TABLE B NOISE
@@ -136,11 +411,13 @@ set DETUNE 30
 set ATTACK 650
 set DECAY 3000
 set RELEASE 2400
+set LEVEL 6
 touch INTO DARK
 touch HOLD 30
 touch PRESS 50
 
 name TICK TOCK
+is ODD
 set TABLE A PULSE
 set POS A 15
 set TABLE B BELL
@@ -153,10 +430,12 @@ set DETUNE 0
 set ATTACK 0
 set DECAY 90
 set RELEASE 60
+set LEVEL -1
 touch HOLD 0
 touch PRESS 0
 
 name GLITCH PAD
+is PAD
 set TABLE A GLASS
 set POS A 12
 set TABLE B ORGAN
@@ -169,11 +448,13 @@ set DETUNE 26
 set ATTACK 180
 set DECAY 5000
 set RELEASE 1500
+set LEVEL 0
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 60
 
 name SOFT PLUCK
+is PLUCK
 set TABLE A ORGAN
 set POS A 15
 set TABLE B GLASS
@@ -186,11 +467,13 @@ set DETUNE 8
 set ATTACK 0
 set DECAY 260
 set RELEASE 420
+set LEVEL -1
 touch INTO PAD
 touch HOLD 60
 touch PRESS 60
 
 name RISER
+is ODD
 set TABLE A METAL
 set POS A 5
 set TABLE B NOISE
@@ -203,12 +486,14 @@ set DETUNE 45
 set ATTACK 4000
 set DECAY 5000
 set RELEASE 400
+set LEVEL 4.5
 touch INTO BRIGHT
 touch HOLD 100
 touch TIME 80
 touch PRESS 0
 
 name HOLLOW FLUTE
+is LEAD
 set TABLE A ORGAN
 set POS A 5
 set TABLE B NOISE
@@ -221,11 +506,13 @@ set DETUNE 4
 set ATTACK 45
 set DECAY 3000
 set RELEASE 220
+set LEVEL 0
 touch INTO VIBRTO
 touch HOLD 50
 touch PRESS 70
 
 name 80S BRASS
+is KEYS
 set TABLE A PULSE
 set POS A 40
 set TABLE B FORMNT
@@ -238,12 +525,14 @@ set DETUNE 26
 set ATTACK 35
 set DECAY 1400
 set RELEASE 260
+set LEVEL 6
 touch INTO BRIGHT
 touch HOLD 0
 touch HIT 90
 touch PRESS 90
 
 name ICE ARP
+is PLUCK
 set TABLE A GLASS
 set POS A 70
 set TABLE B BELL
@@ -257,11 +546,13 @@ set OCTAVE +1
 set ATTACK 0
 set DECAY 220
 set RELEASE 500
+set LEVEL -4.5
 touch HOLD 0
 touch PRESS 0
 lean ECHO 80
 
 name OLD RADIO
+is ODD
 set TABLE A FORMNT
 set POS A 75
 set TABLE B NOISE
@@ -274,11 +565,13 @@ set DETUNE 12
 set ATTACK 20
 set DECAY 1500
 set RELEASE 200
+set LEVEL 5
 touch INTO DARK
 touch HOLD 40
 touch PRESS 40
 
 name SUB SWELL
+is BASS
 set TABLE A ORGAN
 set POS A 0
 set TABLE B PULSE
@@ -292,12 +585,13 @@ set OCTAVE -2
 set ATTACK 260
 set DECAY 5000
 set RELEASE 900
-set LEVEL 4
+set LEVEL -4
 touch INTO GROWL
 touch HOLD 50
 touch PRESS 90
 
 name ROBOT VOICE
+is ODD
 set TABLE A VOCAL
 set POS A 80
 set TABLE B VOCAL
@@ -310,11 +604,13 @@ set DETUNE 0
 set ATTACK 4
 set DECAY 1800
 set RELEASE 120
+set LEVEL 6
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 80
 
 name STEEL STRING
+is PLUCK
 set TABLE A METAL
 set POS A 20
 set TABLE B GLASS
@@ -327,12 +623,14 @@ set DETUNE 7
 set ATTACK 0
 set DECAY 1100
 set RELEASE 900
+set LEVEL -5.5
 touch HIT 80
 touch HOLD 20
 touch PRESS 60
 touch INTO VIBRTO
 
 name SHIMMER
+is PAD
 set TABLE A BELL
 set POS A 10
 set TABLE B VOCAL
@@ -346,6 +644,7 @@ set OCTAVE +1
 set ATTACK 1400
 set DECAY 4000
 set RELEASE 4200
+set LEVEL 1
 touch INTO OCTAVE
 touch HOLD 60
 touch PRESS 80

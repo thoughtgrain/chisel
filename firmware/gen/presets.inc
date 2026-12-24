@@ -3,8 +3,205 @@ inline constexpr const char* kFactoryPresets[] = {
   R"PRESET(# LATTICE: FM, soft, keys and plucks. APX is set on every one, because the engine starts with some.
 from LATTICE
 
+# The everyday ones first.
+)PRESET"
+  R"PRESET(name ELECTRIC PIANO
+is KEYS
+set APX 0
+set DRIFT 2
+set MODEL KEYS
+set TIMBRE 1
+set COLOR 18
+set MORPH 15
+set DETUNE 3
+set VELOCITY 80
+set ENVELOPE ADSR
+set ATTACK 1
+set DECAY 1600
+set SUSTAIN 20
+set RELEASE 350
+set LEVEL -3
+touch HIT 70
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SOFT KEYS
+is KEYS
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 30
+set MORPH 10
+set DETUNE 4
+set VELOCITY 70
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 900
+set SUSTAIN 25
+set RELEASE 300
+set LEVEL -3
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name MARIMBA
+is MALLET
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 60
+set MORPH 0
+set DETUNE 0
+set VELOCITY 80
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 380
+set SUSTAIN 0
+set RELEASE 250
+set LEVEL -1.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name VIBRAPHONE
+is MALLET
+set APX 0
+set DRIFT 2
+set MODEL FM
+set TIMBRE 4
+set COLOR 6
+set MORPH 0
+set DETUNE 0
+set VELOCITY 70
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 2600
+set SUSTAIN 0
+set RELEASE 1800
+set LEVEL -6
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SIMPLE BELL
+is MALLET
+set APX 0
+set DRIFT 2
+set MODEL FM
+set TIMBRE 3.5
+set COLOR 16
+set MORPH 0
+set DETUNE 2
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 1800
+set SUSTAIN 0
+set RELEASE 1800
+set LEVEL -5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name CLEAN PLUCK
+is PLUCK
+set APX 0
+set DRIFT 2
+set MODEL PLUCK
+set COLOR 30
+set MORPH 0
+set DETUNE 0
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 500
+set SUSTAIN 0
+set RELEASE 250
+set LEVEL 6
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name NYLON GUITAR
+is PLUCK
+set APX 0
+set DRIFT 2
+set MODEL PLUCK
+set COLOR 65
+set MORPH 25
+set DETUNE 0
+set VELOCITY 80
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 1700
+set SUSTAIN 0
+set RELEASE 500
+set LEVEL 4.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name LOG DRUM
+is BASS
+set APX 0
+set DRIFT 2
+set MODEL FM
+set TIMBRE 0.5
+set COLOR 26
+set MORPH 0
+set DETUNE 0
+set VELOCITY 70
+set ENVELOPE DRUM
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 0
+set RELEASE 200
+set LEVEL -3
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SINE LEAD
+is LEAD
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 0
+set MORPH 0
+set DETUNE 0
+set GLIDE 18
+set VOICES 1
+set ENVELOPE ADSR
+set ATTACK 5
+set DECAY 300
+set SUSTAIN 85
+set RELEASE 160
+set LEVEL -3
+touch HOLD 0
+touch PRESS 40
+touch INTO VIBRTO
+
+)PRESET"
+  R"PRESET(name SOFT PAD
+is PAD
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 25
+set MORPH 20
+set DETUNE 16
+set ENVELOPE ADSR
+set ATTACK 450
+set DECAY 1500
+set SUSTAIN 80
+set RELEASE 1600
+set LEVEL -3.5
+touch HOLD 0
+touch PRESS 0
+
+# And the ones that show what this engine is good at.
 )PRESET"
   R"PRESET(name KALIMBA
+is MALLET
 set MODEL PLUCK
 set COLOR 22
 set MORPH 10
@@ -13,11 +210,13 @@ set RELEASE 700
 set APX 0
 set DRIFT 3
 set DETUNE 0
+set LEVEL 6
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name KALIMBA + GLITCH
+is MALLET
 set MODEL PLUCK
 set COLOR 22
 set MORPH 10
@@ -26,12 +225,14 @@ set RELEASE 700
 set APX 0
 set DRIFT 3
 set DETUNE 0
+set LEVEL 3
 second GLITCH
 join AFTER 35
 join LEVEL 65
 
 )PRESET"
   R"PRESET(name GLASS BELL
+is MALLET
 set MODEL FM
 set TIMBRE 3.5
 set COLOR 42
@@ -41,11 +242,13 @@ set DECAY 2600
 set RELEASE 3000
 set APX 0
 set DETUNE 8
+set LEVEL -7.5
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name TINE PIANO
+is KEYS
 set MODEL KEYS
 set TIMBRE 1
 set COLOR 30
@@ -56,6 +259,7 @@ set APX 0
 set DRIFT 4
 set DETUNE 4
 set VELOCITY 85
+set LEVEL -2
 touch HIT 80
 touch HOLD 0
 touch PRESS 40
@@ -63,6 +267,7 @@ touch INTO VIBRTO
 
 )PRESET"
   R"PRESET(name WARM PAD
+is PAD
 set MODEL SOFT
 set COLOR 38
 set MORPH 30
@@ -72,12 +277,14 @@ set RELEASE 2600
 set APX 4
 set DETUNE 28
 set DRIFT 20
+set LEVEL -6
 touch INTO BRIGHT
 touch HOLD 30
 touch PRESS 70
 
 )PRESET"
   R"PRESET(name WOODEN BASS
+is BASS
 set MODEL PLUCK
 set COLOR 12
 set MORPH 0
@@ -86,13 +293,14 @@ set RELEASE 180
 set APX 0
 set DETUNE 0
 set GLIDE 12
-set LEVEL 3
+set LEVEL 6
 touch HOLD 0
 touch PRESS 50
 touch INTO GROWL
 
 )PRESET"
   R"PRESET(name FM BASS
+is BASS
 set MODEL FM
 set TIMBRE 1
 set COLOR 58
@@ -102,12 +310,14 @@ set DECAY 380
 set RELEASE 140
 set APX 0
 set GLIDE 8
+set LEVEL -4.5
 touch INTO GROWL
 touch HOLD 20
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name RUBBER LEAD
+is LEAD
 set MODEL FM
 set TIMBRE 2
 set COLOR 24
@@ -118,12 +328,14 @@ set RELEASE 260
 set APX 6
 set GLIDE 45
 set VOICES 1
+set LEVEL -5
 touch INTO VIBRTO
 touch HOLD 45
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name MUSIC BOX
+is MALLET
 set MODEL KEYS
 set TIMBRE 4
 set COLOR 12
@@ -134,11 +346,13 @@ set RELEASE 1400
 set APX 8
 set DETUNE 10
 set DRIFT 16
+set LEVEL -3.5
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name GAMELAN
+is MALLET
 set MODEL FM
 set TIMBRE 2.76
 set COLOR 52
@@ -149,11 +363,13 @@ set RELEASE 3600
 set APX 0
 set TUNING PELOG
 set DETUNE 14
+set LEVEL -8
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name SLOW GLASS
+is PAD
 set MODEL FM
 set TIMBRE 5
 set COLOR 14
@@ -164,12 +380,14 @@ set RELEASE 5000
 set APX 0
 set DETUNE 20
 set DRIFT 25
+set LEVEL -7
 touch INTO OCTAVE
 touch HOLD 60
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name HARP
+is PLUCK
 set MODEL PLUCK
 set COLOR 48
 set MORPH 25
@@ -178,12 +396,14 @@ set RELEASE 2600
 set APX 0
 set DETUNE 3
 set DRIFT 5
+set LEVEL 5
 touch HIT 70
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name BROKEN TOY
+is ODD
 set MODEL KEYS
 set TIMBRE 7
 set COLOR 55
@@ -193,12 +413,14 @@ set RELEASE 500
 set APX 82
 set DRIFT 60
 set DETUNE 30
+set LEVEL -4
 touch INTO BREAK
 touch HOLD 40
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name CHOIR OF REEDS
+is PAD
 set MODEL SOFT
 set COLOR 62
 set MORPH 70
@@ -208,12 +430,14 @@ set RELEASE 800
 set APX 28
 set DETUNE 45
 set DRIFT 35
+set LEVEL -3.5
 touch INTO SWELL
 touch HOLD 50
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name STEEL DRUM
+is MALLET
 set MODEL FM
 set TIMBRE 1.5
 set COLOR 36
@@ -223,6 +447,7 @@ set DECAY 700
 set RELEASE 700
 set APX 0
 set DETUNE 6
+set LEVEL -7
 touch HIT 80
 touch HOLD 0
 touch PRESS 40
@@ -230,6 +455,7 @@ touch INTO VIBRTO
 
 )PRESET"
   R"PRESET(name ORGAN HUM
+is KEYS
 set MODEL SOFT
 set COLOR 22
 set MORPH 0
@@ -240,12 +466,14 @@ set APX 0
 set DETUNE 5
 set DRIFT 6
 set VELOCITY 0
+set LEVEL -7
 touch INTO VIBRTO
 touch HOLD 0
 touch PRESS 70
 
 )PRESET"
   R"PRESET(name BENT STRINGS
+is PAD
 set MODEL PLUCK
 set COLOR 65
 set MORPH 60
@@ -255,12 +483,14 @@ set APX 14
 set TUNING 31-EDO
 set DRIFT 45
 set DETUNE 25
+set LEVEL 4.5
 touch INTO VIBRTO
 touch HOLD 40
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name NIGHT KEYS
+is KEYS
 set MODEL KEYS
 set TIMBRE 0.5
 set COLOR 18
@@ -271,6 +501,7 @@ set RELEASE 1600
 set APX 10
 set DETUNE 16
 set DRIFT 22
+set LEVEL -5
 touch INTO DARK
 touch HOLD 20
 touch PRESS 40
@@ -278,6 +509,7 @@ lean REVERB 70
 
 )PRESET"
   R"PRESET(name SIREN
+is LEAD
 set MODEL FM
 set TIMBRE 0.5
 set COLOR 76
@@ -289,12 +521,14 @@ set APX 34
 set GLIDE 80
 set VOICES 1
 set DRIFT 50
+set LEVEL -6
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 90
 
 )PRESET"
   R"PRESET(name PLUCK TO PAD
+is PAD
 set MODEL PLUCK
 set COLOR 34
 set MORPH 15
@@ -302,6 +536,7 @@ set DECAY 700
 set RELEASE 1800
 set APX 0
 set DETUNE 10
+set LEVEL 0
 touch INTO PAD
 touch HOLD 90
 touch TIME 45
@@ -910,8 +1145,515 @@ set XFADE 30
   R"PRESET(# STRIKE: kits. Settings before the first drum are for all eight, or for the whole kit.
 from STRIKE
 
+# The everyday ones first.
+)PRESET"
+  R"PRESET(name 808 KIT
+is KIT
+set APX 0
+set DRIVE 8
+set COMP 20
+drum 1
+set MODEL 808
+set TUNE 0
+set DECAY 900
+set TONE 30
+set SNAP 35
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 0
+set DECAY 200
+set TONE 45
+set SNAP 55
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE -2
+set DECAY 450
+set TONE 40
+set SNAP 30
+set LEVEL 0
+drum 4
+set MODEL CLAVE
+set TUNE 3
+set DECAY 60
+set TONE 60
+set SNAP 50
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE 1
+set DECAY 45
+set TONE 60
+set SNAP 40
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 1
+set DECAY 380
+set TONE 60
+set SNAP 40
+set LEVEL -6
+drum 7
+set MODEL BURST
+set TUNE 0
+set DECAY 220
+set TONE 55
+set SNAP 55
+set LEVEL -2
+drum 8
+set MODEL COWBEL
+set TUNE 0
+set DECAY 260
+set TONE 50
+set SNAP 40
+set LEVEL -5
+
+)PRESET"
+  R"PRESET(name 909 KIT
+is KIT
+set APX 0
+set DRIVE 15
+set COMP 35
+drum 1
+set MODEL ANALOG
+set TUNE 1
+set DECAY 320
+set TONE 45
+set SNAP 70
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 1
+set DECAY 180
+set TONE 60
+set SNAP 70
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE 0
+set DECAY 350
+set TONE 45
+set SNAP 45
+set LEVEL 0
+drum 4
+set MODEL CLICK
+set TUNE 0
+set DECAY 50
+set TONE 60
+set SNAP 60
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE 3
+set DECAY 40
+set TONE 70
+set SNAP 50
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 3
+set DECAY 320
+set TONE 70
+set SNAP 50
+set LEVEL -6
+drum 7
+set MODEL BURST
+set TUNE 1
+set DECAY 200
+set TONE 60
+set SNAP 60
+set LEVEL -2
+drum 8
+set MODEL BELL
+set TUNE 2
+set DECAY 300
+set TONE 55
+set SNAP 40
+set LEVEL -7
+
+)PRESET"
+  R"PRESET(name ACOUSTIC KIT
+is KIT
+set APX 0
+set DRIVE 4
+set COMP 25
+drum 1
+set MODEL ANALOG
+set TUNE 0
+set DECAY 190
+set TONE 55
+set SNAP 60
+set LEVEL 2
+drum 2
+set MODEL MODAL
+set TUNE 0
+set DECAY 210
+set TONE 55
+set SNAP 60
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE 1
+set DECAY 320
+set TONE 50
+set SNAP 45
+set LEVEL 0
+drum 4
+set MODEL WOOD
+set TUNE 0
+set DECAY 50
+set TONE 50
+set SNAP 50
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE -1
+set DECAY 55
+set TONE 50
+set SNAP 35
+set LEVEL -6
+drum 6
+set MODEL METAL
+set TUNE -1
+set DECAY 450
+set TONE 50
+set SNAP 35
+set LEVEL -7
+drum 7
+set MODEL ROOM
+set TUNE 0
+set DECAY 220
+set TONE 50
+set SNAP 50
+set LEVEL -3
+drum 8
+set MODEL BELL
+set TUNE 0
+set DECAY 900
+set TONE 50
+set SNAP 30
+set LEVEL -9
+
+)PRESET"
+  R"PRESET(name HIP HOP KIT
+is KIT
+set APX 0
+set DRIVE 28
+set COMP 45
+drum 1
+set MODEL SUB
+set TUNE 0
+set DECAY 380
+set TONE 40
+set SNAP 60
+set LEVEL 3
+drum 2
+set MODEL NOISE
+set TUNE -1
+set DECAY 190
+set TONE 42
+set SNAP 70
+set LEVEL 1
+drum 3
+set MODEL MODAL
+set TUNE -3
+set DECAY 320
+set TONE 35
+set SNAP 40
+set LEVEL 0
+drum 4
+set MODEL WOOD
+set TUNE -2
+set DECAY 60
+set TONE 45
+set SNAP 50
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE -2
+set DECAY 45
+set TONE 45
+set SNAP 45
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE -2
+set DECAY 280
+set TONE 45
+set SNAP 45
+set LEVEL -7
+drum 7
+set MODEL ROOM
+set TUNE -1
+set DECAY 200
+set TONE 45
+set SNAP 60
+set LEVEL -1
+drum 8
+set MODEL COWBEL
+set TUNE -3
+set DECAY 200
+set TONE 45
+set SNAP 40
+set LEVEL -7
+
+)PRESET"
+  R"PRESET(name HOUSE KIT
+is KIT
+set APX 0
+set DRIVE 12
+set COMP 40
+drum 1
+set MODEL ANALOG
+set TUNE 0
+set DECAY 300
+set TONE 40
+set SNAP 60
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 0
+set DECAY 150
+set TONE 60
+set SNAP 60
+set LEVEL -1
+drum 3
+set MODEL CONGA
+set TUNE 0
+set DECAY 240
+set TONE 50
+set SNAP 45
+set LEVEL -2
+drum 4
+set MODEL CLAVE
+set TUNE 1
+set DECAY 55
+set TONE 60
+set SNAP 55
+set LEVEL -4
+drum 5
+set MODEL METAL
+set TUNE 2
+set DECAY 35
+set TONE 65
+set SNAP 45
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 2
+set DECAY 300
+set TONE 70
+set SNAP 50
+set LEVEL -4
+drum 7
+set MODEL BURST
+set TUNE 0
+set DECAY 240
+set TONE 60
+set SNAP 65
+set LEVEL 0
+drum 8
+set MODEL COWBEL
+set TUNE 2
+set DECAY 180
+set TONE 55
+set SNAP 40
+set LEVEL -7
+
+)PRESET"
+  R"PRESET(name TECHNO KIT
+is KIT
+set APX 0
+set DRIVE 32
+set COMP 45
+drum 1
+set MODEL ANALOG
+set TUNE -1
+set DECAY 420
+set TONE 35
+set SNAP 55
+set LEVEL 3
+drum 2
+set MODEL 909
+set TUNE -1
+set DECAY 160
+set TONE 50
+set SNAP 65
+set LEVEL -2
+drum 3
+set MODEL FM
+set TUNE -2
+set DECAY 260
+set TONE 45
+set SNAP 40
+set LEVEL -3
+drum 4
+set MODEL CLICK
+set TUNE 2
+set DECAY 40
+set TONE 65
+set SNAP 60
+set LEVEL -4
+drum 5
+set MODEL METAL
+set TUNE 4
+set DECAY 30
+set TONE 75
+set SNAP 55
+set LEVEL -6
+drum 6
+set MODEL METAL
+set TUNE 4
+set DECAY 260
+set TONE 75
+set SNAP 55
+set LEVEL -6
+drum 7
+set MODEL BURST
+set TUNE -1
+set DECAY 180
+set TONE 55
+set SNAP 60
+set LEVEL -3
+drum 8
+set MODEL ZAP
+set TUNE 0
+set DECAY 160
+set TONE 55
+set SNAP 50
+set LEVEL -7
+
+)PRESET"
+  R"PRESET(name ROCK KIT
+is KIT
+set APX 0
+set DRIVE 22
+set COMP 50
+drum 1
+set MODEL ANALOG
+set TUNE 1
+set DECAY 210
+set TONE 60
+set SNAP 80
+set LEVEL 3
+drum 2
+set MODEL MODAL
+set TUNE 2
+set DECAY 260
+set TONE 65
+set SNAP 80
+set LEVEL 2
+drum 3
+set MODEL MODAL
+set TUNE -1
+set DECAY 420
+set TONE 50
+set SNAP 55
+set LEVEL 1
+drum 4
+set MODEL WOOD
+set TUNE 1
+set DECAY 50
+set TONE 55
+set SNAP 60
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE 0
+set DECAY 60
+set TONE 60
+set SNAP 50
+set LEVEL -6
+drum 6
+set MODEL METAL
+set TUNE 0
+set DECAY 700
+set TONE 60
+set SNAP 50
+set LEVEL -6
+drum 7
+set MODEL ROOM
+set TUNE 1
+set DECAY 240
+set TONE 55
+set SNAP 55
+set LEVEL -3
+drum 8
+set MODEL BELL
+set TUNE 1
+set DECAY 700
+set TONE 60
+set SNAP 45
+set LEVEL -8
+
+)PRESET"
+  R"PRESET(name LATIN KIT
+is KIT
+set APX 0
+set DRIVE 5
+set COMP 20
+drum 1
+set MODEL ANALOG
+set TUNE 2
+set DECAY 220
+set TONE 45
+set SNAP 45
+set LEVEL 1
+drum 2
+set MODEL MODAL
+set TUNE 3
+set DECAY 140
+set TONE 60
+set SNAP 65
+set LEVEL -2
+drum 3
+set MODEL CONGA
+set TUNE 0
+set DECAY 300
+set TONE 50
+set SNAP 50
+set LEVEL 1
+drum 4
+set MODEL CLAVE
+set TUNE 4
+set DECAY 70
+set TONE 65
+set SNAP 60
+set LEVEL -2
+drum 5
+set MODEL NOISE
+set TUNE 3
+set DECAY 40
+set TONE 70
+set SNAP 40
+set LEVEL -5
+drum 6
+set MODEL NOISE
+set TUNE 1
+set DECAY 160
+set TONE 65
+set SNAP 35
+set LEVEL -6
+drum 7
+set MODEL SNAP
+set TUNE 2
+set DECAY 120
+set TONE 60
+set SNAP 60
+set LEVEL -4
+drum 8
+set MODEL COWBEL
+set TUNE 3
+set DECAY 260
+set TONE 60
+set SNAP 50
+set LEVEL -4
+
+# And the ones that show what this engine is good at.
 )PRESET"
   R"PRESET(name 808 STATE
+is KIT
 set APX 0
 set DRIVE 15
 set COMP 20
@@ -967,6 +1709,7 @@ set SNAP 40
 
 )PRESET"
   R"PRESET(name 909 CLUB
+is KIT
 set APX 0
 set DRIVE 28
 set COMP 40
@@ -1022,6 +1765,7 @@ set SNAP 50
 
 )PRESET"
   R"PRESET(name DUSTY BREAK
+is KIT
 set APX 0
 set DRIVE 45
 set COMP 60
@@ -1087,6 +1831,7 @@ set SNAP 40
 
 )PRESET"
   R"PRESET(name BRUSH TRIO
+is KIT
 set APX 0
 set DRIVE 4
 set COMP 12
@@ -1147,6 +1892,7 @@ set LEVEL -6
 
 )PRESET"
   R"PRESET(name TINY TOYS
+is KIT
 set APX 0
 set DRIVE 8
 set COMP 10
@@ -1201,6 +1947,7 @@ set SNAP 40
 
 )PRESET"
   R"PRESET(name SUB PRESSURE
+is KIT
 set APX 0
 set DRIVE 34
 set COMP 45
@@ -1259,6 +2006,7 @@ set SNAP 50
 
 )PRESET"
   R"PRESET(name TIN FACTORY
+is KIT
 set APX 0
 set DRIVE 60
 set COMP 50
@@ -1327,6 +2075,7 @@ set APX 60
 
 )PRESET"
   R"PRESET(name HAND DRUMS
+is KIT
 set APX 0
 set DRIVE 6
 set COMP 18
@@ -1385,6 +2134,7 @@ set SNAP 40
 
 )PRESET"
   R"PRESET(name DEEP HOUSE
+is KIT
 set APX 0
 set DRIVE 18
 set COMP 32
@@ -1445,6 +2195,7 @@ set LEVEL -3
 
 )PRESET"
   R"PRESET(name TRAP SHINE
+is KIT
 set APX 0
 set DRIVE 24
 set COMP 38
@@ -1501,6 +2252,7 @@ set SNAP 60
 
 )PRESET"
   R"PRESET(name LO-FI ROOM
+is KIT
 set APX 0
 set DRIVE 40
 set COMP 55
@@ -1572,6 +2324,7 @@ set APX 34
 
 )PRESET"
   R"PRESET(name ELECTRO
+is KIT
 set APX 0
 set DRIVE 22
 set COMP 30
@@ -1627,6 +2380,7 @@ set SNAP 60
 
 )PRESET"
   R"PRESET(name GLITCH BOX
+is KIT
 set DRIVE 30
 set COMP 35
 set APX ALL +20
@@ -1697,6 +2451,7 @@ set APX 95
 
 )PRESET"
   R"PRESET(name CATHEDRAL
+is KIT
 set APX 0
 set DRIVE 6
 set COMP 15
@@ -1755,6 +2510,7 @@ set SNAP 20
 
 )PRESET"
   R"PRESET(name PUNK GARAGE
+is KIT
 set APX 0
 set DRIVE 72
 set COMP 70
@@ -1819,6 +2575,7 @@ set SNAP 70
 
 )PRESET"
   R"PRESET(name MINIMAL
+is KIT
 set APX 0
 set DRIVE 5
 set COMP 10
@@ -1881,6 +2638,7 @@ set LEVEL -4
 
 )PRESET"
   R"PRESET(name SPACE LAB
+is KIT
 set APX 0
 set DRIVE 14
 set COMP 20
@@ -1949,6 +2707,7 @@ set APX 40
 
 )PRESET"
   R"PRESET(name MARCHING
+is KIT
 set APX 0
 set DRIVE 16
 set COMP 48
@@ -2011,6 +2770,7 @@ set LEVEL -4
 
 )PRESET"
   R"PRESET(name RUBBER BAND
+is KIT
 set APX 0
 set DRIVE 26
 set COMP 25
@@ -2070,6 +2830,7 @@ set LEVEL 1
 
 )PRESET"
   R"PRESET(name NIGHT MARKET
+is KIT
 set APX 0
 set DRIVE 20
 set COMP 34
@@ -2133,8 +2894,237 @@ set LEVEL -1
   R"PRESET(# SWARM: many voices around one.
 from SWARM
 
+# The everyday ones first.
+)PRESET"
+  R"PRESET(name SAW BASS
+is BASS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 1
+set DETUNE 0
+set NOISE 0
+set OCTAVE -1
+set BLEND 0
+set RETRIG ON
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 280
+set SUSTAIN 55
+set RELEASE 80
+set LEVEL -1.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name FAT BASS
+is BASS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 3
+set DETUNE 9
+set NOISE 0
+set OCTAVE -1
+set BLEND 40
+set RETRIG ON
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 350
+set SUSTAIN 65
+set RELEASE 100
+set LEVEL -2.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SAW LEAD
+is LEAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 2
+set DETUNE 7
+set NOISE 0
+set OCTAVE +0
+set BLEND 50
+set ENVELOPE ADSR
+set ATTACK 4
+set DECAY 300
+set SUSTAIN 80
+set RELEASE 180
+set LEVEL -0.5
+touch HOLD 0
+touch PRESS 45
+touch INTO VIBRTO
+
+)PRESET"
+  R"PRESET(name SUPERSAW
+is LEAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 7
+set DETUNE 24
+set NOISE 0
+set OCTAVE +0
+set BLEND 70
+set ENVELOPE ADSR
+set ATTACK 6
+set DECAY 500
+set SUSTAIN 85
+set RELEASE 350
+set LEVEL -6
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SUPERSAW PAD
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 9
+set DETUNE 26
+set NOISE 0
+set OCTAVE +0
+set BLEND 75
+set ENVELOPE ADSR
+set ATTACK 500
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 1800
+set LEVEL 0
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name STRING SECTION
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 6
+set DETUNE 15
+set NOISE 2
+set OCTAVE +0
+set BLEND 65
+set ENVELOPE ADSR
+set ATTACK 220
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 600
+set LEVEL 2
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name WARM PAD
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE GLASS
+set POS 40
+set SWARM 6
+set DETUNE 16
+set NOISE 0
+set OCTAVE +0
+set BLEND 60
+set ENVELOPE ADSR
+set ATTACK 500
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 1600
+set LEVEL -6
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+)PRESET"
+  R"PRESET(name POLY SYNTH
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 2
+set DETUNE 10
+set NOISE 0
+set OCTAVE +0
+set BLEND 50
+set ENVELOPE ADSR
+set ATTACK 3
+set DECAY 600
+set SUSTAIN 50
+set RELEASE 300
+set LEVEL -0.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name BRASS SECTION
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 4
+set DETUNE 11
+set NOISE 1
+set OCTAVE +0
+set BLEND 55
+set ENVELOPE ADSR
+set ATTACK 40
+set DECAY 400
+set SUSTAIN 75
+set RELEASE 180
+set LEVEL 1
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name TRANCE PLUCK
+is PLUCK
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 5
+set DETUNE 18
+set NOISE 0
+set OCTAVE +0
+set BLEND 65
+set RETRIG ON
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 280
+set SUSTAIN 0
+set RELEASE 240
+set LEVEL -2.5
+touch HOLD 0
+touch PRESS 0
+
+# And the ones that show what this engine is good at.
 )PRESET"
   R"PRESET(name BIG SAW
+is LEAD
 set TABLE SAW
 set POS 40
 set SWARM 9
@@ -2145,12 +3135,14 @@ set OCTAVE +0
 set BLEND 70
 set ATTACK 8
 set RELEASE 500
+set LEVEL -4
 touch INTO BRIGHT
 touch HOLD 0
 touch PRESS 70
 
 )PRESET"
   R"PRESET(name HIVE
+is PAD
 set TABLE PULSE
 set POS 60
 set SWARM 16
@@ -2161,12 +3153,14 @@ set OCTAVE -1
 set BLEND 90
 set ATTACK 120
 set RELEASE 900
+set LEVEL 4
 touch INTO BREAK
 touch HOLD 40
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name SUB SWARM
+is BASS
 set TABLE PULSE
 set POS 10
 set SWARM 5
@@ -2177,13 +3171,14 @@ set OCTAVE -2
 set BLEND 40
 set ATTACK 4
 set RELEASE 200
-set LEVEL 3
+set LEVEL 1
 touch INTO GROWL
 touch HOLD 0
 touch PRESS 90
 
 )PRESET"
   R"PRESET(name REESE
+is BASS
 set TABLE SAW
 set POS 20
 set SWARM 3
@@ -2195,12 +3190,14 @@ set BLEND 60
 set PHASE M 20
 set ATTACK 6
 set RELEASE 180
+set LEVEL -2
 touch INTO DARK
 touch HOLD 40
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name GLASS CLOUD
+is PAD
 set TABLE GLASS
 set POS 35
 set ANIMATE DRIFT
@@ -2213,12 +3210,14 @@ set OCTAVE +0
 set BLEND 85
 set ATTACK 700
 set RELEASE 3200
+set LEVEL -4
 touch INTO SWELL
 touch HOLD 40
 touch PRESS 70
 
 )PRESET"
   R"PRESET(name CROWD
+is ODD
 set TABLE VOCAL
 set POS 50
 set ANIMATE RANDOM
@@ -2231,12 +3230,14 @@ set OCTAVE -1
 set BLEND 95
 set ATTACK 350
 set RELEASE 1200
+set LEVEL 4.5
 touch INTO BRIGHT
 touch HOLD 60
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name STADIUM STAB
+is KEYS
 set TABLE SAW
 set POS 55
 set SWARM 11
@@ -2250,6 +3251,7 @@ set ATTACK 0
 set DECAY 180
 set SUSTAIN 0
 set RELEASE 140
+set LEVEL -5
 touch INTO BRIGHT
 touch HIT 90
 touch HOLD 0
@@ -2258,6 +3260,7 @@ touch TAIL 0
 
 )PRESET"
   R"PRESET(name BOWED METAL
+is PAD
 set TABLE METAL
 set POS 30
 set ANIMATE BOUNCE
@@ -2271,12 +3274,14 @@ set BLEND 55
 set PHASE M 45
 set ATTACK 260
 set RELEASE 1600
+set LEVEL -4.5
 touch INTO VIBRTO
 touch HOLD 50
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name SOFT STRINGS
+is PAD
 set TABLE SAW
 set POS 12
 set ANIMATE DRIFT
@@ -2289,12 +3294,14 @@ set OCTAVE +0
 set BLEND 60
 set ATTACK 420
 set RELEASE 1300
+set LEVEL 6
 touch INTO SWELL
 touch HOLD 30
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name BREATH
+is ODD
 set TABLE GLASS
 set POS 5
 set SWARM 4
@@ -2305,12 +3312,14 @@ set OCTAVE +0
 set BLEND 35
 set ATTACK 180
 set RELEASE 700
+set LEVEL -2
 touch INTO BRIGHT
 touch HOLD 0
 touch PRESS 90
 
 )PRESET"
   R"PRESET(name PHASE LEAD
+is LEAD
 set TABLE PULSE
 set POS 45
 set ANIMATE SWEEP
@@ -2324,12 +3333,14 @@ set BLEND 30
 set PHASE M 80
 set ATTACK 4
 set RELEASE 180
+set LEVEL 3
 touch INTO VIBRTO
 touch HOLD 40
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name DOOM DRONE
+is ODD
 set TABLE METAL
 set POS 65
 set ANIMATE SCAN
@@ -2343,6 +3354,7 @@ set BLEND 70
 set PHASE M 30
 set ATTACK 1500
 set RELEASE 4000
+set LEVEL -1
 touch INTO GROWL
 touch HOLD 80
 touch TIME 80
@@ -2350,6 +3362,7 @@ touch PRESS 90
 
 )PRESET"
   R"PRESET(name HYMN
+is PAD
 set TABLE VOCAL
 set POS 15
 set ANIMATE DRIFT
@@ -2362,6 +3375,7 @@ set OCTAVE +0
 set BLEND 50
 set ATTACK 160
 set RELEASE 1800
+set LEVEL 5
 touch INTO OCTAVE
 touch HOLD 50
 touch PRESS 70
@@ -2369,6 +3383,7 @@ lean REVERB 80
 
 )PRESET"
   R"PRESET(name ACID BEES
+is LEAD
 set TABLE FORMNT
 set POS 70
 set ANIMATE WOBBLE
@@ -2381,12 +3396,14 @@ set OCTAVE -1
 set BLEND 80
 set ATTACK 0
 set RELEASE 120
+set LEVEL 3.5
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 90
 
 )PRESET"
   R"PRESET(name TINY CHOIR
+is PAD
 set TABLE VOCAL
 set POS 80
 set SWARM 6
@@ -2397,12 +3414,14 @@ set OCTAVE +1
 set BLEND 65
 set ATTACK 90
 set RELEASE 900
+set LEVEL 6
 touch INTO SWELL
 touch HOLD 30
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name WIDE KEYS
+is KEYS
 set TABLE GLASS
 set POS 60
 set SWARM 5
@@ -2416,6 +3435,7 @@ set ATTACK 0
 set DECAY 1200
 set SUSTAIN 20
 set RELEASE 650
+set LEVEL -5
 touch INTO PAD
 touch HOLD 70
 touch HIT 70
@@ -2423,6 +3443,7 @@ touch PRESS 60
 
 )PRESET"
   R"PRESET(name ENGINE ROOM
+is ODD
 set TABLE METAL
 set POS 10
 set ANIMATE STEP
@@ -2436,12 +3457,14 @@ set BLEND 60
 set PHASE M 70
 set ATTACK 20
 set RELEASE 300
+set LEVEL -7
 touch INTO GROWL
 touch HOLD 40
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name FIREFLIES
+is ODD
 set TABLE GLASS
 set POS 90
 set ANIMATE CHAOS
@@ -2454,12 +3477,14 @@ set OCTAVE +2
 set BLEND 90
 set ATTACK 40
 set RELEASE 1500
+set LEVEL -3.5
 touch INTO BREAK
 touch HOLD 40
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name ONE THEN MANY
+is PAD
 set TABLE SAW
 set POS 25
 set SWARM 16
@@ -2470,6 +3495,7 @@ set OCTAVE +0
 set BLEND 80
 set ATTACK 2
 set RELEASE 800
+set LEVEL -0.5
 touch INTO PAD
 touch HOLD 100
 touch TIME 45
@@ -2478,6 +3504,7 @@ touch PRESS 90
 
 )PRESET"
   R"PRESET(name TAPE ORCHESTRA
+is PAD
 set TABLE SAW
 set POS 32
 set ANIMATE RANDOM
@@ -2491,6 +3518,7 @@ set BLEND 75
 set PHASE M 5
 set ATTACK 520
 set RELEASE 2200
+set LEVEL -4
 touch INTO DARK
 touch HOLD 40
 touch PRESS 40
@@ -2499,8 +3527,281 @@ touch PRESS 40
   R"PRESET(# WAVETABLE: two tables, moving.
 from WAVETABLE
 
+# The everyday ones first.
+)PRESET"
+  R"PRESET(name SUB BASS
+is BASS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 0
+set TABLE B GLASS
+set POS B 0
+set BLEND 0
+set DETUNE 0
+set OCTAVE -2
+set ENVELOPE ADSR
+set ATTACK 3
+set DECAY 300
+set SUSTAIN 90
+set RELEASE 90
+set LEVEL -3.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SYNTH BASS
+is BASS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 45
+set TABLE B GLASS
+set POS B 0
+set BLEND 35
+set DETUNE 3
+set OCTAVE -1
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 260
+set SUSTAIN 45
+set RELEASE 90
+set LEVEL -1
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name PLUCK BASS
+is BASS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 30
+set TABLE B GLASS
+set POS B 20
+set BLEND 50
+set DETUNE 0
+set OCTAVE -1
+set ENVELOPE PLUCK
+set ATTACK 1
+set DECAY 340
+set SUSTAIN 0
+set RELEASE 80
+set LEVEL 1
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SQUARE LEAD
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 100
+set TABLE B GLASS
+set POS B 60
+set BLEND 40
+set DETUNE 6
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 4
+set DECAY 250
+set SUSTAIN 75
+set RELEASE 160
+set LEVEL -4.5
+touch HOLD 0
+touch PRESS 45
+touch INTO VIBRTO
+
+)PRESET"
+  R"PRESET(name BRIGHT LEAD
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 90
+set TABLE B PULSE
+set POS B 40
+set BLEND 40
+set DETUNE 10
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 4
+set DECAY 300
+set SUSTAIN 80
+set RELEASE 200
+set LEVEL 6
+touch HOLD 0
+touch PRESS 45
+touch INTO VIBRTO
+
+)PRESET"
+  R"PRESET(name SOFT PAD
+is PAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 20
+set TABLE B ORGAN
+set POS B 0
+set BLEND 30
+set DETUNE 16
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 600
+set DECAY 1500
+set SUSTAIN 80
+set RELEASE 1800
+set LEVEL -2.5
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+)PRESET"
+  R"PRESET(name CHOIR PAD
+is PAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A VOCAL
+set POS A 95
+set TABLE B GLASS
+set POS B 10
+set BLEND 40
+set DETUNE 18
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 350
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 1200
+set LEVEL 3
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+)PRESET"
+  R"PRESET(name HOUSE ORGAN
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A ORGAN
+set POS A 100
+set TABLE B GLASS
+set POS B 0
+set BLEND 25
+set DETUNE 2
+set OCTAVE +0
+set ENVELOPE ASR
+set ATTACK 2
+set DECAY 400
+set SUSTAIN 100
+set RELEASE 60
+set LEVEL 0
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name HOUSE STAB
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 60
+set TABLE B ORGAN
+set POS B 100
+set BLEND 45
+set DETUNE 10
+set OCTAVE +0
+set ENVELOPE PLUCK
+set ATTACK 1
+set DECAY 260
+set SUSTAIN 0
+set RELEASE 140
+set LEVEL 5.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name SYNTH BRASS
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 85
+set TABLE B GLASS
+set POS B 80
+set BLEND 45
+set DETUNE 14
+set OCTAVE +0
+set ENVELOPE ADSR
+set ATTACK 45
+set DECAY 500
+set SUSTAIN 70
+set RELEASE 220
+set LEVEL 2.5
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+)PRESET"
+  R"PRESET(name SYNTH PLUCK
+is PLUCK
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A PULSE
+set POS A 75
+set TABLE B GLASS
+set POS B 50
+set BLEND 40
+set DETUNE 8
+set OCTAVE +0
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 300
+set SUSTAIN 0
+set RELEASE 220
+set LEVEL 2.5
+touch HOLD 0
+touch PRESS 0
+
+)PRESET"
+  R"PRESET(name FLUTE
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE A GLASS
+set POS A 5
+set TABLE B GLASS
+set POS B 0
+set BLEND 20
+set DETUNE 2
+set OCTAVE +1
+set ENVELOPE ADSR
+set ATTACK 70
+set DECAY 300
+set SUSTAIN 85
+set RELEASE 150
+set LEVEL -3.5
+touch HOLD 20
+touch PRESS 40
+touch INTO VIBRTO
+
+# And the ones that show what this engine is good at.
 )PRESET"
   R"PRESET(name SLOW BLOOM
+is PAD
 set TABLE A GLASS
 set POS A 10
 set TABLE B ORGAN
@@ -2513,12 +3814,14 @@ set DETUNE 18
 set ATTACK 900
 set DECAY 4000
 set RELEASE 3000
+set LEVEL 0.5
 touch INTO BRIGHT
 touch HOLD 40
 touch PRESS 70
 
 )PRESET"
   R"PRESET(name VOWEL PAD
+is PAD
 set TABLE A VOCAL
 set POS A 20
 set TABLE B FORMNT
@@ -2531,12 +3834,14 @@ set DETUNE 22
 set ATTACK 400
 set DECAY 3000
 set RELEASE 1800
+set LEVEL 6
 touch INTO SWELL
 touch HOLD 40
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name SQUARE BASS
+is BASS
 set TABLE A PULSE
 set POS A 50
 set TABLE B PULSE
@@ -2550,12 +3855,14 @@ set OCTAVE -1
 set ATTACK 0
 set DECAY 350
 set RELEASE 90
+set LEVEL 6
 touch INTO GROWL
 touch HOLD 0
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name WOBBLE BASS
+is BASS
 set TABLE A FORMNT
 set POS A 30
 set TABLE B PULSE
@@ -2569,12 +3876,14 @@ set OCTAVE -1
 set ATTACK 4
 set DECAY 2000
 set RELEASE 160
+set LEVEL 3
 touch INTO GROWL
 touch HOLD 40
 touch PRESS 90
 
 )PRESET"
   R"PRESET(name BELL TREE
+is MALLET
 set TABLE A BELL
 set POS A 35
 set TABLE B GLASS
@@ -2588,11 +3897,13 @@ set OCTAVE +1
 set ATTACK 0
 set DECAY 1600
 set RELEASE 2600
+set LEVEL -1
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name METAL LEAD
+is LEAD
 set TABLE A METAL
 set POS A 45
 set TABLE B PULSE
@@ -2605,12 +3916,14 @@ set DETUNE 14
 set ATTACK 6
 set DECAY 1200
 set RELEASE 240
+set LEVEL 0
 touch INTO VIBRTO
 touch HOLD 40
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name CHURCH
+is KEYS
 set TABLE A ORGAN
 set POS A 60
 set TABLE B ORGAN
@@ -2623,6 +3936,7 @@ set DETUNE 9
 set ATTACK 60
 set DECAY 9000
 set RELEASE 700
+set LEVEL 1.5
 touch INTO OCTAVE
 touch HOLD 0
 touch PRESS 90
@@ -2630,6 +3944,7 @@ lean REVERB 60
 
 )PRESET"
   R"PRESET(name DUST CHOIR
+is PAD
 set TABLE A VOCAL
 set POS A 55
 set TABLE B NOISE
@@ -2642,12 +3957,14 @@ set DETUNE 30
 set ATTACK 650
 set DECAY 3000
 set RELEASE 2400
+set LEVEL 6
 touch INTO DARK
 touch HOLD 30
 touch PRESS 50
 
 )PRESET"
   R"PRESET(name TICK TOCK
+is ODD
 set TABLE A PULSE
 set POS A 15
 set TABLE B BELL
@@ -2660,11 +3977,13 @@ set DETUNE 0
 set ATTACK 0
 set DECAY 90
 set RELEASE 60
+set LEVEL -1
 touch HOLD 0
 touch PRESS 0
 
 )PRESET"
   R"PRESET(name GLITCH PAD
+is PAD
 set TABLE A GLASS
 set POS A 12
 set TABLE B ORGAN
@@ -2677,12 +3996,14 @@ set DETUNE 26
 set ATTACK 180
 set DECAY 5000
 set RELEASE 1500
+set LEVEL 0
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name SOFT PLUCK
+is PLUCK
 set TABLE A ORGAN
 set POS A 15
 set TABLE B GLASS
@@ -2695,12 +4016,14 @@ set DETUNE 8
 set ATTACK 0
 set DECAY 260
 set RELEASE 420
+set LEVEL -1
 touch INTO PAD
 touch HOLD 60
 touch PRESS 60
 
 )PRESET"
   R"PRESET(name RISER
+is ODD
 set TABLE A METAL
 set POS A 5
 set TABLE B NOISE
@@ -2713,6 +4036,7 @@ set DETUNE 45
 set ATTACK 4000
 set DECAY 5000
 set RELEASE 400
+set LEVEL 4.5
 touch INTO BRIGHT
 touch HOLD 100
 touch TIME 80
@@ -2720,6 +4044,7 @@ touch PRESS 0
 
 )PRESET"
   R"PRESET(name HOLLOW FLUTE
+is LEAD
 set TABLE A ORGAN
 set POS A 5
 set TABLE B NOISE
@@ -2732,12 +4057,14 @@ set DETUNE 4
 set ATTACK 45
 set DECAY 3000
 set RELEASE 220
+set LEVEL 0
 touch INTO VIBRTO
 touch HOLD 50
 touch PRESS 70
 
 )PRESET"
   R"PRESET(name 80S BRASS
+is KEYS
 set TABLE A PULSE
 set POS A 40
 set TABLE B FORMNT
@@ -2750,6 +4077,7 @@ set DETUNE 26
 set ATTACK 35
 set DECAY 1400
 set RELEASE 260
+set LEVEL 6
 touch INTO BRIGHT
 touch HOLD 0
 touch HIT 90
@@ -2757,6 +4085,7 @@ touch PRESS 90
 
 )PRESET"
   R"PRESET(name ICE ARP
+is PLUCK
 set TABLE A GLASS
 set POS A 70
 set TABLE B BELL
@@ -2770,12 +4099,14 @@ set OCTAVE +1
 set ATTACK 0
 set DECAY 220
 set RELEASE 500
+set LEVEL -4.5
 touch HOLD 0
 touch PRESS 0
 lean ECHO 80
 
 )PRESET"
   R"PRESET(name OLD RADIO
+is ODD
 set TABLE A FORMNT
 set POS A 75
 set TABLE B NOISE
@@ -2788,12 +4119,14 @@ set DETUNE 12
 set ATTACK 20
 set DECAY 1500
 set RELEASE 200
+set LEVEL 5
 touch INTO DARK
 touch HOLD 40
 touch PRESS 40
 
 )PRESET"
   R"PRESET(name SUB SWELL
+is BASS
 set TABLE A ORGAN
 set POS A 0
 set TABLE B PULSE
@@ -2807,13 +4140,14 @@ set OCTAVE -2
 set ATTACK 260
 set DECAY 5000
 set RELEASE 900
-set LEVEL 4
+set LEVEL -4
 touch INTO GROWL
 touch HOLD 50
 touch PRESS 90
 
 )PRESET"
   R"PRESET(name ROBOT VOICE
+is ODD
 set TABLE A VOCAL
 set POS A 80
 set TABLE B VOCAL
@@ -2826,12 +4160,14 @@ set DETUNE 0
 set ATTACK 4
 set DECAY 1800
 set RELEASE 120
+set LEVEL 6
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 80
 
 )PRESET"
   R"PRESET(name STEEL STRING
+is PLUCK
 set TABLE A METAL
 set POS A 20
 set TABLE B GLASS
@@ -2844,6 +4180,7 @@ set DETUNE 7
 set ATTACK 0
 set DECAY 1100
 set RELEASE 900
+set LEVEL -5.5
 touch HIT 80
 touch HOLD 20
 touch PRESS 60
@@ -2851,6 +4188,7 @@ touch INTO VIBRTO
 
 )PRESET"
   R"PRESET(name SHIMMER
+is PAD
 set TABLE A BELL
 set POS A 10
 set TABLE B VOCAL
@@ -2864,6 +4202,7 @@ set OCTAVE +1
 set ATTACK 1400
 set DECAY 4000
 set RELEASE 4200
+set LEVEL 1
 touch INTO OCTAVE
 touch HOLD 60
 touch PRESS 80

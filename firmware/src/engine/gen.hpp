@@ -40,13 +40,18 @@ struct GenParam { const char* name; int lo, hi, def; };
 inline constexpr GenParam kGenSpec[kGenParams] = {
     {"MODE", 0, 5, 0},     {"STEPS", 1, 32, 16},  {"PULSES", 0, 32, 5},   {"ROTATE", 0, 31, 0},
     {"ROOT", -12, 24, 0},  {"CHORD", 0, 9, 4},    {"HARMONY", 0, 7, 0},   {"VOICING", 0, 7, 0},
-    {"STYLE", 0, 4, 1},    {"MELODY", 0, 100, 50}, {"PHRASE", 0, 7, 2},   {"RANGE", -3, 3, 1},
+    {"STYLE", 0, 4, 1},    {"MELODY", 0, 100, 80}, {"PHRASE", 0, 7, 2},   {"RANGE", -3, 3, 1},
     {"REPEATS", 0, 8, 0},  {"TIME", 0, 5, 1},     {"OFFSET", -12, 12, 0}, {"PACE", -100, 100, 0},
     {"VELO", 0, 100, 80},  {"ACCENT", 0, 100, 30}, {"SUSTAIN", 5, 400, 80}, {"TIMING", 0, 100, 0},
     {"CHANCE", 0, 100, 100}, {"RANDOM", 0, 100, 0}, {"MUTATE", 0, 100, 0}, {"LOOP", 0, 5, 0},
 };
 inline constexpr const char* kGenModes[] = {"OFF", "JOIN", "REPLACE", "AND", "XOR", "MASK"};
 inline constexpr const char* kGenStyles[] = {"CHORD", "LINE", "UP", "DOWN", "BASS"};
+// On drums GEN writes beats, not melodies. STYLE is which kind, and PULSES how busy it is.
+inline constexpr const char* kGenBeats[] = {"HOUSE", "BEAT", "BREAK", "TRAP", "LATIN"};
+// The settings drums use, in the order their three pages show them.
+inline constexpr int kGenDrumOrder[] = {0, 1, 2, 8, 3, 20, 16, 17, 19, 21, 22, 23, 12, 13, 15};
+inline constexpr int kGenDrumCount = 15;
 inline constexpr const char* kGenPhrases[] = {"UP", "DOWN", "ARCH", "VALLEY", "ZIGZAG", "PEDAL", "WALK", "RANDOM"};
 // HARMONY, named to fit a value cell: POP is I-vi-IV-V, MINOR i-VI-III-VII, MIXO I-bVII,
 // 2-5-1 ii-V-I, 4THS the root climbing in fourths.
@@ -74,6 +79,7 @@ struct GenStep {
   int nnotes = 0;
   std::array<int, 6> notes{};  // degrees (or STRIKE voices 0-7, +8 accented)
   float vel = 0.8f;
+  std::array<float, 6> level{1, 1, 1, 1, 1, 1};  // each note's own share of it: ghost notes, quieter hats
   float gate = 0.8f;            // in steps
   float delay = 0;              // in steps (TIMING)
   int repeats = 0;
@@ -107,6 +113,7 @@ class Gen {
   const std::array<Played, 64>& played() const { return played_; }
 
  private:
+  void beat(int64_t k, GenStep& out) const;
   uint32_t hash(int64_t k, uint32_t salt) const;
   float rnd(int64_t k, uint32_t salt) const { return static_cast<float>(hash(k, salt) & 0xFFFFFF) / 16777216.0f; }
   int64_t fold(int64_t k) const;  // LOOP: steps of later cycles reuse an earlier cycle's choices

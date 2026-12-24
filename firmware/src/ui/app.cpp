@@ -1,5 +1,6 @@
 // Input handling: buttons, pads, knobs, the ENCODER and the fader, lists and undo.
 // Screens, pads per screen and lights are in views.cpp.
+#include "dsp/scales.hpp"
 #include "ui/app.hpp"
 
 #include <filesystem>
@@ -270,6 +271,7 @@ void App::tick(int64_t now) {
     }
   }
   if (view_ == View::Step && e_.seq_rec && any_note_held() && write_press_.size() < 4000) write_press_.push_back(*std::max_element(press_now_.begin(), press_now_.end()));
+  if (heard_note_ != -9999 && now >= heard_until_) { auto g = e_.lock(); e_.note_off(heard_track_, heard_note_); heard_note_ = -9999; }
   if (view_ == View::Step && held_step_ >= 0 && hearing_.empty() && now - held_at_ >= 250) {
     auto g = e_.lock();
     if (!e_.playing() && step_sequenced() && !gen_page_ && e_.track(t_).pattern.rows[static_cast<size_t>(step_row())][static_cast<size_t>(held_step_)].on) hear_step(true);
@@ -329,10 +331,11 @@ void App::set_view(View v) {
   view_ = v;
   list_ = ListState{};
   slot_held_ = mod_held_ = -1;
-  mod_steps_ = false;
+  mod_edit_ = mod_steps_ = false;  // KNOB FX always opens on the chain, never on a modulator I had open last time
   if (map_latch_) map_latch_ = b2_held_ = false;
   fx_add_ = false;
   if (v != View::Perform) flex_page_ = false;
+  if (v != View::Sound) panel_ = Panel::None;  // coming back to SOUND is coming back to the sound: 16 LEVELS and CHOP stay lit, and their button shows their page
   if (v != View::Step) step_edit_ = false;
   b2_held_ = false;
   if (v == View::Sound) pos_ = 0;
@@ -350,6 +353,7 @@ void App::set_track(int t) {
   { auto g0 = e_.lock(); if (preset_was_) keep_preset(); }
   take_open_ = false;
   t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
+  if (t_ != was) { step_sel_ = step_page_ = 0; write_len_ = 1; }  // another pattern: from its first step, not from where I was in the last one
   if (t_ != was) { last_key_note_ = engine::kNoNote; last_key_text_.clear(); }  // a note played on another track means nothing here
   fx_add_ = false;
   slot_held_ = -1;
@@ -454,7 +458,7 @@ void App::button(Button b, bool down, int64_t now) {
       if (erase_) { clear_steps(); break; }
       if (sh) { open_steps(!(view_ == View::Step && step_edit_)); break; }  // STEP EDIT: one step in detail; again, back to the grid
       if (view_ == View::Step && (step_edit_ || gen_page_)) { gen_page_ = false; open_steps(false); break; }
-      if (view_ == View::Step || view_ == View::Scene) { set_view(View::Scene); break; }  // SEQ again: SCENES, and once more comes home
+      if (view_ == View::Step) { set_view(View::Scene); break; }  // SEQ goes back and forth: STEPS, SCENES, STEPS. SAMPLE is home
       open_steps(false);
       break;
     case Button::PadFx:
@@ -514,6 +518,7 @@ void App::button(Button b, bool down, int64_t now) {
       }
       if (!a.on) {
         a.on = true;
+        if (!a.chosen) a.mode = tr.source()->id() == "strike" ? 8 : 0;  // drums repeat together; notes go one after another. One held note repeats either way
         for (int p = 0; p < 16; ++p) if (held_notes_[static_cast<size_t>(p)] != -9999) a.hold(held_notes_[static_cast<size_t>(p)], held_vel_[static_cast<size_t>(p)]);
         repeat_down_ = now; repeat_was_off_ = true;
         if (view_ == View::Sound) { panel_ = Panel::Arp; panel_page_ = 0; for (auto& k : knob_) k = Pickup{}; }
@@ -724,6 +729,19 @@ void App::b_button(int i) {
       }
       if (panel_ == Panel::Levels) {
         if (i < 2) { keys_oct_ = std::clamp(keys_oct_ + (i == 0 ? -1 : 1), -2, 4); say("OCTAVE " + std::string(keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), 700); }
+        else if (shift()) {  // the same key everywhere
+          const auto* s = e_.track(t_).source();
+          if (!s || s->id() == "strike" || !dsp::takes_scales(s->tuning())) { say("NO SCALE HERE TO SHARE"); break; }
+          const int ri = params::param_index(s->spec(), "ROOT"), sc = e_.track(t_).scale_now();
+          for (int k = 0; k < engine::kTracks; ++k) {
+            e_.track(k).scale = sc;
+            if (ri >= 0) e_.key_root = params::to_index(s->spec().params[ri], s->get(ri));  // and the next synth I pick
+            auto* other = e_.track(k).source();
+            const int to = other ? params::param_index(other->spec(), "ROOT") : -1;
+            if (k != t_ && ri >= 0 && to >= 0) other->set(to, s->get(ri));
+          }
+          say(std::string(dsp::scale(sc).name) + (ri >= 0 ? " IN " + s->text(ri) : std::string()) + " ON EVERY TRACK", 1500);
+        }
         else next_tuning();
         break;
       }
@@ -1081,8 +1099,9 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
       if (panel_ == Panel::Levels) {
         const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
         if (k == 0 && ri >= 0) return KnobTarget{s, ri, s->get(ri)};
-        if (k == 1) return KnobTarget{&keys_oct_, 0, bin(keys_oct_ + 2, 7)};
-        if (k == 2) return KnobTarget{&full_level_, 0, full_level_ ? 1.0f : 0.0f};
+        if (k == 1) return s && s->id() != "strike" && dsp::takes_scales(s->tuning()) ? std::optional<KnobTarget>(KnobTarget{&tr.scale, 0, bin(tr.scale_now(), dsp::kScaleCount)}) : std::nullopt;
+        if (k == 2) return KnobTarget{&keys_oct_, 0, bin(keys_oct_ + 2, 7)};
+        if (k == 3) return KnobTarget{&full_level_, 0, full_level_ ? 1.0f : 0.0f};
         const int vi = s ? params::param_index(s->spec(), "LEVEL") : -1;
         if (k == 4 && vi >= 0) return KnobTarget{s, vi, s->get(vi)};
         if (k == 5 && ai >= 0) return KnobTarget{s, ai, s->get(ai)};
@@ -1171,6 +1190,7 @@ void App::absolute(surface::Control c, int value) {
     else if (turning_[c1] != here) { say("THE PAGE CHANGED · STOP, THEN TURN AGAIN", 900); return; }
   }
   if (list_.mode == ListState::Mode::Settings) { if (col == 0) settings_knob(pos01); return; }
+  if (list_.mode != ListState::Mode::None && list_.mode != ListState::Mode::Presets) return;  // the screen is a list: what the knobs would change is hidden behind it
   if (shift() && pads_play() && std::fabs(delta) > 0) shift_turned_ = true;  // reaching the bottom row: the pads play, so I can hear it
   if (view_ == View::Effects && b2_held_) { b2_used_ = true; mod_held_ = mod_sel_; map_turn(col, delta); return; }  // B2 held: map the selected modulator
   if (view_ == View::Mix && b2_held_) { b2_used_ = true; map_mix(slot(col), delta); return; }
@@ -1203,6 +1223,7 @@ void App::absolute(surface::Control c, int value) {
       auto& p = knob_[static_cast<size_t>(col)];
       if (take_knobs_ == Takeover::Scaled && (p.target != k->key || p.idx != k->idx) && std::fabs(delta) > 0) p = Pickup{k->key, k->idx, pos01 - delta, false, k->cur, k->cur};  // where the knob was is known, so the first click counts too
       if (!catches(p, *k, pos01, take_knobs_)) {
+        if (take_knobs_ == Takeover::Scaled) return;  // the first word from this knob since CHISEL started: from the next click it moves the value
         const std::string kn = col == 0 ? "K1" : col == 1 ? "K2" : "K3";
         say(kn + (k->cur > pos01 ? " · TURN UP TO CATCH" : " · TURN DOWN TO CATCH"), 700);
         return;
@@ -1219,8 +1240,12 @@ void App::absolute(surface::Control c, int value) {
       if (panel_ == Panel::Levels) {
         const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
         if (k == 0 && ri >= 0) s->set(ri, pos01);
-        if (k == 1) keys_oct_ = std::clamp(static_cast<int>(pos01 * 6.99f) - 2, -2, 4);
-        if (k == 2) full_level_ = pos01 > 0.5f;
+        if (k == 1 && s && s->id() != "strike") {
+          if (dsp::takes_scales(s->tuning())) set_scale(static_cast<int>(pos01 * (static_cast<float>(dsp::kScaleCount) - 0.01f)));
+          else say(std::string(params::kTuningNames[s->tuning()]) + " IS A SCALE ALREADY", 1200);
+        }
+        if (k == 2) keys_oct_ = std::clamp(static_cast<int>(pos01 * 6.99f) - 2, -2, 4);
+        if (k == 3) full_level_ = pos01 > 0.5f;
         if (k == 4 && s && params::param_index(s->spec(), "LEVEL") >= 0) s->set(params::param_index(s->spec(), "LEVEL"), pos01);
         if (k == 5 && ai >= 0) s->set(ai, pos01);
         break;
@@ -1543,6 +1568,16 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
     case ListState::Mode::Source:
       list_.title = "ENGINES";
       if (pos_ == 1) list_.title = "SECOND SOUNDS";
+      if (pos_ == 0) {  // by what it's for, first: I know I want a bass before I know which engine makes one
+        list_.title = "SOUNDS AND ENGINES";
+        for (const char* kind : {"YOURS", "KIT", "BASS", "LEAD", "PAD", "KEYS", "PLUCK", "MALLET"}) {
+          const size_t n = modules::Library::get().of_kind(kind).size();
+          if (!n) continue;
+          const std::string k = kind;
+          list_.items.push_back(k == "YOURS" || k == "KEYS" ? k : k == "BASS" ? "BASSES" : k + "S"); list_.ids.push_back("?" + k);
+          list_.notes.push_back(std::to_string(n) + " SOUNDS"); list_.flags.push_back(0);
+        }
+      }
       for (int i = 0; i < params::kDeviceCount; ++i) if (params::kDevices[i].kind == params::DeviceKind::Source && (pos_ != 1 || engine::Engine::can_join(params::kDevices[i].id))) add_device(params::kDevices[i], left + freed);
       from_files(true, left + freed);
       break;
@@ -1604,6 +1639,8 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
+  if (mode == ListState::Mode::Source && cur && pos_ == 0)  // and any other at the kinds, or they're out of sight above the engines (the one in use is marked)
+    for (size_t i = 0; i < list_.ids.size(); ++i) if (list_.ids[i] == (cur->id() == "strike" ? "?KIT" : "?BASS")) list_.index = static_cast<int>(i);
 }
 
 void App::list_select() {
@@ -1615,9 +1652,10 @@ void App::list_select() {
   if (list_.mode == ListState::Mode::Presets) {
     if (id == "+") { save_preset(); return; }
     const std::string name = list_.items[i];
+    const bool first = preset_was_ && !preset_was_->devices.empty() && preset_was_->devices[0].id == "empty";
     list_ = ListState{};
     keep_preset();
-    say(name + " · SHIFT + − GOES BACK", 1500);
+    say(name + (first ? " · THE PADS PLAY IT · SEQ: STEPS" : " · SHIFT + − GOES BACK"), 1800);
     return;
   }
   if (id.size() > 1 && id[0] == '!') {  // a file that can't be loaded: say which line, and stay in the list
@@ -1634,6 +1672,7 @@ void App::list_select() {
   list_ = ListState{};
   switch (mode) {
     case ListState::Mode::Source: case ListState::Mode::Insert:
+      if (id[0] == '?') { open_kind(id.substr(1)); return; }
       if (id == "REMOVE") { e_.remove(t_, pos_); pos_ = std::max(0, pos_ - 1); say("REMOVED"); break; }
       if (id.size() > 1 && id[0] == '=') {  // a .syn that begins FROM: the engine, with its settings
         for (const auto& en : modules::Library::get().entries()) if (en.preset && en.file == id.substr(1)) { apply_preset(*en.preset, pos_); say("LOADED " + en.preset->name); break; }
@@ -1641,7 +1680,11 @@ void App::list_select() {
       }
       if (id == "empty" && pos_ == 0) { g.unlock(); clear_track(); return; }  // no sound is no track: its steps would only surprise whatever comes next
       page_.erase(std::to_string(t_) + " " + id);  // chosen anew: its first page
-      if (e_.replace(t_, pos_, id)) say("LOADED " + std::string(params::find(id)->name) + (pos_ != 0 || !step_sequenced() ? "" : e_.has_steps(tr) ? " · THE OLD STEPS PLAY IT · ERASE + SEQ CLEARS THEM" : " · THE PADS PLAY IT · SEQ: STEPS"), 2200);
+      if (e_.replace(t_, pos_, id)) {
+        if (auto* d = pos_ == 0 ? tr.source() : nullptr; d && e_.key_root >= 0)
+          if (const int ri = params::param_index(d->spec(), "ROOT"); ri >= 0) d->set(ri, static_cast<float>(e_.key_root) / static_cast<float>(d->spec().params[ri].count - 1));
+        say("LOADED " + std::string(params::find(id)->name) + (pos_ != 0 || !step_sequenced() ? "" : e_.has_steps(tr) ? " · THE OLD STEPS PLAY IT · ERASE + SEQ CLEARS THEM" : " · THE PADS PLAY IT · SEQ: STEPS"), 2200);
+      }
       break;
     case ListState::Mode::Core:
       if ((id == "OFF") != static_cast<bool>(tr.bypass[static_cast<size_t>(pos_)])) e_.toggle_bypass(t_, pos_);
