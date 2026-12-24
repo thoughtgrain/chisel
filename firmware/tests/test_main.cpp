@@ -3039,7 +3039,7 @@ void test_flow() {
       st->set(params::param_index(st->spec(), "OFFSET"), 0.0f); st->action(3, true, 1); e.play(); }
     std::vector<float> l(dsp::kBlock), rr(dsp::kBlock), in(dsp::kBlock, 0.2f);
     for (int k = 0; k < 400; ++k) e.render(l.data(), rr.data(), in.data(), in.data(), dsp::kBlock);
-    auto g = e.lock(); float peak = 0; for (float x : e.track(0).source()->sample()->l) peak = std::max(peak, x); CHECK(peak > 0.15f);
+    auto g = e.lock(); const auto took = e.track(0).source()->sample(); float peak = 0; for (float x : took->l) peak = std::max(peak, x); CHECK(peak > 0.15f);
   }
   {  // every animation of WAVETABLE and SWARM moves, stays in range, and stays smooth
     for (const char* id : {"wavetable", "swarm"}) {
