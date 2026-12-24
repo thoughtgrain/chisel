@@ -3025,7 +3025,7 @@ void test_flow() {
     }
     CHECK(r.app.model().rows[0][0].value != m0.rows[0][0].value);
     r.send(tap(Button::B1), 400); CHECK(r.app.model().page == "1/5");  // and a moment later they work again
-    for (int k = 0; k < 20; ++k) r.send({0xB0, 16, static_cast<uint8_t>(96 + k % 2)}, 15);  // a resting pot that flickers isn't turning
+    for (int k = 0; k < 100; ++k) r.send({0xB0, 16, static_cast<uint8_t>(96 + k % 2)}, 15);  // a resting pot that flickers isn't turning
     r.send(tap(Button::B2), 5); CHECK(r.app.model().page == "2/5");
     // a scene brings another copy of the engine: still the same page
     { auto g = r.e.lock(); r.e.store_scene(1); }
