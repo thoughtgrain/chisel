@@ -314,7 +314,6 @@ class App {
   float* main_value(int i, float* lo, float* hi);
   std::optional<KnobTarget> main_target(int k);
   void main_knob(int k, float pos01);
-  void main_button(int i);
   void main_model(screen::Model& m);
   void behind(dsp::Visual& v, const dsp::Scope& s);  // the sound behind an EQ: up at once, down slowly
   std::array<float, 64> seen_{};

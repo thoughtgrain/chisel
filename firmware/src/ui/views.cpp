@@ -603,8 +603,9 @@ screen::Model App::view_model() {  // engine lock held
     case View::Mix: {
       m.view = "MIX";
       m.device = "TRACK " + std::to_string(t_ + 1);
-      m.b = {tr.mix.mute ? "MUTED" : "MUTE", tr.mix.solo ? "SOLO ON" : "SOLO", "MAIN"};
-      m.b_on = tr.mix.mute ? 0 : tr.mix.solo ? 1 : -1;
+      m.page = "1/4";
+      m.b = {"PAGE −", "PAGE +", shift() ? (tr.mix.solo ? "SOLO ON" : "SOLO") : tr.mix.mute ? "MUTED" : "MUTE"};
+      m.b_on = (shift() ? tr.mix.solo : tr.mix.mute) ? 2 : -1;
       m.vis = screen::Model::Vis::Meters;
       for (int t = 0; t < 4; ++t) {
         const auto& mx = e_.track(t).mix;
@@ -678,7 +679,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"ADD", "Pick an effect to add at the end of the chain."}, {"DONE", "Finish what's open: the locks, or the song. PLAY starts it from the top; it stops at the end."}, {"LIFT", "Take the last layer off the tape, and put its steps back. ERASE + B2 wipes the tape."},
     {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: 2ND", "Where the file goes: the second sound, which comes in when a note is held or leaned on."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},
     {"PAGE", "The next page of settings."}, {"MODS", "Tap: the modulators, picked with the ENCODER. Hold it and turn a knob to map the selected one."},
-    {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked. Hold it and turn a knob to have the selected modulator, or LEAN, move that setting."},
+    {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked."},
     {"TUNING", "The next tuning. SHIFT: this scale and root on every track."}, {"ALL TRACKS", "This scale and root on every track that takes one."}, {"PREV", "The previous Flex Beat."}, {"NEXT", "The next one."}, {"HOLD", "Turn the picked Flex Beat on until you press again."},
     {"−", "The setting's previous value."}, {"+", "The setting's next value."},
     {"BIPOLAR", "Moves both ways. Press for one way."}, {"UNIPOLAR", "Moves one way. Press for both ways."},

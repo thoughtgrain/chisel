@@ -253,7 +253,7 @@ Each tap adds a part, and K1 sets how many bars the next one lasts. B1 finishes,
 
 ![MIX, track 2: meters for all four tracks; LEVEL, PAN, FILTER; sends to the other tracks](img/start-33-mix.png)
 
-The ENCODER picks the track, B1 mutes it, B2 solos it, B3 shows MAIN. The knobs are level, pan and filter, and SHIFT + knobs send to the other tracks.
+The ENCODER picks the track, B3 mutes it, SHIFT + B3 solos it, and B2 goes on to the pages for the whole mix: MAIN, EQ and OTT. The knobs are level, pan and filter, and SHIFT + knobs send to the other tracks.
 
 ## 17. When you're not sure: the MENU and HELP
 

@@ -406,11 +406,17 @@ Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH
 
 ### MIX · MUTE
 
-**B3 MAIN is the whole mix**, on three pages that B1 goes round:
+MIX has four pages, and **B1 and B2 go through them** like they do on SOUND: **TRACKS, MAIN, EQ, OTT**. It opens on TRACKS, and B1 from there goes straight to OTT.
+
+**On TRACKS** the ENCODER picks the track, **B3 mutes it** and SHIFT + B3 solos it. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks. Holding B2 and turning a knob maps a modulator to one of them. A solo silences every track that isn't soloed. SHIFT + MUTE is UNMUTE ALL.
+
+The pads are shortcuts on all four pages: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track.
+
+**Pages 2 to 4 are the whole mix**, everything after the tracks are added together:
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| LEVELS | LEVEL | COMP | WARMTH | BASS | WIDTH | DSP (to read) |
+| MAIN | LEVEL | COMP | WARMTH | BASS | WIDTH | DSP (to read) |
 | EQ | 100 HZ | 300 HZ | 1 KHZ | 3 KHZ | 10 KHZ | AMOUNT |
 | OTT | OTT | TIME | COLOR | | | |
 
@@ -426,12 +432,9 @@ BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 20
 
 The line in the picture is how far each band is being moved right now. OTT comes **first, before the EQ**, which is where the M8 has it too. If the EQ came first, OTT would hear the boost as too loud and turn it back down. This way I squash first and shape after, and the order of everything is OTT, EQ and BASS, WIDTH, WARMTH, COMP, LEVEL, limiter.
 
-**B2 PRESETS** has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `CHISEL/presets/MAIN-1.main`, a small text file.
+**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `CHISEL/presets/MAIN-1.main`, a small text file.
 
 It belongs to the project, not to a scene, because it's the sound of the record.
-
-
-The ENCODER picks the track. **B1 MUTE** and **B2 SOLO** act on it (SOLO when I let go, because holding B2 and turning a knob maps a modulator to the level, pan, filter or a send), **B3** switches between the track's strip and MAIN. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks; MAIN has the main level, the compressor and the DSP load. The pads are shortcuts: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track. A solo silences every track that isn't soloed. SHIFT + MUTE is UNMUTE ALL.
 
 ### RECORD and TAPE · SAMPLE RECORD
 

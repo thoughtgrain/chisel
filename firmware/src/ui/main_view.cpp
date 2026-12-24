@@ -1,9 +1,9 @@
-// MAIN: what happens to the whole mix (MIX, B3). Three pages, and presets for all of it.
+// The whole mix: pages 2 to 4 of MIX, after the tracks. Three pages, and presets for all of it.
 //
 //   LEVEL    COMP     WARMTH     then     100 HZ   300 HZ   1 KHZ
 //   BASS     WIDTH    DSP                 3 KHZ    10 KHZ   AMOUNT      and a third: OTT  TIME  COLOR
 //
-// B1 goes round them and B2 is PRESETS. A preset sets the EQ, BASS, WIDTH and WARMTH and leaves
+// B1 and B2 page, and B3 is PRESETS. A preset sets the EQ, BASS, WIDTH and WARMTH and leaves
 // LEVEL and COMP alone. It's a place to start: turn any knob and it's mine, and the list's first
 // line saves it to CHISEL/presets as MAIN-1.main.
 #include <algorithm>
@@ -86,17 +86,11 @@ void App::main_knob(int k, float pos01) {
   if (i == 4 && std::fabs(*x - 1) < 0.025f) *x = 1;
 }
 
-void App::main_button(int i) {
-  if (i == 2 && !shift()) { mix_page_ = 0; for (auto& k : knob_) k = Pickup{}; return; }
-  if (i == 0) { mix_page_ = mix_page_ % 3 + 1; for (auto& k : knob_) k = Pickup{}; return; }
-  open_main_presets();
-}
-
 void App::main_model(screen::Model& m) {  // engine lock held
-  m.device = mix_page_ == 3 ? "MAIN OTT" : mix_page_ == 2 ? "MAIN EQ" : "MAIN";
-  m.page = std::to_string(mix_page_) + "/3";
+  m.device = mix_page_ == 3 ? "OTT" : mix_page_ == 2 ? "EQ" : "MAIN";
+  m.page = std::to_string(mix_page_ + 1) + "/4";
   m.right = e_.main_name + (main_is(e_.main_name) ? "" : "*");
-  m.b = {mix_page_ == 1 ? "EQ" : mix_page_ == 2 ? "OTT" : "LEVELS", "PRESETS", "TRACK"};
+  m.b = {"PAGE −", "PAGE +", "PRESETS"};
   m.b_on = -1;
   std::vector<screen::Cell> cells;
   for (int k = 0; k < (mix_page_ == 3 ? 3 : 6); ++k) {
@@ -116,7 +110,7 @@ void App::main_model(screen::Model& m) {  // engine lock held
   m.dv.na = 64;
   for (int i = 0; i < 64; ++i) m.dv.a[static_cast<size_t>(i)] = mix_page_ == 3 ? e_.ott().curve(20.0f * std::pow(1000.0f, static_cast<float>(i) / 63.0f)) : dsp::MainEq::curve(e_.main_tone, 20.0f * std::pow(1000.0f, static_cast<float>(i) / 63.0f));
   behind(m.dv, e_.main_scope());
-  m.acts_wide = "THE WHOLE MIX · B2 PRESETS · B3 TRACKS";
+  m.acts_wide = "THE WHOLE MIX · PADS 1-4 MUTE 5-8 SOLO";
 }
 
 void App::behind(dsp::Visual& v, const dsp::Scope& s) {
