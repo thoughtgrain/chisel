@@ -1083,7 +1083,7 @@ void test_gen() {
     r.app.start();
     r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
     r.send(join({tap(Button::Sample), tap(Button::Seq)}));
-    r.send(tap(Button::B2));
+    r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
     CHECK(r.app.model().view == "GEN");
     r.send({0xB0, 17, 0}, 10); r.send({0xB0, 17, 127}, 10);  // K2: STEPS to 32
     { auto g = r.e.lock(); CHECK(r.e.track(1).gen.v[1] == 32); }
@@ -1179,7 +1179,7 @@ void test_gen_print() {
     r.send(join({tap(Button::Sample), down(Button::PadBank), pad(2), up(Button::PadBank)}));
     { auto g = r.e.lock(); auto& tr = r.e.track(1); tr.pattern = engine::Pattern{}; tr.gen.v[0] = engine::kGenReplace; tr.gen.v[1] = 4; tr.gen.v[2] = 4; }
     r.send(join({tap(Button::Sample), tap(Button::Seq)}));
-    r.send(tap(Button::B2));
+    r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
     r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
     { auto g = r.e.lock(); CHECK(r.e.track(1).pattern.rows[0][0].on && r.e.track(1).pattern.rows[0][15].on && r.e.track(1).gen.v[0] == engine::kGenOff); }
     CHECK(r.app.model().view == "STEP");
@@ -2256,11 +2256,11 @@ void test_scene_sounds() {
     CHECK(rg.app.overlay().rfind("TAKE · 2 BARS", 0) == 0);
     { auto g = rg.e.lock(); CHECK(rg.e.track(1).pattern.length == 32); }
     rg.send(join({tap(Button::Sample), tap(Button::Seq)}));
-    rg.send(tap(Button::B3)); rg.send(tap(Button::B3));
+    rg.send(tap(Button::B3)); rg.send(tap(Button::B1));  // NOTE, and its last page
     CHECK(rg.app.model().vis == chisel::screen::Model::Vis::Press && rg.app.model().rows[0][0].label == "PRESS");
     rg.send({0xB0, 16, 0}); rg.send({0xB0, 16, 60}); rg.send({0xB0, 16, 100});
     { auto g = rg.e.lock(); const auto& st = rg.e.track(1).pattern.rows[0][2]; bool any = false; for (auto& x : rg.e.track(1).pattern.rows[0]) any |= x.lean > 0; (void)st; CHECK(any || !rg.e.track(1).pattern.rows[0][0].on); }
-    rg.send(tap(Button::B3));
+    rg.send(tap(Button::B3)); rg.send(tap(Button::B3));  // VALUES, and the sound
     CHECK(rg.app.model().vis == chisel::screen::Model::Vis::Grid);
     rg.send(scenes());
     rg.send(pad(2));
