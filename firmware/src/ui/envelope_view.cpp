@@ -29,7 +29,7 @@ void App::open_envelope() {
   auto* d = dev();
   const int p = envelope_page(d);
   if (p < 0) { say(d->id() == "empty" ? "ENVELOPE: PICK A SOUND FIRST" : std::string(d->spec().name) + (d->id() == "strike" ? ": EACH DRUM HAS ITS OWN DECAY" : " PLAYS A LOOP: NO ENVELOPE"), 1800); return; }
-  page_[d] = p;
+  page_[page_key(d)] = p;
   for (auto& k : knob_) k = Pickup{};
 }
 // Off the engine's lock except to copy the settings, and only when one of them changed.

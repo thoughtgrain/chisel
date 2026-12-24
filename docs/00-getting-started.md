@@ -17,7 +17,7 @@ CHISEL opens on **SOUND**, the home screen, on track 1 (△). A new project has 
 
 What's on screen, top to bottom:
 
-- The header: the track's shape and number, the screen, the engine, and the page (1/6). DSP on the right is how much of the processing budget the project uses.
+- The header: the track's shape and number, the screen, the engine, and the page (1/5). DSP on the right is how much of the processing budget the project uses.
 - B1–B3's jobs: PAGE −, PAGE +, ENGINE.
 - STRIKE's picture: its eight voices, with the selected one outlined.
 - Six settings. The highlighted top row is what K1–K3 turn right now.

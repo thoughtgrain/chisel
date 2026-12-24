@@ -53,7 +53,7 @@ int kind_of(const dsp::Device* d) {
 std::string pct(float x) { return std::to_string(static_cast<int>(std::lround(x * 100))); }
 }  // namespace
 
-bool App::has_second_page(const dsp::Device* d) const { return view_ == View::Sound && d && d == e_.track(t_).source() && engine::Engine::sequenced(d); }
+bool App::has_second_page(const dsp::Device* d) const { return view_ == View::Sound && d && d == e_.track(t_).source() && engine::Engine::takes_second(d); }
 bool App::on_second(const dsp::Device* d) const {
   return has_second_page(d) && std::min(page(d), dev_pages(d) - 1) == dev_pages(d) - 1 - (d->has_touch() ? 1 : 0);
 }
@@ -150,12 +150,12 @@ void App::second_visual(dsp::Visual& v) {
 }
 
 void App::open_second() {
-  { auto g = e_.lock(); if (!engine::Engine::sequenced(e_.track(t_).source())) { say("2ND: AN ENGINE THAT PLAYS NOTES"); return; } }
+  { auto g = e_.lock(); const auto* s = e_.track(t_).source(); if (!engine::Engine::takes_second(s)) { say(s && s->id() == "strike" ? "NOT ON STRIKE: HOLD OR PRESS A DRUM INSTEAD" : "2ND: AN ENGINE THAT PLAYS NOTES", 1500); return; } }
   if (view_ != View::Sound) set_view(View::Sound);
   auto g = e_.lock();
   panel_ = Panel::None;
   auto* d = dev();
-  page_[d] = dev_pages(d) - 1 - (d->has_touch() ? 1 : 0);
+  page_[page_key(d)] = dev_pages(d) - 1 - (d->has_touch() ? 1 : 0);
   for (auto& k : knob_) k = Pickup{};
 }
 

@@ -326,20 +326,17 @@ LANE = {
     "budget": {"unit": "percent of DSP", "limit": 100, "note": "costs are estimates until profiled"},
 }
 
-# APX: one parameter that walks a sound from clean to broken. Each stage
-# fades in over its quarter of the range and stays in above it, so the
-# stages stack. On LATTICE, WAVETABLE and SWARM it's per patch; on STRIKE
-# it's per voice, with APX ALL on the kit page offsetting every voice.
+# APX: one parameter that walks a sound from clean to broken, in three stages that stack. On
+# LATTICE, WAVETABLE and SWARM it's per patch; on STRIKE it's per voice, with APX ALL on the kit
+# page offsetting every voice.
 APX = {
     "range": [0, 100],
     "stages": [
-        {"from": 0,  "to": 25,  "name": "TUNING", "lattice": "notes drift off the tuning table and the period stretches", "strike": "each hit lands slightly off pitch, more on toms and metals"},
-        {"from": 25, "to": 50,  "name": "NOISE",  "lattice": "breath and bit noise mixed into the voice", "strike": "a noise layer and bit noise under every hit"},
-        {"from": 50, "to": 75,  "name": "JITTER", "lattice": "timing, pitch and envelope jitter per note", "strike": "micro-timing and decay jitter per hit"},
-        {"from": 75, "to": 100, "name": "GLITCH", "lattice": "stutters, sample-rate drops and reversed fragments", "strike": "ratchet bursts, reversed tails and sample-rate drops"},
+        {"from": 0,  "to": 50,  "name": "TONE",   "lattice": "every key gets a pitch and a brightness of its own, random but always the same for that key", "strike": "every pad gets a pitch and a brightness of its own, always the same for that pad"},
+        {"from": 50, "to": 75,  "name": "SLIPS",  "lattice": "now and then a moment of the note repeats", "strike": "now and then a hit repeats itself"},
+        {"from": 75, "to": 100, "name": "GLITCH", "lattice": "quicker repeats, backwards pieces, half speed and dropouts", "strike": "bursts, backwards tails, half speed and dropouts"},
     ],
-    "seed": "parameter mode: push the ENCODER and turn to switch APX between FREE (new randomness every note) and HOLD (one seed, so a glitch repeats)",
-    "aftertouch": "default aftertouch target on LATTICE and STRIKE",
+    "seed": "the key offsets never change; HOLD (the synths' third action pad) makes each key's glitches the same every time too",
 }
 
 # ------------------------------------------------------------ modulators

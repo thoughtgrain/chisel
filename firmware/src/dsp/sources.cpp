@@ -685,7 +685,7 @@ void Strike::note_on(int note, float vel) {
   vc.ph1 = vc.ph2 = 0; vc.held = 0;
   vc.down = true; vc.down_t = 0; vc.grab = 0; vc.et = 0; vc.stroke = 1; vc.gap = 0; vc.next = 0; vc.press = 0; vc.p = 0;
   vc.apx.amount = clampf(pv(vx, apx_) + v(apx_all_) + vc.press * 100.0f, 0, 100);
-  vc.apx.on_note(false, 0);
+  vc.apx.on_note(vx + (accent ? 8 : 0), 1, false, 2.5f, 0.35f);  // sixteen pads, sixteen tunings
   if (vi(choke_) == 1 && vx == 4) voices_[5].on = false;  // closed hat chokes open hat
   if (vi(choke_) == 2) for (int k = 0; k < 8; ++k) if (k != vx && (k == 4 || k == 5)) voices_[k].on = false;
 }  // which drum the knobs edit is up to the hands (App::play_note), never to the pattern
@@ -1142,7 +1142,7 @@ void Lattice::note_on(int degree, float vel) {
   vc.env.set(v(attack_), v(decay_), sus, v(release_), vi(envelope_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
-  vc.apx.on_note(hold_, 99u + static_cast<uint32_t>(degree));
+  vc.apx.on_note(degree, 2, hold_);
   if (m == 3) {  // PLUCK: fill the string with filtered noise
     float len = kSr / std::max(20.0f, hz);
     vc.ks.clear();
@@ -1283,7 +1283,7 @@ void Wavetable::note_on(int degree, float vel) {
   vc.env.set(v(attack_), v(decay_), pct(sustain_) * under(touch), v(release_), vi(envelope_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
-  vc.apx.on_note(hold_, 7u + static_cast<uint32_t>(degree));
+  vc.apx.on_note(degree, 3, hold_);
 }
 void Wavetable::note_off(int degree) {
   if (hold_) return;
@@ -1389,7 +1389,7 @@ void Swarm::note_on(int degree, float vel) {
   vc.env.set(std::max(v(attack_), 1.0f), v(decay_), pct(sustain_) * under(touch), v(release_), vi(envelope_));
   vc.env.gate(true);
   vc.apx.amount = clampf(v(apx_) + vc.press * 100.0f, 0, 100);
-  vc.apx.on_note(hold_, 3u + static_cast<uint32_t>(degree));
+  vc.apx.on_note(degree, 4, hold_);
 }
 void Swarm::note_off(int degree) {
   if (hold_) return;

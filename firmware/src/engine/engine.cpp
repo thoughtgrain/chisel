@@ -167,6 +167,7 @@ void Engine::cycle_rec_from(int t) {
   while (tr.rec_from == t + 1);  // never itself
 }
 
+bool Engine::takes_second(const dsp::Device* src) { return sequenced(src) && src->id() != "strike"; }
 bool Engine::sequenced(const dsp::Device* src) { return src && src->id() != "stream" && src->id() != "looper" && src->id() != "empty"; }
 
 /* ---------------------------------------------------------------- lanes and budget */
@@ -237,7 +238,7 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   tr.bypass[static_cast<size_t>(pos)] = false;
   for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos == pos) tg = ModTarget{};
   tr.pattern.replaced_pos(pos);
-  if (pos == 0 && tr.second() && !sequenced(tr.source())) remove(t, 1);  // no notes, nothing to join
+  if (pos == 0 && tr.second() && !takes_second(tr.source())) remove(t, 1);  // no notes, or drums: nothing to join
   stock();
   return true;
 }
@@ -292,7 +293,7 @@ void Engine::toggle_bypass(int t, int pos) {
 bool Engine::set_second(int t, std::string_view id) {
   auto& tr = track(t);
   if (id.empty()) return tr.second() && remove(t, 1);
-  if (!can_join(id) || !sequenced(tr.source())) return false;
+  if (!can_join(id) || !takes_second(tr.source())) return false;
   if (tr.second()) return replace(t, 1, id);
   const auto* spec = params::find(id);
   if (!spec || !can_afford(spec->cost)) return false;
@@ -323,17 +324,28 @@ static float key_of(const dsp::Device& s, int note) {
   return s.id() == "sampler" ? static_cast<float>(note) : 60.0f;
 }
 
+static size_t drum_of(int note) { return static_cast<size_t>(((note % 8) + 8) % 8); }
+
 void Engine::src_on(Track& tr, int note, float vel) {
   if (const auto* s = tr.source()) tr.key = key_of(*s, note);
   auto* s = tr.source();
   if (!s) return;
   s->note_on(note, vel);
+  if (s->id() == "strike") {
+    const size_t d = drum_of(note);
+    if (by_hand_) { tr.finger[d] = true; tr.finger_press[d] = 0; }
+    else if (tr.finger[d]) s->pressure(note, tr.finger_press[d]);  // struck again under my finger: it goes on being held
+  }
   Track::Joining* to = &tr.joining[0];
   for (auto& j : tr.joining) { if (j.on && !j.loose && j.note == note) { to = &j; break; } if (!j.on) to = &j; }
   if (to->on && to->in && tr.second()) tr.second()->note_off(to->as);
   *to = Track::Joining{true, false, false, note, 0, vel, 0, 0};
 }
 void Engine::src_off(Track& tr, int note) {
+  if (auto* s = tr.source(); s && s->id() == "strike") {
+    if (by_hand_) tr.finger[drum_of(note)] = false;
+    else if (tr.finger[drum_of(note)]) return;
+  }
   if (auto* s = tr.source()) s->note_off(note);
   for (auto& j : tr.joining) {
     if (!j.on || j.loose || j.note != note) continue;
@@ -342,6 +354,7 @@ void Engine::src_off(Track& tr, int note) {
   }
 }
 void Engine::src_all_off(Track& tr) {
+  tr.finger.fill(false);
   if (auto* s = tr.source()) s->all_off();
   if (auto* s = tr.second()) s->all_off();
   for (auto& j : tr.joining) j.on = false;
@@ -502,6 +515,7 @@ void Engine::run_arps(double from, double to) {
   }
 }
 void Engine::pressure(int t, int note, float p) {
+  if (track(t).finger[drum_of(note)]) track(t).finger_press[drum_of(note)] = p;
   lean_on(track(t), note, p);
   for (auto& r : rec_open_) if (r.t == t && r.note == note) { hold_press(r); r.p = static_cast<uint8_t>(std::lround(std::clamp(p, 0.0f, 1.0f) * 255)); }
 }
@@ -572,7 +586,7 @@ void Engine::run_leans(double at) {
       if (!q.on) continue;
       const double x = (at - q.at) / q.len;
       if (x >= 1) { q.on = false; continue; }
-      if (x >= 0) lean_on(tr, q.note, q.s.pressure(static_cast<float>(x)));
+      if (x >= 0 && !tr.finger[drum_of(q.note)]) lean_on(tr, q.note, q.s.pressure(static_cast<float>(x)));
     }
 }
 

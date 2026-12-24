@@ -24,7 +24,7 @@ The firmware is written and runs in the browser and a simulator, but hasn't been
   - **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
   - **8-parameter pages on four controls.** K1, K2, K3 and the ENCODER edit one row of an S-4 page; −/+ switch rows.
   - **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as instruments in the source slot.
-  - **APX** on both: one parameter that adds tuning drift, then noise, then jitter, then glitch. It's per voice on STRIKE.
+  - **APX** on both: one parameter that gives every key a fixed, random tone of its own, then adds glitches. It's per voice on STRIKE.
   - **Monochrome screen**, soft white on black, like an Elektron box.
 
 ## What's here

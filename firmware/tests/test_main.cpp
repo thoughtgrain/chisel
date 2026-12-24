@@ -241,7 +241,7 @@ struct Rig {
   surface::LoopbackPort port;
   App app{e, port};
   int64_t t = 0;
-  Rig() { four_sounds(e); }
+  Rig() { four_sounds(e); app.guard(false); }
   void send(std::vector<uint8_t> bytes, int64_t advance = 0) {
     t += advance;
     for (auto& ev : events(std::move(bytes))) app.handle(ev, t);
@@ -1780,7 +1780,8 @@ void test_tape() {
     double best = -1; int lag = 999;
     for (int d = -300; d <= 300; ++d) {
       double c = 0;
-      for (int i = 400; i < 60000; i += 3) c += static_cast<double>(tp.audio->l[static_cast<size_t>(i + d)]) * bar[static_cast<size_t>(std::max(0, i - skip))];
+      for (int i = 42000; i < 100000; i += 3) c +=  // the part of the loop played in this same bar: its start is from the next one
+          static_cast<double>(tp.audio->l[static_cast<size_t>(i + d)]) * bar[static_cast<size_t>(std::max(0, i - skip))];
       if (c > best) { best = c; lag = d; }
     }
     if (std::abs(lag) > 2) std::printf("tape lag %d\n", lag);
@@ -2286,6 +2287,7 @@ void test_second_sound() {
     e.replace(1, 0, "lattice");
     const size_t n = e.track(1).lane.size();
     e.track(1).mods[0].targets[0] = {2, 0, 0.5f};
+    CHECK(!e.set_second(0, "swarm") && e.track(0).source()->id() == "strike" && !e.track(0).second());  // drums play alone
     CHECK(!e.set_second(1, "strike") && !e.set_second(1, "echo") && e.set_second(1, "swarm"));
     CHECK(e.track(1).lane.size() == n + 1 && e.track(1).second() && e.track(1).second()->id() == "swarm" && e.track(1).mods[0].targets[0].pos == 3);
     CHECK(!e.move(1, 1, 1) && !e.move(1, 2, -1));        // it stays beside the first
@@ -2963,6 +2965,74 @@ void test_flow() {
     for (int k = 0; k < 6 * 44100 / dsp::kBlock; ++k) { r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); peak = std::fabs(l[0]); }
     CHECK(peak < 1e-3f);
   }
+  {  // a drum held through the beat goes on being held: the pattern can hit it, not lift it
+    auto roll = [&](bool playing) {
+      Rig r; r.app.start();
+      { auto g = r.e.lock(); r.e.track(0).pattern = engine::Pattern{}; for (int s = 0; s < 16; s += 4) r.e.track(0).pattern.rows[1][static_cast<size_t>(s)].on = true; if (playing) r.e.play(); }
+      r.send({0x99, surface::kPadNotes[1], 100}); r.send({0xA9, surface::kPadNotes[1], 120});
+      std::vector<float> l(dsp::kBlock), rr(dsp::kBlock); double late = 0;
+      for (int k = 0; k < 4 * 44100 / dsp::kBlock; ++k) { r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); if (k > 2 * 44100 / dsp::kBlock) for (float x : l) late += static_cast<double>(x) * x; }
+      r.send({0x89, surface::kPadNotes[1], 0});
+      CHECK(!r.e.track(0).finger[1]);
+      return late;
+    };
+    CHECK(roll(true) > 0.7 * roll(false) && roll(false) > 1);
+  }
+  {  // buttons beside a turning knob, and controls beside the pads: every way I found to be moved by accident
+    auto at = [](Rig& r) { const auto m = r.app.model(); return m.view + " " + m.page + " " + std::to_string(r.app.track()) + (m.vis == chisel::screen::Model::Vis::List ? " list" : ""); };
+    for (const auto& go : std::vector<std::vector<uint8_t>>{{}, tap(Button::B2), tap(Button::KnobFx), tap(Button::PadFx), tap(Button::Mute), tap(Button::SampleRecord), scenes()}) {
+      Rig r; r.app.guard(true); r.app.start(); r.send(go, 500);
+      r.t += 1000; r.app.tick(r.t);
+      const std::string was = at(r);
+      for (Button b : {Button::B1, Button::B2, Button::B3, Button::PadBank}) {  // held while a knob turns: letting go does nothing
+        r.send(down(b), 500); r.send(turn(0, 10, 100), 5); r.send(up(b), 500); CHECK(at(r) == was);
+      }
+      r.send({0x99, surface::kPadNotes[9], 127}, 1000); r.send({0xA9, surface::kPadNotes[9], 127}, 50);  // a hard hit that brushes what's beside it
+      for (auto& v : std::vector<std::vector<uint8_t>>{{0xB0, 100, 1}, {0xB0, 100, 127}, tap(Button::EncoderPush), tap(Button::Plus), tap(Button::Minus)}) { r.send(v, 20); CHECK(at(r) == was); }
+      r.send({0x89, surface::kPadNotes[9], 0}, 10);
+    }
+    Rig r; r.app.start();
+    r.send(tap(Button::EncoderPush)); CHECK(r.app.model().vis != chisel::screen::Model::Vis::List);  // a push never opens the list that swaps the sound
+    r.send(tap(Button::B2)); r.send(tap(Button::Sample)); CHECK(r.app.model().page == "1/5");      // SAMPLE comes home, to the first page
+    r.send(tap(Button::KnobFx)); r.send(down(Button::KnobFx)); r.send({0xB0, 100, 1}); r.send(up(Button::KnobFx)); CHECK(r.app.view() == View::Effects && r.app.pos() == 2);
+    r.send(sh(pad(16))); r.send(sh(pad(16))); CHECK(r.app.view() == View::Sound && r.app.model().vis != chisel::screen::Model::Vis::List);
+  }
+  {  // a project from when STRIKE could have a second sound opens without it, in every scene too
+    const std::string old_root = std::getenv("CHISEL_ROOT") ? std::getenv("CHISEL_ROOT") : "";
+    setenv("CHISEL_ROOT", "/tmp/chisel-flow", 1);
+    std::filesystem::remove_all("/tmp/chisel-flow"); std::filesystem::create_directories(files::projects_dir());
+    std::string err;
+    { HeapEngine h; auto& e = *h; { auto g = e.lock(); e.replace(0, 0, "lattice"); CHECK(e.set_second(0, "swarm")); e.track(0).mods[0].targets[0] = {3, 0, 0.5f}; e.store_scene(0); e.store_scene(2); }
+      CHECK(files::save_project(e, "old", &err)); }
+    const std::string at = files::projects_dir() + "/old/project.txt";
+    std::stringstream b; { std::ifstream f(at); b << f.rdbuf(); }
+    std::string text = b.str();
+    for (size_t i = 0; (i = text.find("lattice", i)) != std::string::npos; i += 6) text.replace(i, 7, "strike");
+    { std::ofstream f(at); f << text; }
+    HeapEngine h; auto& e = *h; auto g = e.lock();
+    CHECK(files::load_project(e, "old", &err) && e.track(0).source()->id() == "strike" && !e.track(0).second() && e.track(0).mods[0].targets[0].pos == 2);
+    for (int i : {0, 2}) CHECK(e.scene(i).devices[0][0].id == "strike" && e.scene(i).devices[0][1].id == "grains" && e.scene(i).mods[0][0].targets[0].pos == 2);
+    e.cue_scene(2); CHECK(!e.track(0).second());
+    if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
+  }
+  {  // a turning knob keeps everything else out: no stray button or ENCODER click turns the page
+    Rig r; r.app.guard(true); r.app.start();
+    r.send(tap(Button::B2)); const auto m0 = r.app.model(); CHECK(m0.page == "2/5" && m0.rows[0][0].label == "TONE");
+    for (int v = 0; v < 100; v += 4) {
+      r.send({0xB0, 16, static_cast<uint8_t>(v)}, 15);
+      if (v > 8 && v % 8 == 0) for (auto& s : std::vector<std::vector<uint8_t>>{tap(Button::B1), tap(Button::B2), tap(Button::KnobFx), {0xB0, 100, 1}, {0xB0, 100, 127}, tap(Button::Seq)}) r.send(s, 1);
+      const auto m = r.app.model(); CHECK(m.view == "SOUND" && m.page == "2/5");
+    }
+    CHECK(r.app.model().rows[0][0].value != m0.rows[0][0].value);
+    r.send(tap(Button::B1), 400); CHECK(r.app.model().page == "1/5");  // and a moment later they work again
+    for (int k = 0; k < 20; ++k) r.send({0xB0, 16, static_cast<uint8_t>(96 + k % 2)}, 15);  // a resting pot that flickers isn't turning
+    r.send(tap(Button::B2), 5); CHECK(r.app.model().page == "2/5");
+    // a scene brings another copy of the engine: still the same page
+    { auto g = r.e.lock(); r.e.store_scene(1); }
+    r.t += 1000; r.app.tick(r.t);
+    { auto g = r.e.lock(); r.e.cue_scene(0); r.e.cue_scene(1); }
+    CHECK(r.app.model().page == "2/5");
+  }
   {  // the panel always sends whole messages: a lost byte is dropped, never guessed at
     int got = 0;
     midi::Parser p([&](const midi::Message&) { ++got; }, false);
@@ -3020,6 +3090,47 @@ void test_flow() {
     CHECK(m.rows[1][1].label == "LEVEL");
     if (params::param_index(*params::find(id), "APX") >= 0) CHECK(m.rows[1][2].label == "APX");
   }
+}
+
+// APX: every key off by its own amount, always the same one; then glitches of the note itself, with
+// no noise, never louder than it was, and no clicks or buzz.
+void test_apx() {
+  auto offs = [](float amount, uint32_t engine) { std::vector<float> c; for (int k = -12; k < 36; ++k) { dsp::Apx a; a.init(); a.amount = amount; a.on_note(k, engine, false); c.push_back(a.pitch_cents()); } return c; };
+  const auto a = offs(50, 2);
+  CHECK(a == offs(50, 2) && a != offs(50, 3));  // the same each time I play it, and each engine has its own
+  float lo = 0, hi = 0; int close = 0;
+  for (size_t k = 0; k < a.size(); ++k) { lo = std::min(lo, a[k]); hi = std::max(hi, a[k]); if (k) close += std::fabs(a[k] - a[k - 1]) < 1; }
+  CHECK(lo < -45 && hi > 45 && lo >= -70 && hi <= 70 && close < 6);
+  for (float c : offs(0, 2)) CHECK(c == 0);
+  auto play = [](dsp::Apx& x, int key, bool hold, std::vector<float>* dry) {
+    x.on_note(key, 2, hold);
+    std::vector<float> y(44100);
+    for (int i = 0; i < 44100; ++i) { const float s = 0.5f * std::sin(static_cast<float>(i) * 0.06f) * std::exp(-static_cast<float>(i) / 30000.0f); if (dry) dry->push_back(s); y[static_cast<size_t>(i)] = x.process(s); }
+    return y;
+  };
+  dsp::Apx x; x.init();
+  int glitched[3] = {};
+  for (int at = 0; at < 3; ++at) {
+    x.amount = at == 0 ? 50.0f : at == 1 ? 70.0f : 100.0f;
+    dsp::Apx clean; clean.init(); clean.amount = 50;
+    for (int k = 0; k < 24; ++k) {
+      const auto y = play(x, k, false, nullptr), c = play(clean, k, false, nullptr);
+      float peak = 0, step = 0;
+      for (size_t i = 0; i < y.size(); ++i) { peak = std::max(peak, std::fabs(y[i])); if (i) step = std::max(step, std::fabs(y[i] - y[i - 1])); glitched[at] += std::fabs(y[i] - c[i]) > 0.01f; }
+      CHECK(peak < 0.54f && step < 0.045f);  // as loud as the note, and no edge sharper than the note's own by much
+      float early = 0;
+      for (size_t i = 0; i < 900; ++i) early = std::max(early, std::fabs(y[i] - c[i]));
+      CHECK(early < 5e-3f || k == 0);  // the start of a note is always clean
+    }
+  }
+  CHECK(glitched[0] == 0 && glitched[1] > 24 * 1500 && glitched[2] > glitched[1] * 3 / 2);
+  x.amount = 100;
+  CHECK(play(x, 5, true, nullptr) == play(x, 5, true, nullptr));  // HOLD: the same glitches as well
+  x.on_note(5, 2, false);
+  float quiet = 0;
+  for (int i = 0; i < 88200; ++i) x.process(0);  // whatever was still ringing
+  for (int i = 0; i < 88200; ++i) quiet = std::max(quiet, std::fabs(x.process(0)));
+  CHECK(quiet < 1e-6f);  // silence in, silence out: it adds nothing of its own
 }
 
 // Every button does something, or says why not, wherever I am; and there's always a way out.
@@ -3293,7 +3404,13 @@ void test_default_project() {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  if (argc > 1) {  // only these: chisel-tests flow apx
+    const std::map<std::string, void (*)()> some = {{"flow", test_flow}, {"apx", test_apx}, {"buttons", test_button_pass}, {"app", test_app}};
+    for (int i = 1; i < argc; ++i) if (auto it = some.find(argv[i]); it != some.end()) it->second();
+    std::printf("%d passed, %d failed\n", g_pass, g_fail);
+    return g_fail ? 1 : 0;
+  }
   test_midi_and_panel();
   test_params();
   test_tuning();
@@ -3321,6 +3438,7 @@ int main() {
   test_files();
   test_app();
   test_flow();
+  test_apx();
   test_sequencer();
   test_temp_and_lists();
   test_add_after();
