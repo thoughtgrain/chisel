@@ -13,6 +13,7 @@
 #include <memory>
 #include <vector>
 
+#include "ui/splash.hpp"
 #include "engine/engine.hpp"
 #include "hal/display.hpp"
 #include "hal/midi.hpp"
@@ -57,6 +58,9 @@ std::unique_ptr<App> app;
 display::Canvas canvas;
 std::array<float, 4096> buf_l{}, buf_r{};
 std::array<float, 8192> out{};
+// The start screen, as on the unit: until it's been up a moment, or something's pressed.
+bool start_screen = true;
+double started = -1;
 }  // namespace
 
 #define EXPORT(name) extern "C" __attribute__((export_name(#name)))
@@ -73,6 +77,7 @@ EXPORT(magpie_init) void magpie_init() {
 //       5 knob/fader (a: 0-2 K1-K3, 3 main volume, 4 fader; value 0-127), 6 encoder (value = steps)
 EXPORT(magpie_event) void magpie_event(int type, int a, int value, double now) {
   if (!app) return;
+  start_screen = false;
   surface::Event ev;
   using T = surface::Event::Type;
   switch (type) {
@@ -88,11 +93,17 @@ EXPORT(magpie_event) void magpie_event(int type, int a, int value, double now) {
   app->handle(ev, static_cast<int64_t>(now));
 }
 
-EXPORT(magpie_tick) void magpie_tick(double now) { if (app) app->tick(static_cast<int64_t>(now)); }
+EXPORT(magpie_tick) void magpie_tick(double now) {
+  if (!app) return;
+  if (started < 0) started = now;
+  if (now - started > 1800) start_screen = false;
+  app->tick(static_cast<int64_t>(now));
+}
 EXPORT(magpie_quit) int magpie_quit() { return app && app->quit_requested() ? 1 : 0; }
 
 EXPORT(magpie_frame) const uint32_t* magpie_frame() {
-  if (app) screen::render(canvas, app->model());
+  if (app && start_screen) screen::splash(canvas, "");
+  else if (app) screen::render(canvas, app->model());
   return canvas.data();
 }
 
