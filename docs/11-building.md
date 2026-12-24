@@ -37,6 +37,23 @@ The panel protocol is documented in [mpc-sample-lab](https://github.com/gospodin
 
 One detail to handle once: the panel sends the classic MPC drum-note layout for the pads, not 1–16 in order, so the input layer needs a remap table.
 
+### The panel sends things nobody did
+
+I kept seeing CHISEL change screens by itself: a hard pad hit opened EFFECTS, a turn of K1 landed on another page. Two other firmwares for the MPC Sample had already met this, and reading their source is what pointed me at the cause:
+
+- [MPC 600 S](https://github.com/LA-2500/MPC-600-S) notes that turning a knob shakes the panel, which then reports buttons and light pads. A tester of theirs saw the KNOB FX screen open by itself.
+- [EPICYCLE](https://github.com/tubedigga/EPICYCLE) guards against pages that turn from "knob/pad bleed", after knobs and after pads.
+
+Both are MIT licensed. I took the findings, not the code, and the rules CHISEL follows are in [chapter 4](04-navigation.md#the-rules).
+
+**Why one made-up press did so much.** A stray KNOB FX press with no release looks exactly like KNOB FX being held, and a held KNOB FX used to turn the next pad into "open EFFECTS". So the screen moved on the pad I really hit, not on the press I didn't make, and that's why it looked random.
+
+**How it's tested.** `make walk` has a session that shakes the panel: after a knob turns or a pad is hit, it adds presses that are never let go, releases that were never pressed, presses that last no time, and light pads, on every screen. The build before these rules moved 1,946 times for no reason in 360,000 events. This one didn't move once in 2.9 million.
+
+**What I don't know yet.** That's a model built from what other people describe. I haven't captured these messages from my own unit. If `autorun/last-run.log` exists after a session, it lists every screen change with the panel messages just before it, and counts what was left out on the way out.
+
+**Timing matters too.** The panel is read by a thread of its own that notes when each message came. Read after a slow frame, a quick press and its release arrive together, and look as if they'd lasted no time.
+
 ## How CHISEL runs
 
 CHISEL is a **replacement app**, not a mod. The Rust [mpc-sample-sdk](https://github.com/ioma8/mpc-sample-sdk) is impressive, but it works by hooking the stock app from inside (`LD_PRELOAD`), so a mod lives inside Akai's UI and engine. CHISEL replaces both, so it follows the other model the community proved: stop the stock app, run your own binary that owns the audio device, the screen and the control surface, and bring the stock app back when you exit. [mpc-sample-lab](https://github.com/gospodindilly-ops/mpc-sample-lab) did exactly this with a from-scratch Sample Mode: 32 voices, about **3.3% of one core**, zero underruns, a ~100 KB static binary.

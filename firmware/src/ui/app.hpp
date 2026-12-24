@@ -216,11 +216,28 @@ class App {
   bool stray(const surface::Event& ev, int64_t now);
   // The buttons that take me somewhere act when they're let go, and not at all if something else happened meanwhile: a finger
   // resting on PAGE - while another hand turns K1 must not take K1's setting away.
-  struct Tap { bool down = false, spoiled = false, shift = false, erase = false; };
+  struct Tap { bool down = false, spoiled = false, shift = false, erase = false, doubt = false; int64_t at = 0; };
   std::array<Tap, surface::kButtonCount> taps_{};
   bool deferred(const surface::Event& ev, int64_t now);
   std::array<std::string, 3> turning_{};       // what each knob had hold of when its turn began
   std::array<int64_t, 3> turning_at_{-100000, -100000, -100000};
+  // The panel sends things nobody did. Turning a knob or hitting a pad shakes it, and other
+  // firmwares for the MPC Sample found the same (docs/11-building.md): so a press has to last, a
+  // pad has to be hit, and a knob's reading has to make sense.
+  bool phantom(const surface::Event& ev, int64_t now);
+  bool whole(int64_t down_at, int64_t now) const { return !guard_ || (now - down_at >= 12 && now - down_at <= 4000); }
+  std::map<std::string, int> phantoms_;     // what was left out, counted for last-run.log
+  struct Reading { int last = -1, held = -1, dir = 0; int64_t at = -100000; };
+  std::array<Reading, 4> readings_{};       // K1-K3 and the fader
+  std::array<bool, 16> pad_out_{};          // pads whose hit was left out: so is the rest of it
+  std::array<bool, surface::kButtonCount> pressed_{};  // a release with no press before it is nothing
+  int64_t bank_at_ = 0, push_at_ = 0, shook_at_ = -100000, fx_at_ = 0;  // the last: when a pad was last hit or let go
+  bool bank_doubt_ = false;                 // PAD BANK or KNOB FX went down along with a pad: maybe the hit did it, so it changes what no pad does
+  // Is it still held? A press the panel made up is never let go, so a hold runs out unless it's being used
+  bool held_for_pads(bool doubt, int64_t down_at, int64_t now) const { return !guard_ || (!doubt && now - down_at >= 12 && now - down_at <= 4000); }
+  bool bank_held(int64_t now) const { return held_[static_cast<size_t>(surface::Button::PadBank)] && held_for_pads(bank_doubt_, bank_at_, now); }
+  int shift_job_ = 0;                       // SHIFT + pad: the pad that's down, whose job runs when it's let go
+  int64_t shift_job_at_ = 0;
   std::string place() const;                   // the screen, track, page and device the knobs reach
   bool turned_ = false;     // this event was a real turn of K1-K3
   int64_t pad_at_ = -100000;
@@ -380,7 +397,7 @@ class App {
   int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
   bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
   bool push_held_ = false, push_used_ = false;  // ENCODER PUSH held: a turn while held is a move or a lock
-  int64_t b2_down_ = 0;
+  int64_t b2_down_ = 0, temp_down_ = 0;
   bool b2_held_ = false, b2_used_ = false;      // EFFECTS and MIX: B2 held maps the selected modulator
 };
 

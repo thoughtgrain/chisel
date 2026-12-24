@@ -32,9 +32,13 @@ flowchart LR
     - While K1–K3 are turning, no button or ENCODER click can turn the page or change the screen. The wait lasts as long as the turn is slow: 0.3 seconds after quick clicks, up to 1.5 after slow ones. SHIFT, ERASE, PLAY, STOP, TAP and SEQ RECORD still work, because those belong with a turning knob. The screen says what it ignored: `IGNORED B1 · A KNOB WAS TURNING`.
     - **Buttons that take me somewhere act when I let go**, and not at all if I turned a knob or used something else meanwhile. A finger resting on PAGE − while I turn K1 used to take K1's setting away. (NOTE REPEAT acts at once, because holding it is one of its uses.)
     - While a pad is held, and for a moment after a hit, the ENCODER and −/+ are off, because they sit right beside the pads. In STEPS they stay on: holding a step and turning picks what to lock.
+    - **A press has to be a whole press.** Down and then up, held at least 12 ms: shorter than that is no finger. A release with no press before it is nothing. Pads count from a velocity of 10, or 50 while a knob is turning, because a turning hand shakes the pads (PAD TOUCH on LIGHT makes those 5 and 25).
+    - **SHIFT + a pad does its printed job when I let the pad go**, and not if a knob turned meanwhile.
+    - **A hold has to be real before it changes what the pads do.** KNOB FX + pad only picks a slot once EFFECTS is open, and KNOB FX, PAD BANK and B2 stop counting as held after 4 seconds without being used.
+    - **One wild reading isn't a turn.** If a knob suddenly says it's far from where it was, I wait for a second reading that agrees.
     - **A turn stays with the setting it began on.** If a scene brings another engine in the middle of one, the knob waits for me to stop, rather than carry on with whatever is there now.
 
-Rules 9 to 11 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing. `make walk` goes further: long random sessions on every engine, where each move of the screen needs a reason.
+Rules 9 to 11 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing. `make walk` goes further: long random sessions on every engine, where each move of the screen needs a reason. One kind of session shakes the panel on purpose, and [chapter 11](11-building.md#the-panel-sends-things-nobody-did) says why.
 
 ### Knob takeover
 

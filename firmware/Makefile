@@ -39,7 +39,7 @@ build/host/chisel-walk: $(SRC) tests/walk.cpp $(HDRS)
 	$(CXX) $(CXXFLAGS) -O2 $(SRC) tests/walk.cpp -o $@ -lpthread
 
 walk: build/host/chisel-walk
-	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/chisel-walk $$id 30000 hands 2>/dev/null && ./build/host/chisel-walk $$id 30000 2>/dev/null || exit 1; done
+	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/chisel-walk $$id 30000 hands 2>/dev/null && ./build/host/chisel-walk $$id 30000 shaky 2>/dev/null && ./build/host/chisel-walk $$id 30000 2>/dev/null || exit 1; done
 
 sim: build/host/chisel-sim
 	./build/host/chisel-sim build/sim

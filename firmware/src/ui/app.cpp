@@ -35,6 +35,7 @@ void App::explain(const std::string& id, const std::string& title) {
 void App::start() { scan_modules(); load_settings(); update_lights(); }
 
 void App::shutdown() {
+  if (trace_) for (const auto& [what, n] : phantoms_) std::fprintf(stderr, "chisel: nobody did these, %d times: %s\n", n, what.c_str());
   for (const auto& b : surface::buttons()) { auto bytes = surface::button_light(b.id, surface::Level::Off); if (!bytes.empty()) out_.write(bytes); }
   for (int p = 1; p <= 16; ++p) out_.write(surface::pad_colour(p, 0, 0, 0));
   for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, surface::Level::Off));
@@ -91,8 +92,9 @@ bool App::stray(const Event& ev, int64_t now) {
   if (!guard_) return false;
   if (ev.type == T::ButtonUp) { bool& s = stray_[static_cast<size_t>(ev.button)]; const bool was = s; s = false; return was; }
   if (ev.type == T::PadDown) pad_at_ = now;
+  if (ev.type == T::ButtonDown) stray_[static_cast<size_t>(ev.button)] = false;  // a new press: whatever came of the last one is over, or its release would be lost and the button stuck down
   // the ENCODER and −/+ are right beside the pads: a hard hit brushes them
-  const bool playing_pads = view_ != View::Step && list_.mode == ListState::Mode::None && !fx_down_ && !held_[static_cast<size_t>(Button::PadBank)] &&
+  const bool playing_pads = view_ != View::Step && list_.mode == ListState::Mode::None && !fx_down_ && !bank_held(now) &&
                             (now - pad_at_ < 250 || std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }));
   if (playing_pads && ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
   if (playing_pads && ev.type == T::ButtonDown && (ev.button == Button::EncoderPush || ev.button == Button::Minus || ev.button == Button::Plus)) return stray_[static_cast<size_t>(ev.button)] = true;
@@ -110,13 +112,48 @@ bool App::stray(const Event& ev, int64_t now) {
   }
 }
 
+bool App::phantom(const Event& ev, int64_t now) {
+  if (!guard_) return false;
+  using T = Event::Type;
+  auto out = [&](const char* what) { ++phantoms_[what]; return true; };
+  if (ev.type == T::Absolute) {
+    const int c = ev.control == surface::Control::K1 ? 0 : ev.control == surface::Control::K2 ? 1 : ev.control == surface::Control::K3 ? 2 : ev.control == surface::Control::Fader ? 3 : -1;
+    if (c < 0) return false;
+    auto& r = readings_[static_cast<size_t>(c)];
+    const int by = ev.value - r.last, dir = by > 0 ? 1 : by < 0 ? -1 : 0;
+    const bool near = r.last < 0 || std::abs(by) <= 16, going = dir == r.dir && now - r.at < 150;  // a real turn passes through what's between
+    const bool agreed = r.held >= 0 && (std::abs(ev.value - r.held) <= 16 || (r.held - r.last) * (ev.value - r.held) > 0);
+    if (!near && !going && !agreed) { r.held = ev.value; return out("knob readings far from the last, alone"); }
+    r = Reading{ev.value, -1, dir ? dir : r.dir, now};
+    return false;
+  }
+  if (ev.type == T::ButtonDown || ev.type == T::ButtonUp) {
+    bool& in = pressed_[static_cast<size_t>(ev.button)];
+    const bool was = in;
+    in = ev.type == T::ButtonDown;
+    return !in && !was && out("buttons let go that were never pressed");
+  }
+  if (ev.type != T::PadDown && ev.type != T::PadUp && ev.type != T::PadPressure) return false;
+  if (ev.type != T::PadPressure) shook_at_ = now;  // even one too light to count
+  bool& gone = pad_out_[static_cast<size_t>(ev.pad - 1)];
+  if (ev.type == T::PadDown) {
+    const bool light_hands = pad_touch_ == 0;  // TEXT AND TOUCH: LIGHT. Then a light hit is meant
+    gone = ev.value < (light_hands ? 5 : 10) || (now < quiet_at_ && ev.value < (light_hands ? 25 : 50));
+    return gone && out(now < quiet_at_ ? "light pad hits while a knob turned" : "pad hits too light to be one");
+  }
+  const bool was = gone;
+  if (ev.type == T::PadUp) gone = false;
+  return was;
+}
+
 bool App::deferred(const Event& ev, int64_t now) {
   using T = Event::Type;
+  if (guard_ && b2_held_ && !b2_used_ && !map_latch_ && now - b2_down_ > 4000 && (turned_ || ev.type == T::Encoder)) b2_held_ = false;  // held this long and never used: nobody's holding it
   const bool is_button = ev.type == T::ButtonDown || ev.type == T::ButtonUp;
   bool taps = false;  // the buttons that take me somewhere
   if (is_button) switch (ev.button) {
     case Button::B1: case Button::B2: case Button::B3: case Button::Sample: case Button::Seq: case Button::PadFx: case Button::KnobFx:
-    case Button::Mute: case Button::SampleSelect: case Button::SampleRecord: case Button::Levels16: case Button::Chop: taps = true; break;
+    case Button::Mute: case Button::SampleSelect: case Button::SampleRecord: case Button::Levels16: case Button::Chop: case Button::Loop: taps = true; break;
     default: break;
   }
   auto press = [&](Button b) {  // as things were when it went down
@@ -130,7 +167,8 @@ bool App::deferred(const Event& ev, int64_t now) {
   };
   if (!taps) {
     auto& fx = taps_[static_cast<size_t>(Button::KnobFx)];
-    if (fx.down && !fx.spoiled && !fx_down_ && (ev.type == T::PadDown || ev.type == T::Encoder)) { press(Button::KnobFx); fx_used_ = true; }  // held for a pad or a turn: that's its other use, so it opens now
+    // Only in EFFECTS: from anywhere else, one KNOB FX nobody pressed would make the next pad I hit open this screen
+    if (fx.down && !fx.spoiled && !fx_down_ && view_ == View::Effects && held_for_pads(fx.doubt, fx.at, now) && (ev.type == T::PadDown || ev.type == T::Encoder)) { press(Button::KnobFx); fx_used_ = true; }  // held for a pad or a turn: that's its other use, so it opens now
     if (ev.type == T::PadDown || ev.type == T::Encoder || turned_ || (ev.type == T::ButtonDown && ev.button != Button::Shift && ev.button != Button::Erase))
       for (auto& t : taps_) t.spoiled = true;
     if (turned_ && push_held_ && view_ == View::Effects) push_used_ = true;
@@ -140,14 +178,16 @@ bool App::deferred(const Event& ev, int64_t now) {
   if (ev.type == T::ButtonDown) {
     for (auto& o : taps_) o.spoiled = true;  // two at once: neither, except the last
     // B2 has a use while it's held on these three: mapping, and TEMP's fade
-    if (ev.button == Button::B2 && !help_ && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Mix || view_ == View::Perform)) { t = Tap{}; return false; }
-    t = Tap{true, false, shift(), erase_};
+    // (but not one that came along with a pad: a hit may have done it, and the next knob I turn would map a modulator)
+    if (ev.button == Button::B2 && !(guard_ && now - shook_at_ < 100) && !help_ && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Mix || view_ == View::Perform)) { t = Tap{}; return false; }
+    t = Tap{true, false, shift(), erase_, now - shook_at_ < 100, now};
     return true;
   }
   if (!t.down) return false;
   t.down = false;
   if (ev.button == Button::KnobFx && fx_down_) return false;  // it opened already: letting go is its own business
   if (t.spoiled) return true;
+  if (!whole(t.at, now)) { ++phantoms_[std::string(surface::info(ev.button).name) + ", not a whole press"]; return true; }
   press(ev.button);
   button(ev.button, false, now);
   return true;
@@ -162,8 +202,10 @@ std::string App::place() const {
 
 void App::handle(const Event& ev, int64_t now) {
   turned_ = false;
+  if (phantom(ev, now)) return;
   if (stray(ev, now)) {
     ++moves_;  // so the log shows what the panel sent
+    if (ev.type == Event::Type::ButtonDown) { held_[static_cast<size_t>(ev.button)] = false; taps_[static_cast<size_t>(ev.button)].down = false; }  // pressed again, so whatever held it before is over
     if (ev.type != Event::Type::ButtonUp) {  // said out loud, so that a press nobody made can be seen
       now_ = now;
       say("IGNORED " + (ev.type == Event::Type::Encoder ? std::string("THE ENCODER") : std::string(surface::info(ev.button).name)) + (now < quiet_at_ ? " · A KNOB WAS TURNING" : " · A PAD WAS HELD"), 1200);
@@ -348,7 +390,7 @@ void App::button(Button b, bool down, int64_t now) {
         step_pad(p, false);
         return;
       }
-      if (view_ == View::Effects && list_.mode == ListState::Mode::None && !push_used_ && !help_) {
+      if (view_ == View::Effects && list_.mode == ListState::Mode::None && !push_used_ && !help_ && whole(push_at_, now)) {
         auto g = e_.lock();
         if (erase_) { erase_lane(pos_); return; }
         if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); return; }
@@ -358,7 +400,7 @@ void App::button(Button b, bool down, int64_t now) {
       }
       return;
     }
-    if (b == Button::PadBank && !bank_used_ && !help_) {
+    if (b == Button::PadBank && !bank_used_ && !help_ && whole(bank_at_, now)) {
       if (view_ == View::Scene) { scene_bank_ = (scene_bank_ + (sh ? 7 : 1)) % 8; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); }
       else set_track(t_ + (sh ? -1 : 1));
       return;
@@ -369,6 +411,7 @@ void App::button(Button b, bool down, int64_t now) {
       return;
     }
     if (b == Button::B2 && map_latch_) return;
+    if (b == Button::B2 && b2_held_ && !b2_used_ && !whole(b2_down_, now)) { b2_held_ = false; return; }
     if (b == Button::B2 && b2_held_ && view_ == View::Mix) {  // MIX: solo, unless it was held to map a modulator
       b2_held_ = false;
       for (auto& k : knob_) k = Pickup{};
@@ -386,6 +429,7 @@ void App::button(Button b, bool down, int64_t now) {
     }
     if (b == Button::B2 && view_ == View::Perform && temp_held_) {  // TEMP toggles when you let go, so the hold can set the fade
       temp_held_ = false;
+      if (!whole(temp_down_, now)) return;
       if (temp_fade_edited_) return;
       auto g = e_.lock();
       temp_ = !temp_;
@@ -430,7 +474,7 @@ void App::button(Button b, bool down, int64_t now) {
         break;
       }
       fx_used_ = view_ != View::Effects;  // just opened it: letting go stays
-      fx_down_ = true;
+      fx_down_ = true; fx_at_ = now - 12;
       if (view_ != View::Effects) set_view(View::Effects);
       break;
     case Button::Mute:
@@ -478,6 +522,7 @@ void App::button(Button b, bool down, int64_t now) {
       break;
     }
     case Button::PadBank:
+      bank_at_ = now; bank_doubt_ = now - shook_at_ < 100;
       bank_used_ = false;  // acts when let go, unless a pad or the ENCODER picked one meanwhile
       break;
     case Button::Erase:
@@ -545,7 +590,7 @@ void App::button(Button b, bool down, int64_t now) {
     case Button::EncoderPush:
       if (!sh && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Step)) {  // act on release
         if (view_ == View::Step && lock_latched_) { auto g = e_.lock(); lock_latch(false); break; }
-        push_held_ = true; push_used_ = false;
+        push_held_ = true; push_at_ = now; push_used_ = false;
         if (view_ == View::Step) {
           auto g = e_.lock();
           const int p = step_sel_ % engine::kPageSteps + 1;
@@ -704,7 +749,7 @@ void App::b_button(int i) {
         break;
       }
       if (i == 0) { latch_ = !latch_; say(latch_ ? "LATCH: MACROS HOLD" : "LATCH OFF"); if (!latch_) for (auto& m : e_.macros()) m.value = 0; }
-      if (i == 1) { temp_held_ = true; temp_fade_edited_ = false; }  // TEMP: toggles when you let go
+      if (i == 1) { temp_held_ = true; temp_fade_edited_ = false; temp_down_ = now_; }  // TEMP: toggles when you let go
       if (i == 2) { for (auto& m : e_.macros()) m.value = 0; say("MACROS RESET"); }
       break;
     case View::Scene:
@@ -770,7 +815,7 @@ void App::encoder(int delta) {
     return;
   }
   if (shift()) { say("SHIFT + K1-K3: THE BOTTOM ROW", 900); return; }  // SHIFT is held to reach the bottom row: brushing the ENCODER then must not take me anywhere
-  if (held_[static_cast<size_t>(Button::PadBank)]) {  // PAD BANK held: the track, or in SCENES the bank
+  if (bank_held(now_)) {  // PAD BANK held: the track, or in SCENES the bank
     const int dir = delta > 0 ? 1 : -1;
     bank_used_ = true;
     if (view_ == View::Scene) { scene_bank_ = (scene_bank_ + dir + 8) % 8; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); return; }
@@ -1713,13 +1758,22 @@ float App::touch_curve(int value) const {
 }
 
 void App::pad(int p, bool down, int value, int64_t now) {
-  (void)now;
   const float vel = full_level_ ? 1.0f : std::max(0.05f, touch_curve(value));
   if (!down && fx_pad_[static_cast<size_t>(p - 1)]) { fx_pad_[static_cast<size_t>(p - 1)] = false; effects_pad(p, false); return; }
-  if (down && shift() && !(shift_turned_ && pads_play())) { shift_pad(p); return; }
+  if (!down && shift_job_ == p) {  // SHIFT + pad does what's printed under it when the pad's let go: some of those jobs open screens
+    shift_job_ = 0;
+    if (whole(shift_job_at_, now) && turned_at_ < shift_job_at_) shift_pad(p);
+    else ++phantoms_["SHIFT + pad, not a whole press"];
+    return;
+  }
+  if (down && shift() && !(shift_turned_ && pads_play())) {
+    if (guard_ && now < quiet_at_) { say("IGNORED SHIFT + PAD " + std::to_string(p) + " · A KNOB WAS TURNING", 1200); return; }
+    shift_job_ = p; shift_job_at_ = now;
+    return;
+  }
   if (help_) { if (down) explain("P" + std::to_string(p), "PAD " + std::to_string(p)); return; }
-  if (held_[static_cast<size_t>(Button::PadBank)] && down) {  // PAD BANK + pad: jump to a track (or a scene bank)
-    bank_used_ = true;
+  if (down && bank_held(now)) {  // PAD BANK + pad: jump to a track (or a scene bank)
+    bank_used_ = true; bank_at_ = now;
     if (view_ == View::Scene && p <= 8) { scene_bank_ = p - 1; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); }
     else if (view_ != View::Scene && p <= 4) set_track(p - 1);
     return;
@@ -1729,7 +1783,8 @@ void App::pad(int p, bool down, int value, int64_t now) {
     case View::Sound: sound_pad(p, down, vel); break;
     case View::Effects:
       if (mod_steps_ && p <= 12) { mod_seq_pad(p, down, vel); break; }
-      if (down && fx_down_) { fx_used_ = fx_pad_[static_cast<size_t>(p - 1)] = true; effects_pad(p, true); break; }  // KNOB FX held: the chain and the modulators
+      if (down && fx_down_ && !held_for_pads(false, fx_at_, now)) fx_down_ = false;
+      if (down && fx_down_) { fx_at_ = now - 12; fx_used_ = fx_pad_[static_cast<size_t>(p - 1)] = true; effects_pad(p, true); break; }  // KNOB FX held: the chain and the modulators
       if (down && erase_) { say("ERASE + PUSH REMOVES THE EFFECT ON SCREEN", 1200); break; }
       sound_pad(p, down, vel);  // the pads play here too, so I can hear what I turn
       break;

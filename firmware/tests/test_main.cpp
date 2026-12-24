@@ -3015,18 +3015,64 @@ void test_flow() {
     e.cue_scene(2); CHECK(!e.track(0).second());
     if (old_root.empty()) unsetenv("CHISEL_ROOT"); else setenv("CHISEL_ROOT", old_root.c_str(), 1);
   }
+  {  // what the panel sends that nobody did: other firmwares for the MPC Sample met these too
+    Rig r; r.app.guard(true); r.app.start();
+    r.t = 5000;
+    auto at = [&] { const auto m = r.app.model(); return m.view + m.page + std::to_string(r.app.track()) + std::to_string(static_cast<int>(m.vis)); };
+    const std::string home = at();
+    for (Button b : {Button::B1, Button::B2, Button::B3, Button::KnobFx, Button::PadFx, Button::Seq, Button::Mute, Button::SampleSelect, Button::SampleRecord, Button::Levels16, Button::Chop, Button::PadBank}) {
+      r.send(down(b), 1000); r.send(up(b), 3); CHECK(at() == home);                                    // too short to be a finger
+      r.send(up(b), 1000); CHECK(at() == home);                                                         // let go, never pressed
+      r.send({0x90, surface::info(b).note, 64}, 1000); r.send(up(b), 60); CHECK(at() == home);          // not how the panel presses
+      r.send(down(b), 1000); r.send(up(b), 5000); CHECK(at() == home);                                  // that release isn't this press's
+      r.send(down(b), 1000); r.send(up(b), 40); if (b != Button::Chop) CHECK(at() != home);                                    // and a real one works
+      r.send(down(Button::Sample), 1000); r.send(up(Button::Sample), 40);
+      while (r.app.track() != 0) { r.send(down(Button::PadBank), 1000); r.send(up(Button::PadBank), 40); }
+      CHECK(at() == home);
+    }
+    // SHIFT held, a knob turning, and a pad that shakes: no printed job runs, whichever pad and however hard
+    for (int p = 1; p <= 16; ++p) for (int vel : {3, 30, 100, 127}) {
+      r.send(down(Button::Shift), 1000);
+      for (int k = 1; k <= 4; ++k) r.send({0xB0, 16, static_cast<uint8_t>((p % 2 ? 40 : 60) + k * 3)}, 30);
+      r.send({0x99, surface::kPadNotes[static_cast<size_t>(p - 1)], static_cast<uint8_t>(vel)}, 5); r.send({0x89, surface::kPadNotes[static_cast<size_t>(p - 1)], 0}, 40);
+      r.send(up(Button::Shift), 20); CHECK(at() == home);
+    }
+    // presses made up by a knob or a pad, never let go: the pads I hit after them still just play
+    for (Button b : {Button::KnobFx, Button::PadBank}) for (int by : {0, 1}) for (int wait : {150, 800, 2500, 6000}) {
+      r.t += 2000;
+      if (by) { r.send({0x99, surface::kPadNotes[2], 110}, 0); r.send(down(b), 10); r.send({0x89, surface::kPadNotes[2], 0}, 60); }
+      else { for (int k = 0; k < 3; ++k) r.send({0xB0, 17, static_cast<uint8_t>((wait / 50 + k * 4) % 100 + 10)}, 30); r.send(down(b), 10); }
+      for (int p : {3, 4, 9}) { r.send({0x99, surface::kPadNotes[static_cast<size_t>(p - 1)], 110}, wait); r.send({0x89, surface::kPadNotes[static_cast<size_t>(p - 1)], 0}, 60); CHECK(at() == home); }
+      r.send(down(b), 1000); r.send(up(b), 50); CHECK(at() != home);  // the next real press isn't lost, and doesn't stick
+      r.send(down(Button::Sample), 1000); r.send(up(Button::Sample), 40);
+      while (r.app.track() != 0) { r.send(down(Button::PadBank), 1000); r.send(up(Button::PadBank), 40); }
+      r.send({0x99, surface::kPadNotes[2], 110}, 500); r.send({0x89, surface::kPadNotes[2], 0}, 60); CHECK(at() == home);
+    }
+    // one far-off reading isn't a turn; a second that agrees is, and so is a fast sweep
+    auto value = [&] { auto g = r.e.lock(); return r.e.track(0).source()->get(0); };
+    for (int v = 40; v <= 60; ++v) r.send({0xB0, 16, static_cast<uint8_t>(v)}, 20);
+    r.t += 3000; const float v0 = value();
+    r.send({0xB0, 16, 0}, 10); CHECK(value() == v0); r.send({0xB0, 16, 60}, 10); CHECK(value() == v0);
+    for (int v : {90, 120, 127}) r.send({0xB0, 16, static_cast<uint8_t>(v)}, 10);
+    CHECK(value() > v0);
+    // pads: a brush says nothing, a hit does
+    auto sounding = [&](int vel) { auto g = r.e.lock(); r.e.track(0).source()->all_off(); g.unlock(); r.send({0x99, surface::kPadNotes[0], static_cast<uint8_t>(vel)}, 3000); std::vector<float> l(dsp::kBlock), rr(dsp::kBlock); float pk = 0; for (int k = 0; k < 40; ++k) { r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) pk = std::max(pk, std::fabs(x)); } r.send({0x89, surface::kPadNotes[0], 0}, 50); return pk; };
+    std::vector<float> l(dsp::kBlock), rr(dsp::kBlock); for (int k = 0; k < 4000; ++k) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+    const float quiet = sounding(4), hit = sounding(60); CHECK(hit > 0.01f && quiet < hit * 0.1f);
+  }
   {  // a turning knob keeps everything else out: no stray button or ENCODER click turns the page
     Rig r; r.app.guard(true); r.app.start();
-    r.send(tap(Button::B2)); const auto m0 = r.app.model(); CHECK(m0.page == "2/5" && m0.rows[0][0].label == "TONE");
+    auto press = [&](Button x, int ms = 60) { r.send(down(x), 5); r.send(up(x), ms); };  // as long as a finger's
+    press(Button::B2); const auto m0 = r.app.model(); CHECK(m0.page == "2/5" && m0.rows[0][0].label == "TONE");
     for (int v = 0; v < 100; v += 4) {
       r.send({0xB0, 16, static_cast<uint8_t>(v)}, 15);
       if (v > 8 && v % 8 == 0) for (auto& s : std::vector<std::vector<uint8_t>>{tap(Button::B1), tap(Button::B2), tap(Button::KnobFx), {0xB0, 100, 1}, {0xB0, 100, 127}, tap(Button::Seq)}) r.send(s, 1);
       const auto m = r.app.model(); CHECK(m.view == "SOUND" && m.page == "2/5");
     }
     CHECK(r.app.model().rows[0][0].value != m0.rows[0][0].value);
-    r.send(tap(Button::B1), 400); CHECK(r.app.model().page == "1/5");  // and a moment later they work again
+    r.t += 400; press(Button::B1); CHECK(r.app.model().page == "1/5");  // and a moment later they work again
     for (int k = 0; k < 100; ++k) r.send({0xB0, 16, static_cast<uint8_t>(96 + k % 2)}, 15);  // a resting pot that flickers isn't turning
-    r.send(tap(Button::B2), 5); CHECK(r.app.model().page == "2/5");
+    press(Button::B2); CHECK(r.app.model().page == "2/5");
     // a scene brings another copy of the engine: still the same page
     { auto g = r.e.lock(); r.e.store_scene(1); }
     r.t += 1000; r.app.tick(r.t);
