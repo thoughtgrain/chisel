@@ -17,23 +17,38 @@ All four share one idea: **APX**, a single parameter that walks a sound from cle
 
 ## APX
 
-APX runs 0–100 through four stages. Each stage fades in over its quarter of the range and stays in above it, so the stages stack: at 100 you have drifted tuning, noise, jitter *and* glitch together.
+APX runs 0–100 through three stages. Each stays in above its own range, so at 100 you have odd tuning *and* glitches.
 
 | APX | Stage | On LATTICE, WAVETABLE, SWARM | On STRIKE |
 | --- | --- | --- | --- |
-| 0–25 | **TUNING** | Notes drift off the tuning table and the period stretches | Each hit lands slightly off pitch, more on toms and metals |
-| 25–50 | **NOISE** | Breath and bit noise mixed into the voice | A noise layer and bit noise under every hit |
-| 50–75 | **JITTER** | Timing, pitch and envelope jitter per note; on the wavetable synths the table position jitters too | Micro-timing and decay jitter per hit |
-| 75–100 | **GLITCH** | Stutters, sample-rate drops and reversed fragments | Ratchet bursts, reversed tails and sample-rate drops |
+| 0–50 | **TONE** | Every key gets a pitch and a brightness of its own | Every pad gets its own, the accented ones on 9–16 included, and goes further than the synths do |
+| 50–75 | **SLIPS** | Now and then a moment of the note repeats | Now and then a hit repeats itself |
+| 75–100 | **GLITCH** | Quicker repeats, backwards pieces, half speed and dropouts | Bursts, backwards tails, half speed and dropouts |
 
-**Why one parameter and not four:** a single control gives you a performable gesture. Turn APX or lean on a pad, and the sound degrades in a musical order: pitch first, then texture, then time, then structure. Each stage is still there to fine-tune underneath it, through LATTICE's DRIFT and STRIKE's TUNE and DECAY, when you want one ingredient without the others.
+**Random, but constant.** TONE picks each key's offset at random, once. Middle C might always be 25 cents flat and a little dark, and the D above it always 8 cents sharp. So a line keeps its strange tuning every time it's played, in every session, and I can learn it and write for it, as with an old piano or a hand-made scale. The offsets come from a hash of the key, so there's nothing to save. They reach a third of a semitone at 30 and up to 70 cents at 50 (175 on drums, which can take it). Each engine has its own set.
+
+```
+offset(key)     = hash(key, engine) in -1..1        # the same every time
+cents           = offset * 70 * s * sqrt(s)         # s = APX / 50, up to 1; drums x2.5
+brightness      = above 1.4 kHz: -70% to +35% * s
+```
+
+**Glitches, not noise, and safe for ears.** An earlier version put hiss under the sound in the middle of the knob. It's gone. A glitch only ever replays the note that's sounding, so silence stays silent. I also kept to a few limits, because random edits at full level can hurt:
+
+- never louder than the note itself was, and each repeat 20% quieter than the last
+- dulled above 5 kHz
+- every edge faded over 5 ms, so there are no clicks
+- no piece shorter than 30 ms, so a fast repeat stays a stutter and never becomes a buzz
+- the start of a note is always clean, so the timing of what I play survives
+
+They're tests too, so they can't slip.
 
 **Where it lives:**
 
 - **LATTICE, WAVETABLE, SWARM:** on the engine's own pages, for the whole sound.
 - **STRIKE:** **per voice**, so the hats can glitch while the kick stays solid. **APX ALL** is an offset that pushes every voice up or down together.
 - **Pressure:** what leaning on a pad does is TOUCH's choice ([Navigation](04-navigation.md#touch)). INTO BREAK sends it to APX on the synths, so pressing harder pushes that one note further out.
-- **Randomness:** new every note. HOLD, on the synths' ⬡ action pad, keeps one seed, so a glitch I like repeats exactly.
+- **Randomness:** TONE never changes. The glitches are new every note, unless HOLD is on (the synths' ⬡ action pad): then each key has its own, and they're the same every time too.
 - **Mapping:** APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.
 
 ## STRIKE: drum synth
@@ -114,7 +129,7 @@ The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, U
 
 **Your own tunings.** Put Scala files (`.scl`) in `CHISEL/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track I'm on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
 
-**DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. It's the controlled version of APX's first stage. **DETUNE** spreads unison voices.
+**DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. APX's first stage is the opposite: it never moves. **DETUNE** spreads unison voices.
 
 ### Playing it
 

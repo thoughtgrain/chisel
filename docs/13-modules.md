@@ -100,7 +100,7 @@ Sound goes from −1 to 1, and percentages from 0 to 100.
 | `reverb(sound, seconds)` | A room, on its own (effects) |
 | `soft(x)`, `hard(x)`, `fold(x)` | Three kinds of distortion |
 | `crush(x, bits)` | Rough, like an old sampler. 16 is clean, 3 isn't |
-| `glitch(x, amount)` | CHISEL's own APX, 0–100 |
+| `glitch(x, amount)` | The glitches from CHISEL's own APX: rare from 50, busy near 100 (the part below 50 is about keys, so it does nothing here) |
 | `mix(a, b, amount)` | All `a` at 0, all `b` at 100 |
 
 | Numbers | |

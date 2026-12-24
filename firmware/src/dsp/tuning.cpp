@@ -115,50 +115,58 @@ bool load_scl(const std::string& path, std::string* error) {
   return true;
 }
 
-void Apx::on_note(bool hold_seed, uint32_t seed) {
-  if (hold_seed) rng.s = seed ? seed : 1;
-  float t = stage(amount, 0), j = stage(amount, 50);
-  cents = rng.bi() * 35.0f * t;
-  start_delay = static_cast<int>(rng.uni() * j * ms_samples(30));
-  wob_rate = (0.5f + rng.uni() * 6.0f) / kSr;
+namespace {
+uint32_t scramble(uint32_t x) { x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16; return x; }
+float fixed(uint32_t x) { return static_cast<float>(scramble(x) >> 8) * (2.0f / 16777216.0f) - 1.0f; }  // -1 to 1, the same every time
+}  // namespace
+
+void Apx::on_note(int key, uint32_t engine, bool hold, float wide, float pace) {
+  const uint32_t id = static_cast<uint32_t>(key + 4096) * 2654435761u + engine * 40503u;
+  pitch_ = fixed(id); tone_ = fixed(id ^ 0x5bd1e995u);
+  wide_ = wide; pace_ = pace;
+  if (hold) rng.s = scramble(id) | 1u;  // HOLD: this key's glitches are the same every time too
+  kind_ = Kind::None; len_ = 0; since_ = 0;
+  left_ = static_cast<int>(ms_samples(lerp(60.0f, 160.0f, rng.uni()) * pace_));  // the start of a note is always clean
 }
 
-float Apx::pitch_cents() {
-  float j = stage(amount, 50);
-  if (j <= 0) return cents;
-  wob_phase += wob_rate;
-  if (wob_phase > 1) { wob_phase -= 1; wob_rate = (0.5f + rng.uni() * 6.0f) / kSr; }
-  return cents + j * 25.0f * std::sin(kTwoPi * wob_phase);
+float Apx::pitch_cents() const {
+  const float s = stage(amount, 0, 50);
+  return pitch_ * wide_ * 70.0f * s * std::sqrt(s);  // gentle at first: 30 is up to a third of a semitone either way
 }
 
 float Apx::process(float x) {
-  float nz = stage(amount, 25), g = stage(amount, 75);
-  if (nz > 0) {
-    hiss.set_hz(3000.0f + 6000.0f * nz);
-    x += hiss.hp(rng.bi()) * 0.25f * nz * (0.3f + std::fabs(x));
-  }
-  if (glitch.buf.empty()) return x;
-  glitch.push(x);
-  if (g <= 0) return x;
-  if (slice_left <= 0) {
-    // decide the next slice: repeat a short piece of what just played, or pass through
-    if (rng.uni() < 0.35f * g) {
-      slice_len = static_cast<int>(ms_samples(lerp(120.0f, 12.0f, rng.uni() * g)));
-      slice_pos = 0;
-      slice_k = 0;
-      slice_left = slice_len * (1 + static_cast<int>(rng.uni() * 4.0f * g));
-    } else {
-      slice_len = 0;
-      slice_left = static_cast<int>(ms_samples(40.0f + rng.uni() * 160.0f));
+  if (const float s = stage(amount, 0, 50); s > 0) {  // darker keys can go further than bright ones
+    const float low = body_.lp(x);
+    x = low + (x - low) * (1.0f + tone_ * s * (tone_ < 0 ? 0.7f : 0.35f));
+  } else body_.z = x;
+  if (past.buf.empty()) return x;
+  past.push(x);
+  if (since_ < 1 << 30) ++since_;
+  const float slips = stage(amount, 50), wild = stage(amount, 75);
+  if (left_ <= 0) {
+    kind_ = Kind::None;
+    if (rng.uni() < 0.6f * slips + 0.15f * wild) {
+      len_ = static_cast<int>(ms_samples(lerp(lerp(140.0f, 70.0f, rng.uni()), lerp(90.0f, 30.0f, rng.uni()), wild)));  // 30 ms at the least: 33 a second is a stutter, not a tone
+      if (len_ < since_) {  // only this note's own sound, never the last one's
+        const float pick = rng.uni() * (wild > 0 ? 1.0f : 0.5f);
+        kind_ = pick < 0.55f ? Kind::Repeat : pick < 0.75f ? Kind::Back : pick < 0.9f ? Kind::Half : Kind::Drop;
+        const int most = std::max(1, (static_cast<int>(past.mask) - 4) / len_ - 1);
+        left_ = len_ * std::min(most, kind_ == Kind::Drop ? 1 : 1 + static_cast<int>(rng.uni() * (1.0f + 4.0f * wild)));
+        pos_ = k_ = 0; fall_ = 0.85f; mix_ = std::min(1.0f, slips * 1.5f);
+      }
     }
+    if (kind_ == Kind::None) left_ = static_cast<int>(ms_samples(lerp(lerp(80.0f, 240.0f, rng.uni()), lerp(40.0f, 160.0f, rng.uni()), wild) * pace_));
   }
-  --slice_left;
-  if (slice_len <= 0) return x;
-  // repeat the slice that ended when this one began: it is (slice_len + k - k % len) samples back
-  float y = glitch.at(static_cast<uint32_t>(slice_len + slice_k - slice_pos));
-  ++slice_k;
-  slice_pos = (slice_pos + 1) % slice_len;
-  return lerp(x, y, std::min(1.0f, g * 1.5f));
+  --left_;
+  if (kind_ == Kind::None) { dull_.z = x; return x; }
+  // sample j of the piece that ended when the glitch began is len + k - j back
+  const float at = kind_ == Kind::Back ? static_cast<float>(len_ - 1 - pos_) : kind_ == Kind::Half ? static_cast<float>(pos_) * 0.5f : static_cast<float>(pos_);
+  const float y = kind_ == Kind::Drop ? 0.0f : dull_.lp(past.read(static_cast<float>(len_ + k_ + 1) - at)) * fall_;
+  constexpr float kFade = 0.005f * kSr;
+  const float edge = std::min(1.0f, static_cast<float>(std::min(pos_, len_ - 1 - pos_)) / kFade);
+  ++k_;
+  if (++pos_ >= len_) { pos_ = 0; fall_ *= 0.8f; }
+  return lerp(x, y, mix_ * edge);
 }
 
 }  // namespace chisel::dsp

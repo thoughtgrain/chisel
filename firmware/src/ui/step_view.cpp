@@ -282,7 +282,7 @@ void App::step_knob(int col, float pos01, float delta) {
 void App::step_encoder(int delta) {
   auto& tr = e_.track(t_);
   if (!step_sequenced()) { say("NO STEPS ON THIS TRACK", 900); return; }
-  if (gen_page_) { gen_page_n_ = ((gen_page_n_ + delta) % 4 + 4) % 4; for (auto& k : knob_) k = Pickup{}; return; }
+  if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + delta, 0, 3); for (auto& k : knob_) k = Pickup{}; return; }
   if (held_step_ >= 0) {  // pick the lane device to lock
     held_edited_ = true;
     const int n = static_cast<int>(tr.lane.size());
@@ -301,7 +301,7 @@ void App::step_b(int i) {
   if (src && src->id() == "empty") { if (i == 2) { pos_ = 0; open_list(ListState::Mode::Source); } return; }
   if (!step_sequenced()) { say(std::string(src ? src->spec().name : "SOURCE") + " RUNS FREE: NO STEPS", 900); return; }
   if (held_step_ >= 0) {
-    if (i < 2 && !gen_page_) { held_edited_ = true; auto* d = dev(); const int n = dev_pages(d); page_[d] = ((page(d) + (i == 0 ? -1 : 1)) % n + n) % n; for (auto& k : knob_) k = Pickup{}; }
+    if (i < 2 && !gen_page_) { held_edited_ = true; auto* d = dev(); const int n = dev_pages(d); page_[page_key(d)] = ((page(d) + (i == 0 ? -1 : 1)) % n + n) % n; for (auto& k : knob_) k = Pickup{}; }
     if (i == 2 && lock_latched_) lock_latch(false);
     return;
   }
@@ -353,8 +353,8 @@ void App::step_b(int i) {
 }
 
 void App::step_minus_plus(int dir) {
-  if (gen_page_) { gen_page_n_ = ((gen_page_n_ + dir) % 4 + 4) % 4; for (auto& k : knob_) k = Pickup{}; return; }
-  if (held_step_ >= 0) { held_edited_ = true; auto* d = dev(); const int n = dev_pages(d); page_[d] = ((page(d) + dir) % n + n) % n; for (auto& k : knob_) k = Pickup{}; return; }
+  if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + dir, 0, 3); for (auto& k : knob_) k = Pickup{}; return; }
+  if (held_step_ >= 0) { held_edited_ = true; auto* d = dev(); const int n = dev_pages(d); page_[page_key(d)] = ((page(d) + dir) % n + n) % n; for (auto& k : knob_) k = Pickup{}; return; }
   auto* src = e_.track(t_).source();
   if (src && src->id() == "strike") {  // the voice being edited
     strike_row_ = (strike_row_ + dir + 8) % 8;

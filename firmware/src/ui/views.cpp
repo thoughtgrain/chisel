@@ -282,7 +282,7 @@ void App::shift_pad(int p) {
       else say("WARP: STREAM OR STRETCH");
       break;
     }
-    case 16: g.unlock(); set_view(View::Project); g.lock(); open_list(ListState::Mode::Project); break;
+    case 16: g.unlock(); if (view_ == View::Project) { set_view(View::Sound); break; } set_view(View::Project); g.lock(); open_list(ListState::Mode::Project); break;
     default: break;
   }
 }

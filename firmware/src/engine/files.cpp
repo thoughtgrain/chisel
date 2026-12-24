@@ -732,6 +732,21 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       }
     }
   }
+  for (int k = 0; k < engine::kTracks; ++k) {  // STRIKE had a second sound for a while: it plays alone now, here and in every scene
+    auto& tr = e.track(k);
+    if (tr.source() && tr.source()->id() == "strike" && tr.second()) e.remove(k, 1);
+    for (int i = 0; i < engine::kScenes; ++i) {
+      if (!e.scene_stored(i)) continue;
+      auto& scene = e.scene(i);
+      const auto q = static_cast<size_t>(k);
+      auto& devs = scene.devices[q];
+      const auto* spec = devs.size() > 1 && devs[0].id == "strike" ? params::find(devs[1].id) : nullptr;
+      if (!spec || spec->kind != params::DeviceKind::Source) continue;
+      devs.erase(devs.begin() + 1);
+      for (auto& m : scene.mods[q]) for (auto& tg : m.targets) { if (tg.pos == 1) tg = engine::ModTarget{}; else if (tg.pos > 1 && tg.pos != engine::kMixPos) --tg.pos; }
+      if (scene.steps[q]) scene.steps[q]->removed_pos(1);
+    }
+  }
   if (scenes_saved) e.set_playing_scene(playing);
   else { for (int k = 0; k < engine::kScenes; ++k) e.clear_scene(k); e.set_playing_scene(0); e.store_scene(0); }  // projects from before scenes were saved
   e.stock();

@@ -74,7 +74,7 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 | `src/core/params.*` | Units, ranges, formatting and the generated device table |
 | `src/dsp/sources.*` | STREAM, LOOPER, SAMPLER, STRETCH, STRIKE, LATTICE, WAVETABLE, SWARM |
 | `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 23 inserts in seven families |
-| `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX's four stages |
+| `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX |
 | `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (128-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
 | `src/engine/arp.*` | The arpeggiator: modes, octaves, chords, Euclidean rhythm with MUTATE, chance and LOOP |
 | `src/engine/disk.*` | STREAM's long files from the card: a reader thread, a lock-free ring, seamless loops |

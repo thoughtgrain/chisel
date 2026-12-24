@@ -44,6 +44,7 @@ class App {
   void housekeeping();
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
+  void guard(bool on) { guard_ = on; }  // off for tests, which press things faster than hands can
   void take_knobs(Takeover how) { take_knobs_ = how; }
   void trace(bool on) { trace_ = on; }
   int moves() const { return moves_; }  // say on stderr what moved the screen, and why (last-run.log on a unit)
@@ -129,6 +130,7 @@ class App {
   // the focused device: the engine on SOUND, the selected slot on EFFECTS
   dsp::Device* dev();
   int page(const dsp::Device* d) const;
+  std::string page_key(const dsp::Device* d) const;
   void open_list(ListState::Mode mode);
   void list_select();
   void effects_slot(int pos);
@@ -207,6 +209,19 @@ class App {
   std::array<bool, 16> fx_pad_{};           // pads that went down as slots, not notes
   int replace_ask_ = -1;       // RECORD: the track whose engine a second tap would swap for a LOOPER
   int64_t replace_at_ = 0;
+  int64_t turned_at_ = -100000;               // when K1-K3 last really moved
+  std::array<int, 3> turn_from_{-1, -1, -1};
+  std::array<bool, surface::kButtonCount> stray_{};
+  bool stray(const surface::Event& ev, int64_t now);
+  // B1-B3 act when they're let go, and not at all if something else happened meanwhile: a finger
+  // resting on PAGE - while another hand turns K1 must not take K1's setting away.
+  struct Tap { bool down = false, spoiled = false, shift = false, erase = false; };
+  std::array<Tap, 3> taps_{};
+  bool deferred(const surface::Event& ev, int64_t now);
+  bool turned_ = false;     // this event was a real turn of K1-K3
+  int64_t pad_at_ = -100000;
+  bool guard_ = true;
+  int shown_page() { auto g = e_.lock(); return view_ == View::Sound || view_ == View::Effects ? page(dev()) : 0; }
   bool trace_ = false;
   int moves_ = 0;
   bool shift_turned_ = false;  // a knob has moved since SHIFT went down: in SOUND the pads play
@@ -294,7 +309,7 @@ class App {
   View view_ = View::Sound, prev_view_ = View::Sound;
   Panel panel_ = Panel::None;
   int t_ = 0, pos_ = 0;
-  std::map<const dsp::Device*, int> page_;
+  std::map<std::string, int> page_;
   std::map<std::string, int> zoom_;  // sample engines' picture zoom (1-16), per track and engine
   std::array<Pickup, 4> knob_{};   // K1-K3
   Pickup fader_pick_{};

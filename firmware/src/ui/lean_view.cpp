@@ -97,7 +97,7 @@ void App::open_lean() {
   auto g = e_.lock();
   panel_ = Panel::None;
   auto* d = dev();
-  page_[d] = dev_pages(d) - 1 - (d->has_touch() ? 1 : 0) - (has_second_page(d) ? 1 : 0);
+  page_[page_key(d)] = dev_pages(d) - 1 - (d->has_touch() ? 1 : 0) - (has_second_page(d) ? 1 : 0);
   for (auto& k : knob_) k = Pickup{};
 }
 

@@ -96,7 +96,7 @@ void App::open_touch() {
   auto g = e_.lock();
   panel_ = Panel::None;
   auto* d = dev();
-  page_[d] = dev_pages(d) - 1;
+  page_[page_key(d)] = dev_pages(d) - 1;
   for (auto& k : knob_) k = Pickup{};
 }
 

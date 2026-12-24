@@ -225,6 +225,8 @@ struct Track {
   // The second sound, always in place 1, and the notes the hand is holding down for it.
   struct Joining { bool on = false, in = false, loose = false; int note = 0, as = 0; float vel = 0, press = 0, age = 0; };
   std::array<Joining, 16> joining{};
+  std::array<bool, 8> finger{};       // STRIKE: a finger is on this drum, so the pattern can hit it but not lift it
+  std::array<float, 8> finger_press{};
   float join_gain = 0, first_gain = 1;
   dsp::Device* second() const { return lane.size() > 1 && lane[1]->spec().kind == params::DeviceKind::Source ? lane[1].get() : nullptr; }
   dsp::Device* source() const { return lane.empty() ? nullptr : lane[0].get(); }
@@ -315,6 +317,7 @@ class Engine {
 
   // Sequencing. STREAM and LOOPER run free and take no steps.
   static bool sequenced(const dsp::Device* src);
+  static bool takes_second(const dsp::Device* src);  // synths and SAMPLER. STRIKE never: its drums answer a held or leaned-on pad themselves
   // GEN PRINT: write the pass that's playing (or the first, when stopped) into plain
   // steps, as GEN and MODE play it, then turn GEN off. Returns GEN hits written.
   int print_gen(int t);

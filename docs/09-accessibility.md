@@ -68,7 +68,7 @@ The [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) does the same
 ## Photosensitivity
 
 - Pads and screen never flash more than 3 times per second (WCAG 2.3.1), even at 200 BPM.
-- APX's glitch stage is audio only; the screen never flickers in sync with it.
+- APX's glitches are audio only; the screen never flickers in sync with them. They're never louder than the note was, dulled above 5 kHz and faded at every edge, because sudden harsh sounds can hurt, more so with hyperacusis.
 
 ## Testing checklist
 

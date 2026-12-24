@@ -68,15 +68,87 @@ void App::shutdown() {
 
 /* ---------------------------------------------------------------- dispatch */
 
+// While K1-K3 are really turning, nothing else may turn the page or change the screen: a hand on
+// a knob is easily on a button too, and the panel may send things nobody pressed.
+bool App::stray(const Event& ev, int64_t now) {
+  using T = Event::Type;
+  if (ev.type == T::Absolute) {
+    const int c = ev.control == surface::Control::K1 ? 0 : ev.control == surface::Control::K2 ? 1 : ev.control == surface::Control::K3 ? 2 : -1;
+    if (c < 0) return false;
+    auto& at = turn_from_[static_cast<size_t>(c)];
+    if (at < 0) at = ev.value;
+    else if (std::abs(ev.value - at) >= 3) { at = ev.value; turned_at_ = now; turned_ = true; }  // a resting pot can flicker by one or two: that isn't turning
+    return false;
+  }
+  if (!guard_) return false;
+  if (ev.type == T::ButtonUp) { bool& s = stray_[static_cast<size_t>(ev.button)]; const bool was = s; s = false; return was; }
+  if (ev.type == T::PadDown) pad_at_ = now;
+  // the ENCODER and −/+ are right beside the pads: a hard hit brushes them
+  const bool playing_pads = view_ != View::Step && list_.mode == ListState::Mode::None && !fx_down_ && !held_[static_cast<size_t>(Button::PadBank)] &&
+                            (now - pad_at_ < 250 || std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }));
+  if (playing_pads && ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
+  if (playing_pads && ev.type == T::ButtonDown && (ev.button == Button::EncoderPush || ev.button == Button::Minus || ev.button == Button::Plus)) return stray_[static_cast<size_t>(ev.button)] = true;
+  if (now - turned_at_ > 250) return false;
+  if (ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
+  if (ev.type != T::ButtonDown) return false;
+  switch (ev.button) {
+    case Button::B1: case Button::B2: case Button::B3: case Button::EncoderPush: case Button::Minus: case Button::Plus: case Button::PadBank:
+    case Button::Sample: case Button::Seq: case Button::PadFx: case Button::KnobFx: case Button::Mute: case Button::SampleSelect: case Button::SampleRecord:
+    case Button::Levels16: case Button::Chop: case Button::NoteRepeat: case Button::Loop:
+      stray_[static_cast<size_t>(ev.button)] = true;
+      return true;
+    default: return false;  // SHIFT, ERASE, PLAY, STOP, TAP and SEQ RECORD belong with a turning knob
+  }
+}
+
+bool App::deferred(const Event& ev, int64_t now) {
+  using T = Event::Type;
+  const int i = ev.button == Button::B1 ? 0 : ev.button == Button::B2 ? 1 : ev.button == Button::B3 ? 2 : -1;
+  const bool is_button = ev.type == T::ButtonDown || ev.type == T::ButtonUp;
+  if (!is_button || i < 0) {  // anything else that happens while one is down spoils it
+    if (ev.type == T::PadDown || ev.type == T::Encoder || turned_ || (ev.type == T::ButtonDown && ev.button != Button::Shift && ev.button != Button::Erase))
+      for (auto& t : taps_) t.spoiled = true;
+    return false;
+  }
+  auto& t = taps_[static_cast<size_t>(i)];
+  if (ev.type == T::ButtonDown) {
+    // B2 has a use while it's held on these three: mapping, and TEMP's fade
+    if (i == 1 && !help_ && list_.mode == ListState::Mode::None && (view_ == View::Effects || view_ == View::Mix || view_ == View::Perform)) { t = Tap{}; return false; }
+    t = Tap{true, false, shift(), erase_};
+    return true;
+  }
+  if (!t.down) return false;
+  t.down = false;
+  if (t.spoiled) return true;
+  auto& sh = held_[static_cast<size_t>(Button::Shift)];
+  const bool was_shift = sh, was_erase = erase_;
+  sh = t.shift; erase_ = t.erase;  // as they were when it went down
+  now_ = now;
+  button(ev.button, true, now);
+  button(ev.button, false, now);
+  sh = was_shift; erase_ = was_erase;
+  return true;
+}
+
 void App::handle(const Event& ev, int64_t now) {
+  turned_ = false;
+  if (stray(ev, now)) {
+    ++moves_;  // so the log shows what the panel sent
+    if (trace_) std::fprintf(stderr, "chisel: left alone, %d ms after a knob turned: %s\n", static_cast<int>(now - turned_at_), ev.type == Event::Type::Encoder ? "ENCODER" : std::string(surface::info(ev.button).name).c_str());
+    return;
+  }
   now_ = now;
   using T = Event::Type;
   input_at_ = now;
   if (ev.type == T::PadDown || ev.type == T::Absolute) touched_ = true;  // something worth keeping when CHISEL closes
   const View was = view_;
   const auto was_list = list_.mode;
-  const int was_track = t_;
-  switch (ev.type) {
+  const int was_track = t_, was_page = shown_page();
+  if (ev.type != T::ButtonUp && ev.type != T::PadUp && (ev.type != T::Absolute || turned_)) {  // used together with something: letting go does nothing more
+    if (fx_down_ && !(ev.type == T::ButtonDown && ev.button == Button::KnobFx)) fx_used_ = true;
+    if (held_[static_cast<size_t>(Button::PadBank)] && !(ev.type == T::ButtonDown && (ev.button == Button::PadBank || ev.button == Button::Shift))) bank_used_ = true;
+  }
+  if (!deferred(ev, now)) switch (ev.type) {
     case T::ButtonDown: case T::ButtonUp: button(ev.button, ev.type == T::ButtonDown, now); break;
     case T::PadDown: pad(ev.pad, true, ev.value, now); break;
     case T::PadUp: pad(ev.pad, false, 0, now); break;
@@ -88,14 +160,16 @@ void App::handle(const Event& ev, int64_t now) {
       break;
     case T::Encoder: encoder(ev.delta); break;
   }
-  if (view_ != was || list_.mode != was_list || t_ != was_track) ++moves_;
-  if (trace_ && (view_ != was || list_.mode != was_list || t_ != was_track)) {
+  const int is_page = shown_page();
+  const bool moved = view_ != was || list_.mode != was_list || t_ != was_track || is_page != was_page;
+  if (moved) ++moves_;
+  if (trace_ && moved) {
     static constexpr const char* kViews[] = {"SOUND", "EFFECTS", "PERFORM", "SCENES", "STEPS", "MIX", "RECORD", "PROJECT", "BROWSE"};
     std::string by = ev.type == T::PadDown || ev.type == T::PadUp ? "pad " + std::to_string(ev.pad) : ev.type == T::ButtonDown || ev.type == T::ButtonUp ? std::string(surface::info(ev.button).name) : ev.type == T::Encoder ? "ENCODER" : "a knob";
     if (ev.type == T::PadUp || ev.type == T::ButtonUp) by += " let go";
     for (const auto& b : surface::buttons()) if (held_[static_cast<size_t>(b.id)] && b.id != ev.button) by += " with " + std::string(b.name);
-    std::fprintf(stderr, "chisel: %s track %d%s -> %s track %d%s, by %s\n", kViews[static_cast<int>(was)], was_track + 1, was_list != ListState::Mode::None ? " list" : "", kViews[static_cast<int>(view_)], t_ + 1,
-                 list_.mode != ListState::Mode::None ? " list" : "", by.c_str());
+    std::fprintf(stderr, "chisel: %s track %d page %d%s -> %s track %d page %d%s, by %s\n", kViews[static_cast<int>(was)], was_track + 1, was_page + 1, was_list != ListState::Mode::None ? " list" : "", kViews[static_cast<int>(view_)], t_ + 1,
+                 is_page + 1, list_.mode != ListState::Mode::None ? " list" : "", by.c_str());
   }
   tick(now);
 }
@@ -179,6 +253,7 @@ void App::set_view(View v) {
   fx_add_ = false;
   if (v != View::Perform) flex_page_ = false;
   if (v != View::Step) step_edit_ = false;
+  b2_held_ = false;
   if (v == View::Sound) pos_ = 0;
   if (v == View::Effects) { auto g = e_.lock(); if (pos_ == 0 && e_.track(t_).lane.size() > 1) pos_ = 1; }
   for (auto& k : knob_) k = Pickup{};  // new targets: the knobs catch again
@@ -186,6 +261,10 @@ void App::set_view(View v) {
 
 void App::set_track(int t) {
   const int was = t_;
+  if ((((t % engine::kTracks) + engine::kTracks) % engine::kTracks) != was) {  // notes still held end on the track they were played on
+    auto g0 = e_.lock();
+    for (int& n : held_notes_) if (n != -9999) { e_.note_off(was, n); e_.record_release(was, n); n = -9999; }
+  }
   { auto g0 = e_.lock(); if (preset_was_) keep_preset(); }
   take_open_ = false;
   t_ = ((t % engine::kTracks) + engine::kTracks) % engine::kTracks;
@@ -284,7 +363,7 @@ void App::button(Button b, bool down, int64_t now) {
   switch (b) {
     case Button::Sample:
       if (sh) { toggle_settings(Page::Input); break; }  // INPUT CONFIG, as on stock; the engine is B3 or a push
-      if (view_ == View::Sound) { panel_ = Panel::None; list_ = ListState{}; for (auto& k : knob_) k = Pickup{}; break; }  // home: back to the sound's own settings
+      if (view_ == View::Sound) { panel_ = Panel::None; list_ = ListState{}; { auto g = e_.lock(); page_.erase(page_key(dev())); } for (auto& k : knob_) k = Pickup{}; break; }  // home: back to the sound's first page
       set_view(View::Sound);
       break;
     case Button::Seq:
@@ -496,6 +575,7 @@ void App::toggle_panel(Panel p) {
   auto g = e_.lock();
   auto* s = e_.track(t_).source();
   bool& on = p == Panel::Chop ? chop_ : levels_;
+  list_ = ListState{};
   if (p == Panel::Levels && !levels_ && (!s || s->id() == "empty")) { say("16 LEVELS: PICK A SOUND FIRST"); return; }
   if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say("CHOP: SAMPLER AND STRETCH"); return; }
   if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }
@@ -539,7 +619,7 @@ void App::b_button(int i) {
     auto* d = dev();
     const int n = dev_pages(d);
     if (n <= 1) return;
-    page_[d] = ((page(d) + dir) % n + n) % n;
+    page_[page_key(d)] = ((page(d) + dir) % n + n) % n;
     for (auto& k : knob_) k = Pickup{};
   };
   switch (view_) {
@@ -680,14 +760,14 @@ void App::step_through(int dir) {
   auto& tr = e_.track(t_);
   switch (view_) {
     case View::Sound: {
-      if (panel_ == Panel::Arp) { arp_page_ = ((arp_page_ + dir) % 3 + 3) % 3; for (auto& k : knob_) k = Pickup{}; break; }
+      if (panel_ == Panel::Arp) { arp_page_ = std::clamp(arp_page_ + dir, 0, 2); for (auto& k : knob_) k = Pickup{}; break; }
       if (panel_ == Panel::Levels) { keys_oct_ = std::clamp(keys_oct_ + dir, -2, 4); say("OCTAVE " + std::string(keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), 700); break; }
       if (panel_ == Panel::Chop) { chop_n_ = dir > 0 ? std::min(16, chop_n_ * 2) : std::max(4, chop_n_ / 2); say(std::to_string(chop_n_) + " SLICES", 700); break; }
       if (panel_ != Panel::None) break;
       auto* d = dev();
       const int n = dev_pages(d), was = std::min(page(d), n - 1), to = std::clamp(was + dir, 0, n - 1);  // it stops at the ends: one click back from the sound isn't TOUCH
       if (to == was) say(dir < 0 ? "THE FIRST PAGE" : "THE LAST PAGE", 600);
-      else { page_[d] = to; for (auto& k : knob_) k = Pickup{}; }
+      else { page_[page_key(d)] = to; for (auto& k : knob_) k = Pickup{}; }
       break;
     }
     case View::Effects: {
@@ -754,7 +834,7 @@ void App::encoder_push() {
     open_slot_list();
     return;
   }
-  if (view_ == View::Sound && panel_ == Panel::None && !dev()->uses_sample()) { pos_ = 0; open_list(ListState::Mode::Source); return; }  // no picture to zoom: the engines, as a push does in EFFECTS
+  if (view_ == View::Sound && panel_ == Panel::None && !dev()->uses_sample()) { say("B3 PICKS THE ENGINE", 900); return; }  // only a sample has a picture to zoom; a push by accident shouldn't open the list that swaps the sound
   if (view_ == View::Sound && panel_ == Panel::None) {  // ZOOM the sample engine's picture: x1 → x2 → x4 → x8 → x16
     auto* d = dev();
     if (d->uses_sample()) {
@@ -1168,7 +1248,9 @@ dsp::Device* App::dev() {
   pos_ = std::clamp(pos_, 0, static_cast<int>(tr.lane.size()) - 1);
   return tr.lane[static_cast<size_t>(pos_)].get();
 }
-int App::page(const dsp::Device* d) const { auto it = page_.find(d); return it == page_.end() ? 0 : it->second; }
+int App::page(const dsp::Device* d) const { auto it = page_.find(page_key(d)); return it == page_.end() ? 0 : it->second; }
+// By track and name, never by address: a scene brings another copy of the same engine, and I'm still on the same page of it.
+std::string App::page_key(const dsp::Device* d) const { return std::to_string(t_) + " " + std::string(d->id()); }
 
 void App::begin_edit(dsp::Device* d) {
   edit_target_ = d;
@@ -1223,8 +1305,9 @@ void App::sound_everywhere() {  // engine lock held
 }
 
 void App::play_note(int note, float vel) {  // engine lock held
+  auto* st = dynamic_cast<dsp::Strike*>(e_.track(t_).source());
   e_.note_on(t_, note, vel);
-  if (auto* st = dynamic_cast<dsp::Strike*>(e_.track(t_).source())) st->select(((note % 8) + 8) % 8);  // the drum I hit is the one the knobs edit
+  if (st) st->select(((note % 8) + 8) % 8);  // the drum I hit is the one the knobs edit
   if (e_.seq_rec && e_.playing() && engine::Engine::sequenced(e_.track(t_).source())) {
     if (rec_last_ < 0 || now_ - rec_last_ > 4000) keep_steps("TAKE");  // a pause of four seconds starts another take
     rec_last_ = now_;
@@ -1429,6 +1512,7 @@ void App::list_select() {
         for (const auto& en : modules::Library::get().entries()) if (en.preset && en.file == id.substr(1)) { apply_preset(*en.preset, pos_); say("LOADED " + en.preset->name); break; }
         break;
       }
+      page_.erase(std::to_string(t_) + " " + id);  // chosen anew: its first page
       if (e_.replace(t_, pos_, id)) say("LOADED " + std::string(params::find(id)->name));
       break;
     case ListState::Mode::Core:
@@ -1532,14 +1616,13 @@ void App::effects_slot(int p) {
 void App::erase_lane(int p) {
   auto& tr = e_.track(t_);
   pos_ = p;
-  if (p == 0) { say("THE ENGINE STAYS · SHIFT + SAMPLE SWAPS IT"); return; }
+  if (p == 0) { say("THE ENGINE STAYS · A PUSH SWAPS IT"); return; }
   auto* d = tr.lane[static_cast<size_t>(p)].get();
   std::string name = d->spec().name;
   if (d->spec().kind != params::DeviceKind::Core) { e_.remove(t_, p); pos_ = p - 1; say("REMOVED " + name); return; }
-  bool was_off = tr.bypass[static_cast<size_t>(p)];
+  if (tr.bypass[static_cast<size_t>(p)]) { say(name + " IS OFF ALREADY"); return; }  // the four core effects stay in the chain: erasing one turns it off
   e_.toggle_bypass(t_, p);
-  if (was_off == static_cast<bool>(tr.bypass[static_cast<size_t>(p)])) say("NOT ENOUGH DSP");
-  else say(name + (tr.bypass[static_cast<size_t>(p)] ? " OFF" : " ON"));
+  say(name + " OFF");
 }
 
 void App::copy_paste() {

@@ -57,7 +57,7 @@ int run_tour(const std::filesystem::path& out) {
   chisel::dsp::enable_flush_to_zero();
   chisel::engine::Engine engine;
   chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port);
+  chisel::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
     if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
@@ -201,7 +201,7 @@ int run_seq(const std::filesystem::path& out) {
   chisel::dsp::enable_flush_to_zero();
   E::Engine engine;
   chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port);
+  chisel::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
     if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
@@ -339,7 +339,7 @@ int run_guide(const std::filesystem::path& out) {
   }
   E::Engine engine;
   chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port);
+  chisel::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
     if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);
@@ -458,6 +458,7 @@ int run_touch(const std::filesystem::path& out) {
     E::Engine e;
     chisel::surface::LoopbackPort port;
     chisel::App app{e, port};
+    bool unguarded = (app.guard(false), true);
     int64_t t_ms = 0, samples = 0;
     std::vector<float> wl, wr;
     chisel::midi::Parser parser{[this](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
@@ -682,7 +683,7 @@ int run_song(const std::filesystem::path& out) {
   setenv("CHISEL_ROOT", (out / "sd").c_str(), 1);
   E::Engine e;
   chisel::surface::LoopbackPort port;
-  chisel::App app{e, port};
+  chisel::App app{e, port}; app.guard(false);
   int64_t t_ms = 0, samples = 0;
   chisel::midi::Parser parser{[&](const chisel::midi::Message& m) { if (auto ev = chisel::surface::decode(m)) app.handle(*ev, t_ms); }};
   app.start();
@@ -780,7 +781,7 @@ int main(int argc, char** argv) {
 
   chisel::engine::Engine engine;
   chisel::surface::LoopbackPort port;
-  chisel::App app(engine, port);
+  chisel::App app(engine, port); app.guard(false);
   int64_t t_ms = 0, samples = 0;
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
     if (auto e = chisel::surface::decode(m)) app.handle(*e, t_ms);

@@ -30,26 +30,33 @@ int degrees_per_period(int index);
 // How far the pitch wheel moves a degree: 2 degrees of its own tuning at full bend.
 float bend_ratio(int index, int degree, float bend);
 
-// APX, per voice: 0-100 crosses four stages (docs/08-instruments.md).
-//   0-25 TUNING  notes drift off the table, up to +-35 cents
-//   25-50 NOISE  breath and hiss mix into the voice
-//   50-75 JITTER note starts and pitch wobble randomly
-//   75-100 GLITCH the output stutters and repeats short slices
-// Aftertouch adds to the amount. HOLD freezes the random seed.
+// APX, per voice (docs/08-instruments.md).
+//   0-50    TONE    every key has a pitch and a brightness of its own: random, but always the
+//                   same for that key, so a line keeps its odd tuning each time it's played
+//   50-75   SLIPS   now and then a moment of the note repeats
+//   75-100  GLITCH  more often and shorter: repeats, backwards, half speed, dropouts
+// No noise anywhere, and glitches are made to be safe on the ears: they only ever replay the note
+// itself, never louder than it was, each repeat quieter, dulled above 5 kHz, with every edge
+// faded, and never fast enough to turn into a buzz.
 struct Apx {
   float amount = 0;              // 0-100, after aftertouch
-  float cents = 0;               // per-note detune, set at note on
-  int start_delay = 0;           // samples, set at note on
   Rng rng{1234};
-  Delay glitch;                  // ~0.5 s per voice
-  int slice_len = 0, slice_pos = 0, slice_left = 0, slice_k = 0;  // slice_k: samples since the slice began
-  float wob_phase = 0, wob_rate = 0;
-  OnePole hiss;
-  void init() { glitch.init(22050); }
-  static float stage(float amount, float lo) { return clampf((amount - lo) / 25.0f, 0.0f, 1.0f); }
-  void on_note(bool hold_seed, uint32_t seed);
-  float pitch_cents();           // per sample: note detune plus jitter wobble
-  float process(float x);        // per sample: noise and glitch
+  Delay past;                    // what the voice just played, ~0.7 s
+  void init() { past.init(22050); body_.set_hz(1400.0f); dull_.set_hz(5000.0f); }
+  static float stage(float amount, float lo, float width = 25.0f) { return clampf((amount - lo) / width, 0.0f, 1.0f); }
+  // key: what's played, a degree or a drum pad. wide: how far it may go (drums take more than notes).
+  // pace: how long between glitches (drums are short, so theirs come sooner).
+  void on_note(int key, uint32_t engine, bool hold, float wide = 1.0f, float pace = 1.0f);
+  float pitch_cents() const;     // this key's own offset
+  float process(float x);        // per sample: its brightness, and the glitches
+
+ private:
+  enum class Kind : uint8_t { None, Repeat, Back, Half, Drop };
+  float pitch_ = 0, tone_ = 0;   // -1 to 1, fixed for the key
+  float wide_ = 1, pace_ = 1, mix_ = 0, fall_ = 1;
+  OnePole body_, dull_;
+  Kind kind_ = Kind::None;
+  int len_ = 0, pos_ = 0, k_ = 0, left_ = 0, since_ = 0;  // k_: samples since the glitch began; since_: since the note did
 };
 
 }  // namespace chisel::dsp
