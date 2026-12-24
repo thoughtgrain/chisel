@@ -376,7 +376,7 @@ void App::sound_model(screen::Model& m) {
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
   if (on_envelope(d)) { m.view = "ENVELOPE"; envelope_picture(m); }
   if (on_eq(d)) {
-    m.view = "EQ"; m.dv = dsp::Visual{}; d->eq_visual(m.dv);
+    m.view = "EQ"; m.dv = dsp::Visual{}; d->eq_visual(m.dv); behind(m.dv, d->scope());
     if (const auto* st = dynamic_cast<const dsp::Strike*>(d)) m.device = std::string("STRIKE ") + params::kStrikeVoices[st->selected()].name;  // each drum has its own
   }
   if (on_touch(d)) { m.view = "TOUCH"; m.dv = dsp::Visual{}; d->touch_visual(m.dv); }

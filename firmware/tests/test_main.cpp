@@ -3478,6 +3478,39 @@ void test_main_tone() {
   r.send(tap(Button::B3)); CHECK(r.app.model().device == "TRACK 1");
 }
 
+// OTT: quiet comes up, loud comes down, and off is untouched. And the sound behind each EQ.
+void test_ott() {
+  auto level = [](float amp, float ott, float color = 0, float hz = 600) {
+    dsp::Ott o; dsp::MainTone t; t.ott = ott; t.ott_color = color; double e = 0, d = 0;
+    for (int b = 0; b < 500; ++b) { std::array<float, dsp::kBlock> l{}, r{}; for (int s = 0; s < dsp::kBlock; ++s) l[static_cast<size_t>(s)] = r[static_cast<size_t>(s)] = amp * std::sin(dsp::kTwoPi * hz * static_cast<float>(b * dsp::kBlock + s) / dsp::kSr);
+      const auto was = l; o.aim(t); o.run(l.data(), r.data(), dsp::kBlock); if (ott == 0.0f) CHECK(l == was);
+      if (b > 300) for (size_t s = 0; s < l.size(); ++s) { e += static_cast<double>(l[s] * l[s]); d += static_cast<double>(was[s] * was[s]); } }
+    return 10 * std::log10(e / d);
+  };
+  CHECK(level(0.3f, 0) == 0.0);
+  CHECK(level(0.005f, 1) > 5); CHECK(level(0.8f, 1) < -8); CHECK(level(0.00001f, 1) < 4);  // quiet up, loud down, and hiss left where it is
+  CHECK(level(0.05f, 0.2f) > 1 && level(0.05f, 0.2f) < 7);  // a little is a little
+  CHECK(level(0.03f, 1, 1, 9000) > level(0.03f, 1, -1, 9000) + 6); CHECK(level(0.03f, 1, 1, 50) < level(0.03f, 1, -1, 50) - 3);
+  {  // turning it on and off is quick but not a click
+    dsp::Ott o; dsp::MainTone t; float last = 0, jump = 0;
+    for (int b = 0; b < 300; ++b) { std::array<float, dsp::kBlock> l{}, r{}; for (int s = 0; s < dsp::kBlock; ++s) l[static_cast<size_t>(s)] = r[static_cast<size_t>(s)] = 0.3f * std::sin(dsp::kTwoPi * 110 * static_cast<float>(b * dsp::kBlock + s) / dsp::kSr); t.ott = b / 50 % 2 ? 0.5f : 0.0f; o.aim(t); o.run(l.data(), r.data(), dsp::kBlock); for (float x : l) { jump = std::max(jump, std::fabs(x - last)); last = x; } }
+    CHECK(jump < 0.05f);
+  }
+  // the panel, a save, and the picture
+  Rig r; r.app.start(); r.send(tap(Button::Mute)); r.send(tap(Button::B3)); r.send(tap(Button::B1)); CHECK(r.app.model().b[0] == "OTT"); r.send(tap(Button::B1)); auto m = r.app.model();
+  CHECK(m.device == "MAIN OTT" && m.page == "3/3" && m.rows[0][0].label == "OTT" && m.rows[0][1].value == "100%" && m.rows[0][2].value == "0");
+  for (int v = 0; v <= 60; v += 2) r.send({0xB0, 16, static_cast<uint8_t>(v)});
+  CHECK(r.e.main_tone.ott > 0.4f && r.e.main_tone.ott < 0.55f);
+  { auto g = r.e.lock(); r.e.main_tone.ott_time = 2; r.e.main_tone.ott_color = -0.5f; }
+  std::string err; CHECK(files::save_project(r.e, "ott-try", &err)); engine::Engine b; CHECK(files::load_project(b, "ott-try", &err)); CHECK(std::fabs(b.main_tone.ott - r.e.main_tone.ott) < 0.01f && b.main_tone.ott_time == 2 && b.main_tone.ott_color == -0.5f);
+  auto peak = [](const dsp::Visual& v) { return static_cast<int>(std::max_element(v.b.begin(), v.b.end()) - v.b.begin()); };
+  dsp::Scope sc; for (int s = 0; s < 4096; ++s) sc.add(0.5f * std::sin(dsp::kTwoPi * 1000 * static_cast<float>(s) / dsp::kSr));
+  const auto sp = sc.spectrum(); const auto top = std::max_element(sp.begin(), sp.end()) - sp.begin(); CHECK(std::abs(static_cast<int>(top) - 36) <= 1 && sp[static_cast<size_t>(top)] > 0.85f && sp[10] < 0.2f);  // 1 kHz is 57% of the way along
+  Rig k; k.app.start(); for (int q = 0; q < 8 && k.app.model().view != "EQ"; ++q) k.send(tap(Button::B2));
+  auto play = [&](int d) { std::vector<float> l(dsp::kBlock), rr(dsp::kBlock); { auto g = k.e.lock(); dynamic_cast<dsp::Strike*>(k.e.track(0).source())->select(d); } k.e.note_on(0, d, 1); for (int q = 0; q < 14; ++q) k.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); return k.app.model().dv; };
+  CHECK(k.app.model().dv.nb == 64); const auto hat = play(4); const int hat_at = peak(hat); const auto kick = play(0); CHECK(peak(kick) < 25); CHECK(hat_at > 35);
+}
+
 // Presets for every effect: heard on the way past, on when they were off, and none of them silent or a jump scare.
 void test_fx_presets() {
   std::filesystem::remove_all(files::presets_dir()); auto& lib = chisel::modules::Library::get(); lib.scan_presets(files::presets_dir());
@@ -3930,7 +3963,7 @@ void test_default_project() {
 
 int main(int argc, char** argv) {
   if (argc > 1) {  // only these: chisel-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -3974,7 +4007,7 @@ int main(int argc, char** argv) {
   test_steps();
   test_erase();
   test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_fx_presets();
+  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_fx_presets();
   test_first_time();
   test_gen_engines();
   test_screens();

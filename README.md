@@ -12,6 +12,7 @@ The firmware is written and runs in the browser and a simulator, but hasn't been
 
 ## What's new
 
+- **OTT, and EQ you can see (Dec 2026).** [OTT on the whole mix](docs/04-navigation.md#mix--mute), and every EQ shows the live sound behind its curve.
 - **EQ and effect presets (Dec 2026).** The whole mix has [an EQ with presets](docs/04-navigation.md#mix--mute) to start from and change. Every sound has an EQ page, one for each of STRIKE's drums, and every effect has presets: 179 of them.
 - **A whole track (Dec 2026).** [A song from an empty project](docs/16-a-whole-track.md), press by press, with a recording at each stage. Making it is also where 22 scales, sounds sorted by kind, 40 more presets and drum beats from GEN came from.
 - **Hear the screen (Dec 2026).** CHISEL describes its own screen in words, over USB, for [a page that reads them aloud](https://thoughtgrain.github.io/chisel/listen/). There's also large text and an adjustable pad touch.

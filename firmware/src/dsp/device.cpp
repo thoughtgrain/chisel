@@ -42,9 +42,10 @@ void Device::write(const Settings& a, const Settings* b, float t) {
 }
 
 void Device::tone(float* l, float* r, int n) {
-  if (eq_at_ < 0) return;
+  if (eq_at_ < 0 || id() == "strike") return;
   eq_.aim(eq_set([this](int i) { return v(i); }));
   eq_.run(l, r, n);
+  for (int s = 0; s < n; ++s) scope_.add((l[s] + r[s]) * 0.5f);
 }
 void Device::eq_visual(Visual& v) const {
   v.kind = Visual::Kind::Eq;

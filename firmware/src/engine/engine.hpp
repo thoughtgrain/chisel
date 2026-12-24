@@ -437,6 +437,8 @@ class Engine {
   static void in_key(const Track& tr, GenStep& g);  // GEN's notes, moved to the nearest in the scale I chose
   int midi_note(int t, int note) const;  // a track's note as a MIDI note number
   float main_meter() const { return main_meter_; }
+  const dsp::Ott& ott() const { return ott_; }
+  const dsp::Scope& main_scope() const { return main_scope_; }
 
   // TAPE. press() does it in one go; the App does the slow middle part without the lock,
   // so the music doesn't stop: take (locked), make (not), done (locked).
@@ -517,6 +519,8 @@ class Engine {
   int ntaps_ = 0;
   dsp::Follower main_env_;
   dsp::MainEq main_eq_;
+  dsp::Ott ott_;
+  dsp::Scope main_scope_;
   float main_meter_ = 0;
   std::atomic<float> load_{0};
   std::array<float, dsp::kBlock> zeros_{};

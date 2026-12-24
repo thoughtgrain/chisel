@@ -113,7 +113,7 @@ The last pages are the same on every synth, so they're always the same number of
 
 ### EQ
 
-Every sound has an EQ, on a page of its own: **EQ LOW** (a shelf at 120 Hz), **EQ MID** and **EQ HIGH** (a shelf at 5 kHz) on K1–K3, and with SHIFT, **LOW CUT**, **MID HZ** (where MID is) and **HIGH CUT**. The picture is what it does to each frequency. When it's flat the sound goes through untouched.
+Every sound has an EQ, on a page of its own: **EQ LOW** (a shelf at 120 Hz), **EQ MID** and **EQ HIGH** (a shelf at 5 kHz) on K1–K3, and with SHIFT, **LOW CUT**, **MID HZ** (where MID is) and **HIGH CUT**. The line is what it does to each frequency, with the sound itself in grey behind it. When it's flat the sound goes through untouched.
 
 **On STRIKE each drum has its own**, and the title says whose it is. Hit another drum and the page is that one's.
 
@@ -406,16 +406,27 @@ Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH
 
 ### MIX · MUTE
 
-**B3 MAIN is the whole mix**, on two pages that B1 goes between:
+**B3 MAIN is the whole mix**, on three pages that B1 goes round:
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | LEVELS | LEVEL | COMP | WARMTH | BASS | WIDTH | DSP (to read) |
 | EQ | 100 HZ | 300 HZ | 1 KHZ | 3 KHZ | 10 KHZ | AMOUNT |
+| OTT | OTT | TIME | COLOR | | | |
 
 BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 200, and leaves the lowest notes in the middle. WARMTH is a soft overdrive. AMOUNT turns the whole EQ down without losing its shape.
 
-**B2 PRESETS** has 16 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `CHISEL/presets/MAIN-1.main`, a small text file.
+**The grey shape behind the EQ** is the whole mix as I hear it, from 20 Hz to 20 kHz. On a sound's own EQ page it's only that sound, after its EQ, and on STRIKE only the drum I'm changing. It jumps up at once and falls slowly, so I can read it.
+
+**OTT** splits the mix into lows, mids and highs, and in each one turns down what's loud and turns up what's quiet. Its three knobs are laid out like the Dirtywave M8's:
+
+- **OTT** is how much. Up to 50% it's added under the mix. Past that the mix itself fades out, and at 100% there's only OTT.
+- **TIME** is how fast it reacts, from 10% to 1000%. Short is dense and gritty, long is smoother.
+- **COLOR** leans it to the lows (LOW) or the highs (HIGH).
+
+The line in the picture is how far each band is being moved right now. OTT comes **first, before the EQ**, which is where the M8 has it too. If the EQ came first, OTT would hear the boost as too loud and turn it back down. This way I squash first and shape after, and the order of everything is OTT, EQ and BASS, WIDTH, WARMTH, COMP, LEVEL, limiter.
+
+**B2 PRESETS** has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `CHISEL/presets/MAIN-1.main`, a small text file.
 
 It belongs to the project, not to a scene, because it's the sound of the record.
 

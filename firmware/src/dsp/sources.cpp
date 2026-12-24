@@ -873,10 +873,15 @@ void Strike::process(float* l, float* r, int n, const Ctx&) {
   const float drive = 1.0f + pct(drive_) * 4.0f, kit = params::db_to_gain(v(kit_)), comp = pct(comp_);
   for (int vx = 0; vx < 8; ++vx) if (voices_[vx].on || eqs_[static_cast<size_t>(vx)].busy()) eqs_[static_cast<size_t>(vx)].aim(eq_set([&](int i) { return pv(vx, i); }));
   for (int s = 0; s < n; ++s) {
-    float y = 0;
-    for (int vx = 0; vx < 8; ++vx)
-      if (auto& eq = eqs_[static_cast<size_t>(vx)]; eq.busy()) { eq.step(); y += eq.tick(voices_[vx].on ? voice_sample(vx, voices_[vx]) : 0.0f, 0); }
-      else if (voices_[vx].on) y += voice_sample(vx, voices_[vx]);
+    float y = 0, mine = 0;
+    for (int vx = 0; vx < 8; ++vx) {
+      float x = 0;
+      if (auto& eq = eqs_[static_cast<size_t>(vx)]; eq.busy()) { eq.step(); x = eq.tick(voices_[vx].on ? voice_sample(vx, voices_[vx]) : 0.0f, 0); }
+      else if (voices_[vx].on) x = voice_sample(vx, voices_[vx]);
+      y += x;
+      if (vx == sel_) mine = x;
+    }
+    scope_.add(mine);  // the drum whose EQ I'm looking at
     y = softclip(y * drive) / std::sqrt(drive);
     float e = comp_env_.tick(y);
     float g = e > 0.25f ? 1.0f / (1.0f + comp * 3.0f * (e - 0.25f)) : 1.0f;

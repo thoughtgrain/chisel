@@ -1257,7 +1257,9 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         tracks_[static_cast<size_t>(b)].route_r[static_cast<size_t>(s)] += tracks_[static_cast<size_t>(a)].out_r[static_cast<size_t>(s)] * amt;
       }
     }
-  // main: EQ, bass, width and warmth, bus compressor (MIX, MAIN), level, MAIN VOLUME, a soft limiter
+  // main: OTT, EQ, bass, width and warmth, bus compressor (MIX, MAIN), level, MAIN VOLUME, a soft limiter
+  ott_.aim(main_tone);
+  ott_.run(ml.data(), mr.data(), n);
   main_eq_.aim(main_tone);
   main_eq_.run(ml.data(), mr.data(), n);
   const float mg = params::db_to_gain(main_db) * main_volume * main_volume;
@@ -1268,6 +1270,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     out_l[s] = dsp::softclip(ml[static_cast<size_t>(s)] * g2 * mg);
     out_r[s] = dsp::softclip(mr[static_cast<size_t>(s)] * g2 * mg);
     peak = std::max(peak, std::fabs(out_l[s]));
+    main_scope_.add((out_l[s] + out_r[s]) * 0.5f);
   }
   main_meter_ = std::max(peak, main_meter_ * 0.9f);
   // FLEX BEAT: the main output, repeated, reversed, slowed, stopped or gated while held

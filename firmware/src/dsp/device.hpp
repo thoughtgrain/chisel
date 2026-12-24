@@ -86,7 +86,7 @@ struct Visual {
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
   std::array<float, 150> under{};  // ENVELOPE: the lower half of the sound behind it (wave is the upper)
   std::array<float, 150> wave{};  // the tape's peaks
-  int na = 0, nb = 0;
+  int na = 0, nb = 0;  // Eq: a is the curve in dB, b the sound behind it, 0-1
   std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
   int nmark = 0;
   int sel = -1;                // selected voice or degree
@@ -178,6 +178,7 @@ class Device {
   bool has_eq() const { return eq_at_ >= 0; }
   void tone(float* l, float* r, int n);
   void eq_visual(Visual& v) const;
+  const Scope& scope() const { return scope_; }
   virtual ToneSet eq_shown() const { return eq_set([this](int i) { return v(i); }); }  // the one the screen draws
   virtual bool has_touch() const { return false; }
   virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
@@ -197,6 +198,7 @@ class Device {
   std::string format(int i, float n) const { return eq_at_ >= 0 && ((i == eq_at_ + 3 && n <= 0.002f) || (i == eq_at_ + 5 && n >= 0.998f)) ? "OFF" : params::format(spec_.params[i], n); }
   int eq_at_ = -1;  // the first of its six settings
   SoundEq eq_;
+  Scope scope_;  // what it just played, after its EQ
   int P(std::string_view label) const;  // param index by label; aborts in debug if missing
   float base(int i) const { return (lock_mask_ >> i & 1u) ? lock_[static_cast<size_t>(i)] : norm_[static_cast<size_t>(i)]; }
   float v(int i) const { return params::to_real(spec_.params[i], std::clamp(base(i) + mod[i], 0.0f, 1.0f)); }

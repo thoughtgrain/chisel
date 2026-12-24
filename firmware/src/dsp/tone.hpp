@@ -4,10 +4,45 @@
 #include <array>
 #include <cmath>
 #include <complex>
+#include <vector>
 
 #include "dsp/common.hpp"
 
 namespace chisel::dsp {
+
+// The last 2048 samples of something, for the picture behind an EQ. The screen works out the spectrum.
+struct Scope {
+  std::array<float, 2048> x{};
+  size_t at = 0;
+  void add(float v) { x[at] = v; at = (at + 1) % x.size(); }
+  // 64 bands from 20 Hz to 20 kHz, 0 (72 dB down) to 1.
+  std::array<float, 64> spectrum() const {
+    constexpr size_t N = 2048;
+    std::vector<std::complex<float>> f(N);
+    for (size_t i = 0, r = 0; i < N; ++i) {
+      f[r] = x[(at + i) % N] * (0.5f - 0.5f * std::cos(kTwoPi * static_cast<float>(i) / static_cast<float>(N)));
+      size_t bit = N >> 1;
+      for (; r & bit; bit >>= 1) r ^= bit;
+      r |= bit;
+    }
+    for (size_t len = 2; len <= N; len <<= 1) {
+      const std::complex<float> step = std::polar(1.0f, -kTwoPi / static_cast<float>(len));
+      for (size_t i = 0; i < N; i += len) {
+        std::complex<float> w = 1;
+        for (size_t k = 0; k < len / 2; ++k, w *= step) { const auto a = f[i + k], b = f[i + k + len / 2] * w; f[i + k] = a + b; f[i + k + len / 2] = a - b; }
+      }
+    }
+    std::array<float, 64> out{};
+    auto mag = [&](float bin) { const auto k = static_cast<size_t>(bin); return lerp(std::abs(f[k]), std::abs(f[k + 1]), bin - static_cast<float>(k)); };
+    for (size_t i = 0; i < out.size(); ++i) {
+      const float lo = 20 * std::pow(1000.0f, (static_cast<float>(i) - 0.5f) / 63) * N / kSr, hi = 20 * std::pow(1000.0f, (static_cast<float>(i) + 0.5f) / 63) * N / kSr;
+      float m = mag((lo + hi) / 2);
+      for (auto k = static_cast<size_t>(std::ceil(lo)); static_cast<float>(k) < hi && k < N / 2; ++k) m = std::max(m, std::abs(f[k]));
+      out[i] = clampf(1 + 20 * std::log10(m * 4 / N + 1e-9f) / 72, 0, 1);
+    }
+    return out;
+  }
+};
 
 // One band, in the usual second-order form (the Audio EQ Cookbook's sums).
 struct Biquad {
@@ -101,6 +136,7 @@ struct MainTone {
   std::array<float, 5> eq{};  // dB
   float amount = 1;           // how much of the EQ, 0 to 1
   float bass = 0, width = 1, warmth = 0;  // 0-1; 0 mono to 2 wide; 0-1
+  float ott = 0, ott_time = 1, ott_color = 0;  // 0-1; times as long, 0.1 to 10; -1 low to 1 high
   bool operator==(const MainTone&) const = default;
   bool flat() const { for (float x : eq) if (std::fabs(x * amount) > 0.05f) return false; return bass < 0.005f; }
 };
@@ -145,6 +181,74 @@ struct MainEq : Bands<6> {
     for (const auto& b : e.band) db += b.db_at(hz);
     return db;
   }
+};
+
+// OTT: three bands, each pushed down when it's loud and pulled up when it's quiet, so everything's
+// about as loud as everything else. It's first, before the EQ, so the EQ shapes the result and
+// OTT doesn't undo it. The layout is the M8's: how much, TIME and COLOR. Up to half, it's added under
+// the mix. Past half, the mix itself fades away until only OTT is left.
+struct Ott {
+  static constexpr float kAttack[3] = {0.048f, 0.022f, 0.013f}, kRelease[3] = {0.28f, 0.28f, 0.13f};
+  float mix = 0, amount = 0, color = 0;  // mix: 0 is not in the way at all
+  float hz1 = 120, hz2 = 2500;
+  std::array<Biquad, 2> lp1{}, hp1{}, lp2{}, hp2{}, alp{}, ahp{};  // two each: 24 dB an octave
+  std::array<float, 3> level{}, gain{1, 1, 1}, step{}, trim{1, 1, 1}, db{}, up{}, down{};
+  int tick_at = 0, listen = 0;  // listen: turned on, it hears how loud things are for a moment before it does anything
+  bool wanted = false;
+
+  void aim(const MainTone& t) {
+    wanted = t.ott > 0.004f;
+    if (!wanted && mix <= 0) { amount = 0; listen = 0; db.fill(0); return; }
+    if (mix <= 0 && listen <= 0) { *this = Ott{}; listen = 6000; wanted = true; amount = t.ott; color = t.ott_color; }
+    amount += (t.ott - amount) * 0.3f;
+    color += (t.ott_color - color) * 0.3f;
+    hz1 = 120 * std::exp2(-color); hz2 = 2500 * std::exp2(-color * 0.8f);  // HIGH: more of it counts as high, which is turned up
+    for (auto& q : lp1) q.set(Biquad::Kind::HighCut, hz1, 0);
+    for (auto& q : hp1) q.set(Biquad::Kind::LowCut, hz1, 0);
+    for (auto* f : {&lp2, &alp}) for (auto& q : *f) q.set(Biquad::Kind::HighCut, hz2, 0);
+    for (auto* f : {&hp2, &ahp}) for (auto& q : *f) q.set(Biquad::Kind::LowCut, hz2, 0);
+    trim = {std::pow(10.0f, -color * 6 / 20), 1, std::pow(10.0f, color * 6 / 20)};
+    const float time = clampf(t.ott_time, 0.1f, 10.0f);
+    for (size_t b = 0; b < 3; ++b) { up[b] = 1 - std::exp(-1 / (kSr * kAttack[b] * time)); down[b] = 1 - std::exp(-1 / (kSr * kRelease[b] * time)); }
+  }
+  static float two(std::array<Biquad, 2>& f, float x, size_t ch) { return f[1].tick(f[0].tick(x, ch), ch); }
+  // dB to add to a band this loud: down by 3/4 of what's over -24, up by 3/4 of what's under -36,
+  // no more than 18, and nothing for what's as good as silence.
+  static float move(float in) {
+    if (in > -24) return (-24 - in) * 0.75f;
+    if (in > -36) return 0;
+    return std::min((-36 - in) * 0.75f, 18.0f) * clampf((in + 84) / 24, 0, 1);
+  }
+  void run(float* l, float* r, int n) {
+    if (!wanted && mix <= 0) return;
+    const float wet = std::min(1.0f, amount * 2) * 1.4f, dry = std::min(1.0f, 2 - amount * 2);
+    for (int s = 0; s < n; ++s) {
+      if (listen > 1) --listen;
+      else mix = clampf(mix + (wanted ? 1.0f : -1.0f) / 512, 0, 1);
+      float band[3][2];
+      for (size_t ch = 0; ch < 2; ++ch) {
+        const float x = ch ? r[s] : l[s], low = two(lp1, x, ch), rest = two(hp1, x, ch);
+        band[0][ch] = two(alp, low, ch) + two(ahp, low, ch);  // the same turn the others get at the second split
+        band[1][ch] = two(lp2, rest, ch); band[2][ch] = two(hp2, rest, ch);
+      }
+      for (size_t b = 0; b < 3; ++b) { const float e = std::max(std::fabs(band[b][0]), std::fabs(band[b][1])); level[b] += (e - level[b]) * (e > level[b] ? up[b] : down[b]); }
+      if (tick_at++ % 16 == 0) for (size_t b = 0; b < 3; ++b) {
+        db[b] = move(20 * std::log10(level[b] + 1e-6f));
+        step[b] = (std::pow(10.0f, db[b] / 20) - gain[b]) / 16;
+      }
+      for (size_t b = 0; b < 3; ++b) gain[b] += step[b];
+      for (size_t ch = 0; ch < 2; ++ch) {
+        float& x = ch ? r[s] : l[s];
+        float d = 0, w = 0;
+        for (size_t b = 0; b < 3; ++b) { d += band[b][ch]; w += band[b][ch] * gain[b] * trim[b]; }
+        const float y = d * dry + softclip(w * wet);
+        if (finite(y)) x += (y - x) * mix;
+        else { const auto keep = *this; *this = Ott{}; listen = 6000; wanted = keep.wanted; up = keep.up; down = keep.down; return; }
+      }
+    }
+  }
+  // What it's doing to each frequency right now, for the picture.
+  float curve(float hz) const { const size_t b = hz < hz1 ? 0 : hz < hz2 ? 1 : 2; return mix * (db[b] + 20 * std::log10(trim[b])); }
 };
 
 }  // namespace chisel::dsp
