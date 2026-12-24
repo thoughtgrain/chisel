@@ -23,7 +23,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. SHIFT: **STEP EDIT**, one step in detail | yes |
 | **PAD FX** | FLEX BEAT | **PERFORM**: 12 pressure macros and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate | yes |
 | **KNOB FX** | FX SELECT | **EFFECTS**: the chain and four modulators. SHIFT: what's in the selected slot | close (Akai's plugins only run in stock) |
-| **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends | yes |
+| **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends, and the whole mix's EQ and OTT | yes |
 | **16 LEVELS** | TYPE | The pads as a scale. SHIFT: SCALE, VELOCITY or TUNE | yes |
 | **CHOP** | NOTE ON | Slices on the pads. SHIFT: slices held or played out | yes |
 | **LOOP** | REVERSE | Loops the sample on SAMPLER and STRETCH; on every other engine, opens RECORD, and again presses what the track just played onto its tape. SHIFT reverses | yes, and more |

@@ -166,19 +166,19 @@ Then ECHO, with the HALL preset, which is all reverb and no repeats.
 
 ![MIX, with a level meter for each of the four tracks](img/track-mix.png)
 
-Then **B3 MAIN**, which is everything at once, and **B2 PRESETS**. Turning plays each one over the song. I kept PUNCH: more low end, less at 300 Hz where things get muddy, and a bit of bite.
+**B2** is the next page, MAIN, which is everything at once, and **B3** is its PRESETS. Turning plays each one over the song. I kept PUNCH: more low end, less at 300 Hz where things get muddy, and a bit of bite.
 
 ![MAIN PRESETS with PUNCH highlighted, described as DRUMS UP](img/track-main-presets.png)
 
-A preset is only a place to start. **B1 is the EQ**, five bands, and I wanted a little more air, so I turned 10 KHZ up. The name gets a star, PUNCH*, which means I've changed it. The first line of the list would save it as my own.
+A preset is only a place to start. **B2 again is the EQ**, five bands, and I wanted a little more air, so I turned 10 KHZ up. The name gets a star, PUNCH*, which means I've changed it. The first line of the list would save it as my own.
 
-![MAIN EQ: the curve of the PUNCH preset with the top lifted, and PUNCH with a star at the top right](img/track-main-eq.png)
+![EQ, page 3 of MIX: the curve of the PUNCH preset with the top lifted, and PUNCH with a star at the top right](img/track-main-eq.png)
 
 The grey shape behind the curve is the song itself, live, from its lowest sounds on the left to its highest on the right. The EQ on each sound has the same picture, with only that sound in it, so I can see where something is before I turn a knob.
 
-**B1 once more is OTT**, which pushes down what's loud and pulls up what's quiet, in the lows, mids and highs separately. A lot of it is a sound of its own. I used 25%, which brings the tails and the dust forward and leaves the drums hitting.
+**B2 once more is OTT**, which pushes down what's loud and pulls up what's quiet, in the lows, mids and highs separately. A lot of it is a sound of its own. I used 25%, which brings the tails and the dust forward and leaves the drums hitting.
 
-![MAIN OTT at 25 percent: the song's sound in grey, and a line showing how far each of the three bands is being turned down](img/track-main-ott.png)
+![OTT, page 4 of MIX, at 25 percent: the song's sound in grey, and a line showing how far each of the three bands is being turned down](img/track-main-ott.png)
 
 [Listen: mixed](audio/track-mixed.mp3)
 
@@ -252,7 +252,7 @@ In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in ord
 
 [Listen: the whole song again](audio/track-whole-song.mp3)
 
-It took 235 presses, which includes every note.
+It took 234 presses, which includes every note.
 
 ## What I found on the way
 

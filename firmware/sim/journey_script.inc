@@ -80,8 +80,8 @@ auto track = [&](int t) { h.down(Button::PadBank); h.wait(0.1); h.pad(t); h.up(B
 track(3); h.dial(0, 0, "+5"); h.dial(0, 1, "25"); track(2); h.dial(0, 0, "1"); track(1); h.dial(0, 0, "-5"); track(2);
 h.press(Button::Play); h.wait(3); h.shot("mix"); h.press(Button::Stop);
 // the whole mix
-h.press(Button::B3); h.press(Button::B2); h.calm(); h.choose("PUNCH", false); h.wait(0.2); h.shot("main-presets"); h.press(Button::EncoderPush); h.calm();
-h.press(Button::B1); h.dial(1, 1, "2.5"); h.calm(); h.press(Button::Play); h.wait(3.3); h.shot("main-eq"); h.press(Button::B1); h.dial(0, 0, "20"); h.wait(2.6); h.shot("main-ott"); h.press(Button::Stop); h.press(Button::B3);
+h.press(Button::B2); h.press(Button::B3); h.calm(); h.choose("PUNCH", false); h.wait(0.2); h.shot("main-presets"); h.press(Button::EncoderPush); h.calm();
+h.press(Button::B2); h.dial(1, 1, "2.5"); h.calm(); h.press(Button::Play); h.wait(3.3); h.shot("main-eq"); h.press(Button::B2); h.dial(0, 0, "20"); h.wait(2.6); h.shot("main-ott"); h.press(Button::Stop);
 h.record("6-mixed", 4);
 // 7. scene 2: a breakdown, with GEN's drums and a cloud of the pads
 h.press(Button::Seq); h.press(Button::Seq); h.calm(); h.shot("scenes"); h.pad(2); h.calm(); h.shot("scene-2");

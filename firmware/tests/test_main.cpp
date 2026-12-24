@@ -1485,12 +1485,12 @@ void test_parity() {
     { auto g = r.e.lock(); CHECK(r.e.scene_stored(2)); }
     r.send(join({down(Button::Erase), tap(Button::EncoderPush), up(Button::Erase)}));
     { auto g = r.e.lock(); CHECK(!r.e.scene_stored(2)); }
-    // MIX: B1 mutes and B2 solos the track the ENCODER picked
+    // MIX: B3 mutes and SHIFT + B3 solos the track the ENCODER picked
     r.send(tap(Button::Mute));
     r.send(cw);
-    r.send(tap(Button::B1));
+    r.send(tap(Button::B3));
     { auto g = r.e.lock(); CHECK(r.e.track(2).mix.mute); }
-    r.send(tap(Button::B2));
+    r.send(shifted(tap(Button::B3)));
     { auto g = r.e.lock(); CHECK(r.e.track(2).mix.solo); }
     // MENU: every SHIFT job by name, e.g. FLEX BEAT
     r.send(shifted(tap(Button::EncoderPush)));
@@ -2554,8 +2554,8 @@ void test_lean() {
   rg.send(tap(Button::B2)); rg.send(tap(Button::Mute));
   rg.send(down(Button::B2)); rg.send({0xB0, 18, 60}); rg.send({0xB0, 18, 100}); rg.send(up(Button::B2));
   { auto g = rg.e.lock(); bool mixed = false; for (auto& tg : rg.e.track(0).mods[engine::kLeanMod].targets) mixed |= tg.pos == engine::kMixPos && tg.param == engine::kMixFilter; CHECK(mixed && !rg.e.track(0).mix.solo); }
-  rg.send(tap(Button::B2));
-  { auto g = rg.e.lock(); CHECK(rg.e.track(0).mix.solo); }
+  CHECK(rg.app.model().page == "1/4");  // letting go after mapping doesn't turn the page
+  rg.send(tap(Button::B2)); CHECK(rg.app.model().page == "2/4");
 }
 
 // Presets: every factory one loads whole, sounds, and isn't another one again.
@@ -3464,18 +3464,18 @@ void test_main_tone() {
     CHECK(worst < 0.02f); t.width = 2; CHECK(std::fabs(at(1000)) < 0.05f);
   }
   std::filesystem::remove_all(files::presets_dir());
-  Rig r; r.app.start(); r.send(tap(Button::Mute)); r.send(tap(Button::B3)); auto m = r.app.model(); CHECK(m.device == "MAIN" && m.right == "FLAT" && m.b[0] == "EQ" && m.b[1] == "PRESETS");
-  r.send(tap(Button::B1)); CHECK(r.app.model().device == "MAIN EQ" && r.app.model().rows[0][0].label == "100 HZ");
-  r.send(tap(Button::B2)); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.b[2] == "KEEP" && m.items[static_cast<size_t>(m.index)] == "FLAT");
+  Rig r; r.app.start(); r.send(tap(Button::Mute)); auto m = r.app.model(); CHECK(m.device == "TRACK 1" && m.page == "1/4" && m.b[1] == "PAGE +" && m.b[2] == "MUTE"); r.send(tap(Button::B2)); m = r.app.model(); CHECK(m.device == "MAIN" && m.page == "2/4" && m.right == "FLAT" && m.b[2] == "PRESETS");
+  r.send(tap(Button::B2)); CHECK(r.app.model().device == "EQ" && r.app.model().rows[0][0].label == "100 HZ");
+  r.send(tap(Button::B3)); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.b[2] == "KEEP" && m.items[static_cast<size_t>(m.index)] == "FLAT");
   r.send({0xB0, 100, 1}); CHECK(r.e.main_name == "WARM" && r.e.main_tone.warmth > 0);  // heard as it's passed
   r.send(tap(Button::B1)); CHECK(r.e.main_name == "FLAT" && r.e.main_tone == dsp::MainTone{});  // and put back
-  r.send(tap(Button::B2)); r.send({0xB0, 100, 1}); r.send(tap(Button::EncoderPush)); m = r.app.model(); CHECK(m.right == "WARM" && m.device == "MAIN EQ");
+  r.send(tap(Button::B3)); r.send({0xB0, 100, 1}); r.send(tap(Button::EncoderPush)); m = r.app.model(); CHECK(m.right == "WARM" && m.device == "EQ");
   for (int v = 20; v <= 100; v += 2) r.send({0xB0, 16, static_cast<uint8_t>(v)});
   CHECK(r.app.model().right == "WARM*"); const auto mine = r.e.main_tone;
-  r.send(tap(Button::B2)); for (int k = 0; k < 30; ++k) r.send({0xB0, 100, 127}); r.send(tap(Button::EncoderPush)); CHECK(r.e.main_name == "MAIN-1" && r.app.model().right == "MAIN-1");
-  { auto g = r.e.lock(); r.e.main_tone = {}; } r.send(tap(Button::B2)); m = r.app.model(); CHECK(m.items[1] == "MAIN-1"); r.send({0xB0, 100, 1}); r.send({0xB0, 100, 127}); CHECK(std::fabs(r.e.main_tone.eq[0] - mine.eq[0]) < 0.06f); r.send(tap(Button::EncoderPush));
+  r.send(tap(Button::B3)); for (int k = 0; k < 30; ++k) r.send({0xB0, 100, 127}); r.send(tap(Button::EncoderPush)); CHECK(r.e.main_name == "MAIN-1" && r.app.model().right == "MAIN-1");
+  { auto g = r.e.lock(); r.e.main_tone = {}; } r.send(tap(Button::B3)); m = r.app.model(); CHECK(m.items[1] == "MAIN-1"); r.send({0xB0, 100, 1}); r.send({0xB0, 100, 127}); CHECK(std::fabs(r.e.main_tone.eq[0] - mine.eq[0]) < 0.06f); r.send(tap(Button::EncoderPush));
   std::string err; CHECK(files::save_project(r.e, "main-try", &err)); engine::Engine b; CHECK(files::load_project(b, "main-try", &err)); CHECK(b.main_name == "MAIN-1" && std::fabs(b.main_tone.eq[0] - mine.eq[0]) < 0.06f);
-  r.send(tap(Button::B3)); CHECK(r.app.model().device == "TRACK 1");
+  r.send(tap(Button::B1)); r.send(tap(Button::B1)); CHECK(r.app.model().device == "TRACK 1");
 }
 
 // OTT: quiet comes up, loud comes down, and off is untouched. And the sound behind each EQ.
@@ -3497,8 +3497,8 @@ void test_ott() {
     CHECK(jump < 0.05f);
   }
   // the panel, a save, and the picture
-  Rig r; r.app.start(); r.send(tap(Button::Mute)); r.send(tap(Button::B3)); r.send(tap(Button::B1)); CHECK(r.app.model().b[0] == "OTT"); r.send(tap(Button::B1)); auto m = r.app.model();
-  CHECK(m.device == "MAIN OTT" && m.page == "3/3" && m.rows[0][0].label == "OTT" && m.rows[0][1].value == "100%" && m.rows[0][2].value == "0");
+  Rig r; r.app.start(); r.send(tap(Button::Mute)); r.send(tap(Button::B1)); auto m = r.app.model();  // the last page is one press back
+  CHECK(m.device == "OTT" && m.page == "4/4" && m.rows[0][0].label == "OTT" && m.rows[0][1].value == "100%" && m.rows[0][2].value == "0");
   for (int v = 0; v <= 60; v += 2) r.send({0xB0, 16, static_cast<uint8_t>(v)});
   CHECK(r.e.main_tone.ott > 0.4f && r.e.main_tone.ott < 0.55f);
   { auto g = r.e.lock(); r.e.main_tone.ott_time = 2; r.e.main_tone.ott_color = -0.5f; }

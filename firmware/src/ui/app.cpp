@@ -330,6 +330,7 @@ void App::set_view(View v) {
   if (held_step_ >= 0) { auto g = e_.lock(); let_go_of_step(); }
   if (view_ != View::Project && view_ != View::Browser) prev_view_ = view_;
   view_ = v;
+  mix_page_ = 0;  // MIX opens on the tracks
   list_ = ListState{};
   slot_held_ = mod_held_ = -1;
   mod_edit_ = mod_steps_ = false;  // KNOB FX always opens on the chain, never on a modulator I had open last time
@@ -803,12 +804,12 @@ void App::b_button(int i) {
         if (!stored.empty()) { int s = stored[static_cast<size_t>(now_ % static_cast<int64_t>(stored.size()))]; e_.cue_scene(s); say("RANDOM → " + std::to_string(s + 1)); }
       }
       break;
-    case View::Mix: {  // the ENCODER picks the track; B1 mutes it, B2 solos it, B3 shows MAIN
-      if (mix_page_ > 0) { main_button(i); break; }
+    case View::Mix: {  // pages like SOUND's: TRACKS, MAIN, EQ, OTT. B3 mutes the track (SHIFT: solo), or is the mix's PRESETS
+      if (i < 2) { mix_page_ = (mix_page_ + (i ? 1 : 3)) % 4; for (auto& k : knob_) k = Pickup{}; break; }
+      if (mix_page_ > 0) { open_main_presets(); break; }
       auto& mx = e_.track(t_).mix;
-      if (i == 0) { mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); }
-      if (i == 1) { mx.solo = !mx.solo; say("TRACK " + std::to_string(t_ + 1) + (mx.solo ? " SOLO" : " SOLO OFF"), 700); }
-      if (i == 2) { mix_page_ = 1 - mix_page_; for (auto& k : knob_) k = Pickup{}; }
+      if (!shift()) { mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); }
+      else { mx.solo = !mx.solo; say("TRACK " + std::to_string(t_ + 1) + (mx.solo ? " SOLO" : " SOLO OFF"), 700); }
       break;
     }
     case View::Record:
@@ -903,7 +904,9 @@ void App::step_through(int dir) {
       scene_bank_ = scene_cur_ / 16;
       say("SCENE " + std::to_string(scene_cur_ + 1) + (e_.scene_stored(scene_cur_) ? " · PUSH CUES" : " · PUSH STORES"), 700);
       break;
-    case View::Mix: if (mix_page_ > 0) { mix_page_ = 0; for (auto& k : knob_) k = Pickup{}; break; } g.unlock(); set_track(t_ + dir); break;  // from MAIN, back to the strips first
+    case View::Mix:
+      if (mix_page_ > 0) { const int p = std::clamp(mix_page_ + dir, 1, 3); if (p != mix_page_) for (auto& k : knob_) k = Pickup{}; mix_page_ = p; break; }  // the whole mix has no track to pick: its pages
+      g.unlock(); set_track(t_ + dir); break;
     case View::Record: g.unlock(); set_track(t_ + dir); say("RECORD INTO TRACK " + std::to_string(t_ + 1) + " · PUSH", 700); break;
     default: break;
   }
