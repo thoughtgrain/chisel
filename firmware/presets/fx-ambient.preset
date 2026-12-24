@@ -1,0 +1,36 @@
+# AMBIENT
+from AMBIENT
+
+name GLOW
+set SIZE 80
+set DECAY 8.0
+set SHIMMER 10
+set WET 30
+
+name SHIMMER
+set SIZE 100
+set DECAY 15
+set SHIMMER 55
+set WET 38
+
+name DEEP SPACE
+set SIZE 100
+set DECAY 30
+set SHIMMER 10
+set DAMP 60
+set WET 50
+
+name ANGELS
+set SIZE 100
+set DECAY 20
+set SHIMMER 85
+set MOD 60
+set WET 42
+
+name FOG
+set SIZE 90
+set DECAY 12
+set SHIMMER 0
+set DAMP 80
+set MOD 50
+set WET 55

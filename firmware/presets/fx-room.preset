@@ -1,0 +1,39 @@
+# ROOM
+from ROOM
+
+name TIGHT
+set SIZE 15
+set DECAY 0.3
+set WET 18
+
+name DRUM ROOM
+set SIZE 35
+set DECAY 0.7
+set EARLY 80
+set WET 25
+
+name LIVING ROOM
+set SIZE 30
+set DECAY 0.5
+set DAMP 65
+set WET 22
+
+name TILED
+set SIZE 25
+set DECAY 1.1
+set DAMP 10
+set WET 28
+
+name STUDIO
+set SIZE 50
+set DECAY 0.9
+set DAMP 45
+set PRE DLY 12
+set WET 20
+
+name BARREL
+set SIZE 10
+set DECAY 1.4
+set DAMP 30
+set WIDTH 20
+set WET 40

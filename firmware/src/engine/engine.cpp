@@ -1176,12 +1176,14 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         c.in_l = main_prev_l_.data(); c.in_r = main_prev_r_.data();
       }
       tr.lane[0]->process(l, r, n, c);
+      tr.lane[0]->tone(l, r, n);  // before the tape, so a press keeps it
       if (auto* two = tr.second(); two && !tr.bypass[1]) {
         const float was = tr.join_gain * two->join[dsp::kJoinLevel], f0 = tr.first_gain;
         run_second(tr, n);
         const float now = tr.join_gain * two->join[dsp::kJoinLevel], f1 = tr.first_gain;
         std::array<float, kBlock> l2{}, r2{};
         two->process(l2.data(), r2.data(), n, c);
+        two->tone(l2.data(), r2.data(), n);
         for (int s = 0; s < n; ++s) {
           const float x = static_cast<float>(s) / static_cast<float>(n), up = dsp::lerp(was, now, x), f = dsp::lerp(f0, f1, x);
           l[s] = l[s] * f + l2[static_cast<size_t>(s)] * up; r[s] = r[s] * f + r2[static_cast<size_t>(s)] * up;
@@ -1255,7 +1257,9 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         tracks_[static_cast<size_t>(b)].route_r[static_cast<size_t>(s)] += tracks_[static_cast<size_t>(a)].out_r[static_cast<size_t>(s)] * amt;
       }
     }
-  // main: bus compressor (Mix page 2), level, MAIN VOLUME, a soft limiter
+  // main: EQ, bass, width and warmth, bus compressor (MIX, MAIN), level, MAIN VOLUME, a soft limiter
+  main_eq_.aim(main_tone);
+  main_eq_.run(ml.data(), mr.data(), n);
   const float mg = params::db_to_gain(main_db) * main_volume * main_volume;
   float peak = 0;
   for (int s = 0; s < n; ++s) {

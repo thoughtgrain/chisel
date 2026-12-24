@@ -1,0 +1,42 @@
+# COMB
+from COMB
+
+name THIN TUBE
+set FREQ 440
+set FDBK 45
+set WET 40
+
+name METAL STRING
+set FREQ 220
+set FDBK 85
+set DAMP 25
+set WET 45
+
+name JET
+set FREQ 900
+set FDBK 55
+set LFO AMT 40
+set LFO RATE 2/1
+set WET 50
+
+name ROBOT
+set FREQ 110
+set FDBK 80
+set DAMP 10
+set SPREAD 0
+set WET 65
+
+name WIDE SHIMMER
+set FREQ 1600
+set FDBK 60
+set SPREAD 60
+set LFO AMT 15
+set LFO RATE 1/1
+set WET 35
+
+name HOLLOW PIPE
+set FREQ 150
+set FDBK 75
+set POLARITY -
+set DAMP 50
+set WET 50

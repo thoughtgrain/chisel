@@ -66,6 +66,7 @@ LABEL_RULES = {
     "OFFSET": ("int", -16, 16), "ROTATE": ("int", -16, 16), "OCTAVE": ("int", -3, 3),
     "SOS": ("bip", -100, 100), "APX ALL": ("bip", -50, 50),
     "LEVEL": ("db", -60, 6), "KIT LVL": ("db", -60, 6), "OUT": ("db", -24, 12), "GAIN": ("db", -24, 12),
+    "EQ LOW": ("db", -12, 12), "EQ MID": ("db", -12, 12), "EQ HIGH": ("db", -12, 12), "MID HZ": ("hz", 100, 10000), "HIGH CUT": ("hz", 1000, 20000),
     "LOW": ("db", -12, 12), "MID": ("db", -12, 12), "HIGH": ("db", -12, 12),
     "GAIN 1": ("db", -12, 12), "GAIN 2": ("db", -12, 12), "MAKEUP": ("db", 0, 24),
     "THRESH": ("db", -48, 0),
@@ -112,6 +113,8 @@ DEVICE_ENUMS = {"MODEL": "models", "TUNING": "tunings", "TABLE A": "tables", "TA
 # A setting added later goes at the end of the map, so older projects still find the rest by number;
 # the slot is where it appears on the screen. From 100 on is the ENVELOPE page: a page of its own,
 # the same on every engine that plays notes, with one more setting to fill it.
+EQ_PAGE = 90  # EQ: the page before it
+EQ = ["EQ LOW", "EQ MID", "EQ HIGH", "LOW CUT", "MID HZ", "HIGH CUT"]
 ENV_PAGE = 100
 ENVELOPE = ["ENVELOPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"]
 ENV_SIXTH = {"sampler": "CURVE", "lattice": "VELOCITY"}
@@ -195,6 +198,9 @@ def emit():
         if "order" in d:  # a different order on the screen, with the same indexes in saved projects
             shown = d["order"] + [x for x in slots if x not in d["order"]]
             slots = {x: i for i, x in enumerate(shown)}
+        if "EQ LOW" in slots:
+            for i, label in enumerate(EQ):
+                slots[label] = EQ_PAGE + i
         if "ENVELOPE" in slots:
             for i, label in enumerate(ENVELOPE + [x for x in [ENV_SIXTH.get(d["id"])] if x]):
                 slots[label] = ENV_PAGE + i

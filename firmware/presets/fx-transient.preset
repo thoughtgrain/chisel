@@ -1,0 +1,28 @@
+# TRANSIENT
+from TRANSIENT
+
+name SNAP
+set ATTACK 45
+set SUSTAIN 0
+
+name TIGHT
+set ATTACK 25
+set SUSTAIN -50
+
+name FAT
+set ATTACK 10
+set SUSTAIN 40
+
+name SOFTEN
+set ATTACK -45
+set SUSTAIN 10
+
+name ROOM UP
+set ATTACK -15
+set SUSTAIN 65
+
+name CLICKY
+set ATTACK 80
+set SUSTAIN -35
+set SPEED 80
+set OUT -2

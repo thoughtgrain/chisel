@@ -1,0 +1,56 @@
+# DRIVE: from a little warmth to rubble.
+from DRIVE
+
+name WARMTH
+set DRIVE 18
+set COMPRESS 15
+set WET 100
+
+name GLUE
+set DRIVE 12
+set COMPRESS 50
+set WET 100
+
+name DRUM CRUNCH
+set DRIVE 45
+set COMPRESS 45
+set WET 60
+
+name BASS GRIT
+set DRIVE 40
+set COMPRESS 30
+set TILT LOW
+set WET 70
+
+name BITE
+set DRIVE 50
+set COMPRESS 20
+set TILT HIGH
+set WET 65
+
+name VINYL
+set DRIVE 15
+set COMPRESS 20
+set CRUSH 12
+set NOISE 14
+set N.DECAY 70
+set N.TONE 35
+set WET 100
+
+name OLD SAMPLER
+set DRIVE 25
+set COMPRESS 35
+set CRUSH 38
+set WET 100
+
+name SPEAKER
+set DRIVE 70
+set COMPRESS 40
+set TILT MID
+set WET 80
+
+name RUBBLE
+set DRIVE 90
+set COMPRESS 60
+set CRUSH 55
+set WET 85

@@ -55,6 +55,7 @@ void App::scan_modules() {
   auto& lib = modules::Library::get();
   lib.scan(files::modules_dir());
   lib.scan_presets(files::presets_dir());
+  scan_mains();
 }
 
 std::string App::try_module(const std::string& file, const std::string& text) {
@@ -96,6 +97,10 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
     auto* fresh = tr.lane[static_cast<size_t>(pos)].get();
     if (const int ri = params::param_index(fresh->spec(), "ROOT"); ri >= 0 && e_.key_root >= 0) fresh->set(ri, static_cast<float>(e_.key_root) / static_cast<float>(fresh->spec().params[ri].count - 1));  // the song's key
   }
+  if (tr.bypass[static_cast<size_t>(pos)]) {  // an effect that's off: hearing it means turning it on
+    e_.toggle_bypass(t_, pos);
+    if (tr.bypass[static_cast<size_t>(pos)]) say("NOT ENOUGH DSP");
+  }
   auto* d = tr.lane[static_cast<size_t>(pos)].get();
   dsp::Settings now, s = as_new(p.engine);
   d->read(now);
@@ -103,6 +108,7 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
   const auto& spec = d->spec();
   for (const char* k : {"TUNING", "ROOT"}) if (const int i = params::param_index(spec, k); i >= 0) s.v[static_cast<size_t>(i)] = now.v[static_cast<size_t>(i)];
   const bool drums = p.engine == "strike";
+  const int eq_at = params::param_index(spec, "EQ LOW");
   for (const auto& x : p.settings) {
     if (x.part >= 0 && x.part <= 8) {
       const int i = params::param_index(spec, x.label);
@@ -115,8 +121,9 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
       }
       const float n = position(spec.params[i], x.value);
       if (n < 0) continue;
-      if (x.part > 0 && i <= 7) s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = n;
-      else if (drums && i >= 1 && i <= 7) { for (size_t v = 0; v < 8; ++v) s.drums[v * 8 + k] = n; }  // for the whole kit
+      const bool own = drums && i >= 1 && d->per_drum(i);
+      if (x.part > 0 && own) s.drums[dsp::Strike::drum_at(x.part - 1, i, eq_at)] = n;
+      else if (own) { for (int v = 0; v < 8; ++v) s.drums[dsp::Strike::drum_at(v, i, eq_at)] = n; }  // for the whole kit
       else s.v[k] = n;
     } else if (x.part == 9) {
       const int i = which(kTouch, x.label);
@@ -156,7 +163,8 @@ void App::open_presets() {  // engine lock held
   list_.mode = ListState::Mode::Presets;
   list_.title = "PRESETS";
   auto line = [&](std::string name, std::string id, std::string note) { list_.items.push_back(std::move(name)); list_.ids.push_back(std::move(id)); list_.notes.push_back(std::move(note)); list_.flags.push_back(0); };
-  line("SAVE THIS SOUND", "+", "");
+  const bool effect = d->spec().kind != params::DeviceKind::Source;
+  line(effect ? "SAVE THIS EFFECT" : "SAVE THIS SOUND", "+", "");
   found_ = {nullptr};
   for (const auto* p : modules::Library::get().presets(d->id())) { line(p->name, p->name, p->yours ? "YOURS" : p->kind); found_.push_back(p); }
   preset_pos_ = pos_;
@@ -184,7 +192,7 @@ void App::open_kind(const std::string& kind) {  // engine lock held
 void App::audition(int64_t ms) {  // engine lock held
   if (heard_note_ != -9999) { e_.note_off(heard_track_, heard_note_); heard_note_ = -9999; }
   auto* s = e_.track(t_).source();
-  if (e_.playing() || any_note_held() || !s || !engine::Engine::sequenced(s) || preset_pos_ != 0) return;
+  if (e_.playing() || any_note_held() || !s || !engine::Engine::sequenced(s)) return;
   heard_track_ = t_;
   heard_note_ = s->id() == "sampler" ? 60 : 0;
   heard_until_ = now_ + ms;
@@ -227,8 +235,9 @@ void App::save_preset() {  // engine lock held
     if (const float* m = d.drums(&n))
       for (int v = 0; v < 8; ++v) {
         o << "drum " << v + 1 << "\n";
-        for (int i = 1; i < 8; ++i) {
-          const float x = m[v * 8 + i];
+        for (int i = 1; i < spec.count; ++i) {
+          if (!d.per_drum(i)) continue;
+          const float x = m[dsp::Strike::drum_at(v, i, params::param_index(spec, "EQ LOW"))];
           const auto& vm = params::kStrikeVoices[v];
           o << "set " << spec.params[i].label << " " << (i == 1 ? std::string(vm.models[std::clamp(static_cast<int>(std::lround(x * static_cast<float>(vm.count - 1))), 0, vm.count - 1)]) : written(spec.params[i], x)) << "\n";
         }

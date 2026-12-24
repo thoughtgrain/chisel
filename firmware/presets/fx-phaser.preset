@@ -1,0 +1,48 @@
+# PHASER
+from PHASER
+
+name SLOW FOUR
+set RATE 0.2
+set DEPTH 55
+set FDBK 25
+set STAGES 4
+set WET 50
+
+name KEYS
+set RATE 0.6
+set DEPTH 50
+set FDBK 20
+set STAGES 4
+set SPREAD 60
+set WET 50
+
+name DEEP EIGHT
+set RATE 0.2
+set DEPTH 75
+set FDBK 55
+set STAGES 8
+set WET 50
+
+name LIQUID
+set RATE 0.4
+set DEPTH 80
+set FDBK 70
+set STAGES 12
+set SPREAD 50
+set WET 55
+
+name VIBE
+set RATE 1.5
+set DEPTH 45
+set FDBK 10
+set STAGES 4
+set CENTER 600
+set WET 60
+
+name STUCK
+set RATE 0.1
+set DEPTH 5
+set FDBK 80
+set STAGES 6
+set CENTER 1200
+set WET 50

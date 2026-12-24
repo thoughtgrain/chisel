@@ -320,8 +320,8 @@ void InsertFx::dirt(float* l, float* r, int n) {
       if (st_[0] >= hold * (1.0f + rng_.bi() * jit) && !freeze) {
         st_[0] = 0;
         st_[1] = std::round(l[s] * steps) / steps; st_[2] = std::round(r[s] * steps) / steps;
-        if (rng_.uni() < drop * 0.05f) st_[3] = ms_samples(20 + rng_.uni() * 80);
       }
+      if (st_[3] <= 0 && rng_.uni() < drop * 8.0f / kSr) st_[3] = ms_samples(20 + rng_.uni() * 80);  // up to eight a second, whatever RATE is
       float g = st_[3] > 0 ? 0.0f : 1.0f;
       if (st_[3] > 0) st_[3] -= 1;
       float hiss = rng_.bi() * nz * 0.05f;

@@ -102,7 +102,7 @@ void App::open_lean() {
 }
 
 void App::map_mix(int k, float delta) {
-  if (mix_page_ == 1 || k < 0 || k > 5) { say("MAP: THE TRACK'S PAGE, NOT MAIN'S"); return; }
+  if (mix_page_ > 0 || k < 0 || k > 5) { say("MAP: THE TRACK'S PAGE, NOT MAIN'S"); return; }
   static constexpr int kTo[] = {engine::kMixLevel, engine::kMixPan, engine::kMixFilter};
   const int param = k < 3 ? kTo[k] : engine::kMixSend + (t_ + 1 + (k - 3)) % engine::kTracks;
   auto& m = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];

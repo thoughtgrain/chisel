@@ -20,6 +20,7 @@ Sample playback streamed from disk, with sync, stretch or free tempo.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SPEED `1.00` | PITCH `+0` | TEMPO `SYNC` | START `0.00` | LEVEL `0.0` | LENGTH `1/1` |
 | 2 | OFFSET `0` | XFADE `8` | GLIDE `0` | SOS `0` | DENSITY `100` |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
 **Action pads:** △ LOAD · □ FREEZE · ⬡ REVERSE · ○ RECORD
 
@@ -33,6 +34,7 @@ A virtual tape loop: record, overdub, varispeed. TAPE sets the longest a loop ca
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SPEED `1.00` | ROTATE `0` | LENGTH `4/1` | SOS `+0` | LEVEL `0.0` | TAPE `30` |
 | 2 | XFADE `8` |  |  |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
 **Action pads:** △ LOAD · □ REVERSE · ⬡ MONITOR · ○ REC/OVDB
 
@@ -46,6 +48,7 @@ An 8-voice sampler played from Keys or MIDI.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PITCH `+0` | START `0.00` | LENGTH `100` | LOOP `OFF` | LEVEL `0.0` | XFADE `8` |
 | 2 | VELOCITY `50` | FLT AMT `0` | FLT SHP `LP` |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `2` | DECAY `400` | SUSTAIN `70` | RELEASE `400` | CURVE `0` |
 
 **Action pads:** △ LOAD · □ LOOPMODE · ⬡ — · ○ TRIG
@@ -61,6 +64,7 @@ Time-stretch and pitch-shift for samples and loops: lock a loop to the tempo, or
 | 1 | TEMPO `SYNC` | STRETCH `1.00` | PITCH `+0` | FORMANT `+0` | LEVEL `0.0` | GRAIN `40` |
 | 2 | SMEAR `20` | START `0.00` | LENGTH `1/1` | LOOP `ON` | XFADE `8` | RANDOM `0` |
 | 3 | TRANSNT `KEEP` | STEREO `100` |  |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
 **Action pads:** △ LOAD · □ FREEZE · ⬡ REVERSE · ○ TRIG
 
@@ -75,6 +79,7 @@ An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL 
 | 1 | VOICE `1 BD` | MODEL `ANALOG` | TUNE `+0` | DECAY `420` | LEVEL `0.0` | APX `18` |
 | 2 | TONE `38` | SNAP `55` | ACCENT `40` | APX ALL `+0` | SWING `54` | RATCHET `OFF` |
 | 3 | CHOKE `HATS` | DRIVE `20` | COMP `25` | KIT LVL `0.0` |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
 **Action pads:** △ VOICE · □ STEP · ⬡ FILL · ○ TRIG
 
@@ -88,6 +93,7 @@ A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on micro
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | MODEL `FM` | TIMBRE `2.00` | COLOR `45` | MORPH `20` | LEVEL `0.0` | APX `30` |
 | 2 | TUNING `12-TET` | ROOT `C` | DRIFT `12` | DETUNE `6` | GLIDE `0` | VOICES `8` |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `3` | DECAY `600` | SUSTAIN `60` | RELEASE `900` | VELOCITY `60` |
 
 **Action pads:** △ MODEL · □ TUNING · ⬡ HOLD · ○ TRIG
@@ -103,6 +109,7 @@ An 8-voice synth with two wavetable oscillators. Each oscillator's position move
 | 1 | TABLE A `GLASS` | POS A `24` | TABLE B `VOCAL` | POS B `70` | LEVEL `0.0` | APX `15` |
 | 2 | BLEND `40` | ANIMATE `SPIRAL` | A.RATE `1/4` | TUNING `12-TET` | ROOT `C` | DETUNE `8` |
 | 3 | OCTAVE `+0` |  |  |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `20` | DECAY `800` | SUSTAIN `65` | RELEASE `1.2k` |  |
 
 **Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
@@ -118,6 +125,7 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 | 1 | TABLE `PULSE` | POS `35` | SWARM `9` | DETUNE `28` | LEVEL `0.0` | APX `20` |
 | 2 | ANIMATE `DRIFT` | A.RATE `1/2` | NOISE `12` | TUNING `12-TET` | ROOT `C` | OCTAVE `-1` |
 | 3 | BLEND `65` | PHASE M `10` | RETRIG `OFF` |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `10` | DECAY `400` | SUSTAIN `80` | RELEASE `900` |  |
 
 **Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG

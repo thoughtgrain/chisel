@@ -203,6 +203,15 @@ std::string sd_root() {
 std::string projects_dir() { return sd_root() + "/CHISEL/projects"; }
 std::string modules_dir() { return sd_root() + "/CHISEL/modules"; }
 std::string presets_dir() { return sd_root() + "/CHISEL/presets"; }
+std::string load_text(const std::string& path) {
+  std::string s;
+  if (FILE* f = std::fopen(path.c_str(), "rb")) {
+    char b[2048];
+    for (size_t n; s.size() < (1u << 20) && (n = std::fread(b, 1, sizeof b, f)) > 0;) s.append(b, n);
+    std::fclose(f);
+  }
+  return s;
+}
 bool save_text(const std::string& path, const std::string& text) {
   if (const auto slash = path.rfind('/'); slash != std::string::npos && slash > 0) mkdirs(path.substr(0, slash));
   return write_all(path, text.data(), text.size());
@@ -295,6 +304,12 @@ void write_mods(std::ostream& o, const std::array<engine::Modulator, engine::kMo
     o << " curve " << md.curve << "\n";
   }
 }
+// Six of EQ for each of STRIKE's drums, as they start: projects from before it don't say.
+void flat_drums(dsp::Settings& s) {
+  const auto& sp = *params::find("strike");
+  const int q = params::param_index(sp, "EQ LOW");
+  for (size_t k = 64; k < s.drums.size(); ++k) s.drums[k] = params::default_norm(sp.params[q + static_cast<int>(k - 64) % 6]);
+}
 void write_leans(std::ostream& o, const engine::LeanSet& l) { o << "leans"; for (float x : l) o << " " << x; o << "\n"; }
 // The settings a plain list of knobs doesn't hold: TOUCH, and STRIKE's eight drums.
 void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Settings& s, bool second) {
@@ -363,8 +378,12 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   std::ostringstream o;
   {
     float bpm, main_db, main_comp;
-    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; }
-    o << "chisel 3\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\n";
+    dsp::MainTone tone;
+    std::string tone_name;
+    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; tone = e.main_tone; tone_name = e.main_name; }
+    o << "chisel 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\ntone";
+    for (float x : tone.eq) o << " " << x;
+    o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\n";
   o << "scales 2\n";
   }
   std::set<std::string> used;
@@ -499,7 +518,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   std::string line;
   std::getline(f, line);
   if (line.rfind("chisel ", 0) != 0) { if (error) *error = "not a CHISEL project"; return false; }
-  const size_t scene_params = line == "chisel 1" || line == "chisel 2" ? 16 : static_cast<size_t>(params::kMaxParams);  // devices used to stop at 16 settings
+  const size_t scene_params = line == "chisel 1" || line == "chisel 2" ? 16 : line == "chisel 3" ? 24 : static_cast<size_t>(params::kMaxParams);  // devices used to stop at 16 settings, then 24
   const bool own_sounds = line != "chisel 1";  // since 2, each scene has engines and effects of its own
   int t = -1, playing = 0;
   bool new_scales = false;  // RESONATOR had eight scales once, and a choice is saved as how far along the list it is
@@ -518,6 +537,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     a.sample = got.sample; a.disk = got.disk;
     return a;
   };
+  e.main_tone = {}; e.main_name = "FLAT";
   e.song.clear(); e.song_on = false; e.key_root = -1;
   for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
   while (std::getline(f, line)) {
@@ -526,6 +546,12 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     in >> key;
     if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
     else if (key == "main") in >> e.main_db >> e.main_comp;
+    else if (key == "tone") {
+      dsp::MainTone m;
+      for (float& x : m.eq) { in >> x; x = std::clamp(x, -12.0f, 12.0f); }
+      in >> m.amount >> m.bass >> m.width >> m.warmth;
+      if (in) { m.amount = std::clamp(m.amount, 0.0f, 1.0f); m.bass = std::clamp(m.bass, 0.0f, 1.0f); m.width = std::clamp(m.width, 0.0f, 2.0f); m.warmth = std::clamp(m.warmth, 0.0f, 1.0f); e.main_tone = m; std::getline(in >> std::ws, e.main_name); }
+    }
     else if (key == "track") { in >> t; lane_reset = false; }
     else if (key == "scales") new_scales = true;
     else if (key == "key") { in >> e.key_root; e.key_root = std::clamp(e.key_root, -1, 11); }
@@ -580,6 +606,9 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
         for (int k = 16; k < spec.count; ++k) d.s.v[static_cast<size_t>(k)] = params::default_norm(spec.params[k]);
         if (d.id == "sampler") d.s.v[13] = d.s.v[7];
       }
+      if (const int q = scene_params < static_cast<size_t>(params::kMaxParams) ? params::param_index(spec, "EQ LOW") : -1; q >= 0)  // from before sounds had an EQ
+        for (int k = q; k < q + 6; ++k) d.s.v[static_cast<size_t>(k)] = params::default_norm(spec.params[k]);
+      flat_drums(d.s);
       in >> d.bypass;
       if (sc->devices[static_cast<size_t>(t)].size() < static_cast<size_t>(params::kLaneMax) + 1) sc->devices[static_cast<size_t>(t)].push_back(std::move(d));
     }

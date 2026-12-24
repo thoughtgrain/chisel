@@ -1,0 +1,37 @@
+# SHAPER
+from SHAPER
+
+name WARM TUBE
+set DRIVE 7
+set SHAPE TANH
+set BIAS 10
+
+name FUZZ
+set DRIVE 70
+set SHAPE CLIP
+set TONE -15
+set HI CUT 7000
+set WET 75
+
+name SMOOTH FOLD
+set DRIVE 35
+set SHAPE SINE
+set WET 70
+
+name RAZOR
+set DRIVE 60
+set SHAPE FOLD
+set TONE 20
+set WET 60
+
+name AMP
+set DRIVE 55
+set SHAPE TANH
+set BIAS 15
+set LOW CUT 100
+set HI CUT 4500
+
+name BLEND
+set DRIVE 65
+set SHAPE TANH
+set WET 30

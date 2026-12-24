@@ -1,0 +1,31 @@
+# CRUSH
+from CRUSH
+
+name 12 BIT
+set BITS 12
+set RATE 26000
+
+name 8 BIT
+set BITS 8
+set RATE 11000
+
+name TOY
+set BITS 6
+set RATE 8000
+set JITTER 10
+
+name DIAL UP
+set BITS 5
+set RATE 4000
+set JITTER 25
+set NOISE 10
+
+name BAD CABLE
+set BITS 12
+set RATE 20000
+set DROPOUT 45
+
+name AIR ONLY
+set BITS 4
+set RATE 14000
+set WET 25

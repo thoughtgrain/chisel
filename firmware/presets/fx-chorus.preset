@@ -1,0 +1,43 @@
+# CHORUS
+from CHORUS
+
+name GENTLE
+set RATE 0.4
+set DEPTH 25
+set VOICES 2
+set WET 35
+
+name CLASSIC
+set RATE 0.6
+set DEPTH 45
+set VOICES 2
+set WET 50
+
+name STRINGS
+set RATE 0.3
+set DEPTH 50
+set VOICES 4
+set SPREAD 100
+set WET 60
+
+name SEASICK
+set RATE 1.2
+set DEPTH 80
+set VOICES 1
+set WET 80
+
+name DOUBLE
+set RATE 0.2
+set DEPTH 15
+set DELAY 22
+set VOICES 1
+set SPREAD 100
+set WET 45
+
+name METALLIC
+set RATE 0.3
+set DEPTH 35
+set DELAY 3
+set FDBK 60
+set VOICES 2
+set WET 50

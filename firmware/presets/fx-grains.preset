@@ -1,0 +1,106 @@
+# GRAINS: a cloud of small pieces of the sound. The gentle ones first.
+from GRAINS
+
+name SHIMMER DUST
+set PITCH 12
+set RATE 1/16
+set SIZE 35
+set SPRAY 25
+set WET 30
+set R.RATE 25
+set R.AMP 40
+set R.REV 0
+
+name SOFT CLOUD
+set PITCH 0
+set RATE 1/32
+set SIZE 70
+set CONTOUR 80
+set SPRAY 45
+set WET 45
+set R.RATE 30
+set R.AMP 25
+
+name STUTTER 16
+set PITCH 0
+set RATE 1/16
+set SIZE 25
+set CONTOUR 15
+set SPRAY 0
+set PATTERN 30
+set WET 100
+set R.RATE 0
+set R.SIZE 0
+set R.AMP 0
+
+name HALF SPEED
+set PITCH -12
+set RATE 1/16
+set SIZE 60
+set CONTOUR 60
+set SPRAY 8
+set WET 70
+set R.RATE 5
+
+name REVERSE PIECES
+set PITCH 0
+set RATE 1/8
+set SIZE 65
+set CONTOUR 40
+set SPRAY 20
+set WET 60
+set R.REV 100
+set R.RATE 10
+
+name FIFTH ABOVE
+set PITCH 7
+set RATE 1/16
+set SIZE 50
+set CONTOUR 60
+set SPRAY 15
+set WET 40
+
+name SCATTER
+set PITCH 0
+set RATE 1/16T
+set SIZE 20
+set CONTOUR 30
+set SPRAY 80
+set WET 65
+set R.PITCH 0
+set R.RATE 60
+set R.SIZE 50
+set R.AMP 60
+set R.REV 40
+
+name OCTAVE RAIN
+set PITCH 12
+set RATE 1/32
+set SIZE 15
+set CONTOUR 25
+set SCAN RANDOM
+set SPRAY 60
+set WET 50
+set R.PITCH 30
+set R.RATE 50
+set R.AMP 60
+
+name FROZEN
+set PITCH 0
+set RATE 1/32
+set SIZE 85
+set CONTOUR 90
+set SCAN FREEZE
+set SPRAY 30
+set WET 80
+set R.RATE 25
+set R.AMP 20
+
+name SMEAR
+set PITCH 0
+set RATE 1/64
+set SIZE 90
+set CONTOUR 100
+set SPRAY 60
+set WET 75
+set FEEDBACK 35

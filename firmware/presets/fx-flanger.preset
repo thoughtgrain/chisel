@@ -1,0 +1,43 @@
+# FLANGER
+from FLANGER
+
+name SLOW SWEEP
+set RATE 0.1
+set DEPTH 60
+set FDBK 40
+set WET 40
+
+name JET PLANE
+set RATE 0.1
+set DEPTH 85
+set FDBK 78
+set WET 50
+
+name RISING
+set RATE 0.2
+set DEPTH 70
+set FDBK 60
+set DIR UP
+set SPREAD 70
+set WET 50
+
+name FALLING
+set RATE 0.2
+set DEPTH 70
+set FDBK 60
+set DIR DOWN
+set SPREAD 70
+set WET 50
+
+name QUICK WOBBLE
+set RATE 2.5
+set DEPTH 30
+set FDBK 30
+set WET 45
+
+name HAT SHINE
+set RATE 0.3
+set DEPTH 30
+set FDBK 55
+set TONE 40
+set WET 30

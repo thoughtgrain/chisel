@@ -1,0 +1,38 @@
+# PITCH
+from PITCH
+
+name OCTAVE UP
+set TUNE 12
+set WET 35
+
+name OCTAVE DOWN
+set TUNE -12
+set WET 45
+
+name FIFTH
+set TUNE 7
+set WET 40
+
+name WIDER
+set TUNE 0
+set FINE 12
+set SPREAD 100
+set WET 50
+
+name SHIMMER UP
+set TUNE 12
+set FDBK 60
+set WINDOW 70
+set TONE 10
+set WET 35
+
+name FALLING STAIRS
+set TUNE -5
+set FDBK 65
+set WINDOW 55
+set WET 45
+
+name MONSTER
+set TUNE -17
+set WINDOW 60
+set WET 100

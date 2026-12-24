@@ -1,0 +1,45 @@
+# EQ
+from EQ
+
+name CLEAN UP
+set LOW CUT 90
+set MID -2
+set MID FRQ 350
+
+name LESS MUD
+set MID -5
+set MID FRQ 300
+set LOW +1
+
+name MORE BASS
+set LOW +5
+set MID -1
+set MID FRQ 400
+
+name PRESENCE
+set MID +3
+set MID FRQ 3000
+set HIGH +2
+
+name SPARKLE
+set HIGH +5
+set LOW CUT 60
+
+name SCOOPED
+set LOW +3
+set MID -5
+set MID FRQ 700
+set HIGH +3
+
+name VOICE
+set LOW CUT 120
+set MID +3
+set MID FRQ 2500
+set HIGH +2
+
+name SMALL RADIO
+set LOW CUT 500
+set HI CUT 4000
+set MID +6
+set GAIN 4
+set MID FRQ 1500

@@ -447,7 +447,7 @@ class Compiler {
         bool any = m_.shaped;
         for (const char* k : kEnvelope) any |= has(k);
         if (any) { if (m_.shaped) m_.envelope = add(e); }
-        else if (m_.params.size() + 5 <= static_cast<size_t>(params::kMaxParams)) {
+        else if (m_.params.size() + 5 <= 24) {
           static constexpr float kStart[] = {3, 400, 100, 60};
           for (size_t k = 0; k < 4; ++k) { auto p = l.params[params::param_index(l, kEnvelope[k])]; p.def = kStart[k]; m_.adsr[k] = add(p); }
           m_.envelope = add(e);
@@ -456,6 +456,10 @@ class Compiler {
       if (m_.envelope >= 0) {  // they share the page every engine has for it
         m_.params[static_cast<size_t>(m_.envelope)].slot = params::kEnvelopePage;
         for (auto& p : m_.params) for (int k = 0; k < 4; ++k) if (std::string_view(p.label) == kEnvelope[k]) p.slot = params::kEnvelopePage + 1 + k;
+      }
+      if (!has("EQ LOW") && m_.params.size() + 6 <= static_cast<size_t>(params::kMaxParams)) {
+        const int from = params::param_index(l, "EQ LOW");
+        for (int k = 0; k < 6; ++k) m_.params[static_cast<size_t>(add(l.params[from + k]))].slot = l.params[from + k].slot;
       }
     } else if (!has("MIX")) {
       m_.mix = add({"MIX", params::Unit::Pct, 0, 100, 100, nullptr, 0, 0});

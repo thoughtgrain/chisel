@@ -1,16 +1,16 @@
 # 16 · A whole track, start to finish
 
-I wanted to know if CHISEL works as an instrument, not as a list of features. So I started from an empty project and made a song: drums, bass, lead and pads, one per track, with sequencing, modulation, effects, scenes, GEN and the arp. Every press is here, in order, and every screen is what I saw.
+I wanted to know if CHISEL works as an instrument, not as a list of features. So I started from an empty project and made a song: drums, bass, lead and pads, one per track, with sequencing, modulation, EQ, tape, grains, scenes, GEN and the arp. Every press is here, in order, and every screen is what I saw.
 
-Here's where it ends up. The beat for four bars, a breakdown for four, and the beat again:
+Here's where it ends up. The beat for four bars, a breakdown for four, the beat again with more on top, and a short ending:
 
-[Listen: the whole song, 33 seconds](audio/track-whole-song.mp3)
+[Listen: the whole song, 38 seconds](audio/track-whole-song.mp3)
 
 It also turned up a lot of things that were wrong. They're fixed, and [listed at the end](#what-i-found-on-the-way).
 
 > **How this was made.** I played it in the simulator, which runs the same code as the unit, with real press lengths and knobs that move a click at a time. The sound is the firmware's own output with nothing added. `make journey` plays it all again and remakes these pictures and recordings, so if I break the path from a sound to a song, I find out.
 
-The shape of it is the same on every track: **SOUND** to pick and shape it, **STEPS** to write it, **EFFECTS** to place it. That's SAMPLE, SEQ and KNOB FX.
+The shape of it is the same on every track: **SOUND** to pick and shape it, **STEPS** to write it, **EFFECTS** to place it. That's SAMPLE, SEQ and KNOB FX. After that it's **tape** to keep it and free the track, and **scenes** to make it a song.
 
 ## 1. A clean project
 
@@ -46,7 +46,39 @@ Eight hats at the same volume sound like a sewing machine. **B3 twice** gives VA
 
 ![Step 11 held, with TUNE at minus 5 and a line below the grid that dips on step 11](img/track-one-kick.png)
 
+### An EQ for each drum
+
+**SAMPLE**, then **B2** until it says EQ. Every sound has this page, and on STRIKE it's the drum I hit last that I'm changing.
+
+The kick gets 3 dB more at the bottom and loses 6 around 440 Hz, which is where it sounded like a cardboard box.
+
+![The kick's EQ: raised at the bottom, with a dip around 440 Hz](img/track-kick-eq.png)
+
+Then I hit the hat, and the same knobs are the hat's. LOW CUT up to about 400 Hz takes out the thump it doesn't need, so the kick has that space to itself.
+
+![The hat's EQ, with everything below 400 Hz cut](img/track-hat-eq.png)
+
+These are settings like any other, so they can be different on one step, or move with a modulator.
+
 [Listen: the drums](audio/track-drums.mp3)
+
+### Press it to tape, and play over it
+
+This is what makes four tracks enough. **PLAY**, let it go round, and press **LOOP twice**. The bar I heard goes onto the track's tape. It keeps playing, and the steps come off the engine, so the engine's free again.
+
+![The tape on track 1: one bar, one layer, with the drums drawn along it](img/track-pressed.png)
+
+I didn't have to arm anything first. CHISEL always keeps the last 32 seconds, so I press when I've heard something I like.
+
+Now the same track can be another sound. **B3, KITS,** HAND DRUMS, and a few congas and a shaker in the steps, with the first beat playing underneath.
+
+![STEPS with only the hand drums in it: four toms and three percussion hits](img/track-layer.png)
+
+**LOOP, LOOP** again, and that's layer 2. Two drum kits, one track. If I don't like it, **B2 LIFT** takes the last layer off and gives me its steps back.
+
+![The tape with two layers](img/track-tape.png)
+
+[Listen: two kits on one tape](audio/track-tape.mp3)
 
 ## 3. Bass, on WAVETABLE
 
@@ -80,7 +112,9 @@ Back on SOUND there's a small triangle on POS A. That's how I know something's m
 
 ### Dirt
 
-**KNOB FX.** The strip across the top is the chain, in order. The ENCODER picks an effect and **B3 turns it on**. DRIVE, straight out of the box.
+**KNOB FX.** The strip across the top is the chain, in order. The ENCODER picks an effect and **B3 turns it on**. I went one further: on DRIVE, **SHIFT + B3** lists its presets, and turning plays each one, off or on. BASS GRIT drives the low end and leaves some of the clean bass in.
+
+![The presets for DRIVE, with BASS GRIT highlighted](img/track-drive-presets.png)
 
 ![EFFECTS with DRIVE selected and on, and its curve drawn below the chain](img/track-drive-on.png)
 
@@ -102,7 +136,7 @@ This is the part I use CHISEL for. In **VALUES**, B1 and B2 (or K1) go through e
 
 ### An echo on one note
 
-**KNOB FX**, ECHO on, DELAY up. Then back to STEPS, **hold step 12 and hold SHIFT with K2**: FEEDBACK goes to 80 for that note only. It repeats into the gap before bar two, and the others stay dry enough to hear.
+**KNOB FX**, to ECHO, and its DOTTED PING preset: repeats that bounce left and right between the beats. Then back to STEPS, **hold step 12 and hold SHIFT with K2**: FEEDBACK goes to 80 for that note only. It repeats into the gap before bar two, and the others stay dry enough to hear.
 
 ![Step 12 held, with FEEDBACK at 80 and a line below the grid that jumps up on step 12](img/track-echo-one-step.png)
 
@@ -118,31 +152,43 @@ I leaned on the pads as I held each one, and that's recorded too. It's not veloc
 
 ![The pressure recorded in step 1, flat at first and then rising across its eight steps](img/track-pads-pressure.png)
 
-I turned ECHO on for its REVERB, 55, with DELAY at 0. The two share an effect, so one knob down gives me only the room.
+Pads and bass both want the bottom of the mix, and the bass needs it more. So on the pads' **EQ** page I turned LOW CUT up to about 270 Hz. On their own they sound a bit thin. With the bass, they sound clearer.
+
+![The pads' EQ, with everything below about 270 Hz cut](img/track-pads-eq.png)
+
+Then ECHO, with the HALL preset, which is all reverb and no repeats.
 
 [Listen: all four tracks](audio/track-pads.mp3)
 
-## 6. Mix
+## 6. Mix, and the whole mix
 
-**MUTE** opens MIX, and the ENCODER picks the track. The pads were far too loud, as pads always are when you've just made them, so they came down 7 dB. The lead went up 5 and to the right, and the bass came down 2.
+**MUTE** opens MIX, and the ENCODER picks the track. The pads were far too loud, as pads always are when you've just made them, so they came down 5 dB. So did the drums. The bass went up 3, and the lead went up 5 and to the right.
 
 ![MIX, with a level meter for each of the four tracks](img/track-mix.png)
 
+Then **B3 MAIN**, which is everything at once, and **B2 PRESETS**. Turning plays each one over the song. I kept PUNCH: more low end, less at 300 Hz where things get muddy, and a bit of bite.
+
+![MAIN PRESETS with PUNCH highlighted, described as DRUMS UP](img/track-main-presets.png)
+
+A preset is only a place to start. **B1 is the EQ**, five bands, and I wanted a little more air, so I turned 10 KHZ up. The name gets a star, PUNCH*, which means I've changed it. The first line of the list would save it as my own.
+
+![MAIN EQ: the curve of the PUNCH preset with the top lifted, and PUNCH with a star at the top right](img/track-main-eq.png)
+
 [Listen: mixed](audio/track-mixed.mp3)
 
-## 7. Scenes: a second section
+## 7. Scene 2: a breakdown
 
-**SEQ again** from STEPS is SCENES. A scene is one section of the song: every track's notes, sound, effects and mix. I'm always in one, and what I change belongs to it.
+**SEQ again** from STEPS is SCENES. A scene is one section of the song: every track's notes, sound, effects, tape and mix. I'm always in one, and what I change belongs to it.
 
 **Tap an empty pad** and it stores what I have as scene 2, and goes there. Now I can wreck it, because scene 1 keeps what it had.
 
 ![SCENES with scene 1 stored and scene 2 current](img/track-scene-2.png)
 
-In scene 2 I went to track 1 and cleared the drums with **ERASE + SEQ**.
+The drums are on tape, so that's what I take away: **SAMPLE RECORD, then ERASE + B2** on track 1. The tape in scene 1 is still there.
 
-## 8. GEN: a beat I didn't write
+### A beat I didn't write
 
-For the breakdown I wanted a different beat, so I let GEN have a go. **SHIFT + B3** from STEPS. It opens switched off, with a faint preview of what it would do, and **turning any knob starts it**.
+I loaded another kit, DUSTY BREAK, and let GEN have a go. **SHIFT + B3** from STEPS. It opens switched off, with a preview of what it would do, and **turning any knob starts it**.
 
 ![GEN on STRIKE, off, with the bottom line saying to turn any knob and it starts](img/track-gen-off.png)
 
@@ -156,23 +202,43 @@ When I like one, **SHIFT + B3** prints it: it becomes plain steps, GEN goes off,
 
 ![The printed beat as ordinary steps in STEPS](img/track-gen-printed.png)
 
-On a synth GEN writes a line in the scale I chose instead. I checked it on every engine that takes notes: STRIKE, LATTICE, WAVETABLE, SWARM, SAMPLER, STRETCH, and a synth from a file.
+### Grains on the pads
 
-## 9. The arp
+Same chords, but they shouldn't feel like the same section. On track 4, **KNOB FX**, the ENCODER to GRAINS, and **SHIFT + B3** for its presets. Every effect has them. They play as I turn, even if the effect was off.
 
-On track 3, **SAMPLE, then NOTE REPEAT**. I hold three notes and it plays them one after another. OCTAVES at 2 carries on up an octave, and **LATCH** keeps it going when I let go.
+![The presets for GRAINS, with SHIMMER DUST highlighted](img/track-grain-presets.png)
+
+SHIMMER DUST cuts the pads into small pieces, plays them an octave up, and scatters them a little. The chords are still underneath, and the dust sits over them.
+
+![GRAINS on, with the pieces of sound drawn as they're played](img/track-grains.png)
+
+[Listen: the breakdown with grains](audio/track-grains.mp3)
+
+## 8. Scene 3: play the arp, keep it
+
+For the last section I wanted scene 1 back, but bigger. **Tap scene 1, then an empty pad**, and that's scene 3, a copy of it.
+
+On track 3, **SAMPLE, then NOTE REPEAT** for the arp. I start the song, hold three notes, and it plays them one after another, up through two octaves. **LATCH** keeps it going when I let go.
 
 ![ARP on the lead, going up through two octaves of three held notes](img/track-arp.png)
 
-[Listen: the arp over the breakdown](audio/track-arp.mp3)
+An arp isn't written in the steps, so it would be gone when I stopped. **LOOP, LOOP presses it**, with the lead line that was playing under it, two bars onto the tape. It's part of the song now.
 
-Synths start on UP. Drums start on CHORD, which plays everything held on every 1/16, because on drums that's a roll. I turned it off again before the song: the arp's something I play over the top, and it isn't written into the steps.
+![The tape on track 3: two bars, one layer, with the arp and the lead in it](img/track-arp-pressed.png)
 
-## 10. The song, and save
+Tape goes in before the effects, so they still work on it. I put GRAINS on the tape with the REVERSE PIECES preset, and the arp starts answering itself backwards.
 
-In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in order: 1, 2, 1, four bars each. B1 again when I'm done, and PLAY starts from the top.
+![GRAINS on the lead's tape, with the REVERSE PIECES settings](img/track-lead-grains.png)
 
-![Writing a song: scenes 1, 2 and 1, and the BARS knob](img/track-song.png)
+[Listen: scene 3](audio/track-lift.mp3)
+
+Synths start the arp on UP. Drums start on CHORD, everything held on every 1/16, because on drums that's a roll.
+
+## 9. The song, and save
+
+In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in order: 1, 2 and 3 for four bars each, then 2 again for two, to end on the dust. B1 again when I'm done, and PLAY starts from the top.
+
+![Writing a song: scenes 1, 2, 3 and 2 again, and the BARS knob](img/track-song.png)
 
 **SHIFT + ENCODER** is the menu. PROJECT, then push, saves it to the card.
 
@@ -180,11 +246,17 @@ In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in ord
 
 [Listen: the whole song again](audio/track-whole-song.mp3)
 
-It took 172 presses, which includes every note.
+It took 230 presses, which includes every note.
 
 ## What I found on the way
 
-Playing one song through found more than the thousands of small tests had, because each of those starts on the right page. All of these are fixed:
+Playing one song through found more than the thousands of small tests had, because each of those starts on the right page. All of these are fixed, or built:
+
+**The sound of it**
+
+- There was no EQ on the mix, and none on a sound unless I spent one of its two added effects on it. Both are here now.
+- Effects started from one setting, and I had to know what the knobs did to get anywhere else. Every effect has presets now, 179 between them.
+- CRUSH's DROPOUT muted nearly everything, even turned down low. It makes up to eight short gaps a second now.
 
 **Finding a sound**
 

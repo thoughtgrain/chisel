@@ -1,0 +1,68 @@
+# RESONATOR: sixteen tuned bands.
+from RESONATOR
+
+name OPEN AIR
+set CUTOFF 6000
+set RESO 25
+set DECAY 25
+set WET 40
+
+name WARM BODY
+set CUTOFF 900
+set RESO 35
+set DECAY 30
+set TONE -30
+set WET 38
+
+name CHORD GHOST
+set CUTOFF 3000
+set RESO 80
+set DECAY 70
+set SCALE MINOR
+set WET 45
+
+name HAPPY GHOST
+set CUTOFF 3500
+set RESO 80
+set DECAY 70
+set SCALE MAJOR
+set WET 45
+
+name LYDIAN HAZE
+set CUTOFF 4000
+set RESO 82
+set DECAY 78
+set SCALE LYDIAN
+set WAVES 30
+set WET 50
+
+name SLOW WAVES
+set CUTOFF 5000
+set RESO 60
+set DECAY 50
+set WAVES 70
+set WAVES R 1/1
+set WET 70
+
+name FIFTHS DRONE
+set CUTOFF 2000
+set RESO 90
+set DECAY 90
+set SCALE FIFTHS
+set WET 40
+
+name OLD PIPE
+set CUTOFF 1200
+set RESO 75
+set DECAY 55
+set SCALE HARM
+set TONE -20
+set WET 65
+
+name RHYTHM COMB
+set CUTOFF 8000
+set RESO 70
+set DECAY 30
+set NOISE 60
+set NOISE R 1/16
+set WET 75

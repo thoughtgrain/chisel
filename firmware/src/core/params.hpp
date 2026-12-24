@@ -7,8 +7,9 @@
 
 namespace chisel::params {
 
-// Settings a device can have: four pages of six on the screen.
-inline constexpr int kMaxParams = 24;
+// Settings a device can have: five pages of six on the screen.
+inline constexpr int kMaxParams = 30;
+inline constexpr int kEqPage = 90;         // slots from here are the EQ page: LOW, MID, HIGH, LOW CUT, MID HZ, HIGH CUT
 inline constexpr int kEnvelopePage = 100;  // slots from here on are the ENVELOPE page: ENVELOPE, ATTACK, DECAY, SUSTAIN, RELEASE and one more
 
 enum class Unit { Pct, Bip, Int, Semi, Db, Hz, Ms, Sec, Ratio, Dec1, Dec2, Div, Enum };
