@@ -102,6 +102,7 @@ std::optional<Event> decode(const midi::Message& m) {
   }
   if (m.channel != kButtonChannel) return std::nullopt;
   if (m.kind == K::NoteOn || m.kind == K::NoteOff) {
+    if (m.kind == K::NoteOn && m.data2 != 127) return std::nullopt;  // the panel presses at 127 and nothing else: this is noise
     auto b = button_for_note(m.data1);
     if (!b) return std::nullopt;
     e.type = m.kind == K::NoteOn ? Event::Type::ButtonDown : Event::Type::ButtonUp;

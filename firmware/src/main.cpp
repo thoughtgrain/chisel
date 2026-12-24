@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <mutex>
+#include <condition_variable>
 #include <chrono>
 #include <csignal>
 #include <cstdio>
@@ -157,6 +159,7 @@ int main() {
   if (pcm_out) audio = std::thread(audio_thread, &engine, pcm_out.get(), pcm_in.get(), &run);
   std::thread midi_io(midi_thread, &engine, &app, &run);
 
+  int64_t stamp = 0;  // when the message being handled came in
   chisel::midi::Parser parser([&](const chisel::midi::Message& m) {
     // what the panel said just before the screen moved, for last-run.log: if it ever jumps by itself, this says why
     static std::array<std::string, 6> last;
@@ -166,7 +169,7 @@ int main() {
     std::snprintf(line, sizeof line, "%d/%d:%d:%d", static_cast<int>(m.kind), m.channel + 1, m.data1, m.data2);
     last[at++ % last.size()] = line;
     const int moves = app.moves();
-    if (auto ev = chisel::surface::decode(m)) app.handle(*ev, now_ms());
+    if (auto ev = chisel::surface::decode(m)) app.handle(*ev, stamp);
     else if (m.kind != chisel::midi::Kind::SysEx && ++unknown <= 40) std::fprintf(stderr, "chisel: the panel sent something new: %s\n", line);
     if (app.moves() != moves) {
       std::string all;
@@ -184,7 +187,6 @@ int main() {
   std::fprintf(stderr, "chisel: running. Hold SHIFT + STOP for 1 s to exit.\n");
 
   int64_t next_frame = now_ms();
-  uint8_t buf[256];
   // If the screen and buttons ever stop answering for a minute, leave: the launcher starts
   // Akai's OS again, so the unit is never stuck here.
   std::atomic<int64_t> alive{now_ms()};
@@ -194,16 +196,38 @@ int main() {
       if (now_ms() - alive.load() > 60000) { std::fprintf(stderr, "chisel: stopped answering; leaving\n"); std::_Exit(3); }
     }
   }).detach();
+  // The panel is read by a thread of its own, which notes when each thing came. A frame can take tens
+  // of milliseconds: reading after it would make a quick press look as if it had lasted no time at all.
+  struct Chunk { int64_t at = 0; size_t n = 0; std::array<uint8_t, 96> bytes{}; };
+  std::vector<Chunk> inbox, taken;
+  inbox.reserve(256); taken.reserve(256);
+  std::mutex inbox_m;
+  std::condition_variable inbox_cv;
+  std::atomic<bool> panel_lost{false}, panel_run{true};
+  std::thread panel([&] {
+    while (panel_run) {
+      pollfd pfd{port->fd(), POLLIN, 0};
+      if (::poll(&pfd, 1, 100) <= 0) continue;
+      Chunk c;
+      const long n = port->read(c.bytes.data(), c.bytes.size());
+      if (n < 0) { panel_lost = true; inbox_cv.notify_one(); return; }
+      if (n == 0) { std::this_thread::sleep_for(std::chrono::milliseconds(2)); continue; }
+      c.at = now_ms(); c.n = static_cast<size_t>(n);
+      { std::lock_guard lk(inbox_m); inbox.push_back(c); }
+      inbox_cv.notify_one();
+    }
+  });
   while (!g_stop && !app.quit_requested()) {
     alive.store(now_ms());
     int wait = static_cast<int>(std::max<int64_t>(0, next_frame - now_ms()));
-    pollfd pfd{port->fd(), POLLIN, 0};
-    int r = ::poll(&pfd, 1, wait);
-    if (r > 0 && (pfd.revents & POLLIN)) {
-      long n;
-      while ((n = port->read(buf, sizeof buf)) > 0) parser.feed({buf, static_cast<size_t>(n)});
-      if (n < 0) { std::fprintf(stderr, "chisel: lost the control surface\n"); break; }
+    {
+      std::unique_lock lk(inbox_m);
+      inbox_cv.wait_for(lk, std::chrono::milliseconds(wait), [&] { return !inbox.empty() || panel_lost; });
+      std::swap(inbox, taken);
     }
+    for (const auto& c : taken) { stamp = c.at; parser.feed({c.bytes.data(), c.n}); }
+    taken.clear();
+    if (panel_lost) { std::fprintf(stderr, "chisel: lost the control surface\n"); break; }
     int64_t t = now_ms();
     app.tick(t);
     if (t >= next_frame) {
@@ -214,6 +238,8 @@ int main() {
     }
   }
 
+  panel_run = false;
+  panel.join();
   run.store(false);
   if (audio.joinable()) audio.join();
   if (midi_io.joinable()) midi_io.join();

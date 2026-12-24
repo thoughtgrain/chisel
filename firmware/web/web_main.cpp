@@ -65,6 +65,7 @@ EXPORT(chisel_init) void chisel_init() {
   eng = std::make_unique<engine::Engine>();
   port = std::make_unique<WebPort>();
   app = std::make_unique<App>(*eng, *port);
+  app->guard(false);  // a mouse doesn't shake the panel, and a screen reader's press takes no time at all
   app->start();
 }
 
