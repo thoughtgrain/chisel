@@ -395,6 +395,8 @@ class Engine {
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
   float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
+  dsp::MainTone main_tone;     // MIX, MAIN: EQ, bass, width and warmth on everything
+  std::string main_name = "FLAT";  // the preset it came from
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
 
   // METRONOME (SHIFT + TAP TEMPO): a click on every beat while playing and during a count-in
@@ -514,6 +516,7 @@ class Engine {
   int64_t taps_[4] = {};
   int ntaps_ = 0;
   dsp::Follower main_env_;
+  dsp::MainEq main_eq_;
   float main_meter_ = 0;
   std::atomic<float> load_{0};
   std::array<float, dsp::kBlock> zeros_{};

@@ -1,0 +1,51 @@
+# TAPE DLY
+from TAPEDLY
+
+name CLEAN HEAD
+set TIME 3/16
+set FDBK 40
+set SAT 10
+set WOW 8
+set AGE 10
+set WET 28
+
+name SPACE
+set TIME 3/16
+set FDBK 62
+set SAT 35
+set WOW 22
+set AGE 35
+set WET 34
+
+name DUB SIREN
+set TIME 3/8
+set FDBK 78
+set SAT 50
+set WOW 25
+set TONE -30
+set AGE 45
+set WET 40
+
+name WARBLE
+set TIME 1/4
+set FDBK 50
+set SAT 25
+set WOW 75
+set AGE 55
+set WET 38
+
+name SLAPBACK
+set TIME 1/16
+set FDBK 10
+set SAT 30
+set WOW 10
+set WET 35
+
+name FALLING APART
+set TIME 1/4
+set FDBK 70
+set SAT 60
+set WOW 60
+set TONE -45
+set AGE 90
+set WET 42

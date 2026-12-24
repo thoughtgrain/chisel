@@ -214,8 +214,10 @@ class Strike final : public Device {
   float touch_get(int i) const override { return i == kInto ? into_[static_cast<size_t>(sel_)] : touch[static_cast<size_t>(i)]; }
   void touch_set(int i, float x) override { (i == kInto ? into_[static_cast<size_t>(sel_)] : touch[static_cast<size_t>(i)]) = clampf(x, 0, 1); }
   float* touch_more(int* n) override { *n = 8; return into_.data(); }
-  bool per_drum(int i) const override { return i <= 7; }  // VOICE (which one is shown) and the seven after it
-  float* drums(int* n) override { *n = 64; return per_[0].data(); }
+  bool per_drum(int i) const override { return i <= 7 || (i >= eq_at_ && i < eq_at_ + 6); }  // VOICE (which one is shown) and the seven after it
+  float* drums(int* n) override { *n = static_cast<int>(per_.size()); return per_.data(); }
+  static size_t drum_at(int vx, int i, int eq_at) { return static_cast<size_t>(i < 8 ? vx * 8 + i : 64 + vx * 6 + i - eq_at); }  // where one drum's setting is in it
+  ToneSet eq_shown() const override { return eq_set([this](int i) { return pv(sel_, i); }); }
   bool action_on(int i) const override { return i == 2 && fill_; }
   void visual(Visual& v) const override;
   int selected() const { return sel_; }
@@ -240,9 +242,14 @@ class Strike final : public Device {
   float voice_sample(int vx, Voice& vc);
   int voice_, model_, tune_, decay_, tone_, snap_, level_, apx_, accent_, apx_all_, swing_, ratchet_, choke_, drive_, comp_, kit_;
   std::array<float, 8> into_{};  // TOUCH's INTO, one per drum
-  std::array<std::array<float, 8>, 8> per_{};
-  std::array<std::array<float, 8>, 8> pv_lock_{};
-  std::array<uint8_t, 8> pv_mask_{};
+  float& per(int vx, int i) { return per_[drum_at(vx, i, eq_at_)]; }
+  float per(int vx, int i) const { return per_[drum_at(vx, i, eq_at_)]; }
+  static constexpr size_t kPer = 14;  // settings a drum has: the first eight, and its EQ
+  size_t col(int i) const { return static_cast<size_t>(i < 8 ? i : 8 + i - eq_at_); }
+  std::array<float, 112> per_{};
+  std::array<std::array<float, kPer>, 8> pv_lock_{};
+  std::array<uint32_t, 8> pv_mask_{};
+  std::array<SoundEq, 8> eqs_{};
   std::array<Voice, 8> voices_{};
   int sel_ = 0;
   bool fill_ = false;

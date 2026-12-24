@@ -1,0 +1,42 @@
+# LOWPASS
+from LOWPASS
+
+name ROUND
+set CUTOFF 2500
+set RESO 15
+set DRIVE 10
+
+name DARK
+set CUTOFF 700
+set RESO 15
+set DRIVE 5
+
+name FOLLOWS THE KEYS
+set CUTOFF 900
+set RESO 35
+set KEYTRK 100
+set DRIVE 15
+
+name SQUELCH
+set CUTOFF 300
+set RESO 70
+set DRIVE 6
+set ENV AMT 65
+set ATTACK 1
+set DECAY 180
+
+name SLOW OPEN
+set CUTOFF 350
+set RESO 25
+set DRIVE 0
+set ENV AMT 70
+set ATTACK 900
+set DECAY 2000
+
+name FAT BASS
+set CUTOFF 420
+set RESO 25
+set DRIVE 14
+set ENV AMT 30
+set ATTACK 1
+set DECAY 260

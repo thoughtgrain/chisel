@@ -1,0 +1,42 @@
+# GATE
+from GATE
+
+name EIGHTHS
+set RATE 1/8
+set DUTY 50
+set SMOOTH 10
+
+name SIXTEENTHS
+set RATE 1/16
+set DUTY 50
+set SMOOTH 8
+
+name PUMP
+set RATE 1/4
+set DUTY 65
+set DEPTH 75
+set SMOOTH 70
+
+name TRANCE
+set RATE 1/16
+set PATTERN P3
+set DUTY 60
+set SMOOTH 12
+
+name SWUNG
+set RATE 1/16
+set PATTERN P2
+set DUTY 55
+set SWING 66
+
+name SOFT PULSE
+set RATE 1/8
+set DUTY 60
+set DEPTH 50
+set SMOOTH 60
+
+name CHOPPED
+set RATE 1/32
+set PATTERN P5
+set DUTY 40
+set SMOOTH 0

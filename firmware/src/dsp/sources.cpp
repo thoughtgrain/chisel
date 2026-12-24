@@ -625,15 +625,16 @@ Strike::Strike() : Device(*params::find("strike")) {
   into_.fill(pick_at(kNatural, kDrumIntoCount));
   // per-voice defaults: the map's page shows voice 1; other voices start from voice-appropriate values
   for (int vx = 0; vx < 8; ++vx) {
-    for (int k = 0; k < 8; ++k) per_[vx][k] = norm_[static_cast<size_t>(k)];
-    per_[vx][decay_] = params::to_norm(spec_.params[decay_], vx == 4 ? 60.0f : vx == 5 ? 600.0f : vx == 3 ? 80.0f : 300.0f);
+    for (int k = 0; k < 8; ++k) per(vx, k) = norm_[static_cast<size_t>(k)];
+    for (int k = eq_at_; k < eq_at_ + 6; ++k) per(vx, k) = norm_[static_cast<size_t>(k)];
+    per(vx, decay_) = params::to_norm(spec_.params[decay_], vx == 4 ? 60.0f : vx == 5 ? 600.0f : vx == 3 ? 80.0f : 300.0f);
     voices_[vx].apx.init();
     voices_[vx].apx.rng.s = 77u + static_cast<uint32_t>(vx) * 131u;
   }
 }
 
-bool Strike::per_voice(int i) const { return i >= 1 && i <= 7; }
-float Strike::get(int i) const { return per_voice(i) ? per_[sel_][i] : norm_[static_cast<size_t>(i)]; }
+bool Strike::per_voice(int i) const { return (i >= 1 && i <= 7) || (i >= eq_at_ && i < eq_at_ + 6); }
+float Strike::get(int i) const { return per_voice(i) ? per(sel_, i) : norm_[static_cast<size_t>(i)]; }
 void Strike::set(int i, float n) {
   n = std::clamp(n, 0.0f, 1.0f);
   if (i == voice_) { Device::set(i, n); sel_ = vi(voice_); return; }
@@ -643,7 +644,7 @@ void Strike::set(int i, float n) {
       int idx = std::clamp(static_cast<int>(std::lround(n * static_cast<float>(cnt - 1))), 0, cnt - 1);
       n = cnt > 1 ? static_cast<float>(idx) / static_cast<float>(cnt - 1) : 0.0f;
     }
-    per_[sel_][i] = n;
+    per(sel_, i) = n;
     return;
   }
   Device::set(i, n);
@@ -651,22 +652,22 @@ void Strike::set(int i, float n) {
 std::string Strike::text(int i) const {
   if (i == model_) {
     const auto& vm = params::kStrikeVoices[sel_];
-    int idx = std::clamp(static_cast<int>(std::lround(per_[sel_][i] * static_cast<float>(vm.count - 1))), 0, vm.count - 1);
+    int idx = std::clamp(static_cast<int>(std::lround(per(sel_, i) * static_cast<float>(vm.count - 1))), 0, vm.count - 1);
     return vm.models[idx];
   }
-  if (per_voice(i)) return params::format(spec_.params[i], per_[sel_][i]);
+  if (per_voice(i)) return format(i, per(sel_, i));
   return Device::text(i);
 }
 
 float Strike::pv(int vx, int i) const {
-  const float b = (pv_mask_[static_cast<size_t>(vx)] >> i & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(i)] : per_[vx][i];
+  const float b = (pv_mask_[static_cast<size_t>(vx)] >> col(i) & 1u) ? pv_lock_[static_cast<size_t>(vx)][col(i)] : per(vx, i);
   return params::to_real(spec_.params[i], std::clamp(b + mod[static_cast<size_t>(i)], 0.0f, 1.0f));
 }
 
 void Strike::set_lock(int i, float n, int voice) {
-  if (per_voice(i) && voice >= 0 && voice < 8 && i < 8) {
-    pv_lock_[static_cast<size_t>(voice)][static_cast<size_t>(i)] = n;
-    pv_mask_[static_cast<size_t>(voice)] = static_cast<uint8_t>(pv_mask_[static_cast<size_t>(voice)] | (1u << i));
+  if (per_voice(i) && voice >= 0 && voice < 8) {
+    pv_lock_[static_cast<size_t>(voice)][col(i)] = n;
+    pv_mask_[static_cast<size_t>(voice)] |= 1u << col(i);
     return;
   }
   Device::set_lock(i, n, voice);
@@ -674,7 +675,7 @@ void Strike::set_lock(int i, float n, int voice) {
 
 int Strike::model_of(int vx) const {
   int cnt = params::kStrikeVoices[vx].count;
-  const float b = (pv_mask_[static_cast<size_t>(vx)] >> model_ & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(model_)] : per_[vx][model_];
+  const float b = (pv_mask_[static_cast<size_t>(vx)] >> model_ & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(model_)] : per(vx, model_);
   return std::clamp(static_cast<int>(std::lround(b * static_cast<float>(cnt - 1))), 0, cnt - 1);
 }
 
@@ -870,10 +871,12 @@ float Strike::voice_sample(int vx, Voice& vc) {
 
 void Strike::process(float* l, float* r, int n, const Ctx&) {
   const float drive = 1.0f + pct(drive_) * 4.0f, kit = params::db_to_gain(v(kit_)), comp = pct(comp_);
+  for (int vx = 0; vx < 8; ++vx) if (voices_[vx].on || eqs_[static_cast<size_t>(vx)].busy()) eqs_[static_cast<size_t>(vx)].aim(eq_set([&](int i) { return pv(vx, i); }));
   for (int s = 0; s < n; ++s) {
     float y = 0;
     for (int vx = 0; vx < 8; ++vx)
-      if (voices_[vx].on) y += voice_sample(vx, voices_[vx]);
+      if (auto& eq = eqs_[static_cast<size_t>(vx)]; eq.busy()) { eq.step(); y += eq.tick(voices_[vx].on ? voice_sample(vx, voices_[vx]) : 0.0f, 0); }
+      else if (voices_[vx].on) y += voice_sample(vx, voices_[vx]);
     y = softclip(y * drive) / std::sqrt(drive);
     float e = comp_env_.tick(y);
     float g = e > 0.25f ? 1.0f / (1.0f + comp * 3.0f * (e - 0.25f)) : 1.0f;

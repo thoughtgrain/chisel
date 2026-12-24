@@ -86,7 +86,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Tuning, Table } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -307,6 +307,24 @@ class App {
   void choose_second(int kind);
   // Presets (preset_view.cpp): the list plays each one as it's turned to.
   void open_presets();
+  // MAIN (ui/main_view.cpp): the whole mix
+  struct MainPreset { std::string name, says; dsp::MainTone tone; };
+  std::vector<MainPreset> mains_;
+  std::unique_ptr<MainPreset> main_was_;  // while the list is open: what to go back to
+  float* main_value(int i, float* lo, float* hi);
+  std::optional<KnobTarget> main_target(int k);
+  void main_knob(int k, float pos01);
+  void main_button(int i);
+  void main_model(screen::Model& m);
+  void scan_mains();
+  bool main_is(const std::string& name) const;  // nothing's been turned since it was picked
+  void open_main_presets();
+  void hear_main();
+  void end_main(bool keep);
+  void save_main();
+  int eq_page(const dsp::Device* d) const;  // -1: it has none
+  bool on_eq(const dsp::Device* d) const;
+  void open_eq();
   void open_kind(const std::string& kind);  // every BASS, LEAD... whatever engine makes it
   void audition(int64_t ms);                // a note of the sound the list is on, while nothing's playing
   std::vector<const modules::Preset*> found_;

@@ -1,0 +1,41 @@
+# REVERB
+from REVERB
+
+name SMALL HALL
+set SIZE 45
+set DECAY 1.6
+set WET 22
+
+name CONCERT HALL
+set SIZE 80
+set DECAY 3.2
+set PRE DLY 30
+set WET 28
+
+name CATHEDRAL
+set SIZE 100
+set DECAY 8.0
+set DAMP 45
+set PRE DLY 45
+set WET 35
+
+name SOFT PAD BED
+set SIZE 85
+set DECAY 6.0
+set DAMP 60
+set MOD 40
+set WET 42
+
+name CLEAR
+set SIZE 65
+set DECAY 2.4
+set DAMP 20
+set LOW CUT 350
+set WET 25
+
+name FAR END
+set SIZE 90
+set DECAY 5.0
+set DAMP 55
+set PRE DLY 80
+set WET 65

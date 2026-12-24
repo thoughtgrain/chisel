@@ -26,13 +26,13 @@ std::string settings_path() { return files::sd_root() + "/CHISEL/settings.txt"; 
 struct MenuItem { const char* label; const char* how; int code; };  // code: 1-16 a SHIFT pad, 100+ the rest
 constexpr MenuItem kMenu[] = {
     {"HELP", "S+PUSH", 100},       {"MIDI CONFIG", "S+PAD 8", 101},   {"INPUT CONFIG", "S+SAMPLE", 102},
-    {"TEXT AND TOUCH", "", 121}, {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113}, {"ENVELOPE", "SOUND, B1x4", 117}, {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
+    {"TEXT AND TOUCH", "", 121}, {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113}, {"ENVELOPE", "SOUND, B1x4", 117}, {"EQ: THIS SOUND", "SOUND, B1x5", 127}, {"EQ: THE WHOLE MIX", "MUTE, B3, B1", 128}, {"MAIN PRESETS", "MUTE, B3, B2", 129}, {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
     {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"SCALE", "16 LEVELS,K2", 126}, {"FULL LEVEL", "S+PAD 1", 1},
     {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
-    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "SOUND, S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120},
+    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120},
     {"CLEAR TRACK", "ERASE+BANK", 124}, {"CLEAR STEPS", "ERASE+SEQ", 125}, {"SCENES", "SEQ AGAIN", 122}, {"STEP EDIT", "S+SEQ", 123}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
 };
 }  // namespace
@@ -199,6 +199,8 @@ void App::menu_select(int i) {
     }
     case 116: quit_ = true; break;  // shutdown() keeps the session first
     case 117: open_envelope(); break;
+    case 127: open_eq(); break;
+    case 128: case 129: set_view(View::Mix); { auto g = e_.lock(); mix_page_ = 2; if (code == 129) open_main_presets(); } break;
     case 118: case 119: { auto g = e_.lock(); open_list(code == 118 ? ListState::Mode::Tuning : ListState::Mode::Table); break; }
     case 120: measuring_ = 0; measured_.clear(); say("MEASURING · THIS TAKES A FEW SECONDS", 1500); break;
     case 113: open_lean(); break;

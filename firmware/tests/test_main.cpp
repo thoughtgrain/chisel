@@ -2207,7 +2207,7 @@ void test_scene_sounds() {
     std::string text;
     { std::ifstream f(files::projects_dir() + "/older/project.txt"); std::string ln; bool in_scene = false;
       while (std::getline(f, ln)) {
-        if (ln == "chisel 3") ln = "chisel 1";
+        if (ln == "chisel 4") ln = "chisel 1";
         if (ln.rfind("scene ", 0) == 0) in_scene = true;
         if (in_scene && (ln.rfind("touch", 0) == 0 || ln.rfind("drums", 0) == 0 || ln.rfind("sample", 0) == 0 || ln.rfind("mod ", 0) == 0 || ln.rfind("arp ", 0) == 0)) continue;
         text += ln + "\n";
@@ -3069,7 +3069,7 @@ void test_flow() {
     }
     Rig r; r.app.start();
     r.send(tap(Button::EncoderPush)); CHECK(r.app.model().vis != chisel::screen::Model::Vis::List);  // a push never opens the list that swaps the sound
-    r.send(tap(Button::B2)); r.send(tap(Button::Sample)); CHECK(r.app.model().page == "1/5");      // SAMPLE comes home, to the first page
+    r.send(tap(Button::B2)); r.send(tap(Button::Sample)); CHECK(r.app.model().page == "1/6");      // SAMPLE comes home, to the first page
     r.send(tap(Button::KnobFx)); r.send(down(Button::KnobFx)); r.send({0xB0, 100, 1}); r.send(up(Button::KnobFx)); CHECK(r.app.view() == View::Effects && r.app.pos() == 2);
     r.send(sh(pad(16))); r.send(sh(pad(16))); CHECK(r.app.view() == View::Sound && r.app.model().vis != chisel::screen::Model::Vis::List);
   }
@@ -3139,21 +3139,21 @@ void test_flow() {
   {  // a turning knob keeps everything else out: no stray button or ENCODER click turns the page
     Rig r; r.app.guard(true); r.app.start();
     auto press = [&](Button x, int ms = 60) { r.send(down(x), 5); r.send(up(x), ms); };  // as long as a finger's
-    press(Button::B2); const auto m0 = r.app.model(); CHECK(m0.page == "2/5" && m0.rows[0][0].label == "TONE");
+    press(Button::B2); const auto m0 = r.app.model(); CHECK(m0.page == "2/6" && m0.rows[0][0].label == "TONE");
     for (int v = 0; v < 100; v += 4) {
       r.send({0xB0, 16, static_cast<uint8_t>(v)}, 15);
       if (v > 8 && v % 8 == 0) for (auto& s : std::vector<std::vector<uint8_t>>{tap(Button::B1), tap(Button::B2), tap(Button::KnobFx), {0xB0, 100, 1}, {0xB0, 100, 127}, tap(Button::Seq)}) r.send(s, 1);
-      const auto m = r.app.model(); CHECK(m.view == "SOUND" && m.page == "2/5");
+      const auto m = r.app.model(); CHECK(m.view == "SOUND" && m.page == "2/6");
     }
     CHECK(r.app.model().rows[0][0].value != m0.rows[0][0].value);
-    r.t += 400; press(Button::B1); CHECK(r.app.model().page == "1/5");  // and a moment later they work again
+    r.t += 400; press(Button::B1); CHECK(r.app.model().page == "1/6");  // and a moment later they work again
     for (int k = 0; k < 100; ++k) r.send({0xB0, 16, static_cast<uint8_t>(96 + k % 2)}, 15);  // a resting pot that flickers isn't turning
-    press(Button::B2); CHECK(r.app.model().page == "2/5");
+    press(Button::B2); CHECK(r.app.model().page == "2/6");
     // a scene brings another copy of the engine: still the same page
     { auto g = r.e.lock(); r.e.store_scene(1); }
     r.t += 1000; r.app.tick(r.t);
     { auto g = r.e.lock(); r.e.cue_scene(0); r.e.cue_scene(1); }
-    CHECK(r.app.model().page == "2/5");
+    CHECK(r.app.model().page == "2/6");
   }
   {  // recording into a STREAM whose OFFSET is below zero stays inside its memory (make test checks that)
     HeapEngine h; auto& e = *h;
@@ -3380,6 +3380,142 @@ void test_steps() {
     while (r.app.model().b[2] != "TURN ON") { const int was = r.app.pos(); r.send(cw); if (r.app.pos() == was) break; }
     CHECK(r.app.model().b[2] == "TURN ON"); r.send(turn(0, 10, 90)); CHECK(r.app.overlay().find(" IS OFF") != std::string::npos);
   }
+}
+
+// How loud a frequency comes through a block-by-block process, in dB.
+template <class F> float through(float hz, F&& run) {
+  double in = 0, out = 0;
+  for (int b = 0; b < 120; ++b) {
+    std::array<float, dsp::kBlock> l{}, r{};
+    for (int s = 0; s < dsp::kBlock; ++s) l[static_cast<size_t>(s)] = r[static_cast<size_t>(s)] = 0.1f * std::sin(dsp::kTwoPi * hz * static_cast<float>(b * dsp::kBlock + s) / dsp::kSr);
+    const auto was = l;
+    run(l.data(), r.data());
+    if (b >= 60) for (int s = 0; s < dsp::kBlock; ++s) { in += static_cast<double>(was[static_cast<size_t>(s)] * was[static_cast<size_t>(s)]); out += static_cast<double>(l[static_cast<size_t>(s)] * l[static_cast<size_t>(s)]); }
+  }
+  return static_cast<float>(10 * std::log10(out / in));
+}
+
+// An EQ on every sound, one for each drum: a page, and settings like any other.
+void test_sound_eq() {
+  for (const auto& d : params::kDevices) {
+    if (d.kind != params::DeviceKind::Source || std::string_view(d.id) == "empty") continue;
+    auto dev = dsp::make_device(d.id);
+    CHECK(dev->has_eq() && d.count <= params::kMaxParams);
+  }
+  auto dev = dsp::make_device("lattice");
+  auto set = [&](const char* k, float x) { const int i = params::param_index(dev->spec(), k); dev->set(i, params::to_norm(dev->spec().params[i], x)); };
+  auto at = [&](float hz) { return through(hz, [&](float* l, float* r) { dev->tone(l, r, dsp::kBlock); }); };
+  {  // flat: not a bit is different
+    std::array<float, dsp::kBlock> l{}, r{}; for (size_t s = 0; s < l.size(); ++s) l[s] = r[s] = 0.3f * std::sin(static_cast<float>(s) * 0.1f);
+    const auto was = l; dev->tone(l.data(), r.data(), dsp::kBlock); CHECK(l == was);
+  }
+  set("EQ LOW", 9); CHECK(std::fabs(at(40) - 9) < 1.2f && std::fabs(at(3000)) < 0.5f);
+  set("EQ LOW", 0); set("EQ MID", -8); set("MID HZ", 2000); CHECK(std::fabs(at(2000) + 8) < 0.7f && std::fabs(at(100)) < 0.6f);
+  set("EQ MID", 0); set("EQ HIGH", 6); CHECK(std::fabs(at(14000) - 6) < 1.2f);
+  set("EQ HIGH", 0); set("LOW CUT", 400); CHECK(at(60) < -25 && std::fabs(at(2000)) < 0.5f);
+  set("LOW CUT", 20); set("HIGH CUT", 2000); CHECK(at(12000) < -25 && std::fabs(at(200)) < 0.5f);
+  CHECK(dev->text(params::param_index(dev->spec(), "LOW CUT")) == "OFF");
+  // STRIKE: cutting the lows out of the kick leaves the tom alone
+  auto kit = [&](int drum, bool cut) {
+    dsp::Strike st; const int i = params::param_index(st.spec(), "LOW CUT"); st.select(0); if (cut) st.set(i, 1);
+    st.select(2); CHECK(st.get(i) == 0.0f);  // it's the kick's
+    dsp::Ctx c; double e = 0; st.note_on(drum, 1); for (int b = 0; b < 80; ++b) { std::array<float, dsp::kBlock> l{}, r{}; st.process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) e += static_cast<double>(x * x); } return e;
+  };
+  CHECK(kit(0, true) < kit(0, false) * 0.2); CHECK(std::fabs(kit(2, true) / kit(2, false) - 1) < 1e-6);
+  // on the panel: the page, a step's own, and through a save, with each drum's kept apart
+  Rig r; r.app.start(); for (int k = 0; k < 8 && r.app.model().view != "EQ"; ++k) r.send(tap(Button::B2)); auto m = r.app.model();
+  CHECK(m.view == "EQ" && m.device == "STRIKE BD" && m.rows[0][0].label == "EQ LOW" && m.rows[1][0].value == "OFF" && m.dv.kind == dsp::Visual::Kind::Eq);
+  for (int v = 64; v <= 110; v += 2) r.send({0xB0, 16, static_cast<uint8_t>(v)});
+  CHECK(r.app.model().rows[0][0].value[0] == '+'); const std::string bd = r.app.model().rows[0][0].value;
+  r.send(pad(2)); m = r.app.model(); CHECK(m.device == "STRIKE SD" && m.rows[0][0].value == "+0");
+  { auto g = r.e.lock(); auto* st = dynamic_cast<dsp::Strike*>(r.e.track(0).source()); st->select(0); }
+  std::string err; CHECK(files::save_project(r.e, "eq-try", &err));
+  engine::Engine b; CHECK(files::load_project(b, "eq-try", &err));
+  auto* st = dynamic_cast<dsp::Strike*>(b.track(0).source()); const int low = params::param_index(st->spec(), "EQ LOW");
+  st->select(0); CHECK(st->text(low) == bd); st->select(1); CHECK(st->text(low) == "+0");
+  // one from before there was an EQ comes back flat, scenes too
+  const std::string path = files::projects_dir() + "/eq-try/project.txt"; std::string t = files::load_text(path); CHECK(!t.empty());
+  std::istringstream in(t); std::ostringstream old; std::string ln;
+  while (std::getline(in, ln)) {
+    if (ln == "chisel 4") ln = "chisel 3";
+    std::istringstream w(ln); std::vector<std::string> v; for (std::string x; w >> x;) v.push_back(x);
+    if (v.empty() || v[0] == "tone") { if (v.empty()) old << "\n"; continue; }
+    if (v[0] == "sdev") v.erase(v.begin() + 2 + 24, v.begin() + 2 + 30);
+    if (v[0] == "drums") v.resize(1 + 64);
+    if (v[0] == "device" && v[1] == "strike") v.resize(3 + 16);
+    for (size_t k = 0; k < v.size(); ++k) old << (k ? " " : "") << v[k];
+    old << "\n";
+  }
+  CHECK(files::save_text(path, old.str())); engine::Engine c; CHECK(files::load_project(c, "eq-try", &err));
+  auto* s2 = dynamic_cast<dsp::Strike*>(c.track(0).source()); for (int d = 0; d < 8; ++d) { s2->select(d); CHECK(s2->text(low) == "+0" && s2->text(low + 5) == "OFF"); }
+  for (int k = 0; k < engine::kScenes; ++k) if (c.scene(k).stored) for (const auto& sd : c.scene(k).devices[0]) if (sd.id == "strike") for (size_t q = 64; q < sd.s.drums.size(); q += 6) CHECK(std::fabs(sd.s.drums[q] - 0.5f) < 0.01f);
+}
+
+// MAIN: EQ, bass, width and warmth on the whole mix, with presets to hear, change and save.
+void test_main_tone() {
+  dsp::MainEq q; dsp::MainTone t;
+  auto at = [&](float hz) { return through(hz, [&](float* l, float* r) { q.aim(t); q.run(l, r, dsp::kBlock); }); };
+  CHECK(at(500) == 0.0f);
+  t.eq[2] = 6; CHECK(std::fabs(at(1000) - 6) < 0.6f && std::fabs(at(60)) < 0.7f); t.amount = 0.5f; CHECK(std::fabs(at(1000) - 3) < 0.6f);
+  t = {}; t.bass = 1; CHECK(at(60) > 6 && std::fabs(at(2000)) < 0.5f);
+  {  // WIDTH 0 is mono, and more than 100 leaves the middle alone
+    t = {}; t.width = 0; float worst = 0;
+    for (int b = 0; b < 100; ++b) { std::array<float, dsp::kBlock> l{}, r{}; for (size_t s = 0; s < l.size(); ++s) { l[s] = std::sin(static_cast<float>(b * 128) * 0.3f + static_cast<float>(s) * 0.3f); r[s] = 0; } q.aim(t); q.run(l.data(), r.data(), dsp::kBlock); if (b > 60) for (size_t s = 0; s < l.size(); ++s) worst = std::max(worst, std::fabs(l[s] - r[s])); }
+    CHECK(worst < 0.02f); t.width = 2; CHECK(std::fabs(at(1000)) < 0.05f);
+  }
+  std::filesystem::remove_all(files::presets_dir());
+  Rig r; r.app.start(); r.send(tap(Button::Mute)); r.send(tap(Button::B3)); auto m = r.app.model(); CHECK(m.device == "MAIN" && m.right == "FLAT" && m.b[0] == "EQ" && m.b[1] == "PRESETS");
+  r.send(tap(Button::B1)); CHECK(r.app.model().device == "MAIN EQ" && r.app.model().rows[0][0].label == "100 HZ");
+  r.send(tap(Button::B2)); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.b[2] == "KEEP" && m.items[static_cast<size_t>(m.index)] == "FLAT");
+  r.send({0xB0, 100, 1}); CHECK(r.e.main_name == "WARM" && r.e.main_tone.warmth > 0);  // heard as it's passed
+  r.send(tap(Button::B1)); CHECK(r.e.main_name == "FLAT" && r.e.main_tone == dsp::MainTone{});  // and put back
+  r.send(tap(Button::B2)); r.send({0xB0, 100, 1}); r.send(tap(Button::EncoderPush)); m = r.app.model(); CHECK(m.right == "WARM" && m.device == "MAIN EQ");
+  for (int v = 20; v <= 100; v += 2) r.send({0xB0, 16, static_cast<uint8_t>(v)});
+  CHECK(r.app.model().right == "WARM*"); const auto mine = r.e.main_tone;
+  r.send(tap(Button::B2)); for (int k = 0; k < 30; ++k) r.send({0xB0, 100, 127}); r.send(tap(Button::EncoderPush)); CHECK(r.e.main_name == "MAIN-1" && r.app.model().right == "MAIN-1");
+  { auto g = r.e.lock(); r.e.main_tone = {}; } r.send(tap(Button::B2)); m = r.app.model(); CHECK(m.items[1] == "MAIN-1"); r.send({0xB0, 100, 1}); r.send({0xB0, 100, 127}); CHECK(std::fabs(r.e.main_tone.eq[0] - mine.eq[0]) < 0.06f); r.send(tap(Button::EncoderPush));
+  std::string err; CHECK(files::save_project(r.e, "main-try", &err)); engine::Engine b; CHECK(files::load_project(b, "main-try", &err)); CHECK(b.main_name == "MAIN-1" && std::fabs(b.main_tone.eq[0] - mine.eq[0]) < 0.06f);
+  r.send(tap(Button::B3)); CHECK(r.app.model().device == "TRACK 1");
+}
+
+// Presets for every effect: heard on the way past, on when they were off, and none of them silent or a jump scare.
+void test_fx_presets() {
+  std::filesystem::remove_all(files::presets_dir()); auto& lib = chisel::modules::Library::get(); lib.scan_presets(files::presets_dir());
+  std::vector<float> dl, dr;
+  {  // a bar of drums with a chord in it
+    engine::Engine e; e.replace(0, 0, "strike"); e.replace(1, 0, "swarm"); e.main_comp = 0; std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+    for (int b = 0; b < 1000; ++b) { if (b % 170 == 0) { e.note_on(0, 0, 1); for (int n : {0, 4, 7}) e.note_on(1, n, 0.7f); } if (b % 170 == 85) { e.note_on(0, 1, 1); for (int n : {0, 4, 7}) e.note_off(1, n); } e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); dl.insert(dl.end(), l.begin(), l.end()); dr.insert(dr.end(), r.begin(), r.end()); }
+  }
+  double dry = 0; for (float x : dl) dry += static_cast<double>(x * x);
+  int effects = 0;
+  for (const auto& d : params::kDevices) {
+    if (d.kind == params::DeviceKind::Source) continue;
+    ++effects; const auto all = lib.presets(d.id); CHECK(all.size() >= 5);
+    for (const auto* p : all) {
+      auto dev = dsp::make_device(d.id);
+      for (const auto& x : p->settings) {
+        const int i = params::param_index(d, x.label); const auto& ps = d.params[i]; bool ok = !ps.names; float n = 0;
+        if (ps.names) { for (int k = 0; k < ps.count; ++k) if (x.value == ps.names[k]) { ok = true; n = static_cast<float>(k) / static_cast<float>(ps.count - 1); } }
+        else { const float v = std::strtof(x.value.c_str(), nullptr); ok = v >= ps.lo - 1e-3f && v <= ps.hi + 1e-3f; n = params::to_norm(ps, v); }
+        if (!ok) std::printf("%s %s: %s %s\n", d.id, p->name.c_str(), x.label.c_str(), x.value.c_str());
+        CHECK(ok); dev->set(i, n);
+      }
+      dsp::Ctx c; c.playing = true; std::vector<float> side(dsp::kBlock); for (auto& s : c.side) s = side.data();
+      double wet = 0, diff = 0; float top = 0; auto l = dl, r = dr;
+      for (size_t at = 0; at + dsp::kBlock <= l.size(); at += dsp::kBlock) { c.beat = static_cast<double>(at) / static_cast<double>(c.samples_per_beat()); std::copy_n(dl.begin() + static_cast<long>(at), dsp::kBlock, side.begin()); dev->process(l.data() + at, r.data() + at, dsp::kBlock, c); }
+      for (size_t s = 0; s < l.size(); ++s) { wet += static_cast<double>(l[s] * l[s]); diff += static_cast<double>((l[s] - dl[s]) * (l[s] - dl[s])); top = std::max(top, std::fabs(l[s])); }
+      const double db = 10 * std::log10(wet / dry); bool ducks = false; for (const auto& x : p->settings) ducks |= x.label == "SIDECH";
+      const bool ok = std::isfinite(wet) && db > (ducks ? -36 : -14) && db < 5 && top < 2.5f && diff > dry * 1e-5;
+      if (!ok) std::printf("%s %s: %.1f dB, peak %.2f, %.6f different\n", d.id, p->name.c_str(), db, static_cast<double>(top), diff / dry);
+      CHECK(ok);
+    }
+  }
+  CHECK(effects == 27);
+  Rig r; r.app.start(); r.send(tap(Button::KnobFx)); r.send({0xB0, 100, 1}, 100); auto m = r.app.model(); const int at = r.app.pos(); CHECK(at > 0 && m.b[2] == "TURN ON");
+  const auto s3 = join({down(Button::Shift), tap(Button::B3), up(Button::Shift)});
+  r.send(s3); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.items[0] == "SAVE THIS EFFECT" && m.items.size() > 5);
+  r.send({0xB0, 100, 1}); CHECK(!r.e.track(0).bypass[static_cast<size_t>(at)]); r.send(tap(Button::B1)); CHECK(r.e.track(0).bypass[static_cast<size_t>(at)]);  // heard, and off again
+  r.send(s3); r.send({0xB0, 100, 1}); r.send(tap(Button::EncoderPush)); CHECK(!r.e.track(0).bypass[static_cast<size_t>(at)] && r.app.model().b[2] == "TURN OFF");
 }
 
 // Any BASS, on an empty track, without knowing which engine makes one.
@@ -3692,7 +3828,7 @@ void test_modules() {
     CHECK(e.module && e.file == "first.syn" && std::string(e.module->spec.name) == "MY FIRST");
     CHECK(params::find("first.syn") && engine::Engine::can_join("first.syn"));
     auto d = dsp::make_device("first.syn");
-    CHECK(d && d->count() == 6 && d->label(5) == "ENVELOPE" && d->label(0) == "TONE" && d->text(1) == "SAW" && d->label(2) == "TUNING" && d->tuning() == 0);
+    CHECK(d && d->count() == 12 && d->label(5) == "ENVELOPE" && d->has_eq() && d->label(0) == "TONE" && d->text(1) == "SAW" && d->label(2) == "TUNING" && d->tuning() == 0);
     d->note_on(9, 1);                                    // A
     tone(*d, 20);
     const auto a = tone(*d, 300);
@@ -3794,7 +3930,7 @@ void test_default_project() {
 
 int main(int argc, char** argv) {
   if (argc > 1) {  // only these: chisel-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -3838,7 +3974,7 @@ int main(int argc, char** argv) {
   test_steps();
   test_erase();
   test_scales();
-  test_kinds();
+  test_kinds(); test_sound_eq(); test_main_tone(); test_fx_presets();
   test_first_time();
   test_gen_engines();
   test_screens();

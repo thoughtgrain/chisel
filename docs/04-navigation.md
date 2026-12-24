@@ -109,7 +109,15 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 
 Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever I was in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where I can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE); on an engine with nothing to loop it opens RECORD, where LOOP again presses to tape. SHIFT + SAMPLE is **INPUT CONFIG** (below).
 
-The last pages are the same on every synth, so they're always the same number of presses back from the first: **B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE**. STRIKE has TOUCH and LEAN, because its drums don't take a second sound and each has its own DECAY. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.
+The last pages are the same on every synth, so they're always the same number of presses back from the first: **B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE, five times EQ**. STRIKE has TOUCH and LEAN, because its drums don't take a second sound and each has its own DECAY. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.
+
+### EQ
+
+Every sound has an EQ, on a page of its own: **EQ LOW** (a shelf at 120 Hz), **EQ MID** and **EQ HIGH** (a shelf at 5 kHz) on K1–K3, and with SHIFT, **LOW CUT**, **MID HZ** (where MID is) and **HIGH CUT**. The picture is what it does to each frequency. When it's flat the sound goes through untouched.
+
+**On STRIKE each drum has its own**, and the title says whose it is. Hit another drum and the page is that one's.
+
+It's part of the sound, so it goes onto the tape with a press, and it's saved in a preset. The six are settings like the rest: a step can have its own, VALUES can draw them, and a modulator can move them. The EQ and PARA EQ effects are still there for when I want it after the drive, or more than one.
 
 **Your own tunings and wavetables.** MENU → YOUR TUNINGS and YOUR WAVETABLES load a file from the card into USER, for the synths ([how](08-instruments.md#tuning-tables)).
 
@@ -242,6 +250,8 @@ Turning K2 on 16 LEVELS says what's in each one, so LYDIAN is `1 2 3 #4 5 6 7`. 
 ### EFFECTS · KNOB FX
 
 The track's chain. The pads keep playing the sound, so I hear what I turn. **Hold KNOB FX** and they're the chain: 1–12 the slots (pad 1 is the engine), 13–16 the four modulators (△ □ ⬡ ○).
+
+**Presets for every effect.** SHIFT + B3 lists them for the one I'm on, 5 to 10 each, and they work like a sound's: turning plays each one, a push keeps it, B1 goes back, and the first line saves mine. If the effect was off, the list turns it on so I can hear it, and off again if I go back.
 
 | To | With the ENCODER | With KNOB FX held |
 | --- | --- | --- |
@@ -395,6 +405,20 @@ GEN plays on SAMPLER around middle C and on the synths in degrees of their tunin
 Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH first if I want more of it: a 128-step pattern catches eight cycles of a 16-step GEN, and its harmony moving. SHIFT + − undoes a print, and SHIFT + + redoes it.
 
 ### MIX · MUTE
+
+**B3 MAIN is the whole mix**, on two pages that B1 goes between:
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| LEVELS | LEVEL | COMP | WARMTH | BASS | WIDTH | DSP (to read) |
+| EQ | 100 HZ | 300 HZ | 1 KHZ | 3 KHZ | 10 KHZ | AMOUNT |
+
+BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 200, and leaves the lowest notes in the middle. WARMTH is a soft overdrive. AMOUNT turns the whole EQ down without losing its shape.
+
+**B2 PRESETS** has 16 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `CHISEL/presets/MAIN-1.main`, a small text file.
+
+It belongs to the project, not to a scene, because it's the sound of the record.
+
 
 The ENCODER picks the track. **B1 MUTE** and **B2 SOLO** act on it (SOLO when I let go, because holding B2 and turning a knob maps a modulator to the level, pan, filter or a send), **B3** switches between the track's strip and MAIN. The knobs are LEVEL, PAN and FILTER, and SHIFT + knobs the sends to the other three tracks; MAIN has the main level, the compressor and the DSP load. The pads are shortcuts: 1–4 mute, 5–8 solo, 9–12 monitor the input, one per track. A solo silences every track that isn't soloed. SHIFT + MUTE is UNMUTE ALL.
 

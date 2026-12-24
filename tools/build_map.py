@@ -299,6 +299,13 @@ for d in DEVICES:
 # What the screen shows first. LEVEL is always SHIFT + K2 on the first page, and APX beside it on
 # SHIFT + K3, whatever the engine. The pages above keep their own order, because saved projects
 # count on it.
+# EQ: a page on every sound, the same one, and one for each of STRIKE's drums. It's last here for
+# the same reason, and comes before ENVELOPE on the screen.
+for d in DEVICES:
+    if d["slot"] == "source" and d["id"] != "empty":
+        d["pages"].append(page([("EQ LOW", "+0", .5), ("EQ MID", "+0", .5), ("EQ HIGH", "+0", .5), ("LOW CUT", "20", 0)],
+                               [("MID HZ", "1.0k", .5), ("HIGH CUT", "20k", 1), None, None]))
+
 ORDER = {
     "stream": ["SPEED", "PITCH", "TEMPO", "START", "LEVEL", "LENGTH"],
     "looper": ["SPEED", "ROTATE", "LENGTH", "SOS", "LEVEL", "TAPE"],
@@ -490,15 +497,18 @@ SLOT_NAMES = {"source": "Source", "grains": "Grains", "resonator": "Resonator", 
 
 def _page_rows(d):
     """The device's settings as the screen shows them: six a page, ENVELOPE's on a page of their own."""
-    from gen_params import ENVELOPE, ENV_SIXTH
+    from gen_params import ENVELOPE, ENV_SIXTH, EQ
     cells = [c for pg in d["pages"] for row in pg for c in row if c]
     env = ENVELOPE + [x for x in [ENV_SIXTH.get(d["id"])] if x] if any(c[0] == "ENVELOPE" for c in cells) else []
     by = {c[0]: c for c in cells}
     first = d.get("order", [])
     cells = [by[x] for x in first] + [c for c in cells if c[0] not in first]
     groups = []
-    main = [c for c in cells if c[0] not in env]
+    eq = EQ if any(c[0] == "EQ LOW" for c in cells) else []
+    main = [c for c in cells if c[0] not in env and c[0] not in eq]
     groups += [(str(n // 6 + 1), main[n:n + 6]) for n in range(0, len(main), 6)]
+    if eq:
+        groups.append(("EQ", [by[x] for x in eq]))
     if env:
         groups.append(("ENVELOPE", [by[x] for x in env]))
     out = ["| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |", "| --- | --- | --- | --- | --- | --- | --- |"]

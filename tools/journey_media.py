@@ -17,6 +17,6 @@ for name in sorted(set(re.findall(r"img/track-([\w-]+)\.png", page))):
     im = Image.open(shot).convert("RGB")
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(docs / "img" / f"track-{name}.png")
 for name in sorted(set(re.findall(r"audio/track-([\w-]+)\.mp3", page))):
-    [wav] = src.glob(f"[0-9]-{name}.wav")
+    [wav] = src.glob(f"[0-9]*-{name}.wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "192k", docs / "audio" / f"track-{name}.mp3"], check=True)
 print("journey: done")

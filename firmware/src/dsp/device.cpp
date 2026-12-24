@@ -11,6 +11,7 @@ namespace chisel::dsp {
 
 Device::Device(const params::DeviceSpec& s) : spec_(s) {
   for (int i = 0; i < s.count && i < params::kMaxParams; ++i) norm_[static_cast<size_t>(i)] = params::default_norm(s.params[i]);
+  if (s.kind == params::DeviceKind::Source) eq_at_ = params::param_index(s, "EQ LOW");
 }
 
 void Device::set(int i, float n) {
@@ -37,7 +38,19 @@ void Device::write(const Settings& a, const Settings* b, float t) {
   for (size_t k = 0; k < join.size(); ++k) join[k] = k == kJoinBy || k == kJoinKind ? pick(a.join[k], to.join[k]) : mix(a.join[k], to.join[k]);
   int n = 0;
   if (float* m = touch_more(&n)) for (int k = 0; k < n; ++k) m[k] = pick(a.into[static_cast<size_t>(k)], to.into[static_cast<size_t>(k)]);
-  if (float* m = drums(&n)) for (int k = 0; k < n; ++k) m[k] = k % 8 == 1 ? pick(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]) : mix(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]);
+  if (float* m = drums(&n)) for (int k = 0; k < n; ++k) m[k] = k < 64 && k % 8 == 1 ? pick(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]) : mix(a.drums[static_cast<size_t>(k)], to.drums[static_cast<size_t>(k)]);
+}
+
+void Device::tone(float* l, float* r, int n) {
+  if (eq_at_ < 0) return;
+  eq_.aim(eq_set([this](int i) { return v(i); }));
+  eq_.run(l, r, n);
+}
+void Device::eq_visual(Visual& v) const {
+  v.kind = Visual::Kind::Eq;
+  const auto t = eq_shown();
+  v.na = 64;
+  for (int i = 0; i < 64; ++i) v.a[static_cast<size_t>(i)] = SoundEq::curve(t, 20.0f * std::pow(1000.0f, static_cast<float>(i) / 63.0f));
 }
 
 int Device::P(std::string_view label) const {

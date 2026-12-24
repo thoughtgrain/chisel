@@ -11,7 +11,9 @@ STEPS = "steps screens:steps gen gen_print gen_engines first_time"
 MAP = [  # the first that fits, most particular first
     ("firmware/src/ui/step_view", STEPS), ("firmware/src/ui/values_view", STEPS), ("firmware/src/ui/gen_view", STEPS),
     ("firmware/src/ui/erase_view", "erase"), ("firmware/src/ui/tape_view", "tape screens:record"),
-    ("firmware/src/ui/preset_view", "presets kinds"), ("firmware/presets/", "presets kinds"), ("firmware/gen/presets", "presets kinds"), ("firmware/src/ui/second_view", "second_sound screens:sound"),
+    ("firmware/src/ui/main_view", "main_tone sound_eq"),
+    ("firmware/src/dsp/tone", "main_tone sound_eq"),
+    ("firmware/src/ui/preset_view", "presets kinds fx_presets"), ("firmware/presets/", "presets kinds fx_presets"), ("firmware/gen/presets", "presets kinds fx_presets"), ("firmware/src/ui/second_view", "second_sound screens:sound"),
     ("firmware/src/ui/lean_view", "lean screens:sound"), ("firmware/src/ui/envelope_view", "envelopes screens:sound"),
     ("firmware/src/ui/arp_view", "arp first_time"), ("firmware/src/engine/arp", "arp first_time"), ("firmware/src/ui/settings_view", "settings_work parity"),
     ("firmware/src/ui/speak", "words"), ("firmware/src/ui/measure", "app"), ("firmware/src/ui/pictures", "words"),

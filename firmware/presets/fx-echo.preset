@@ -1,0 +1,67 @@
+# ECHO: DELAY and REVERB are how much of each.
+from ECHO
+
+name SMALL ROOM
+set DELAY 0
+set REVERB 22
+set SIZE 25
+set DECAY 30
+
+name BIG ROOM
+set DELAY 0
+set REVERB 32
+set SIZE 60
+set DECAY 55
+
+name HALL
+set DELAY 0
+set REVERB 42
+set SIZE 85
+set DECAY 78
+set TONE -10
+
+name SLAP
+set DELAY 28
+set TIME 1/16
+set FEEDBACK 8
+set SPREAD MONO
+set REVERB 8
+
+name QUARTERS
+set DELAY 28
+set TIME 1/4
+set FEEDBACK 38
+set SPREAD WIDE
+set REVERB 10
+
+name DOTTED PING
+set DELAY 32
+set TIME 3/16
+set FEEDBACK 48
+set SPREAD PING
+set REVERB 15
+
+name DUB
+set DELAY 42
+set TIME 3/8
+set FEEDBACK 72
+set SPREAD PING
+set TONE -45
+set REVERB 20
+set SIZE 70
+
+name FAR AWAY
+set DELAY 18
+set TIME 1/2
+set FEEDBACK 55
+set TONE -30
+set REVERB 65
+set SIZE 95
+set DECAY 88
+
+name BRIGHT PLATE
+set DELAY 0
+set REVERB 35
+set SIZE 45
+set DECAY 60
+set TONE 45

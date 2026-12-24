@@ -1,0 +1,40 @@
+# FOLD
+from FOLD
+
+name A LITTLE EDGE
+set CUTOFF 6000
+set RESO 10
+set FOLD 12
+set DRIVE 0
+set WET 35
+
+name BUZZ
+set CUTOFF 4000
+set RESO 20
+set FOLD 35
+set DRIVE 0
+set WET 40
+
+name GLASSY
+set CUTOFF 9000
+set RESO 25
+set FOLD 45
+set TONE 30
+set DRIVE 0
+set WET 30
+
+name REED
+set CUTOFF 1800
+set RESO 45
+set FOLD 30
+set BIAS 40
+set DRIVE 0
+set WET 45
+
+name TORN
+set CUTOFF 3000
+set RESO 40
+set FOLD 80
+set BIAS 30
+set DRIVE 10
+set WET 38

@@ -375,6 +375,10 @@ void App::sound_model(screen::Model& m) {
   d->visual(m.dv);
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
   if (on_envelope(d)) { m.view = "ENVELOPE"; envelope_picture(m); }
+  if (on_eq(d)) {
+    m.view = "EQ"; m.dv = dsp::Visual{}; d->eq_visual(m.dv);
+    if (const auto* st = dynamic_cast<const dsp::Strike*>(d)) m.device = std::string("STRIKE ") + params::kStrikeVoices[st->selected()].name;  // each drum has its own
+  }
   if (on_touch(d)) { m.view = "TOUCH"; m.dv = dsp::Visual{}; d->touch_visual(m.dv); }
   if (on_lean(d)) { m.view = "LEAN"; m.dv = dsp::Visual{}; lean_picture(m); }
   if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
@@ -487,7 +491,7 @@ void App::effects_model(screen::Model& m) {
   m.device = std::to_string(pos_ + 1) + " " + d->spec().name + (off ? " OFF" : "");
   m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
   m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
-  m.b = {n > 1 ? "PAGE" : "—", "MODS", pos_ == 0 ? "—" : off ? "TURN ON" : "TURN OFF"};
+  m.b = {n > 1 ? "PAGE" : "—", "MODS", shift() ? "PRESETS" : pos_ == 0 ? "—" : off ? "TURN ON" : "TURN OFF"};
   m.b_on = -1;
   if (fx_add_) {
     m.device = "+ ADD";
@@ -598,8 +602,8 @@ screen::Model App::view_model() {  // engine lock held
     }
     case View::Mix: {
       m.view = "MIX";
-      m.device = mix_page_ ? "MAIN" : "TRACK " + std::to_string(t_ + 1);
-      m.b = {tr.mix.mute ? "MUTED" : "MUTE", tr.mix.solo ? "SOLO ON" : "SOLO", mix_page_ ? "TRACK" : "MAIN"};
+      m.device = "TRACK " + std::to_string(t_ + 1);
+      m.b = {tr.mix.mute ? "MUTED" : "MUTE", tr.mix.solo ? "SOLO ON" : "SOLO", "MAIN"};
       m.b_on = tr.mix.mute ? 0 : tr.mix.solo ? 1 : -1;
       m.vis = screen::Model::Vis::Meters;
       for (int t = 0; t < 4; ++t) {
@@ -608,8 +612,8 @@ screen::Model App::view_model() {  // engine lock held
         m.items.push_back(std::string(kGlyph[t]) + std::to_string(t + 1) + (mx.mute ? " MUTE" : mx.solo ? " SOLO" : ""));
       }
       m.index = t_;
-      if (mix_page_ == 1) fill_six(m, {cell("MAIN", db(e_.main_db), (e_.main_db + 24) / 30), cell("COMP", pct(e_.main_comp), e_.main_comp), cell("DSP", pct(e_.load()), e_.load())}, 0);
-      else {
+      if (mix_page_ > 0) { main_model(m); break; }
+      {
         std::vector<screen::Cell> c = {cell("LEVEL", db(tr.mix.level_db), (tr.mix.level_db + 60) / 66), cell("PAN", bip(tr.mix.pan), tr.mix.pan * 0.5f + 0.5f),
                                        cell("FILTER", bip(tr.mix.filter), tr.mix.filter * 0.5f + 0.5f)};
         for (int k = 0; k < 3; ++k) {
@@ -635,7 +639,7 @@ screen::Model App::view_model() {  // engine lock held
     m.items = list_.items; m.notes = list_.notes; m.flags = list_.flags; m.index = list_.index;
     m.device = list_.title;
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
-    m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets ? (list_.index == 0 && !list_.ids.empty() && list_.ids[0] == "+" ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
+    m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC", "TO: 2ND"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
@@ -679,7 +683,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"−", "The setting's previous value."}, {"+", "The setting's next value."},
     {"BIPOLAR", "Moves both ways. Press for one way."}, {"UNIPOLAR", "Moves one way. Press for both ways."},
     {"OCT −", "Down an octave, or one tuning period."}, {"OCT +", "Up an octave, or one tuning period."}, {"TYPE", "The next tuning."},
-    {"TRACK", "Level, pan, filter and sends for the track PAD BANK picked."}, {"MAIN", "The main level and compressor."},
+    {"TRACK", "Level, pan, filter and sends for the track PAD BANK picked."}, {"MAIN", "The whole mix: level, compressor, EQ, bass, width and warmth."}, {"EQ", "Five bands on the whole mix."}, {"LEVELS", "Level, compressor, warmth, bass and width."}, {"PRESETS", "Settings to start from. Turning plays each one, and the first line saves yours."},
     {"MONITOR", "Hear the input through this track."}, {"GEN", "Open GEN, this track's algorithmic sequencer."}};
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "In STEPS, hold it and the pads play the sound: what you play is what a step writes. SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},

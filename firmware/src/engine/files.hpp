@@ -45,6 +45,7 @@ const UserFile& user_tuning();
 const UserFile& user_table();
 bool load_tuning(engine::Engine& e, const std::string& path, std::string* error);  // without the engine locked
 bool load_table(engine::Engine& e, const std::string& path, std::string* error);
+std::string load_text(const std::string& path);  // empty if it can't
 bool save_text(const std::string& path, const std::string& text);  // makes the folder if it has to    // <sd>/CHISEL/samples, falling back to the card's root
 
 bool save_project(engine::Engine& e, const std::string& name, std::string* error);  // call WITHOUT the engine locked: it takes it a piece at a time

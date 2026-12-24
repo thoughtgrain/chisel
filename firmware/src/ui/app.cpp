@@ -312,6 +312,7 @@ void App::housekeeping() {
     { auto g = e_.lock(); fresh = e_.freshen(t, std::move(fresh)); }
   }
   auto g = e_.lock();
+  if (main_was_ && list_.mode != ListState::Mode::Main) end_main(true);
   if (preset_was_ && list_.mode != ListState::Mode::Presets) keep_preset();  // the list was left some other way: what's playing stays
   const bool open = e_.track(t_).open;
   if (take_open_ && !open) say_take(t_);
@@ -692,6 +693,7 @@ void App::b_button(int i) {
     return;
   }
   if (list_.mode != ListState::Mode::None) {
+    if (i == 0 && list_.mode == ListState::Mode::Main) end_main(false);
     if (i == 0 && list_.mode == ListState::Mode::Presets && preset_was_) {  // back to the sound I had
       e_.restore(*preset_was_);
       e_.track(t_).mix.send = preset_sends_;
@@ -767,7 +769,7 @@ void App::b_button(int i) {
       }
       if (i == 0) { turn_page(1); break; }  // B1 PAGE (B2 is MODS, on release)
       if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); break; }  // on + ADD, B3 adds
-      if (shift() && dev()->spec().kind == params::DeviceKind::Source) { open_presets(); break; }
+      if (shift()) { open_presets(); break; }
       if (pos_ == 0) { say("THE ENGINE CAN'T BE BYPASSED"); break; }
       const bool was = tr.bypass[static_cast<size_t>(pos_)];
       e_.toggle_bypass(t_, pos_);
@@ -802,6 +804,7 @@ void App::b_button(int i) {
       }
       break;
     case View::Mix: {  // the ENCODER picks the track; B1 mutes it, B2 solos it, B3 shows MAIN
+      if (mix_page_ > 0) { main_button(i); break; }
       auto& mx = e_.track(t_).mix;
       if (i == 0) { mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); }
       if (i == 1) { mx.solo = !mx.solo; say("TRACK " + std::to_string(t_ + 1) + (mx.solo ? " SOLO" : " SOLO OFF"), 700); }
@@ -821,7 +824,7 @@ void App::b_button(int i) {
 
 void App::minus_plus(int dir) {
   auto g = e_.lock();
-  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + dir, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); hear_preset(); return; }
+  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + dir, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); if (list_.mode == ListState::Mode::Main) hear_main(); else hear_preset(); return; }
   if (view_ == View::Step) { step_minus_plus(dir); return; }
   g.unlock();
   step_through(dir);
@@ -831,7 +834,7 @@ void App::encoder(int delta) {
   if (help_) { explain("ENCODER", "ENCODER"); return; }
   if (held_[static_cast<size_t>(Button::TapTempo)]) { auto g = e_.lock(); e_.set_bpm(e_.bpm() + static_cast<float>(delta) * (shift() ? 0.1f : 1.0f)); say("TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f))); return; }
   auto g = e_.lock();
-  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); hear_preset(); return; }
+  if (list_.mode != ListState::Mode::None) { list_.index = std::clamp(list_.index + delta, 0, std::max(0, static_cast<int>(list_.items.size()) - 1)); if (list_.mode == ListState::Mode::Main) hear_main(); else hear_preset(); return; }
   if ((view_ == View::Effects || view_ == View::Mix || map_latch_) && b2_held_) {  // B2 held: which modulator the knobs will map
     b2_used_ = true;
     mod_sel_ = (mod_sel_ + (delta > 0 ? 1 : -1) + engine::kMods) % engine::kMods;
@@ -900,7 +903,7 @@ void App::step_through(int dir) {
       scene_bank_ = scene_cur_ / 16;
       say("SCENE " + std::to_string(scene_cur_ + 1) + (e_.scene_stored(scene_cur_) ? " · PUSH CUES" : " · PUSH STORES"), 700);
       break;
-    case View::Mix: if (mix_page_ == 1) { mix_page_ = 0; for (auto& k : knob_) k = Pickup{}; break; } g.unlock(); set_track(t_ + dir); break;  // from MAIN, back to the strips first
+    case View::Mix: if (mix_page_ > 0) { mix_page_ = 0; for (auto& k : knob_) k = Pickup{}; break; } g.unlock(); set_track(t_ + dir); break;  // from MAIN, back to the strips first
     case View::Record: g.unlock(); set_track(t_ + dir); say("RECORD INTO TRACK " + std::to_string(t_ + 1) + " · PUSH", 700); break;
     default: break;
   }
@@ -962,7 +965,7 @@ std::vector<int> App::plist(const dsp::Device* d) const {
   std::sort(by_slot.begin(), by_slot.end());
   std::vector<int> out;
   for (auto& p : by_slot) {
-    if (p.first == params::kEnvelopePage) while (out.size() % kPerPage) out.push_back(-1);  // the ENVELOPE page starts on a fresh one
+    if (p.first == params::kEnvelopePage || p.first == params::kEqPage) while (out.size() % kPerPage) out.push_back(-1);  // EQ and ENVELOPE start on a fresh one
     out.push_back(p.second);
   }
   return out;
@@ -1137,10 +1140,8 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
       return std::nullopt;
     }
     case View::Mix: {
-      if (mix_page_ == 1) {
-        if (k == 0) return KnobTarget{&e_.main_db, 0, (e_.main_db + 24.0f) / 30.0f};
-        if (k == 1) return KnobTarget{&e_.main_comp, 0, e_.main_comp};
-        return std::nullopt;
+      if (mix_page_ > 0) {
+        return main_target(k);
       }
       if (k == 0) return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f};
       if (k == 1) return KnobTarget{&tr.mix.pan, 0, (tr.mix.pan + 1.0f) / 2.0f};
@@ -1297,7 +1298,7 @@ void App::absolute(surface::Control c, int value) {
       break;
     }
     case View::Mix:
-      if (mix_page_ == 1) { if (k == 0) e_.main_db = dsp::lerp(-24.0f, 6.0f, pos01); if (k == 1) e_.main_comp = pos01; if (k == 2) say("DSP IN USE: NOTHING TO SET", 900); break; }
+      if (mix_page_ > 0) { main_knob(k, pos01); break; }
       if (k == 0 && tr.mix.level_db > -61) tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01);
       if (k == 1) tr.mix.pan = pos01 * 2 - 1;
       if (k == 2) tr.mix.filter = pos01 * 2 - 1;
@@ -1635,7 +1636,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: break;
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
@@ -1649,6 +1650,13 @@ void App::list_select() {
   if (list_.items.empty()) return;
   const auto i = static_cast<size_t>(list_.index);
   const std::string id = list_.ids[i];
+  if (list_.mode == ListState::Mode::Main) {
+    if (i == 0) { save_main(); return; }
+    list_ = ListState{};
+    end_main(true);
+    say(e_.main_name + " · TURN A KNOB TO MAKE IT YOURS", 1800);
+    return;
+  }
   if (list_.mode == ListState::Mode::Presets) {
     if (id == "+") { save_preset(); return; }
     const std::string name = list_.items[i];
@@ -1767,7 +1775,7 @@ void App::list_select() {
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: break;
   }
 }
 

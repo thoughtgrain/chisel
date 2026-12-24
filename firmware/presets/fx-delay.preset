@@ -1,0 +1,53 @@
+# DELAY
+from DELAY
+
+name EIGHTHS
+set TIME 1/8
+set FDBK 35
+set SPREAD PING
+set WET 28
+
+name DOTTED
+set TIME 3/16
+set FDBK 45
+set SPREAD PING
+set WET 30
+
+name QUARTERS
+set TIME 1/4
+set FDBK 38
+set SPREAD WIDE
+set WET 26
+
+name SLAP
+set TIME 1/16
+set FDBK 5
+set SPREAD MONO
+set WET 30
+
+name THIN REPEATS
+set TIME 3/16
+set FDBK 55
+set LOW CUT 500
+set HI CUT 5000
+set WET 32
+
+name LONG
+set TIME 1/2
+set FDBK 50
+set TONE -25
+set SPREAD WIDE
+set WET 28
+
+name WOBBLY
+set TIME 1/8
+set FDBK 50
+set MOD 55
+set WET 35
+
+name NEVER ENDS
+set TIME 3/8
+set FDBK 88
+set LOW CUT 200
+set HI CUT 4000
+set WET 28

@@ -1,0 +1,43 @@
+# PLATE
+from PLATE
+
+name SHORT
+set SIZE 35
+set DECAY 0.9
+set WET 22
+
+name SNARE
+set SIZE 45
+set DECAY 1.4
+set DAMP 25
+set PRE DLY 15
+set WET 28
+
+name VOCAL
+set SIZE 55
+set DECAY 2.2
+set DAMP 30
+set PRE DLY 35
+set METAL 25
+set WET 25
+
+name BRIGHT
+set SIZE 50
+set DECAY 2.5
+set DAMP 5
+set METAL 60
+set WET 28
+
+name DARK
+set SIZE 65
+set DECAY 3.0
+set DAMP 70
+set METAL 20
+set WET 32
+
+name IRON TANK
+set SIZE 90
+set DECAY 6.0
+set DAMP 15
+set METAL 95
+set WET 40

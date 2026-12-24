@@ -71,7 +71,7 @@ bool parse_presets(const std::string& file, const std::string& text, std::vector
     if (first == "is") { p.kind = upper(rest).substr(0, 8); continue; }  // BASS, LEAD, PAD: what it's for
     if (first == "from") {
       const auto* sp2 = params::find(lower(rest));
-      if (!sp2 || sp2->kind != params::DeviceKind::Source || lower(rest) == "empty") return fail("THERE'S NO ENGINE CALLED " + upper(rest));
+      if (!sp2 || lower(rest) == "empty") return fail("THERE'S NO ENGINE OR EFFECT CALLED " + upper(rest));
       p.engine = sp2->id;
       if (p.name.empty()) p.name = upper(file.substr(0, file.rfind('.')));
       continue;
@@ -116,7 +116,9 @@ const Entry& Library::add(const std::string& file, const std::string& text) {
   e.file = lower(file);
   if (begins_from(text)) {
     std::vector<Preset> got;
-    if (parse_presets(e.file, text, got, &e.problem) && !got.empty()) e.preset = std::make_shared<Preset>(got[0]);
+    const auto* what = parse_presets(e.file, text, got, &e.problem) && !got.empty() ? params::find(got[0].engine) : nullptr;
+    if (what && what->kind != params::DeviceKind::Source) e.problem = {1, "PRESETS FOR EFFECTS GO IN CHISEL/PRESETS"};
+    else if (what) e.preset = std::make_shared<Preset>(got[0]);
     else if (e.problem.text.empty()) e.problem.text = "THERE'S NOTHING IN IT";
   } else {
     for (const auto& k : kept_) if (k->file == e.file && k->text == text) e.module = k;  // no change: the one that's there
@@ -163,7 +165,7 @@ const Module* Library::find(std::string_view id) const {
 
 std::vector<const Preset*> Library::of_kind(std::string_view kind) const {
   std::vector<const Preset*> out;
-  for (const auto& p : yours_) if (p.kind == kind || kind == "YOURS") out.push_back(&p);
+  for (const auto& p : yours_) if (const auto* s = params::find(p.engine); p.kind == kind || (kind == "YOURS" && s && s->kind == params::DeviceKind::Source)) out.push_back(&p);
   for (const auto& p : factory_) if (p.kind == kind) out.push_back(&p);
   return out;
 }

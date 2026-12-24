@@ -9,6 +9,7 @@
 
 #include "core/params.hpp"
 #include "dsp/common.hpp"
+#include "dsp/tone.hpp"
 #include "dsp/touch.hpp"
 
 namespace chisel::dsp {
@@ -50,7 +51,7 @@ struct Settings {
   std::array<float, params::kMaxParams> v{};
   TouchSet touch{};
   std::array<float, 8> into{};    // STRIKE: TOUCH's INTO, a drum each
-  std::array<float, 64> drums{};  // STRIKE: its eight drums, eight settings each
+  std::array<float, 112> drums{}; // STRIKE: its eight drums, eight settings each, then six of EQ each
   std::array<float, 5> join{};    // a second sound: how it comes in (see Join)
 };
 
@@ -80,7 +81,7 @@ inline constexpr const char* kJoinByNames[] = {"HOLD", "LEAN", "EITHER"};
 inline float join_seconds(float x) { return 0.15f * std::pow(20.0f, x); }  // 0.15 to 3 s
 
 struct Visual {
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Module } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Eq, Module } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
   std::array<float, 150> under{};  // ENVELOPE: the lower half of the sound behind it (wave is the upper)
@@ -90,7 +91,7 @@ struct Visual {
   int nmark = 0;
   int sel = -1;                // selected voice or degree
   std::string effect;          // the device id, for pictures drawn per device (inserts)
-  std::array<float, 24> k{};   // every parameter's value in spec order: real units, or the index for Enum/Div
+  std::array<float, params::kMaxParams> k{};   // every parameter's value in spec order: real units, or the index for Enum/Div
   int flags = 0;               // device states: freeze, reverse, record...
   int zoom = 1;                // set by the UI before visual(): sample engines draw 1/zoom of the sample
   float view_lo = 0, view_hi = 1;  // the part of the sample drawn, 0-1 (sample engines fill these in)
@@ -109,7 +110,7 @@ class Device {
   // UI side: knob positions 0-1. Devices with per-voice pages override these.
   virtual float get(int i) const { return norm_[i]; }
   virtual void set(int i, float n);
-  virtual std::string text(int i) const { return params::format(spec_.params[i], get(i)); }
+  virtual std::string text(int i) const { return format(i, get(i)); }
   virtual std::string label(int i) const { return spec_.params[i].label; }
 
   // Audio side. Sources add into l/r; effects process in place.
@@ -173,6 +174,11 @@ class Device {
   struct Shape { int kind = 0; float a = 5, d = 400, s = 0.6f, r = 500, curve = 0, now = -1; };
   virtual bool envelope(Shape*) const { return false; }
   void envelope_visual(Visual& v) const;
+  // The EQ page. tone() puts it on what process() made; STRIKE does its own, a drum at a time.
+  bool has_eq() const { return eq_at_ >= 0; }
+  void tone(float* l, float* r, int n);
+  void eq_visual(Visual& v) const;
+  virtual ToneSet eq_shown() const { return eq_set([this](int i) { return v(i); }); }  // the one the screen draws
   virtual bool has_touch() const { return false; }
   virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
   virtual void touch_set(int i, float x) { touch[static_cast<size_t>(i)] = std::clamp(x, 0.0f, 1.0f); }
@@ -187,6 +193,10 @@ class Device {
   virtual void kill() { all_off(); }           // silence at once, no release
 
  protected:
+  template <class F> ToneSet eq_set(F&& real) const { return {real(eq_at_), real(eq_at_ + 1), real(eq_at_ + 2), real(eq_at_ + 3), real(eq_at_ + 4), real(eq_at_ + 5)}; }
+  std::string format(int i, float n) const { return eq_at_ >= 0 && ((i == eq_at_ + 3 && n <= 0.002f) || (i == eq_at_ + 5 && n >= 0.998f)) ? "OFF" : params::format(spec_.params[i], n); }
+  int eq_at_ = -1;  // the first of its six settings
+  SoundEq eq_;
   int P(std::string_view label) const;  // param index by label; aborts in debug if missing
   float base(int i) const { return (lock_mask_ >> i & 1u) ? lock_[static_cast<size_t>(i)] : norm_[static_cast<size_t>(i)]; }
   float v(int i) const { return params::to_real(spec_.params[i], std::clamp(base(i) + mod[i], 0.0f, 1.0f)); }

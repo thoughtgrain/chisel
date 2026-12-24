@@ -1,0 +1,38 @@
+# WOW
+from WOW
+
+name NEW TAPE
+set WOW 8
+set FLUTTER 6
+set SAT 12
+set AGE 10
+set NOISE 0
+
+name CASSETTE
+set WOW 28
+set FLUTTER 22
+set SAT 25
+set AGE 45
+set NOISE 8
+
+name WORN OUT
+set WOW 55
+set FLUTTER 40
+set SAT 35
+set AGE 75
+set NOISE 15
+
+name BENT RECORD
+set WOW 85
+set FLUTTER 5
+set SAT 10
+set AGE 30
+set NOISE 4
+
+name SCHOOL FILM
+set WOW 45
+set FLUTTER 65
+set SAT 45
+set AGE 90
+set NOISE 22
+set TONE -20

@@ -1,0 +1,46 @@
+# FILTER
+from FILTER
+
+name TAME THE TOP
+set TYPE LP
+set CUTOFF 6000
+set RESO 10
+
+name UNDERWATER
+set TYPE LP
+set CUTOFF 450
+set RESO 25
+
+name THIN
+set TYPE HP
+set CUTOFF 500
+set RESO 10
+
+name TELEPHONE
+set TYPE BP
+set CUTOFF 1400
+set RESO 35
+set DRIVE 25
+
+name PLUCKY
+set TYPE LP
+set CUTOFF 400
+set RESO 40
+set ENV AMT 60
+set ATTACK 1
+set DECAY 220
+
+name ACID
+set TYPE LP
+set CUTOFF 350
+set RESO 62
+set DRIVE 15
+set ENV AMT 60
+set ATTACK 1
+set DECAY 160
+set WET 85
+
+name HOLLOW
+set TYPE NOTCH
+set CUTOFF 1000
+set RESO 30

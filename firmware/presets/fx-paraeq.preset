@@ -1,0 +1,45 @@
+# PARA EQ
+from PARAEQ
+
+name KICK WEIGHT
+set FREQ 1 60
+set GAIN 1 +5
+set Q 1 1.0
+set FREQ 2 350
+set GAIN 2 -4
+set Q 2 1.2
+
+name SNARE CRACK
+set FREQ 1 200
+set GAIN 1 +3
+set Q 1 1.0
+set FREQ 2 4000
+set GAIN 2 +4
+set Q 2 0.8
+
+name TAKE OUT BOX
+set FREQ 1 100
+set GAIN 1 +0
+set FREQ 2 450
+set GAIN 2 -7
+set Q 2 2.0
+
+name TAKE OUT HARSH
+set FREQ 1 100
+set GAIN 1 +0
+set FREQ 2 3200
+set GAIN 2 -5
+set Q 2 2.0
+
+name LOW SHELF UP
+set FREQ 1 120
+set GAIN 1 +4
+set SHAPE 1 SHELF
+set FREQ 2 2500
+set GAIN 2 +0
+
+name RUMBLE OUT
+set FREQ 1 80
+set SHAPE 1 CUT
+set FREQ 2 2500
+set GAIN 2 +0

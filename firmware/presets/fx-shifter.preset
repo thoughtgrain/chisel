@@ -1,0 +1,30 @@
+# SHIFTER
+from SHIFTER
+
+name DETUNED
+set SHIFT 0.2
+set SPREAD 40
+set WET 50
+
+name BELLS
+set SHIFT 7
+set SPREAD 20
+set WET 50
+
+name BROKEN RADIO
+set SHIFT -5
+set SPREAD 0
+set FDBK 30
+set WET 70
+
+name BARBER POLE
+set SHIFT 1
+set SPREAD 60
+set FDBK 65
+set WET 45
+
+name SIREN
+set SHIFT 3
+set RATE 1/2
+set DEPTH 60
+set WET 60
