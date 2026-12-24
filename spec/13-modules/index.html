@@ -310,6 +310,7 @@
 <ul>
 <li><strong>TUNING, ROOT and LEVEL</strong> on every synth, <strong>MIX</strong> on every effect.</li>
 <li><strong>ENVELOPE</strong> on every synth: ADSR, ASR, SWELL, LOOP, PLUCK, DRUM, BELL or 1 SHOT, on a page of its own like the built-in engines. If your file calls <code dir="auto">envelope()</code>, it changes what kind that is. If it doesn’t, you get ATTACK, DECAY, SUSTAIN and RELEASE too, so the shortest possible synth, <code dir="auto">out = saw(note)</code>, is already playable. (<a href="/chisel/spec/04-navigation/#envelope">What each kind does</a>.) If you call your own knobs ATTACK, DECAY, SUSTAIN or RELEASE they move onto that page.</li>
+<li><strong>EQ</strong> on every synth, on the page before it: the same six settings as the built-in engines.</li>
 <li>Being a <strong>second sound</strong>, a different one in every scene, locks in STEPS, modulators, LEAN, presets and undo. As far as the rest of CHISEL knows, it’s an engine like any other.</li>
 </ul>
 <p>If you use one of those names for a knob of your own, yours is used and CHISEL doesn’t add its own.</p>
