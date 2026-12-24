@@ -26,7 +26,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
   | --- | --- |
   | B2 while turning a knob, to map a modulator | SHIFT + B2 leaves mapping on until B2 is pressed |
   | SHIFT | Every SHIFT job is in the MENU by name |
-  | A step while turning a knob, for a lock | Hold the ENCODER's push, or push it once to latch LOCK on that step |
+  | A step while turning a knob, for a lock | SHIFT + SEQ, STEP EDIT: the picked step stays held, so nothing has to be |
   | Keys for the arp | LATCH, on the arp's first page |
   | A macro in PERFORM | B1 LATCH |
   | A Flex Beat pad | B3 HOLD |

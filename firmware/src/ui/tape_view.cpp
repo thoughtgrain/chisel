@@ -42,7 +42,7 @@ void App::press_tape() {
   redo_.clear();
   held_notes_.fill(-9999);
   const auto& tp = e_.track(t).tape;
-  say("PRESSED " + bars_text(p.beats) + (tp.layers > 1 ? " · LAYER " + std::to_string(tp.layers) : "") + " · SHIFT + − LIFTS IT", 1600);
+  say("PRESSED " + bars_text(p.beats) + (tp.layers > 1 ? " · LAYER " + std::to_string(tp.layers) : "") + " · THE STEPS ARE ON THE TAPE NOW · B2 LIFT BRINGS THEM BACK", 2600);
 }
 
 void App::lift_tape() {
@@ -112,7 +112,7 @@ void App::tape_model(screen::Model& m) {
   if (tp.empty()) {
     m.vis = screen::Model::Vis::Text;
     m.visual_big = s && s->recording() ? "RECORDING" : "THE TAPE IS EMPTY";
-    m.visual_lines = {"Play or sequence something, then PRESS:", "the last " + std::to_string(static_cast<int>(std::lround(e_.press_beats(t_) / 4))) + " bars become this track's loop."};
+    m.visual_lines = {"PRESS turns what this track just played", "into a loop, and frees it for a new sound:", "the last " + std::to_string(static_cast<int>(std::lround(e_.press_beats(t_) / 4))) + " bars become this track's loop."};
   } else {
     if (wave_of_ != tp.audio.get()) {  // the peaks, once per tape
       wave_of_ = tp.audio.get();

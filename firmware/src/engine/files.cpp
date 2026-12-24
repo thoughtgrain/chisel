@@ -268,7 +268,7 @@ void write_steps(std::ostream& o, const engine::Pattern& pat) {
       o << "step " << row << " " << s << " " << st.note << " " << st.vel << " " << st.accent << " " << st.gate << " " << st.prob << " " << st.cond
         << " " << st.micro << " " << st.ratchet << " " << st.shape;
       for (int c : st.chord) o << " " << c;
-      o << "\n";
+      o << " " << st.span << "\n";
       if (st.lean > 0) { o << "lean " << row << " " << s << " " << st.lean << " " << st.lean_shape; if (st.lean_shape == 0) for (int c : st.curve) o << " " << c; o << "\n"; }
     }
   for (int s = 0; s < engine::kSteps; ++s)
@@ -666,10 +666,10 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     } else if (key == "step") {
       int row, s; engine::Step st; st.on = true;
       in >> row >> s >> st.note >> st.vel >> st.accent;
-      if (in >> st.gate >> st.prob >> st.cond >> st.micro >> st.ratchet >> st.shape) for (int& c : st.chord) in >> c;
+      if (in >> st.gate >> st.prob >> st.cond >> st.micro >> st.ratchet >> st.shape) { for (int& c : st.chord) in >> c; if (!(in >> st.span)) st.span = 0; }  // projects from before spans have none
       else st = engine::Step{true, st.accent, st.note, {engine::kNoNote, engine::kNoNote, engine::kNoNote}, 0, st.vel};
       st.gate = std::clamp(st.gate, 0, engine::kGateCount - 1); st.cond = std::clamp(st.cond, 0, engine::kCondCount - 1);
-      st.prob = std::clamp(st.prob, 0, 100); st.micro = std::clamp(st.micro, -12, 12); st.ratchet = std::clamp(st.ratchet, 1, 8);
+      st.span = std::clamp(st.span, 0, engine::kSteps); st.prob = std::clamp(st.prob, 0, 100); st.micro = std::clamp(st.micro, -12, 12); st.ratchet = std::clamp(st.ratchet, 1, 8);
       if (row >= 0 && row < 8 && s >= 0 && s < engine::kSteps) (sc ? *sc->steps[static_cast<size_t>(t)] : e.track(t).pattern).rows[static_cast<size_t>(row)][static_cast<size_t>(s)] = st;
     } else if (key == "lean") {
       int row, s, amount, shape;

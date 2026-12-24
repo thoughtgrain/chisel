@@ -76,7 +76,8 @@ void b_labels(Canvas& c, const Model& m) {
   c.fill({0, kVisualY - 1, display::kWidth, 1}, P::kFaint);
 }
 
-constexpr int kVx = 10, kVy = kVisualY + 4, kVw = display::kWidth - 20, kVh = 82;  // the drawing area
+constexpr int kVx = 10, kVw = display::kWidth - 20;
+thread_local int kVy = kVisualY + 4, kVh = 82;  // the drawing area; shorter while the chain is above it, or a lane below
 
 void rect_outline(Canvas& c, Rect r, uint32_t rgb) {
   c.fill({r.x, r.y, r.w, 1}, rgb); c.fill({r.x, r.y + r.h - 1, r.w, 1}, rgb);
@@ -349,7 +350,7 @@ void step_grid(Canvas& c, const Model& m) {
   for (int r = 0; r < rows; ++r) {
     const int y = kVy + top + r * pitch;
     const bool sel = r == m.grid_row_sel;
-    if (!m.grid_labels.empty() && r < static_cast<int>(m.grid_labels.size()))
+    if (!m.grid_labels.empty() && r < static_cast<int>(m.grid_labels.size()) && pitch >= 14)
       text::draw(c, kVx, y + (ch - 16) / 2, m.grid_labels[static_cast<size_t>(r)], sel ? P::kInk : P::kDim, Font::Label);
     else if (sel) c.fill({kVx, y, 4, ch}, P::kInk);
     for (int i = 0; i < 16; ++i) {
@@ -358,16 +359,71 @@ void step_grid(Canvas& c, const Model& m) {
       const int st = m.grid[k], b = st & 15;
       Rect cell{kVx + left + i * cw, y, cw - 2, ch};
       if (b == 6) { c.fill({cell.x + cell.w / 2 - 1, cell.y + cell.h / 2, 2, 1}, P::kFaint); continue; }
+      if (b == 8) { c.fill({cell.x - 2, cell.y + cell.h / 2 - 1, cell.w + 2, 2}, P::kDim); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // a note still sounding
       if (b == 7) { rect_outline(c, cell, P::kFaint); c.fill({cell.x + 2, cell.y + 2, std::max(1, cell.w - 4), std::max(1, cell.h - 4)}, P::kFaint); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // GEN's pulse
       if (b == 2 || b == 4) c.fill(cell, P::kDim);
       else if (b == 3) c.fill(cell, P::kInk);
       else rect_outline(c, cell, P::kFaint);
       if (b == 4 && cell.h >= 5) c.fill({cell.x + cell.w - 4, cell.y + 1, 3, 2}, P::kBg);
+      if (st & 32 && cell.h >= 5) c.fill({cell.x + 1, cell.y + cell.h - 3, cell.w - 2, 1}, P::kBg);  // a line along the floor: leaned on
       if (b == 5) c.fill({cell.x + cell.w / 2 - 1, cell.y + cell.h / 2 - 1, 3, std::min(3, cell.h - 2)}, P::kInk);
       if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk);
     }
   }
   if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, kVy, cw - 2, 3}, P::kInk);
+}
+
+// One setting across the steps, lined up under the grid's columns. A solid bar is a step's own
+// value; the line it stands beside is what the other steps have.
+void lane_bars(Canvas& c, const Model& m, int y, int h) {
+  int left = 8;
+  for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
+  const int cw = (kVw - left) / 16;
+  c.fill({0, y - 16, display::kWidth, 1}, P::kFaint);
+  text::draw(c, kVx, y - 15, fit(m.lane_label + " ON EACH STEP", 40), P::kDim, Font::Label);
+  const int base = std::max(1, static_cast<int>(std::clamp(m.lane_base, 0.0f, 1.0f) * static_cast<float>(h)));
+  for (size_t i = 0; i < m.lane.size() && i < 16; ++i) {
+    const int x = kVx + left + static_cast<int>(i) * cw;
+    if (m.lane[i] < -1.5f) { c.fill({x + (cw - 2) / 2 - 1, y + h - 1, 2, 1}, P::kFaint); continue; }
+    if (m.lane[i] < 0) { c.fill({x, y + h - base, cw - 2, 2}, P::kDim); continue; }
+    const int hh = std::max(2, static_cast<int>(std::clamp(m.lane[i], 0.0f, 1.0f) * static_cast<float>(h)));
+    c.fill({x, y + h - hh, cw - 2, hh}, P::kInk);
+  }
+}
+
+// VALUES: the same bars as tall as they go. Under each, a block where a step plays; the picked one is
+// boxed, and the one playing has a line over it.
+void value_bars(Canvas& c, const Model& m) {
+  const int cw = kVw / 16, y = kVy + 4, h = kVh - 14;
+  const int base = std::max(1, static_cast<int>(std::clamp(m.lane_base, 0.0f, 1.0f) * static_cast<float>(h)));
+  for (size_t i = 0; i < m.lane.size() && i < 16; ++i) {
+    const int x = kVx + static_cast<int>(i) * cw, w = cw - 4, st = m.states[i];
+    if (m.lane[i] < -1.5f) c.fill({x + w / 2 - 1, y + h - 1, 3, 1}, P::kFaint);
+    else if (m.lane[i] < 0) c.fill({x, y + h - base, w, 2}, P::kDim);
+    else { const int hh = std::max(2, static_cast<int>(std::clamp(m.lane[i], 0.0f, 1.0f) * static_cast<float>(h))); c.fill({x, y + h - hh, w, hh}, st & 8 ? P::kInk : P::kDim); }
+    if (st & 1) c.fill({x, y + h + 4, w, 4}, P::kInk); else rect_outline(c, {x, y + h + 4, w, 4}, P::kFaint);
+    if (st & 8) rect_outline(c, {x - 2, y - 2, w + 4, h + 12}, P::kInk);
+    if (st & 2) c.fill({x, y - 4, w, 2}, P::kInk);
+  }
+}
+
+// The effects in order, five at a time around the one I'm on. A filled dot is on, a hollow one off.
+void chain(Canvas& c, const Model& m) {
+  const int n = static_cast<int>(m.chain.size()), show = std::min(5, n), w = (kVw + 8) / 5;
+  const int first = std::clamp(m.chain_sel - 2, 0, n - show);
+  for (int k = 0; k < show; ++k) {
+    const auto i = static_cast<size_t>(first + k);
+    const bool sel = static_cast<int>(i) == m.chain_sel, on = m.chain_on[i];
+    const int x = kVx - 4 + k * w, y = kVisualY + 1;
+    if (sel) c.fill({x, y, w - 2, 16}, P::kInk);
+    const uint32_t ink = sel ? P::kBg : on ? P::kInk : P::kDim;
+    if (m.chain[i] == "+ ADD") {}  // nothing there yet to be on or off
+    else if (on) c.fill({x + 3, y + 5, 6, 6}, ink); else rect_outline(c, {x + 3, y + 5, 6, 6}, ink);
+    text::draw(c, x + 12, y, fit(m.chain[i], (w - 14) / text::cell_width(Font::Label)), ink, Font::Label);
+  }
+  if (first > 0) c.fill({0, kVisualY + 7, 4, 2}, P::kInk);
+  if (first + show < n) c.fill({display::kWidth - 4, kVisualY + 7, 4, 2}, P::kInk);
+  c.fill({0, kVisualY + 18, display::kWidth, 1}, P::kFaint);
 }
 
 // A step's pressure over its note: ticks along the floor are steps, and the line is the finger.
@@ -471,6 +527,9 @@ void help(Canvas& c, const Model& m) {
 }
 
 void visual(Canvas& c, const Model& m) {
+  struct Area { int y = kVy, h = kVh; ~Area() { kVy = y; kVh = h; } } whole;  // put back when this is drawn
+  if (!m.chain.empty()) { chain(c, m); kVy = kVisualY + 23; kVh = 63; }
+  if (!m.lane.empty() && m.vis != Model::Vis::Values) { kVh = 38; lane_bars(c, m, whole.y + 57, 26); }
   switch (m.vis) {
     case Model::Vis::Device: device_picture(c, m.dv); return;
     case Model::Vis::Tape: {  // the loop, its bars, and where it's playing
@@ -490,6 +549,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Steps: cells(c, m, 16, 16); return;
     case Model::Vis::Grid: step_grid(c, m); return;
     case Model::Vis::Press: press_curve(c, m); return;
+    case Model::Vis::Values: value_bars(c, m); return;
     case Model::Vis::Arp: arp_view(c, m); return;
     case Model::Vis::Meters: bars(c, m, 4, true); return;
     case Model::Vis::Macros: bars(c, m, 12, true); return;
@@ -534,7 +594,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Help: return;  // drawn over the parameter zone too, in render()
     case Model::Vis::Text: break;
   }
-  int y = kVisualY + 8;
+  int y = kVy + 4;
   if (!m.visual_big.empty()) {
     text::draw(c, 10, y, fit(m.visual_big, 27), P::kInk, Font::Value);
     y += text::cell_height(Font::Value) + 4;
@@ -559,6 +619,11 @@ void params(Canvas& c, const Model& m) {
       if (active) c.fill({x - 2, y + 1, cw - 4, 15}, P::kInk);
       text::draw(c, x, y, lbl, active ? P::kBg : P::kDim, Font::Label);
       text::draw(c, x, y + 16, fit(cell.value, 6), P::kInk, Font::Value);
+      for (int k = 0, mx = x + cw - 16; k < 5; ++k) if (cell.mods >> k & 1) {  // what moves it
+        if (k < 4) draw_shape(c, k, mx, y + 4, 9, active ? P::kBg : P::kInk);
+        else c.fill({mx, y + 7, 9, 3}, active ? P::kBg : P::kInk);
+        mx -= 11;
+      }
       if (cell.bar >= 0) {
         int bw = cw - 10;
         c.fill({x, y + 41, bw, 3}, P::kFaint);
@@ -656,7 +721,7 @@ bool goes_large(const Model& m) {
   using V = Model::Vis;
   if (!m.large) return false;
   if (m.vis == V::List) return m.rows[0][0].label.empty() || m.view != m.device;
-  return m.vis != V::Help && m.vis != V::Text && m.vis != V::Grid && m.vis != V::Scenes && m.vis != V::Steps;  // those are the picture
+  return m.vis != V::Help && m.vis != V::Text && m.vis != V::Grid && m.vis != V::Values && m.vis != V::Scenes && m.vis != V::Steps;  // those are the picture
 }
 }  // namespace
 

@@ -113,13 +113,13 @@ This page is **ENVELOPE**, a note's loudness from start to finish. K1 picks what
 
 **Press KNOB FX.**
 
-![EFFECTS, slot 2 GRAINS OFF, B3 says BYPASSED](img/start-15-effects.png)
+![EFFECTS: the chain along the top, LATTICE on and the rest off, with GRAINS picked; B3 says TURN ON](img/start-15-effects.png)
 
-**EFFECTS** is the track's chain: the engine first, then GRAINS, RESONATOR, DRIVE and ECHO. They all start switched off. A track should sound like its engine until you decide otherwise, and switched-off effects cost nothing.
+**EFFECTS** is the track's chain: the engine first, then GRAINS, RESONATOR, DRIVE and ECHO. The chain is along the top: a filled square is on, a hollow one off. They all start off. A track should sound like its engine until you decide otherwise, and switched-off effects cost nothing.
 
 **Turn the ENCODER to ECHO and press B3.**
 
-![5 ECHO with its tap picture, ECHO ON](img/start-16-echo-on.png)
+![ECHO, filled in on the chain, with its taps drawn below; ECHO IS ON](img/start-16-echo-on.png)
 
 The ENCODER walks the chain, and B3 switches the selected effect on or off. The pads still play the track, so you can hear what you're turning. To jump straight to a slot, hold KNOB FX and tap its pad.
 
@@ -189,33 +189,43 @@ PAD BANK changes track from any screen, so you never have to go home to switch. 
 
 **Push the ENCODER to set step 1. Turn four clicks and push, four more and push, three more and push.**
 
-![STEPS for LATTICE: steps 1, 5, 9 and 12 set; NOTE 0, VEL 80, LENGTH 90%](img/start-26-steps.png)
+![STEPS for LATTICE: steps 1, 5, 9 and 12 filled in, TIMBRE on each step below, and the sound's own six settings](img/start-26-steps.png)
 
-That's a four-step pattern, written with the ENCODER alone. The pads do the same thing faster (each pad is a step), but nothing here needs them. On STRIKE it opens on the drum you hit last: hit the snare, press SEQ, and the pads are the snare's sixteen steps. The knobs set the selected step's NOTE, VEL and LENGTH; SHIFT gives CHANCE, COND and NUDGE.
+That's a four-step pattern, written with the ENCODER alone. The pads do the same thing faster (each pad is a step), but nothing here needs them. On STRIKE it opens on the drum you hit last: hit the snare, press SEQ, and the pads are the snare's sixteen steps. The knobs still shape the sound, just as they did on SOUND. B3 switches them to the step's NOTE, VEL and LENGTH.
 
 **Hold the ENCODER's push and turn K2.**
 
-![LOCK · STEP 12: TIMBRE* 8.00, 1/8 LOCKS](img/start-27-lock.png)
+![STEP 12: TIMBRE has a star, and a taller bar on step 12 of the sixteen](img/start-27-lock.png)
 
-While the push is held, the knobs set the sound's own settings for that one step: a **lock**. Here step 12 plays with TIMBRE at 8.00, and the `*` marks a locked setting. Up to eight locks per step.
+While a step is held (by its pad, or the push), the same knobs change **only that step**. The `*` marks a setting that's its own here, and the bars show that setting on all sixteen. Up to eight a step.
+
+For chords, press SEQ RECORD while it's stopped, play one, let go, and play the next: each goes in the next step. Hold a chord and turn the ENCODER for how many steps it lasts.
+
+![STEPS with REC on: a chord is held, and LASTS 4 STEPS](img/flow-write.png)
+
+Press SEQ RECORD again and the pads are steps. **Press B3 twice for VALUES**, one setting across every step: K1 picks which, a pad picks the step, K2 sets it.
+
+![VALUES for LATTICE TIMBRE: sixteen bars, four with values of their own and step 9 picked](img/flow-values.png)
+
+**Press B3 once more** for the sound again.
 
 **Let go, hold SHIFT and press SEQ** (STEP EDIT is printed under it).
 
-![STEP EDIT, step 12 of LATTICE: one large row of steps, NOTE, VEL and LENGTH; B1 PAGE, B2 LOCKS, B3 TURN OFF](img/start-28-step-edit.png)
+![STEP EDIT, step 12 of LATTICE: the same screen, with step 12 boxed](img/start-28-step-edit.png)
 
-**STEP EDIT** is one step in detail. Here a pad picks a step and plays it, and never switches it on or off, so you can look around a pattern without changing it. B1 turns through everything a step has, B2 opens its locks without holding anything, and B3 turns the step on or off. SEQ goes back to the grid.
+**STEP EDIT** is the same screen with a step held for you. A pad picks a step and plays it, and never switches it on or off, so you can look around a pattern without changing it. The knobs change the picked step, and a push turns it on or off. SEQ goes back to the grid.
 
 ## 13. Press it to tape
 
 To play it in instead, press SEQ RECORD, then PLAY, and play the pads. On a synth the pattern gets longer as you go, up to 8 bars, and SEQ RECORD again ends it at 1, 2, 4 or 8. On drums it goes round at the length it has, so you can pile hits up. How you leaned on each note is written too.
 
-**Press SAMPLE to come home, let the pattern play for a bar or two, and press LOOP.**
+**Press SAMPLE to come home, let the pattern play for a bar or two, and press LOOP twice.** The first opens RECORD, so you can see what the second does.
 
-![PRESSED 1 BAR, on SOUND for LATTICE; the bottom line now says TAPE x1](img/start-29-press.png)
+![RECORD, PRESSED 1 BAR: the steps are on the tape now, and B2 LIFT brings them back](img/start-29-press.png)
 
 Every track has a **tape**: a loop beside its engine. LOOP presses the last bars the track played onto it, in time, and takes the steps off the engine. It sounds the same, but the engine is free now: play something over the loop and press again for a second layer, or pick another sound with B3 and layer that. Nothing has to be armed, because CHISEL always keeps the last half minute.
 
-**Press SAMPLE RECORD to see it.**
+**This is the tape** (SAMPLE RECORD opens it from anywhere).
 
 ![RECORD for track 2: the loop's waveform with the playhead, TAPE 1 BAR 1 LAYER; FROM INPUT, BARS AUTO 1, TAPE 100](img/start-30-tape.png)
 

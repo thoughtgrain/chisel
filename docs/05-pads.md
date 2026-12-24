@@ -99,6 +99,15 @@ On LOOPER and STREAM the pads are where the loop is: pad 8 (or 16, for VELOCITY)
 
 ## STEPS · SEQ
 
-The screen shows the whole pattern (or every STRIKE voice) while the pads hold one page. Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers; B1 shows the next 16 (up to 128). Full = accented, mid = on, low = off, low white = a trigless lock, dark = past the end; the playing step is white. Tap to toggle; hold a pad and turn a knob to lock. −/+ or K1 pick the drum (STRIKE), B2 opens GEN, and SHIFT + B3 is FILL. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. SHIFT + B3 there is PRINT. On STREAM and LOOPER the pads stay dark: they take no steps.
+Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers. −/+ show the 16 before or after (up to 128).
 
-In **STEP EDIT** (SHIFT + SEQ) the white pad is the step on the screen. Tapping one picks it, and plays it when the sequencer is stopped.
+| Pad | The step |
+| --- | --- |
+| Dark | Empty, or past the end |
+| Track color, full | Plays |
+| Track color, low | A longer note is still sounding |
+| White, low | Another drum plays here, or only a setting changes |
+| White, full | Held or picked, or the one playing. Mid when what's playing there is nothing |
+| Red | Being recorded |
+
+Tap to add or take away. Hold one and turn a knob to change only that step; hold one and tap a later one, and its note lasts until there. With SAMPLE held, or SEQ RECORD on, the pads play the sound instead, and light as they do on SOUND. In **STEP EDIT** and **VALUES** a pad picks a step, and plays it when the sequencer is stopped. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. On STREAM and LOOPER the pads stay dark: they take no steps.

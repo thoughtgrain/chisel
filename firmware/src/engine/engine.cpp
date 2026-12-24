@@ -796,7 +796,7 @@ void Engine::run_sequencer(double song_from, double song_to) {
           const int note = row + (s.accent ? 8 : 0);
           play_on(tr, note, vel);
           // A drum step is a tap, let go at once, unless its LENGTH runs past the step: then the pad is held.
-          const double steps = s.on ? static_cast<double>(kGates[std::clamp(s.gate, 0, kGateCount - 1)]) : 0;
+          const double steps = s.on ? static_cast<double>(s.steps()) : 0;
           if (steps > 1) lean(tr, s, note, org + at, steps * sd);
           tr.pending_off.push_back({note, org + at + (steps > 1 ? steps * sd : tr.arp.on ? sd * 0.9 : 0.02), 0});
           for (int r = 1; r < hits; ++r) {
@@ -806,7 +806,7 @@ void Engine::run_sequencer(double song_from, double song_to) {
           }
           continue;
         }
-        const double gate = std::min(static_cast<double>(kGates[std::clamp(s.gate, 0, kGateCount - 1)]) * sd, hits > 1 ? sd / hits * 0.9 : 1e9);
+        const double gate = std::min(static_cast<double>(s.steps()) * sd, hits > 1 ? sd / hits * 0.9 : 1e9);
         int notes[kChord] = {s.note, s.chord[0], s.chord[1], s.chord[2]};
         for (int r = 0; r < hits; ++r) {
           const double on_at = org + at + sd * r / hits;
@@ -924,7 +924,7 @@ void Engine::record_release(int t, int note) {
     int best = 0;
     for (int g = 0; g < kGateCount; ++g) if (std::fabs(static_cast<double>(kGates[g]) - held) < std::fabs(static_cast<double>(kGates[best]) - held)) best = g;
     if (st.on) {
-      st.gate = best;
+      st.gate = best; st.span = 0;
       // how it was leaned on, across the length the step will play
       uint8_t most = 0;
       for (int i = 0; i < r.n; ++i) most = std::max(most, r.press[static_cast<size_t>(i)]);
