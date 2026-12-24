@@ -66,6 +66,27 @@ scaled, on knob move (pos, last):
 
 One job everywhere, as on stock, picked with **SHIFT + pad 9**: TRACK LEVEL (the default), SCENE MORPH, MACRO (the selected one), APX on the focused track's engine, or MAIN LEVEL. It takes over the same way the knobs do. In BROWSE and PROJECT it scrolls the list.
 
+## The flow
+
+One path runs through CHISEL, and the same few rules hold all the way along it: **pick a sound, shape it, sequence it, change single steps, add effects, print it.**
+
+| I want to | I press | What's under my hands |
+| --- | --- | --- |
+| Pick a sound | SAMPLE, then B3; or SAMPLE SELECT for a file | The pads play it |
+| Shape it | K1–K3, B1/B2 for more | The same |
+| Sequence it | SEQ | The pads are steps, and **the knobs still do what they just did** |
+| Change one step | Hold it, turn a knob | The same knobs, for that step only |
+| Add effects | KNOB FX | The pads play it again, and the whole chain is on the screen |
+| Sequence an effect | SEQ, from there | That effect's knobs, step by step |
+| Print it | SAMPLE RECORD, then B3 | The track's tape |
+
+Before this, each screen had ideas of its own. In STEPS a knob set a note until I held a step, when it silently became a different knob. That's why locks felt broken: the screen said VEL and TIMBRE moved. So now:
+
+- **A knob does what's written above it**, whether or not I'm holding something. Holding a step narrows *what* it changes, never *which* setting.
+- **What I was shaping comes with me.** SEQ from SOUND or EFFECTS opens on that same page.
+- **What I last played is what a step writes**, chords and all.
+- **B1 and B2 are always the page before and after**, and B3 is this screen's own button.
+
 ## HELP and the MENU
 
 **SHIFT + ENCODER PUSH opens the MENU**: every SHIFT job by name, each with its shortcut beside it, HELP first. So SHIFT + push, push is HELP, and every printed SHIFT job is two turns and a push away without knowing which pad it lives under.
@@ -86,7 +107,7 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 | STRETCH | Slices with CHOP |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
-Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever I was in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where I can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE). SHIFT + SAMPLE is **INPUT CONFIG** (below).
+Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever I was in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where I can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE); on an engine with nothing to loop it opens RECORD, where LOOP again presses to tape. SHIFT + SAMPLE is **INPUT CONFIG** (below).
 
 The last pages are the same on every synth, so they're always the same number of presses back from the first: **B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE**. STRIKE has TOUCH and LEAN, because its drums don't take a second sound and each has its own DECAY. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.
 
@@ -224,9 +245,13 @@ The track's chain. The pads keep playing the sound, so I hear what I turn. **Hol
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 bypasses it. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: CHISEL replaces that app, so it can't host them.
+B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: CHISEL replaces that app, so it can't host them.
 
 Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
+
+**What's on.** The chain runs along the top, left to right as the sound goes through it. A filled square is on, a hollow one off, and the one I'm on is inverted. Turning a knob of an effect that's off says so.
+
+**From SOUND: SHIFT + B2, MAP.** The knobs then choose what a modulator moves, on the sound itself, and the ENCODER picks which modulator. B3 SET UP opens its settings and B2 ends it. A setting that's being moved wears the modulator's shape beside its name.
 
 **Modulators.** WAVE, RANDOM, FOLLOW, ADSR or SEQ, with RATE, AMOUNT, SHAPE and GLIDE on the knobs. B1 is UNMAP (on a SEQ it's STEPS: its sixteen values on pads 1–12, hit harder for more; ERASE + B1 unmaps it), B2 goes back to the chain, B3 switches bipolar and unipolar. A SEQ runs on its own clock, so a 5-step SEQ over a 16-step pattern drifts against it on purpose.
 
@@ -262,25 +287,58 @@ Tap an empty pad to store, which starts the new scene as a copy of this one; tap
 
 ### STEPS · SEQ
 
-The track's pattern, a step to a pad. On STRIKE it opens on the drum I hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and once more comes home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
+The track's pattern, a step to a pad, with its sound still under the knobs. On STRIKE it opens on the drum I hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and once more comes home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
 
-The pads are 16 steps; **B1** turns to the next 16 (SHIFT + B1 is ROWS: every row, or 4, 2 or 1 larger). On STRIKE, −/+ or K1 pick the drum. The ENCODER selects a step, and **a push toggles it**, so a pattern can be written without a pad.
+**What the lights say.** A dark pad is an empty step and a bright one plays. I had empty steps glowing dimly in the same color, and on real pads the two looked alike.
 
-| | K1 | K2 | K3 |
-| --- | --- | --- | --- |
-| | NOTE (STRIKE: VOICE) | VEL | LENGTH |
-| SHIFT | CHANCE | COND | NUDGE |
-| B3 MORE | RATCHET | CHORD | ACCENT |
-| B3 MORE + SHIFT | STEPS | SPEED | SWING |
-| B3 again, PRESSURE | PRESS | SHAPE | LENGTH |
+| Pad | The step |
+| --- | --- |
+| Dark | Empty |
+| Track color, full | Plays |
+| Track color, low | A longer note is still sounding |
+| White, low | Another drum plays here, or only a setting changes |
+| White, full | The one I'm holding, or the one playing |
 
-COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass A of every B). SHIFT + B3 is FILL. CHORD stacks up to three more notes, scaled to the track's tuning.
+**Writing steps, three ways.**
 
-**Pressure.** Each step can lean on its note while it lasts, as a finger does on a pad, and the picture draws how. SEQ RECORD writes it as PLAYED. Without pressure pads, PRESS sets how hard and SHAPE is RISE, FALL, SWELL or WAVES. What leaning does is up to TOUCH and 2ND. A drum step has to be longer than 1, because a tap can't lean.
+1. **Tap.** An empty step gets what I last played: a note, or a chord of up to four. The bottom line says what (`TAP ADDS 0 +2 +4`). Tap again to take it away. To pick another note or drum without leaving, **hold SAMPLE** and the pads are the instrument until I let go. With SAMPLE held the ENCODER does it too.
+2. **Start and end.** Hold the step where a note starts and tap the one where it ends. The same end again makes it one step. The end can be on another page: keep holding, press +, tap.
+3. **Chord after chord.** Press **SEQ RECORD** with the sequencer stopped. The pads become the instrument, and whatever I play goes into the current step when I let go, then the cursor moves on. Holding the chord and turning the ENCODER sets how many steps it lasts, and that stays for the next one. Turning it with nothing held leaves a gap. Drums hit together land together. Leaning on the pads is written too. SEQ RECORD again, and the pads are steps.
 
-**STEP EDIT · SHIFT + SEQ.** One step in detail, for changing a pattern that's already there. A pad **picks** a step, and plays it when the sequencer's stopped, but never turns it on or off. The ENCODER goes to the step before or after. B1 turns through the settings above (the note, the extras, PRESSURE), **B2 LOCKS** opens the sound's own settings for this step with nothing to hold, and **B3** or a push turns the step on or off. SEQ goes back to the grid.
+**Past sixteen.** − and + go to the 16 steps before or after, and the ENCODER crosses over by itself. **+ on the last ones asks, and + again adds 16 more.** ERASE + − takes the last 16 off.
 
-**Locks.** Hold a step (its pad, or **the ENCODER's push**) and turn a knob: that value is locked on that step. The screen stays on the grid until a knob turns, then shows LOCK, starting with the sound itself. Turning the ENCODER while holding a pad picks the device. Up to 8 locks a step; a step with locks and no note changes the sound without playing. ERASE + a knob while holding removes one.
+**One step.** Hold it and turn a knob. The screen says `STEP 5`, the labels stay as they were, and the value I turn gets a `*`. While the sequencer's stopped the step also sounds for as long as I hold it, with its own settings, so I hear what I'm turning. Up to 8 settings a step, on any device: the ENCODER, with a step held, goes from the sound to its effects. A step with a setting and no note changes the sound without playing. ERASE and a knob puts one back, and with no step held, ERASE and a knob makes that setting the same on every step.
+
+A step's own setting lasts until the next step that plays, so a long note keeps it all the way.
+
+**B3 picks what the knobs set:**
+
+| B3 | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| SOUND | As on SOUND or EFFECTS | | | | | |
+| NOTE 1 | NOTE (STRIKE: VOICE) | VEL | LENGTH | CHANCE | COND | NUDGE |
+| NOTE 2, MORE | RATCHET | CHORD | ACCENT | STEPS | SPEED | SWING |
+| NOTE 3, PRESSURE | PRESS | SHAPE | LENGTH | | | |
+| VALUES | Which setting | This step's | The rest's | | | |
+
+**VALUES is one setting across all sixteen steps**, as bars. It's how I sequence a filter the way I'd sequence notes. K1 (or B1/B2) goes through everything a step can have: VEL, LENGTH, CHANCE, RATCHET, NUDGE and PRESS, then every setting of the sound and of each effect. It opens on the one I turned last. A solid bar is a step with a value of its own, and a thin line is a step that follows the rest. The pads and the ENCODER pick a step without adding or removing any, K2 sets it, and K3 moves all the ones that follow. ERASE + a pad puts a step back with the rest; ERASE + K2 does all of them.
+
+Under the grid on the other pages is a small version of the same: the setting I turned last, step by step.
+
+**Four ways to make a setting move**, since they overlap:
+
+| | Best for |
+| --- | --- |
+| Hold a step, turn | One or two steps that should be different |
+| VALUES | Seeing and drawing the whole line |
+| SEQ RECORD, PLAY, and turn | Playing it by hand |
+| A modulator (SHIFT + B2 on SOUND) | Movement that isn't tied to the steps, or drifts against them |
+
+COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass A of every B). CHORD stacks up to three more notes, scaled to the track's tuning. With SHIFT held, B1 is **FILL**, B2 is **ROWS** (every row, or 4, 2 or 1 larger) and B3 is **GEN**.
+
+**Velocity and pressure** are two things. VEL is how hard the note is hit, one number. PRESS is how it's leaned on while it lasts, a curve, and the PRESSURE page draws it. SEQ RECORD writes it as PLAYED. Without pressure pads, PRESS sets how hard and SHAPE is RISE, FALL, SWELL or WAVES. A step that has any gets a line along its floor on the grid. What leaning does is up to TOUCH, 2ND and LEAN. A drum step has to be longer than 1, because a tap can't lean.
+
+**STEP EDIT · SHIFT + SEQ** is the same screen with a step held for me, so it needs one hand. A pad or the ENCODER **picks** a step (a pad plays it too, when the sequencer's stopped), the knobs change only that one, and a push turns it on or off. SEQ goes back.
 
 **Live recording.** SEQ RECORD arms it. **REC LENGTH** (in METRONOME) decides how long a first take is:
 
@@ -290,9 +348,9 @@ COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass 
 
 A take lines up with the longest loop already playing, so PLAY starts them together. Recording over a pattern that has steps always goes round. While playing, pads write notes and their pressure, notes inside one step become a chord, and knob moves write locks. **REC QUANTIZE** (SHIFT + pad 10, or in METRONOME) puts notes on the nearest step, or, off, keeps how early or late they were as NUDGE. **TIME CORRECT** (SHIFT + pad 14) puts every note of the track back on its step. With COUNT-IN on, PLAY counts a bar in first. SHIFT + SEQ RECORD records the main output to a file instead.
 
-**Taking it back.** SHIFT + − undoes a recorded take (a pause of four seconds starts a new one), a toggled or cleared step, a paste and a press to tape. ERASE + SEQ clears all of the track's steps at once.
+**Taking it back.** SHIFT + − undoes a recorded take (a pause of four seconds starts a new one), a toggled or cleared step, a paste, a press to tape, and anything [ERASE](#erase) cleared.
 
-**GEN.** B2 opens GEN, the track's algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1, the ENCODER or −/+ turn them):
+**GEN.** SHIFT + B3 opens GEN, and SEQ goes back to the steps. It's the track's algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1/B2, the ENCODER or −/+ turn them):
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -375,6 +433,25 @@ SAMPLE SELECT lists the WAVs in `CHISEL/samples/` on the card (16, 24 or 32-bit,
 **STREAM records to the card.** On an empty STREAM, or one playing a file from the card, REC records a **take** straight to the card: `CHISEL/samples/TAKE-T3-001.wav` and on, 24-bit stereo, as long as you like (a WAV tops out at 4 GB, about 4½ hours). The audio thread only copies into a buffer; another thread writes the file, so a slow card drops frames rather than stalling the sound. The picture shows the take's level scrolling in and a tape counter, in red. REC again finishes the file and it plays straight away: from memory if it's under a minute, from the card if it's longer. RESAMPLE works here too, so a take can be another track or the main mix. Quitting mid-take still closes the file properly. A STREAM that already has a short sample in memory records into that sample, as before.
 
 **LOOPER's TAPE.** TAPE (row 2, K3) sets the longest a loop can be, from 1 second to 6 minutes (default 30 s). LENGTH is in bars at the tempo, from 1/64 up to 64 bars, or **FREE**: REC starts, and the next REC closes the loop at whatever length you played, like a classic looper, while the picture runs a tape counter. A LENGTH that would run past TAPE stops there and shows TAPE MAX, and a loaded file keeps its first TAPE seconds. A new loop is checked against the memory budget before it starts (6 minutes is 127 MB), and a long tape becomes real memory only as it's written, so starting one doesn't interrupt the sound; a FREE loop gives back the tape it didn't use.
+
+## ERASE
+
+**Hold ERASE and press the thing that should go.** While it's held, the screen says what that can be from here. SHIFT + − brings any of it back.
+
+| ERASE + | Clears |
+| --- | --- |
+| PAD BANK, or SAMPLE | The whole track: sound, steps, effects, mix and tape |
+| SEQ | Its steps |
+| KNOB FX | Its effects, back to the four every track comes with, off |
+| MUTE | Its mix, back to normal |
+| SAMPLE RECORD | Its tape |
+| A pad on SOUND or EFFECTS | Every step that plays that drum or note. The rest of a chord stays |
+| A pad in STEPS | That step. In VALUES, only the value |
+| A pad in SCENES | That scene |
+| A knob | That setting, back to where it started. In STEPS, every step's own value for it |
+| − in STEPS | The last 16 steps |
+
+There was no way to empty a track before this, and changing its sound left the old steps behind to play the new one. Keeping them is useful, so that still happens, but now it says so, and choosing EMPTY in the list of engines clears the track.
 
 ## Settings pages
 

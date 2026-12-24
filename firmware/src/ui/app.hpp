@@ -47,6 +47,8 @@ class App {
   void guard(bool on) { guard_ = on; }  // off for tests, which press things faster than hands can
   void take_knobs(Takeover how) { take_knobs_ = how; }
   void trace(bool on) { trace_ = on; }
+  struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
+  std::array<PadLook, 16> pad_lights() { return pad_looks(); }  // engine lock held
   int moves() const { return moves_; }  // say on stderr what moved the screen, and why (last-run.log on a unit)
   bool quit_requested() const { return quit_; }
   // A .syn or .efx as text, straight onto the focused track: for the browser. "" when it's
@@ -97,11 +99,11 @@ class App {
     std::shared_ptr<engine::Pattern> pattern; int gen_mode = 0;
     std::shared_ptr<engine::SceneSound> sound;  // LEAN: the track's whole sound, since a knob can switch an effect on
     std::array<float, engine::kTracks> sends{};
+    std::shared_ptr<engine::Gen> gen; std::shared_ptr<engine::Mix> mix; bool tape = false;  // ERASE: with the sound and the pattern, a whole track
     std::shared_ptr<std::vector<engine::SceneSound>> sounds;  // EVERYWHERE: what the other scenes had
     const char* what = "PRINT";  // what the pattern undo undoes
     bool lift = false;           // a press to tape
   };
-  struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
 
   // input
   void button(surface::Button b, bool down, int64_t now);
@@ -153,7 +155,7 @@ class App {
   void perform_pad(int pad, bool down, float vel);
   void mix_pad(int pad, bool down);
   void record_pad(int pad, bool down);
-  void step_pad(int pad, bool down);
+  void step_pad(int pad, bool down, bool push = false);
   void sound_model(screen::Model& m);
   void effects_model(screen::Model& m);
   void panel_model(screen::Model& m);
@@ -312,13 +314,45 @@ class App {
   void press_tape();
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
   void clear_steps();
+  // ERASE + the button of what should go (erase_view.cpp)
+  void keep_track(const char* what);
+  void clear_track();
+  void clear_effects();
+  void clear_mix();
+  void clear_tape_here();
+  void clear_note(int pad);
+  std::string erase_text() const;
   void sound_everywhere();               // SCENES, SHIFT + B2: this track's sound in every scene
   void say_take(int t);
   bool pads_play() const { return view_ == View::Sound || view_ == View::Effects; }
   void open_steps(bool edit);
-  void step_edit_pad(int p, bool down);
   void toggle_step(int idx);
-  void lock_latch(bool on);
+  int lock_step() const { return held_step_ >= 0 ? held_step_ : step_edit_ ? step_sel_ : -1; }  // the one step the knobs change, or -1: the sound itself
+  bool step_shapes() const { return view_ == View::Step && !gen_page_ && !step_note_; }          // STEPS, and the knobs are the sound's
+  void hear_step(bool on);
+  // VALUES (values_view.cpp): one setting across the steps
+  struct ValueOf { int pos = -1, param = 0; bool operator==(const ValueOf&) const = default; };  // pos -1: the notes' own
+  std::vector<ValueOf> values() const;
+  ValueOf value_now() const;
+  void value_step(int dir);
+  std::optional<KnobTarget> value_target(int col);
+  void value_knob(int col, float pos01);
+  void value_clear(int step);
+  void value_model(screen::Model& m);
+  bool writing() { return view_ == View::Step && e_.seq_rec && !gen_page_ && step_sequenced(); }  // SEQ RECORD in STEPS: the pads are the sound, and what they play is written
+  void write_down();
+  bool any_note_held() const { return std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }); }
+  bool runs_free_now() { const auto* s = e_.track(t_).source(); return s && (s->id() == "stream" || s->id() == "looper"); }
+  bool step_sequenced_or_loop() { const auto* s = e_.track(t_).source(); return s && s->id() != "empty"; }
+  void let_go_of_step();                 // whatever pad or push held a step doesn't any more
+  void remember_note(int i, int note);
+  void put_hand(engine::Step& st);
+  std::string hand_text() const;
+  bool borrowed(int64_t now) const {     // STEPS with SAMPLE held: the pads are the instrument again, for picking a note or a drum
+    const auto& t = taps_[static_cast<size_t>(surface::Button::Sample)];
+    return view_ == View::Step && t.down && held_for_pads(t.doubt, t.at, now);
+  }
+  void chain_strip(screen::Model& m);
   void play_note(int note, float vel);   // plays it, and records it when SEQ RECORD is on
   void finish_main_record(std::unique_lock<std::mutex>& g);
   void lift_tape();
@@ -375,7 +409,24 @@ class App {
   int step_page_ = 0, held_step_ = -1;
   int step_more_ = 0;  // B3 MORE: 1 = RATCHET CHORD ACCENT / STEPS SPEED SWING, 2 = PRESSURE
   bool take_open_ = false; // a take is running on: say so when it ends
-  bool held_edited_ = false, lock_latched_ = false;
+  bool held_edited_ = false;
+  int held_pad_ = 0;             // the pad holding it, or 17: the ENCODER's push
+  int64_t held_at_ = 0;
+  std::vector<int> hearing_;     // the held step's notes, while it's heard
+  std::array<uint8_t, 16> press_now_{};     // how hard each pad is leaned on
+  std::vector<uint8_t> write_press_;        // the same, while a step is being written
+  int note_lane_ = 1;            // STEPS, NOTE: the setting drawn across the steps
+  int64_t longer_at_ = -100000;  // + on the last steps: again soon adds sixteen
+  int write_len_ = 1;            // SEQ RECORD in STEPS, stopped: how many steps each note I play lasts
+  std::array<float, 16> write_hits_{};  // and on STRIKE, the drums hit together: how hard, 0 = not
+  bool step_vals_ = false;       // STEPS: VALUES
+  ValueOf value_{};
+  bool step_note_ = false;       // STEPS: the knobs set the step's note, not the sound
+  int lane_param_ = -1;          // STEPS: the setting drawn across the steps, the last one turned
+  std::string lane_of_;
+  std::array<int, engine::kChord> hand_{};  // what I last played together: what a step writes
+  int hand_n_ = 0;
+  std::string hand_of_;
   int step_rows_ = 0;
   bool gen_page_ = false;  // STEPS: B2 shows the track's GEN
   bool mod_steps_ = false;  // EFFECTS: a SEQ modulator's 16 values on the pads

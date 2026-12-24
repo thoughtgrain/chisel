@@ -66,6 +66,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: make test
-      - name: Long random sessions, where the screen may only move for a reason
-        run: make walk
+          fetch-depth: 0 # to compare with what was there before
+      # A push or pull request runs the tests for the screens it touches (tests/changed.py).
+      - name: What this change touches
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
+          make check SINCE="$BEFORE"
+      # The "Run workflow" button runs all of it.
+      - name: Everything
+        if: github.event_name == 'workflow_dispatch'
+        run: make test && make walk

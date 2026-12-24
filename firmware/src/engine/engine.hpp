@@ -69,6 +69,7 @@ struct Step {
   int shape = 0;                   // index into kChordShapes, or kChordRec
   float vel = 0.8f;
   int gate = 4;                    // index into kGates
+  int span = 0;                    // steps from this one to the end I tapped, or 0: gate says
   int prob = 100;                  // percent
   int cond = 0;                    // index into kConds
   int micro = 0;                   // -12..+12, in 24ths of a step
@@ -77,6 +78,7 @@ struct Step {
   int lean_shape = 0;              // index into kLeans
   std::array<uint8_t, kLeanPoints> curve{};  // PLAYED: what the finger did, across the note
   float pressure(float x) const;   // 0-1, x = how far through the note
+  float steps() const { return span > 0 ? static_cast<float>(span) : kGates[std::clamp(gate, 0, kGateCount - 1)]; }  // how long it lasts
 };
 
 // A parameter lock: one lane device's parameter held at a value while its step plays.
@@ -332,6 +334,7 @@ class Engine {
   int rec_length = kRecAuto;
   bool runs_on(int t) const;   // would a take started now on this track run on?
   void end_take(int t);        // it's as long as what was played: 1, 2, 4 or 8 bars
+  void hear_locks(int t, int step) { apply_locks(track(t), step); }  // a step held while stopped: its own sound
   void release_locks(int t);  // drop applied locks (stop, edits)
 
   // scenes
@@ -447,6 +450,7 @@ class Engine {
   bool lift(int t, bool* steps_back = nullptr);
   void load_tape(int t, dsp::SamplePtr s, int bars);
   void clear_tape(int t);
+  bool has_steps(const Track& tr) const;
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
  private:
@@ -466,7 +470,6 @@ class Engine {
   void lean(Track& tr, const Step& s, int note, double at, double len);
   void run_leans(double at);
   void lean_on(Track& tr, int note, float p);
-  bool has_steps(const Track& tr) const;
 
   std::mutex m_;
   std::array<Track, kTracks> tracks_;

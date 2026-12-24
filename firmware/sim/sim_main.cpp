@@ -362,7 +362,8 @@ int run_guide(const std::filesystem::path& out) {
     app.tick(t_ms);
     chisel::screen::render(canvas, app.model());
     char name[96];
-    std::snprintf(name, sizeof name, "start-%02d-%s.png", ++n, id.c_str());
+    if (id[0] == '+') std::snprintf(name, sizeof name, "flow-%s.png", id.c_str() + 1);  // beside the walkthrough, not numbered in it
+    else std::snprintf(name, sizeof name, "start-%02d-%s.png", ++n, id.c_str());
     canvas.save_png((out / name).string());
     std::printf("%-28s view=%d track=%d  %s\n", name, static_cast<int>(app.view()), app.track(), app.overlay().c_str());
   };
@@ -431,8 +432,26 @@ int run_guide(const std::filesystem::path& out) {
   feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
   feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(press(Button::Seq));  // one step in detail
-  feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
-  feed(press(Button::SampleRecord)); calm(); shot("tape");
+  {  // the same screen, further in
+    auto on = [&](int p) { feed(std::vector<uint8_t>{0x99, chisel::surface::kPadNotes[static_cast<size_t>(p - 1)], 100}); };
+    auto off = [&](int p) { feed(std::vector<uint8_t>{0x89, chisel::surface::kPadNotes[static_cast<size_t>(p - 1)], 0}); };
+    feed(cat({btn(Button::Erase, true), press(Button::Seq), btn(Button::Erase, false)}));
+    feed(press(Button::Stop)); for (int k = 0; k < 20; ++k) feed(ccw);
+    feed(press(Button::SeqRecord)); calm();
+    on(1); on(3); on(5); for (int k = 0; k < 3; ++k) feed(cw); run(0.4); shot("+write"); off(1); off(3); off(5); run(0.3);
+    for (int root : {2, 3, 1}) { on(root); on(root + 2); on(root + 4); run(0.3); off(root); off(root + 2); off(root + 4); run(0.3); }
+    calm(); shot("+written"); feed(press(Button::SeqRecord)); calm();
+    for (int p : {1, 5, 9, 13}) { on(p); feed(cc(17, 64)); feed(cc(17, static_cast<uint8_t>(40 + p * 5))); run(0.1); off(p); }
+    calm(); shot("+sound");
+    on(5); run(0.3); shot("+hold"); off(5); calm();
+    feed(press(Button::B3)); calm(); shot("+note");
+    feed(press(Button::B3)); calm(); for (int k = 0; k < 4; ++k) feed(cw); feed(cc(17, 90)); feed(cc(17, 120)); calm(); shot("+values");
+    feed(press(Button::B3)); feed(press(Button::Sample)); calm();
+    feed(shifted(press(Button::B2))); feed(cc(17, 60)); feed(cc(17, 90)); calm(); shot("+map"); feed(press(Button::B2)); calm(); shot("+marks");
+    feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
+  }
+  feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
+  calm(); shot("tape");
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
   feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
@@ -573,7 +592,7 @@ int run_touch(const std::filesystem::path& out) {
     Session s;
     s.feed(press(Button::Play));
     mark(s, "STRIKE plays its steps"); s.run(5.217);
-    s.feed(press(Button::Loop)); mark(s, "LOOP: pressed. The tape plays, STRIKE is free"); shot(s, "pressed"); s.run(1.2);
+    s.feed(press(Button::Loop)); s.feed(press(Button::Loop)); mark(s, "LOOP twice: pressed. The tape plays, STRIKE is free"); shot(s, "pressed"); s.run(1.2);
     s.feed(press(Button::SampleRecord)); s.run(1.0); shot(s, "tape");
     { auto g = s.e.lock(); s.e.replace(0, 0, "lattice"); s.src(0).touch_set(D::kTime, 0.35f); }
     s.feed(press(Button::Sample)); s.run(0.41);

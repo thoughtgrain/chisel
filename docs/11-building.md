@@ -76,6 +76,12 @@ Why this shape:
 - **The screen is slow, so draw less.** At about 20 full frames per second, the renderer only sends the rectangles that changed: a value, a bar, a moving playhead. That also keeps the flash rule (no more than 3 flashes a second) easy to keep.
 - **Core 0 is left for the UI and Linux.** The DSP budget in the spec becomes a real number: **100% means roughly 70% of three cores' time in each period**, leaving headroom for the scheduler. Every cost in [Devices](07-devices.md) is still an estimate until it's profiled, but now there's a clock to profile against.
 
+### Testing only what changed
+
+`make check` looks at which files I've touched and runs the tests for those screens, and nothing else. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. `make test` and `make walk` are still everything, from a button on GitHub or here, for the changes that sit under all of it.
+
+The slow part is a matrix of every knob and pad on every engine, so it's cut up by screen: `screens:steps`, `screens:effects`, `screens:sound` and so on.
+
 ### The source tree
 
 CHISEL is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits 11 devices and 23 effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).

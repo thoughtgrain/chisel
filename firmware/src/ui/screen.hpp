@@ -15,6 +15,7 @@ struct Cell {
   std::string label;   // at most 8 characters
   std::string value;   // at most 6 characters
   float bar = -1.0f;   // 0..1, or < 0 for no bar
+  int mods = 0;        // which modulators move it: bits for △ □ ⬡ ○ and LEAN
   float knob = -1.0f;  // where the physical knob sits while it hasn't caught the value yet
 };
 
@@ -29,7 +30,7 @@ struct Model {
   std::array<std::string, 3> b;  // what B1-B3 do now; "" or "—" for nothing
   int b_on = -1;             // which B label is inverted (the only on-state B buttons have)
   // The visual zone (90 px). One of these, chosen by vis:
-  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, Grid, Arp, List, Help, Tape, Press } vis = Vis::Text;
+  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, Grid, Arp, List, Help, Tape, Press, Values } vis = Vis::Text;
   std::string visual_big;    // Text: one big line and a few small ones
   std::vector<std::string> visual_lines;
   dsp::Visual dv;            // Device: the device's picture
@@ -42,6 +43,14 @@ struct Model {
   std::vector<int> grid;
   int grid_rows = 0, grid_row_sel = -1, grid_col_sel = -1;
   std::vector<std::string> grid_labels;
+  // STEPS: one setting across the sixteen steps, under the grid. -1: as the sound has it (lane_base); -2: past the end
+  std::vector<float> lane;
+  float lane_base = 0;
+  std::string lane_label;
+  // EFFECTS: the chain, above the picture
+  std::vector<std::string> chain;
+  std::vector<bool> chain_on;
+  int chain_sel = -1;
   // Arp: the rhythm (grid, one row of up to 32) over a trail of the notes it played:
   // (column 0-31, oldest to now; pitch 0-1). Labels: the lowest and highest note.
   std::vector<std::pair<int, float>> trail;

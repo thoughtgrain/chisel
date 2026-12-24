@@ -85,7 +85,6 @@ void App::set_view_quietly() {  // engine lock held: whatever was open closes
   panel_ = Panel::None;
   help_ = false; mod_edit_ = false; mod_steps_ = false; fx_add_ = false;
   slot_held_ = mod_held_ = held_step_ = -1;
-  lock_latched_ = false;
   for (auto& k : knob_) k = Pickup{};
 }
 

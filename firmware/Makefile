@@ -12,7 +12,7 @@
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
-             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
+             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
              src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp \
              src/engine/midi_router.cpp src/engine/tape.cpp src/hal/midi_ports.cpp src/modules/compile.cpp src/modules/run.cpp src/modules/library.cpp
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
@@ -20,7 +20,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test walk sim guide touch tour device package fonts params clean web
+.PHONY: test check walk sim guide touch tour device package fonts params clean web
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -30,6 +30,18 @@ build/host/chisel-sim: $(SRC) sim/sim_main.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -O2 $(SRC) sim/sim_main.cpp -o $@ -lpthread
 
+# only what a change touches (tests/changed.py knows which files belong to which screen):
+#   make check                what's different from the last commit
+#   make check SINCE=main~3   or from any other
+#   make check ONLY="steps screens:steps"   or just these
+SINCE ?= HEAD
+check: build/host/chisel-tests build/host/chisel-walk
+	@set -e; plan="$(if $(ONLY),$(ONLY) |,$$(python3 tests/changed.py --since $(SINCE)))"; t="$${plan%%|*}"; w="$${plan#*|}"; \
+	echo "tests: $${t:-none}"; echo "random sessions: $${w:-none}"; \
+	case "$$t" in ALL*) ./build/host/chisel-tests ;; *[a-z]*) ./build/host/chisel-tests $$t ;; esac; \
+	for id in $$w; do for how in shaky hands; do ./build/host/chisel-walk $$id 20000 $$how 2>/dev/null; done; done
+
+# everything
 test: build/host/chisel-tests
 	./build/host/chisel-tests
 
