@@ -11,7 +11,7 @@ void Arp::hold(int note, float vel) {
   if (latch && stale_latch_) { nheld_ = 0; stale_latch_ = false; }  // a fresh chord after letting go
   ++down_;
   for (int i = 0; i < nheld_; ++i)
-    if (held_[static_cast<size_t>(i)].note == note) { held_[static_cast<size_t>(i)].vel = vel; ++held_[static_cast<size_t>(i)].count; return; }
+    if (held_[static_cast<size_t>(i)].note == note) { if (held_[static_cast<size_t>(i)].count == 0) held_[static_cast<size_t>(i)].heard = false; held_[static_cast<size_t>(i)].vel = vel; ++held_[static_cast<size_t>(i)].count; return; }
   if (nheld_ == static_cast<int>(held_.size())) return;
   held_[static_cast<size_t>(nheld_++)] = Held{note, vel, order_++, 1};
 }
@@ -21,7 +21,9 @@ void Arp::release(int note) {
   if (latch) { if (down_ == 0) stale_latch_ = true; return; }
   for (int i = 0; i < nheld_; ++i)
     if (held_[static_cast<size_t>(i)].note == note) {
+      if (held_[static_cast<size_t>(i)].count == 0) return;
       if (--held_[static_cast<size_t>(i)].count > 0) return;  // a key and a step both held it
+      if (!held_[static_cast<size_t>(i)].heard) { held_[static_cast<size_t>(i)].waited = 0; return; }  // a tap: it plays once first
       for (int k = i; k + 1 < nheld_; ++k) held_[static_cast<size_t>(k)] = held_[static_cast<size_t>(k + 1)];
       --nheld_;
       return;
@@ -103,9 +105,16 @@ void Arp::run(double from, double to, int period, bool drums, std::vector<ArpEve
     for (int k = 0; k < nheld_; ++k) pool.push_back(h[static_cast<size_t>(k)].note + o * period);
   for (int k = 0; k < nheld_; ++k) vel = std::max(vel, h[static_cast<size_t>(k)].vel);
 
-  for (auto k = static_cast<int64_t>(std::ceil(from / div - 1e-9)); static_cast<double>(k) * div < to; ++k) {
+  auto tidy = [&] {  // taps that have had their turn, or waited long enough for one
+    int n = 0;
+    for (int i = 0; i < nheld_; ++i) { auto& x = held_[static_cast<size_t>(i)]; if (x.count > 0 || (!x.heard && ++x.waited <= 8)) held_[static_cast<size_t>(n++)] = x; }
+    nheld_ = n;
+  };
+  from -= shift_; to -= shift_;
+  for (auto k = std::max<int64_t>(0, static_cast<int64_t>(std::ceil(from / div - 1e-9))); static_cast<double>(k) * div < to; ++k) {
     const double t0 = static_cast<double>(k) * div;
-    if (t0 < from || k <= k_last_) continue;
+    if (t0 < from - 1e-9 || k <= k_last_) continue;
+    if (nheld_ == 0) break;
     k_last_ = k;
     const int idx = static_cast<int>(k % len);
     if (loop_len > 0 && k % loop_len == 0) rng_ = dsp::Rng(0xA5A5u + static_cast<uint32_t>(loop_len));  // LOOP: same choices again
@@ -113,12 +122,13 @@ void Arp::run(double from, double to, int period, bool drums, std::vector<ArpEve
       uint32_t flipped = pat_ ^ (1u << static_cast<int>(rng_.uni() * static_cast<float>(len)));
       if (flipped & ((len >= 32) ? 0xFFFFFFFFu : ((1u << len) - 1))) pat_ = flipped;
     }
-    if (!step_on(idx)) continue;
-    if (prob < 100 && rng_.uni() * 100.0f >= static_cast<float>(prob)) continue;
+    if (!step_on(idx)) { tidy(); continue; }
+    if (prob < 100 && rng_.uni() * 100.0f >= static_cast<float>(prob)) { tidy(); continue; }
     auto& notes = notes_;
     if (rep_ > 0 && !last_.empty()) { notes.assign(last_.begin(), last_.end()); --rep_; }
     else { pick(notes, pool, drums); rep_ = std::clamp(repeat, 1, 8) - 1; }
     last_.assign(notes.begin(), notes.end());
+    for (int i = 0; i < nheld_; ++i) for (int o = 0; o < octs; ++o) if (std::find(notes.begin(), notes.end(), held_[static_cast<size_t>(i)].note + o * period) != notes.end()) held_[static_cast<size_t>(i)].heard = true;
     auto& playing = sound_;
     playing.clear();
     for (int note : notes) {
@@ -148,8 +158,9 @@ void Arp::run(double from, double to, int period, bool drums, std::vector<ArpEve
       const double at = t0 + static_cast<double>(hz * 0.2f * rng_.uni()) * div;
       const float v = std::clamp(vel * (1.0f - hz * 0.4f * rng_.uni()), 0.05f, 1.0f);
       const double g = std::max(0.05, static_cast<double>(std::clamp(gate, 5, 200)) / 100.0) * div;
-      out.push_back({nn, v, at, at + g});
+      out.push_back({nn, v, at + shift_, at + shift_ + g});
     }
+    tidy();
   }
 }
 

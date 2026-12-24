@@ -18,6 +18,7 @@ Version 0.2 mirrors the S-4's own navigation, maps it onto the MPC Sample's prin
 13. [Your own synths and effects](13-modules.md): the `.syn` and `.efx` files, and everything they can say
 14. [Tutorial: write a synth](14-tutorial-synth.md)
 15. [Tutorial: write an effect](15-tutorial-effect.md)
+16. [A whole track, start to finish](16-a-whole-track.md): a song, press by press, with the audio
 
 ## Data
 

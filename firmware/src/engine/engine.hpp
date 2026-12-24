@@ -217,6 +217,8 @@ struct Track {
   std::array<float, dsp::kBlock> route_l{}, route_r{};  // what other tracks sent here last period
   struct Pending { int note; double at; float vel; bool raw = false; };  // raw: straight to the source, past the arp
   Arp arp;
+  int scale = -1;  // into dsp::kScales; -1: not chosen, so minor on SAMPLER and loops, and every note on a synth
+  int scale_now() const;
   Gen gen;  // the track's algorithmic sequence, combined with its steps by MODE
   std::vector<Pending> pending_off, pending_on;  // beat times
   // RESAMPLE: what this track's LOOPER or STREAM records from.
@@ -402,6 +404,7 @@ class Engine {
   int input_mode = 0;          // 0 stereo, 1 left only, 2 right only, 3 left + right summed to mono
   float input_gain_db = 0;
   // REC QUANTIZE (SHIFT + pad 10): live-recorded notes snap to the nearest step, or keep their timing as NUDGE
+  int key_root = -1;  // the song's root, once ALL TRACKS has set one: 0-11, C first
   bool rec_quantize = true;
   // RECALL (SHIFT + SAMPLE RECORD): the last 25 s of input, always kept
   static constexpr int kRecallSeconds = 25;
@@ -428,6 +431,8 @@ class Engine {
   // Following an outside clock: how much faster (or slower) than its own tempo the song
   // runs, to close a small gap without skipping steps. 1 when following nothing.
   void set_trim(double x) { trim_ = x; }
+  static bool beside(const Pattern& pat, int step, GenStep& g);
+  static void in_key(const Track& tr, GenStep& g);  // GEN's notes, moved to the nearest in the scale I chose
   int midi_note(int t, int note) const;  // a track's note as a MIDI note number
   float main_meter() const { return main_meter_; }
 

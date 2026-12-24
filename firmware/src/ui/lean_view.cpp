@@ -70,7 +70,7 @@ std::string App::target_text(const engine::ModTarget& tg) const {
   }
   if (tg.pos < 0 || tg.pos >= static_cast<int>(tr.lane.size())) return "";
   const auto* d = tr.lane[static_cast<size_t>(tg.pos)].get();
-  return std::string(d->spec().name).substr(0, 6) + " " + d->label(tg.param) + " " + signed_pct(tg.amount);
+  return (tg.pos == 0 ? std::string("SOUND") : std::string(d->spec().name).substr(0, 6)) + " " + d->label(tg.param) + " " + signed_pct(tg.amount);
 }
 
 // The curve from the finger to the setting, where it is now, and what it moves.

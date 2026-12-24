@@ -58,6 +58,7 @@ void App::clear_track() {
   e_.restore(with_fresh_effects(e_.sound_of(t_), true));
   tr.pattern = engine::Pattern{};
   tr.gen = engine::Gen{};
+  tr.scale = -1;
   const bool playing = tr.mix.playing;
   tr.mix = engine::Mix{}; tr.mix.playing = playing;
   tr.arp.on = false; tr.arp.clear();

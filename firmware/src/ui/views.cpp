@@ -6,6 +6,7 @@
 
 #include "dsp/sources.hpp"
 #include "engine/files.hpp"
+#include "dsp/scales.hpp"
 #include "ui/app.hpp"
 #include "ui/palette.hpp"
 
@@ -22,7 +23,6 @@ constexpr const char* kLeanTimes[] = {"0.1S", "0.15S", "0.25S", "0.35S", "0.5S",
 constexpr const char* kModTypes[] = {"WAVE", "RANDOM", "FOLLOW", "ADSR", "SEQ", "LEAN"};
 constexpr const char* kShapes[] = {"SIN", "TRI", "SAW", "SQR"};
 constexpr const char* kNotes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-constexpr int kMinor[7] = {0, 2, 3, 5, 7, 8, 10};
 
 screen::Cell cell(std::string label, std::string value, float bar = -1) { return {std::move(label), std::move(value), bar}; }
 std::string db(float v) { char b[16]; if (v <= -59.5f) return "-INF"; std::snprintf(b, sizeof b, "%.1f", static_cast<double>(v)); return b; }
@@ -38,8 +38,31 @@ int App::keys_note(int p) const {
   const auto* s = e_.track(t_).source();
   if (!s) return 0;
   if (s->id() == "strike") return p <= 8 ? p - 1 : p - 9 + 8;
-  if (is_tuned(s)) return (p - 1) + keys_oct_ * dsp::degrees_per_period(s->tuning());
-  return 60 + keys_oct_ * 12 + kMinor[(p - 1) % 7] + 12 * ((p - 1) / 7);
+  const int scale = e_.track(t_).scale_now();
+  if (is_tuned(s)) return dsp::scale_note(scale, s->tuning(), p - 1) + keys_oct_ * dsp::degrees_per_period(s->tuning());
+  return 60 + keys_oct_ * 12 + dsp::scale_note(scale, -1, p - 1);
+}
+
+std::string App::note_name(int note) const {
+  const auto* s = e_.track(t_).source();
+  if (!s) return "";
+  int midi = note;
+  if (is_tuned(s)) {
+    if (dsp::degrees_per_period(s->tuning()) != 12 || s->tuning() == 11) return (note > 0 ? "+" : "") + std::to_string(note);
+    const auto& sp = s->spec();
+    const int ri = params::param_index(sp, "ROOT"), oi = params::param_index(sp, "OCTAVE");
+    midi = 48 + note + (ri >= 0 ? params::to_index(sp.params[ri], s->get(ri)) : 0) + (oi >= 0 ? 12 * static_cast<int>(std::lround(params::to_real(sp.params[oi], s->get(oi)))) : 0);
+  }
+  return std::string(kNotes[((midi % 12) + 12) % 12]) + std::to_string((midi + 1200) / 12 - 101);
+}
+
+void App::set_scale(int i) {  // engine lock held
+  auto& tr = e_.track(t_);
+  i = std::clamp(i, 0, dsp::kScaleCount - 1);
+  if (i == tr.scale) return;
+  tr.scale = i;
+  touched_ = true;
+  say(std::string(dsp::scale(i).name) + " · " + dsp::scale_text(i), 1500);
 }
 
 // 16 LEVELS on LOOPER and STREAM. They play all the time, so a pad doesn't start a note: it
@@ -58,8 +81,8 @@ void App::loop_level(int p) {
     s->set(lv, params::to_norm(s->spec().params[lv], db));
     std::snprintf(b, sizeof b, "LEVEL %d/16", p);
   } else {
-    const int from = p - 8, octave = from >= 0 ? from / 7 : -1;
-    const int semis = levels_type_ == 2 ? from : 12 * (octave + keys_oct_) + kMinor[from - octave * 7];
+    const int from = p - 8;
+    const int semis = levels_type_ == 2 ? from : 12 * keys_oct_ + dsp::scale_note(e_.track(t_).scale_now(), -1, from);
     const float speed = params::to_real(s->spec().params[sp], was.speed) * std::exp2(static_cast<float>(semis) / 12.0f);
     s->set(sp, params::to_norm(s->spec().params[sp], speed));
     std::snprintf(b, sizeof b, semis ? "%+d SEMITONES" : "AS IT WAS", semis);
@@ -133,10 +156,9 @@ void App::sound_pad(int p, bool down, float vel) {
   last_key_note_ = note;
   if (s->id() == "strike") last_key_text_ = std::to_string(note % 8 + 1) + " " + params::kStrikeVoices[note % 8].name + (note >= 8 ? " ACC" : "");
   else if (is_tuned(s)) {
-    int per = dsp::degrees_per_period(s->tuning());
-    int deg = ((note % per) + per) % per;
-    last_key_text_ = "DEGREE " + std::to_string(deg) + " · " + params::kTuningShort[s->tuning()];
-  } else last_key_text_ = std::string(kNotes[note % 12]) + std::to_string(note / 12 - 1);
+    const int per = dsp::degrees_per_period(s->tuning()), deg = ((note % per) + per) % per;
+    last_key_text_ = (per == 12 ? note_name(note) : "DEGREE " + std::to_string(deg)) + " · " + params::kTuningShort[s->tuning()];
+  } else last_key_text_ = note_name(note);
 }
 
 // EFFECTS with KNOB FX held: pads 1-12 are the chain (pad 1 is the engine), 13-16 the modulators.
@@ -296,7 +318,7 @@ screen::Model App::model() {
   screen::Model m = view_model();
   m.rec = e_.seq_rec || e_.main_recording() || e_.main_armed;
   for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source(); s && s->recording()) m.rec = true;
-  if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = slot_held_ >= 0; }
+  if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = slot_held_ >= 0 || list_.mode != ListState::Mode::None || (view_ == View::Sound && e_.track(t_).source() && e_.track(t_).source()->id() == "empty"); }
   if (mod_held_ >= 0 && view_ == View::Effects && list_.mode == ListState::Mode::None) {  // mapping changes what the knobs do: say so
     m.view = std::string("MAP ") + kGlyph[mod_held_];
     m.acts_wide = "TURN A KNOB TO MAP " + std::string(kGlyph[mod_held_]) + " · LET GO: DONE";
@@ -357,7 +379,7 @@ void App::sound_model(screen::Model& m) {
   if (on_lean(d)) { m.view = "LEAN"; m.dv = dsp::Visual{}; lean_picture(m); }
   if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
-  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(d->spec().name);
+  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
   m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
   if (map_latch_) m.acts_wide = "TURN WHAT IT SHOULD MOVE · ENCODER: WHICH";
@@ -385,15 +407,19 @@ void App::panel_model(screen::Model& m) {
   static constexpr const char* kTypes[] = {"16 LEVELS", "16 LEVELS · VEL", "16 LEVELS · TUNE"};
   m.view = kTypes[levels_type_];
   m.device = s ? s->spec().name : "";
-  m.b = {"OCT −", "OCT +", is_tuned(s) ? "TUNING" : "—"};
+  const bool strike = s && s->id() == "strike", fits = s && !strike && dsp::takes_scales(s->tuning());
+  const int sc = tr.scale_now();
+  m.b = {"OCT −", "OCT +", shift() && fits ? "ALL TRACKS" : is_tuned(s) ? "TUNING" : "—"};
   m.vis = screen::Model::Vis::Text;
   m.visual_big = last_key_text_.empty() ? "PLAY THE PADS" : last_key_text_;
-  m.visual_lines = {runs_free(s) ? std::string(levels_type_ == 1 ? "Pad 16 is as loud as it was." : "Pad 8 is as it was. Speed and pitch move together.") : is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "A minor scale across the pads.",
+  m.visual_lines = {runs_free(s) ? std::string(levels_type_ == 1 ? "Pad 16 is as loud as it was." : "Pad 8 is as it was. Speed and pitch move together.") : is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "",
                     runs_free(s) ? "The loop stays where the last pad put it." : "Pressure adds APX."};
+  if (fits && !(runs_free(s) && levels_type_ == 1)) m.visual_lines.insert(m.visual_lines.begin(), std::string(dsp::scale(sc).name) + ": " + dsp::scale_text(sc));
+  std::erase(m.visual_lines, std::string());
   fill_six(m, {ri >= 0 ? cell("ROOT", s->text(ri), s->get(ri)) : screen::Cell{},
+               fits ? cell("SCALE", dsp::scale(sc).cell, static_cast<float>(sc) / (dsp::kScaleCount - 1)) : s && !strike ? cell("SCALE", "OWN", -1) : screen::Cell{},
                cell("OCTAVE", (keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), static_cast<float>(keys_oct_ + 2) / 6),
-               cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f),
-               screen::Cell{}, vi >= 0 ? cell("LEVEL", s->text(vi), s->get(vi)) : screen::Cell{},  // where they are on SOUND
+               cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f), vi >= 0 ? cell("LEVEL", s->text(vi), s->get(vi)) : screen::Cell{},  // where they are on SOUND
                ai >= 0 ? cell("APX", s->text(ai), s->get(ai)) : screen::Cell{}}, 0);
   m.acts_wide = levels_type_ == 0 ? "PADS · THE SCALE · 16 LEVELS AGAIN: OFF" : levels_type_ == 1 ? "PADS · 16 VELOCITIES OF THE LAST NOTE" : "PADS · −8 TO +7 FROM THE LAST NOTE";
 }
@@ -427,7 +453,8 @@ void App::effects_model(screen::Model& m) {
       m.items.push_back(text);
       ++n;
     }
-    if (n == 0) m.items.push_back("HOLD THE PAD AND TURN A KNOB TO MAP");
+    if (n == 0) m.items = {"NOTHING YET.", "Hold B2 and turn", "what it should move,", "here or in MIX. On", "SOUND: SHIFT + B2."};
+    m.acts_wide = "ENCODER: WHICH MODULATOR · B2: THE CHAIN";
     if (md.type == engine::Modulator::Seq) {
       for (int i = 0; i < engine::kSeqSteps; ++i) {
         m.vals[static_cast<size_t>(i)] = md.steps[static_cast<size_t>(i)];
@@ -520,7 +547,6 @@ screen::Model App::view_model() {  // engine lock held
       m.b = {chain_ ? "DONE" : e_.song_on ? "SONG ON" : "SONG", shift() ? "SOUND TO ALL" : q[e_.launch_quantize], "RANDOM"};
       m.b_on = chain_ || e_.song_on ? 0 : -1;
       m.vis = screen::Model::Vis::Scenes;
-      m.tag = std::string(1, "ABCDEFGH"[scene_bank_]);
       m.index = scene_cur_ / 16 == scene_bank_ ? scene_cur_ % 16 : -1;  // the ENCODER's cell
       for (int i = 0; i < 16; ++i) {
         int s = scene_bank_ * 16 + i;
@@ -609,7 +635,7 @@ screen::Model App::view_model() {  // engine lock held
     m.items = list_.items; m.notes = list_.notes; m.flags = list_.flags; m.index = list_.index;
     m.device = list_.title;
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
-    m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets ? (list_.index == 0 ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
+    m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets ? (list_.index == 0 && !list_.ids.empty() && list_.ids[0] == "+" ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC", "TO: 2ND"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
@@ -649,7 +675,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: 2ND", "Where the file goes: the second sound, which comes in when a note is held or leaned on."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},
     {"PAGE", "The next page of settings."}, {"MODS", "Tap: the modulators, picked with the ENCODER. Hold it and turn a knob to map the selected one."},
     {"CHAIN", "Back to the chain."}, {"MUTE", "Mute the track the ENCODER picked."}, {"MUTED", "Unmute it."}, {"SOLO", "Solo the track the ENCODER picked. Hold it and turn a knob to have the selected modulator, or LEAN, move that setting."},
-    {"TUNING", "The next tuning."}, {"PREV", "The previous Flex Beat."}, {"NEXT", "The next one."}, {"HOLD", "Turn the picked Flex Beat on until you press again."},
+    {"TUNING", "The next tuning. SHIFT: this scale and root on every track."}, {"ALL TRACKS", "This scale and root on every track that takes one."}, {"PREV", "The previous Flex Beat."}, {"NEXT", "The next one."}, {"HOLD", "Turn the picked Flex Beat on until you press again."},
     {"−", "The setting's previous value."}, {"+", "The setting's next value."},
     {"BIPOLAR", "Moves both ways. Press for one way."}, {"UNIPOLAR", "Moves one way. Press for both ways."},
     {"OCT −", "Down an octave, or one tuning period."}, {"OCT +", "Up an octave, or one tuning period."}, {"TYPE", "The next tuning."},
@@ -662,7 +688,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
     {"MUTE", "MIX: the ENCODER picks the track, B1 mutes, B2 solos; level, pan, filter and sends. SHIFT: unmute all."},
-    {"16 LEVELS", "Lays the pads out as a scale, with root and octave on the knobs. SHIFT: TYPE, scale, velocity or tune."},
+    {"16 LEVELS", "Lays the pads out as a scale, with root, scale and octave on the knobs. SHIFT: TYPE, scale, velocity or tune."},
     {"CHOP", "Puts slices of the sample on the pads (SAMPLER, STRETCH). SHIFT: NOTE ON, slices held or played out."},
     {"NOTE REPEAT", "The arp. Press to latch it, or hold it to play it while held. SHIFT: triplets."},
     {"PAD BANK", "Picks the track, A to D. Hold it and tap pad 1-4 to jump. In SCENES it picks the scene bank."},

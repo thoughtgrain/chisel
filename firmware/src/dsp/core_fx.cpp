@@ -101,9 +101,10 @@ void Grains::visual(Visual& v) const {
 namespace {
 // Scales as semitone sets, repeated up the bands.
 const std::vector<int>& scale_steps(int s) {
-  static const std::vector<int> scales[8] = {{0, 2, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
-                                             {0, 3, 5, 7, 10}, {0, 7}, {0}, {0, 2, 4, 6, 8, 10}, {0, 12, 19, 24, 28, 31, 34, 36}};
-  return scales[std::clamp(s, 0, 7)];
+  static const std::vector<int> scales[15] = {{0, 2, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
+                                             {0, 3, 5, 7, 10}, {0, 7}, {0}, {0, 2, 4, 6, 8, 10}, {0, 12, 19, 24, 28, 31, 34, 36},
+                                             {0, 2, 4, 6, 7, 9, 11}, {0, 2, 3, 5, 7, 9, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 10}, {0, 1, 3, 5, 6, 8, 10}, {0, 2, 3, 5, 7, 9, 11}, {0, 3, 5, 6, 7, 10}};
+  return scales[std::clamp(s, 0, 14)];
 }
 }  // namespace
 

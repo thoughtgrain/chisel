@@ -114,3 +114,8 @@
 
 /* ---------- images ---------- */
 .sl-markdown-content img { border-radius: var(--chisel-radius); }
+
+/* ---------- recordings ---------- */
+.listen { margin: 1.5rem 0; padding: 1rem 1.25rem; border-radius: var(--chisel-radius); background: var(--chisel-card); }
+.listen figcaption { margin-bottom: 0.6rem; font-weight: 600; color: var(--sl-color-white); }
+.listen audio { display: block; width: 100%; margin: 0; }

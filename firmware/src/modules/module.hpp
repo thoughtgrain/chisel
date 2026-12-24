@@ -79,7 +79,7 @@ std::shared_ptr<Module> compile(const std::string& file, const std::string& text
 
 // Settings for an engine, or a .syn that begins "from LATTICE": a list of what to set.
 struct Setting { int part = 0; std::string label, value; int line = 0; };  // part: 0 the engine, 1-8 a drum, 9 TOUCH, 10 the second sound, 11 LEAN
-struct Preset { std::string name, engine, second, file; std::vector<Setting> settings; bool yours = false; };
+struct Preset { std::string name, engine, second, file; std::vector<Setting> settings; bool yours = false; std::string kind; };
 bool parse_presets(const std::string& file, const std::string& text, std::vector<Preset>& out, Problem* problem);
 
 /* ---------------------------------------------------------------- what's on the card */
@@ -95,6 +95,7 @@ class Library {
   const Entry& add(const std::string& file, const std::string& text);  // replaces one of the same name
   const std::vector<Entry>& entries() const { return entries_; }
   const Module* find(std::string_view id) const;
+  std::vector<const Preset*> of_kind(std::string_view kind) const;     // BASS, LEAD... on any engine; YOURS: all of yours
   std::vector<const Preset*> presets(std::string_view engine) const;   // the factory's, then yours
   std::unique_ptr<dsp::Device> make(std::string_view id) const;
 

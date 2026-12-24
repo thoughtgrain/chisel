@@ -59,9 +59,10 @@ int Engine::print_gen(int t) {
     for (const auto& l : pat.locks[static_cast<size_t>(i)]) if (l.pos == kGenPos) tr.gen.set_lock(l.param, l.value);
     auto& p = plan[static_cast<size_t>(i)];
     p.g = tr.gen.at(first + i, period, strike);
+    in_key(tr, p.g);
     const GenMix mix = gen_mix(mode, step_plays, p.g.hit);
     p.steps = mix.steps;
-    p.gen = mix.gen;
+    p.gen = strike && mode == kGenJoin ? beside(pat, i, p.g) : mix.gen;
   }
   tr.gen.clear_locks();
 
@@ -87,7 +88,7 @@ int Engine::print_gen(int t) {
         const int n = g.notes[static_cast<size_t>(j)];
         auto& s = pat.rows[static_cast<size_t>(n & 7)][static_cast<size_t>(i)];
         s = Step{};
-        s.on = true; s.accent = n >= 8; s.vel = vel; s.gate = gate; s.micro = micro; s.ratchet = ratchet;
+        s.on = true; s.accent = n >= 8; s.vel = std::max(0.05f, vel * g.level[static_cast<size_t>(j)]); s.gate = gate; s.micro = micro; s.ratchet = ratchet;
       }
       return;
     }

@@ -1,0 +1,225 @@
+# 16 · A whole track, start to finish
+
+I wanted to know if CHISEL works as an instrument, not as a list of features. So I started from an empty project and made a song: drums, bass, lead and pads, one per track, with sequencing, modulation, effects, scenes, GEN and the arp. Every press is here, in order, and every screen is what I saw.
+
+Here's where it ends up. The beat for four bars, a breakdown for four, and the beat again:
+
+[Listen: the whole song, 33 seconds](audio/track-whole-song.mp3)
+
+It also turned up a lot of things that were wrong. They're fixed, and [listed at the end](#what-i-found-on-the-way).
+
+> **How this was made.** I played it in the simulator, which runs the same code as the unit, with real press lengths and knobs that move a click at a time. The sound is the firmware's own output with nothing added. `make journey` plays it all again and remakes these pictures and recordings, so if I break the path from a sound to a song, I find out.
+
+The shape of it is the same on every track: **SOUND** to pick and shape it, **STEPS** to write it, **EFFECTS** to place it. That's SAMPLE, SEQ and KNOB FX.
+
+## 1. A clean project
+
+**Hold ERASE and press SEQ** to clear the starting beat. Then **hold TAP TEMPO and turn the ENCODER** to 96.
+
+![SOUND on track 1, STRIKE, with a message saying track 1's steps were cleared and SHIFT and minus undoes it](img/track-clean.png)
+
+I start with a drum synth on track 1 and three empty tracks. Empty tracks cost nothing, so I add sounds as I need them.
+
+## 2. Drums, on STRIKE
+
+**B3, then KITS.** The list begins with what a sound is *for*, because I know I want drums before I know which engine makes them. Turning plays each one, and pushing the ENCODER keeps it. I took HIP HOP KIT.
+
+![The list of kits with HIP HOP KIT highlighted](img/track-kits.png)
+
+**Hit pad 1** for the kick, then **SEQ**. Now the pads are sixteen steps, and a tap adds the drum I hit last. Kick on 1, 8 and 11.
+
+To change drum I don't leave the page: **hold SAMPLE and hit another**. Snare on 5 and 13. Closed hat on every odd step.
+
+![STEPS with a row for each drum: three kicks, two snares and eight hats](img/track-hats.png)
+
+The six knobs are still the drum's own sound. That's on purpose: I shape it while it's in the pattern, and don't have to keep going back.
+
+### Make it breathe
+
+Eight hats at the same volume sound like a sewing machine. **B3 twice** gives VALUES, one setting drawn across all the steps. It opens on velocity. I tapped every second hat and turned K2 down.
+
+![VALUES for velocity: eight bars, every second one much shorter](img/track-hat-velocity.png)
+
+### One step that's different
+
+**Hold step 11 and turn K3.** Only that kick drops, by five semitones. The title says STEP 11, the setting gets a star, and a line under the grid shows the tuning on every step, so I can see where the odd one is later.
+
+![Step 11 held, with TUNE at minus 5 and a line below the grid that dips on step 11](img/track-one-kick.png)
+
+[Listen: the drums](audio/track-drums.mp3)
+
+## 3. Bass, on WAVETABLE
+
+**PAD BANK** goes to track 2. It's empty and says so. **SAMPLE**, tap any pad, **BASSES**, and I took SYNTH BASS.
+
+![The list of basses with SYNTH BASS highlighted, and the engine that makes each one on the right](img/track-basses.png)
+
+### Pick a key, once
+
+**16 LEVELS** makes the pads a scale. K1 to F, K2 to LYDIAN: a major scale with its fourth raised, which is the note that makes it float.
+
+![16 LEVELS with ROOT at F and SCALE at LYDIAN, spelled out as 1 2 3 sharp 4 5 6 7](img/track-lydian.png)
+
+Then **SHIFT + B3**, ALL TRACKS. Every synth is in F Lydian now, and so is every synth I add later. I can't hit a wrong note on the next two tracks, which is most of why this went quickly.
+
+### Write it a note at a time
+
+**SEQ, then SEQ RECORD** with the sequencer stopped. The pads play notes, and each one goes into the current step when I let go. Turning the ENCODER while I hold a note makes it longer. Turning it with nothing held leaves a gap.
+
+![Seven bass notes in the steps, with lines showing how long each one lasts](img/track-bass-written.png)
+
+Slow and stopped is how I write a bass line. If you'd rather play it in, press PLAY first and it records in time.
+
+### Make it move
+
+**SAMPLE** to go back to the sound, then **SHIFT + B2** for MAP. While MAP is on, turning a knob doesn't set it, it says how far the modulator should move it. I turned K2, POS A, which is where in the wavetable the sound comes from. **B3** opens the modulator, and I set RATE to 1/2 so it takes half a bar to go round.
+
+![The modulator: a sine wave at a rate of one half, with SOUND POS A plus 87 as the thing it moves](img/track-set-up.png)
+
+Back on SOUND there's a small triangle on POS A. That's how I know something's moving it when I come back tomorrow.
+
+### Dirt
+
+**KNOB FX.** The strip across the top is the chain, in order. The ENCODER picks an effect and **B3 turns it on**. DRIVE, straight out of the box.
+
+![EFFECTS with DRIVE selected and on, and its curve drawn below the chain](img/track-drive-on.png)
+
+[Listen: drums and bass](audio/track-bass.mp3)
+
+## 4. Lead, on WAVETABLE
+
+Track 3, **LEADS**, SQUARE LEAD. It's already in F Lydian.
+
+I wanted a longer phrase than one bar, so in STEPS I pressed **+** (it asks), and **+** again for 32 steps. The second row is bar two.
+
+![Two rows of sixteen steps, starting at 1 and 17, with the lead's notes in them](img/track-lead-steps.png)
+
+### Sequence the sound, not only the notes
+
+This is the part I use CHISEL for. In **VALUES**, B1 and B2 (or K1) go through everything a step can hold: every setting of the sound and of each effect. On POS A I gave four notes their own value, and the rest follow K3. The tone changes note by note, like a line of filter moves drawn by hand.
+
+![VALUES for POS A: four bars of different heights, and a thin line where steps follow the rest](img/track-lead-drawn.png)
+
+### An echo on one note
+
+**KNOB FX**, ECHO on, DELAY up. Then back to STEPS, **hold step 12 and hold SHIFT with K2**: FEEDBACK goes to 80 for that note only. It repeats into the gap before bar two, and the others stay dry enough to hear.
+
+![Step 12 held, with FEEDBACK at 80 and a line below the grid that jumps up on step 12](img/track-echo-one-step.png)
+
+[Listen: with the lead](audio/track-lead.mp3)
+
+## 5. Pads, on SWARM
+
+Track 4, **PADS**, STRING SECTION, and 32 steps again. With SEQ RECORD on I hold a whole chord, turn the ENCODER until it says LASTS 8 STEPS, and let go. Four chords, half a bar each.
+
+![STEPS while a chord is held, with the message LASTS 8 STEPS](img/track-chord-held.png)
+
+I leaned on the pads as I held each one, and that's recorded too. It's not velocity: velocity is how hard I hit, once, and pressure is what I do after. **B3, then B1** shows it as a curve over the length of the step.
+
+![The pressure recorded in step 1, flat at first and then rising across its eight steps](img/track-pads-pressure.png)
+
+I turned ECHO on for its REVERB, 55, with DELAY at 0. The two share an effect, so one knob down gives me only the room.
+
+[Listen: all four tracks](audio/track-pads.mp3)
+
+## 6. Mix
+
+**MUTE** opens MIX, and the ENCODER picks the track. The pads were far too loud, as pads always are when you've just made them, so they came down 7 dB. The lead went up 5 and to the right, and the bass came down 2.
+
+![MIX, with a level meter for each of the four tracks](img/track-mix.png)
+
+[Listen: mixed](audio/track-mixed.mp3)
+
+## 7. Scenes: a second section
+
+**SEQ again** from STEPS is SCENES. A scene is one section of the song: every track's notes, sound, effects and mix. I'm always in one, and what I change belongs to it.
+
+**Tap an empty pad** and it stores what I have as scene 2, and goes there. Now I can wreck it, because scene 1 keeps what it had.
+
+![SCENES with scene 1 stored and scene 2 current](img/track-scene-2.png)
+
+In scene 2 I went to track 1 and cleared the drums with **ERASE + SEQ**.
+
+## 8. GEN: a beat I didn't write
+
+For the breakdown I wanted a different beat, so I let GEN have a go. **SHIFT + B3** from STEPS. It opens switched off, with a faint preview of what it would do, and **turning any knob starts it**.
+
+![GEN on STRIKE, off, with the bottom line saying to turn any knob and it starts](img/track-gen-off.png)
+
+On drums it writes a beat, and the knobs are about that: HOW BUSY adds or removes hits, and SHIFT + K1 is STYLE: HOUSE, BEAT, BREAK, TRAP or LATIN. I took BREAK and turned it up to 12. **B3, NEW,** gives another in the same style.
+
+![GEN on, in the BREAK style, with a busy beat across eight drums](img/track-gen-beat.png)
+
+[Listen: GEN's beat in the breakdown](audio/track-gen.mp3)
+
+When I like one, **SHIFT + B3** prints it: it becomes plain steps, GEN goes off, and I can edit it like anything else.
+
+![The printed beat as ordinary steps in STEPS](img/track-gen-printed.png)
+
+On a synth GEN writes a line in the scale I chose instead. I checked it on every engine that takes notes: STRIKE, LATTICE, WAVETABLE, SWARM, SAMPLER, STRETCH, and a synth from a file.
+
+## 9. The arp
+
+On track 3, **SAMPLE, then NOTE REPEAT**. I hold three notes and it plays them one after another. OCTAVES at 2 carries on up an octave, and **LATCH** keeps it going when I let go.
+
+![ARP on the lead, going up through two octaves of three held notes](img/track-arp.png)
+
+[Listen: the arp over the breakdown](audio/track-arp.mp3)
+
+Synths start on UP. Drums start on CHORD, which plays everything held on every 1/16, because on drums that's a roll. I turned it off again before the song: the arp's something I play over the top, and it isn't written into the steps.
+
+## 10. The song, and save
+
+In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in order: 1, 2, 1, four bars each. B1 again when I'm done, and PLAY starts from the top.
+
+![Writing a song: scenes 1, 2 and 1, and the BARS knob](img/track-song.png)
+
+**SHIFT + ENCODER** is the menu. PROJECT, then push, saves it to the card.
+
+![SCENES with SONG on and the message SAVED PROJECT-1](img/track-saved.png)
+
+[Listen: the whole song again](audio/track-whole-song.mp3)
+
+It took 172 presses, which includes every note.
+
+## What I found on the way
+
+Playing one song through found more than the thousands of small tests had, because each of those starts on the right page. All of these are fixed:
+
+**Finding a sound**
+
+- There was no way to ask for "a bass". I had to know which engine makes one. Now B3 starts with KITS, BASSES, LEADS and PADS across every engine.
+- The presets mostly showed off features. I added 40 everyday ones, and they come first.
+- Some presets were 22 dB louder than others, so browsing them was a jump scare. They're all measured and levelled now.
+- LATTICE began in a 19-note tuning, so it sounded out of tune next to everything else. It starts in the ordinary 12 now, and 19-EDO is a turn away.
+
+**Playing in key**
+
+- The only scale was minor. There are 22 now, Lydian included.
+- ALL TRACKS set the synths I had, and forgot the ones I added after.
+
+**Writing steps**
+
+- The step cursor and the note length came along from the last track, so my first lead note landed in the middle of the bar.
+- The drum grid was tiny, to leave room for a line that was usually empty. It uses the whole space until there's something to show.
+- 32 steps drew four rows, two of them unused, and could show the wrong sixteen.
+- The knobs still changed the sound while a list covered it. I couldn't see what I'd done.
+
+**GEN and the arp**
+
+- GEN opened switched off and silent, and didn't say so. That's why it seemed broken.
+- On drums it was playing a melody across the kit. It writes beats now.
+- The arp began on CHORD, so on a synth it stuttered the whole chord. And a quick tap could land between two beats and never play. Every tap plays now.
+
+**Getting around**
+
+- KNOB FX came back to the modulators if that's where I'd left it. It always opens on the chain.
+- A third press of SEQ went to SOUND. It goes between STEPS and SCENES now, and SAMPLE is the way home.
+- 16 LEVELS stayed on the screen after I'd gone to STEPS and back.
+- Several messages covered the thing they were about, and a few labels were cut off.
+
+## Next
+
+- [Getting started](00-getting-started.md) goes slower, if this went fast.
+- [Navigation](04-navigation.md) has every page in full.
+- The [playable CHISEL](https://thoughtgrain.github.io/chisel/play/) runs in a browser, so you can follow along without a unit.

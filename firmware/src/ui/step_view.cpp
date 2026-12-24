@@ -22,6 +22,7 @@
 
 #include "core/params.hpp"
 #include "dsp/sources.hpp"
+#include "dsp/scales.hpp"
 #include "dsp/tuning.hpp"
 #include "ui/app.hpp"
 
@@ -34,7 +35,6 @@ std::string signed_num(int v) { return (v > 0 ? "+" : "") + std::to_string(v); }
 constexpr const char* kGateNames[engine::kGateCount] = {"1/8", "1/4", "1/2", "3/4", "90%", "1", "1.5", "2", "3", "4", "6", "8", "12", "16", "24", "32", "48", "64"};
 constexpr const char* kNotePages[3] = {"NOTE", "MORE", "PRESSURE"};
 std::string length_text(const engine::Step& st) { return st.span > 0 ? std::to_string(st.span) : kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)]; }
-constexpr const char* kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 }  // namespace
 
 bool App::step_sequenced() { return engine::Engine::sequenced(e_.track(t_).source()); }
@@ -122,7 +122,7 @@ std::string App::hand_text() const {
   std::string s;
   for (int k = 0; k < std::max(1, any ? hand_n_ : 0); ++k) {
     const int n = any ? hand_[static_cast<size_t>(k)] : src->id() == "sampler" ? 60 : 0;
-    s += (k ? " " : "") + (src->tuning() >= 0 ? signed_num(n) : std::string(kNoteNames[((n % 12) + 12) % 12]) + std::to_string(n / 12 - 1));
+    s += (k ? " " : "") + note_name(n);
   }
   return s;
 }
@@ -263,7 +263,7 @@ std::optional<App::KnobTarget> App::step_knob_target(int col) {
   auto* src = tr.source();
   if (!step_sequenced()) return std::nullopt;
   if (gen_page_) {
-    const int i = gen_page_n_ * kPerPage + slot(col);
+    const int i = gen_index(gen_page_n_ * kPerPage + slot(col));
     if (held_step_ >= 0 || i < 0 || i >= engine::kGenParams) return std::nullopt;  // GEN's locks turn relative to the value
     return KnobTarget{&tr.gen.v[static_cast<size_t>(i)], 0, engine::Gen::to01(i, tr.gen.v[static_cast<size_t>(i)])};
   }
@@ -379,6 +379,10 @@ void App::step_knob(int col, float pos01, float delta) {
       if (src->id() == "stretch") { say("STRETCH: STEPS RETRIGGER IT"); break; }
       const int old = st.note;
       st.note = src->tuning() >= 0 ? static_cast<int>(std::lround(pos01 * 48.0f)) - 12 : 36 + static_cast<int>(std::lround(pos01 * 48.0f));
+      {  // it stops at the scale's notes
+        const int base = src->tuning() >= 0 ? 0 : 60;
+        st.note = base + dsp::scale_snap(tr.scale < 0 ? dsp::kChromatic : tr.scale, src->tuning(), st.note - base);
+      }
       if (st.shape == engine::kChordRec) { for (int& c : st.chord) if (c != engine::kNoNote) c += st.note - old; }
       else set_chord(st, st.shape);
       break;
@@ -414,12 +418,16 @@ void App::step_encoder(int delta) {
     else {
       const std::string of = std::to_string(t_) + std::string(tr.source()->id());
       if (hand_n_ == 0 || hand_of_ != of) { hand_of_ = of; hand_n_ = 1; hand_[0] = tr.source()->id() == "sampler" ? 60 : 0; }
-      for (int k = 0; k < hand_n_; ++k) hand_[static_cast<size_t>(k)] += delta;
+      for (int k = 0; k < hand_n_; ++k) {  // up and down the scale, each note on its own, so a chord stays in key
+        const int base = tr.source()->tuning() >= 0 ? 0 : 60, sc = tr.scale_now(), tu = tr.source()->tuning();
+        auto& n = hand_[static_cast<size_t>(k)];
+        n = base + dsp::scale_note(sc, tu, dsp::scale_index(sc, tu, n - base) + delta);
+      }
     }
     say("STEPS WRITE " + hand_text(), 900);
     return;
   }
-  if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + delta, 0, 3); for (auto& k : knob_) k = Pickup{}; return; }
+  if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + delta, 0, gen_pages() - 1); for (auto& k : knob_) k = Pickup{}; return; }
   if (writing() && !e_.playing() && any_note_held()) {  // still holding what I'm writing: how long it lasts
     write_len_ = std::clamp(write_len_ + delta, 1, std::min(64, tr.pattern.length));
     say(write_len_ == 1 ? std::string("LASTS 1 STEP") : "LASTS " + std::to_string(write_len_) + " STEPS", 900);
@@ -449,7 +457,7 @@ void App::step_b(int i) {
   for (auto& k : knob_) k = Pickup{};
   if (gen_page_) {
     auto& g = tr.gen;
-    if (i < 2) { gen_page_n_ = (gen_page_n_ + (i == 0 ? 3 : 1)) % 4; return; }
+    if (i < 2) { gen_page_n_ = (gen_page_n_ + (i == 0 ? gen_pages() - 1 : 1)) % gen_pages(); return; }
     if (sh) {  // SHIFT + B3: PRINT, undoable with SHIFT + −
       if (g.v[0] == engine::kGenOff) { say("GEN IS OFF: NOTHING TO PRINT"); return; }
       Edit u;
@@ -461,11 +469,12 @@ void App::step_b(int i) {
       if (undo_.size() > 64) undo_.erase(undo_.begin());
       redo_.clear();
       gen_page_ = false;
-      say("PRINTED " + std::to_string(n) + " HITS · SHIFT + − UNDOES", 1400);
+      say("PRINTED " + std::to_string(n) + " STEPS · SHIFT + − UNDOES", 1400);
       return;
     }
     ++g.seed;
-    say("GEN · NEW SEED " + std::to_string(g.seed), 800);
+    if (g.v[0] == engine::kGenOff) start_gen();
+    else say("GEN · NEW SEED " + std::to_string(g.seed), 800);
     return;
   }
   if (sh && i == 0) { e_.fill = !e_.fill; say(e_.fill ? "FILL ON" : "FILL OFF"); return; }
@@ -494,7 +503,7 @@ void App::step_b(int i) {
 
 void App::step_minus_plus(int dir) {
   if (!step_sequenced()) { say("NO STEPS ON THIS TRACK", 900); return; }
-  if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + dir, 0, 3); for (auto& k : knob_) k = Pickup{}; return; }
+  if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + dir, 0, gen_pages() - 1); for (auto& k : knob_) k = Pickup{}; return; }
   auto& pat = e_.track(t_).pattern;
   const int len = pat.length, pages = std::max(1, (len + engine::kPageSteps - 1) / engine::kPageSteps);
   const int to = std::clamp(step_page_ + dir, 0, pages - 1);
@@ -585,9 +594,20 @@ void App::step_model(screen::Model& m) {
     return v;
   };
   m.grid.clear(); m.grid_labels.clear();
+  // The setting under the grid is there when there's something to see: a step held, or steps with values
+  // of their own. Until then the pattern has the room.
+  int lane_idx = -1;
+  if (!step_note_ && !step_vals_) {
+    lane_idx = lane_of_ == page_key(d) ? lane_param_ : -1;
+    if (lane_idx < 0) for (int i : plist(d)) if (i >= 0 && d->label(i) != "VOICE") { lane_idx = i; break; }
+    bool any = at >= 0;
+    if (lane_idx >= 0) for (int i = 0; i < engine::kPageSteps; ++i) any |= pat.find_lock(step_page_ * engine::kPageSteps + i, pos_, lane_idx, lock_voice(d, lane_idx)) != nullptr;
+    if (!any) lane_idx = -1;
+  }
+  const bool roomy = lane_idx < 0 && !(step_note_ && step_more_ == 0);
   if (strike) {
     // ROWS zoom: a window of voices that always holds the one being edited
-    const int n = step_rows_ ? std::min(step_rows_, 8) : 8;
+    const int n = step_rows_ ? std::min(step_rows_, 8) : roomy ? 8 : 4;
     const int first = std::clamp(row - n / 2, 0, 8 - n);
     m.grid_rows = n;
     for (int r = first; r < first + n; ++r) {
@@ -597,8 +617,8 @@ void App::step_model(screen::Model& m) {
     m.grid_row_sel = row - first;
   } else {
     const int pages_all = engine::kSteps / engine::kPageSteps;
-    const int n = step_rows_ ? std::min(step_rows_, pages_all) : pat.length > pages_all / 2 * engine::kPageSteps ? pages_all : pat.length > engine::kPageSteps ? pages_all / 2 : 1;
-    const int first = std::clamp(step_page_ - (n - 1) / 2, 0, pages_all - n);
+    const int n = step_rows_ ? std::min(step_rows_, pages_all) : pages > pages_all / 2 ? pages_all : pages;  // only the pages there are
+    const int first = std::clamp(step_page_ - (n - 1) / 2, 0, std::max(0, pages - n));
     m.grid_rows = n;
     for (int pg = first; pg < first + n; ++pg) {
       if (n <= 4) m.grid_labels.push_back(std::to_string(pg * engine::kPageSteps + 1));
@@ -611,8 +631,7 @@ void App::step_model(screen::Model& m) {
   std::string note;
   if (strike) note = params::kStrikeVoices[strike_row_].name;
   else if (src->id() == "stretch") note = "TRIG";
-  else if (src->tuning() >= 0) note = signed_num(st.note);
-  else note = std::string(kNoteNames[((st.note % 12) + 12) % 12]) + std::to_string(st.note / 12 - 1);
+  else note = note_name(st.note);
   if (step_vals_) {
     value_model(m);
     if (writing()) m.acts_wide = "THE PADS ARE RECORDING · ENCODER: STEP";
@@ -627,8 +646,7 @@ void App::step_model(screen::Model& m) {
     }
     fill_six(m, cells, pg_now);
     if (at >= 0) { int k = 0; for (const auto& l : pat.locks[static_cast<size_t>(at)]) k += l.pos >= 0; m.right = k ? std::to_string(k) + " CHANGED" : ""; }
-    int idx = lane_of_ == page_key(d) ? lane_param_ : -1;
-    if (idx < 0) for (int i : list) if (i >= 0) { idx = i; break; }
+    const int idx = lane_idx;
     if (idx >= 0) {
       const int voice = lock_voice(d, idx);
       m.lane_label = d->label(idx);

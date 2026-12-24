@@ -40,7 +40,8 @@ ENUMS = {
     "CHOKE": ["OFF", "HATS", "ALL"],
     "RETRIG": ["OFF", "ON"],
     "SCAN": ["STRTCH", "FREEZE", "SCAN", "RANDOM"],
-    "SCALE": ["MINOR", "MAJOR", "CHROM", "PENTA", "FIFTHS", "OCTAVE", "WHOLE", "HARM"],
+    "SCALE": ["MINOR", "MAJOR", "CHROM", "PENTA", "FIFTHS", "OCTAVE", "WHOLE", "HARM",
+              "LYDIAN", "DORIAN", "PHRYG", "MIXO", "LOCRIN", "MELOD", "BLUES"],  # after the first eight, so an old project's are where they were
     "TILT:drive": ["LOW", "MID", "HIGH"],
     "SPREAD:echo": ["MONO", "PING", "WIDE"],
     "SPREAD:delay": ["MONO", "PING", "WIDE"],

@@ -97,7 +97,7 @@ inline constexpr ParamSpec kParams_lattice[] = {
   {"DECAY", Unit::Ms, 1.0f, 10000.0f, 600.0f, nullptr, 0, 102},
   {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 104},
   {"APX", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 5},
-  {"TUNING", Unit::Enum, 0, 11, 3, kEnum12, 12, 9},
+  {"TUNING", Unit::Enum, 0, 11, 0, kEnum12, 12, 9},
   {"ROOT", Unit::Enum, 0, 11, 0, kEnum13, 12, 10},
   {"DRIFT", Unit::Pct, 0.0f, 100.0f, 12.0f, nullptr, 0, 11},
   {"DETUNE", Unit::Pct, 0.0f, 100.0f, 6.0f, nullptr, 0, 12},
@@ -172,7 +172,7 @@ inline constexpr ParamSpec kParams_grains[] = {
   {"R.REV", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 12},
   {"FEEDBACK", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 13},
 };
-inline constexpr const char* kEnum18[] = {"MINOR", "MAJOR", "CHROM", "PENTA", "FIFTHS", "OCTAVE", "WHOLE", "HARM"};
+inline constexpr const char* kEnum18[] = {"MINOR", "MAJOR", "CHROM", "PENTA", "FIFTHS", "OCTAVE", "WHOLE", "HARM", "LYDIAN", "DORIAN", "PHRYG", "MIXO", "LOCRIN", "MELOD", "BLUES"};
 inline constexpr ParamSpec kParams_resonator[] = {
   {"CUTOFF", Unit::Hz, 20.0f, 20000.0f, 2400.0f, nullptr, 0, 0},
   {"RESO", Unit::Pct, 0.0f, 100.0f, 61.0f, nullptr, 0, 1},
@@ -180,7 +180,7 @@ inline constexpr ParamSpec kParams_resonator[] = {
   {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 3},
   {"SLOPE", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 4},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 5},
-  {"SCALE", Unit::Enum, 0, 7, 0, kEnum18, 8, 6},
+  {"SCALE", Unit::Enum, 0, 14, 0, kEnum18, 15, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
   {"WAVES", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 8},
   {"NOISE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 9},

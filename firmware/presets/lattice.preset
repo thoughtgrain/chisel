@@ -1,7 +1,194 @@
 # LATTICE: FM, soft, keys and plucks. APX is set on every one, because the engine starts with some.
 from LATTICE
 
+# The everyday ones first.
+name ELECTRIC PIANO
+is KEYS
+set APX 0
+set DRIFT 2
+set MODEL KEYS
+set TIMBRE 1
+set COLOR 18
+set MORPH 15
+set DETUNE 3
+set VELOCITY 80
+set ENVELOPE ADSR
+set ATTACK 1
+set DECAY 1600
+set SUSTAIN 20
+set RELEASE 350
+set LEVEL -3
+touch HIT 70
+touch HOLD 0
+touch PRESS 0
+
+name SOFT KEYS
+is KEYS
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 30
+set MORPH 10
+set DETUNE 4
+set VELOCITY 70
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 900
+set SUSTAIN 25
+set RELEASE 300
+set LEVEL -3
+touch HOLD 0
+touch PRESS 0
+
+name MARIMBA
+is MALLET
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 60
+set MORPH 0
+set DETUNE 0
+set VELOCITY 80
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 380
+set SUSTAIN 0
+set RELEASE 250
+set LEVEL -1.5
+touch HOLD 0
+touch PRESS 0
+
+name VIBRAPHONE
+is MALLET
+set APX 0
+set DRIFT 2
+set MODEL FM
+set TIMBRE 4
+set COLOR 6
+set MORPH 0
+set DETUNE 0
+set VELOCITY 70
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 2600
+set SUSTAIN 0
+set RELEASE 1800
+set LEVEL -6
+touch HOLD 0
+touch PRESS 0
+
+name SIMPLE BELL
+is MALLET
+set APX 0
+set DRIFT 2
+set MODEL FM
+set TIMBRE 3.5
+set COLOR 16
+set MORPH 0
+set DETUNE 2
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 1800
+set SUSTAIN 0
+set RELEASE 1800
+set LEVEL -5
+touch HOLD 0
+touch PRESS 0
+
+name CLEAN PLUCK
+is PLUCK
+set APX 0
+set DRIFT 2
+set MODEL PLUCK
+set COLOR 30
+set MORPH 0
+set DETUNE 0
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 500
+set SUSTAIN 0
+set RELEASE 250
+set LEVEL 6
+touch HOLD 0
+touch PRESS 0
+
+name NYLON GUITAR
+is PLUCK
+set APX 0
+set DRIFT 2
+set MODEL PLUCK
+set COLOR 65
+set MORPH 25
+set DETUNE 0
+set VELOCITY 80
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 1700
+set SUSTAIN 0
+set RELEASE 500
+set LEVEL 4.5
+touch HOLD 0
+touch PRESS 0
+
+name LOG DRUM
+is BASS
+set APX 0
+set DRIFT 2
+set MODEL FM
+set TIMBRE 0.5
+set COLOR 26
+set MORPH 0
+set DETUNE 0
+set VELOCITY 70
+set ENVELOPE DRUM
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 0
+set RELEASE 200
+set LEVEL -3
+touch HOLD 0
+touch PRESS 0
+
+name SINE LEAD
+is LEAD
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 0
+set MORPH 0
+set DETUNE 0
+set GLIDE 18
+set VOICES 1
+set ENVELOPE ADSR
+set ATTACK 5
+set DECAY 300
+set SUSTAIN 85
+set RELEASE 160
+set LEVEL -3
+touch HOLD 0
+touch PRESS 40
+touch INTO VIBRTO
+
+name SOFT PAD
+is PAD
+set APX 0
+set DRIFT 2
+set MODEL SOFT
+set COLOR 25
+set MORPH 20
+set DETUNE 16
+set ENVELOPE ADSR
+set ATTACK 450
+set DECAY 1500
+set SUSTAIN 80
+set RELEASE 1600
+set LEVEL -3.5
+touch HOLD 0
+touch PRESS 0
+
+# And the ones that show what this engine is good at.
 name KALIMBA
+is MALLET
 set MODEL PLUCK
 set COLOR 22
 set MORPH 10
@@ -10,10 +197,12 @@ set RELEASE 700
 set APX 0
 set DRIFT 3
 set DETUNE 0
+set LEVEL 6
 touch HOLD 0
 touch PRESS 0
 
 name KALIMBA + GLITCH
+is MALLET
 set MODEL PLUCK
 set COLOR 22
 set MORPH 10
@@ -22,11 +211,13 @@ set RELEASE 700
 set APX 0
 set DRIFT 3
 set DETUNE 0
+set LEVEL 3
 second GLITCH
 join AFTER 35
 join LEVEL 65
 
 name GLASS BELL
+is MALLET
 set MODEL FM
 set TIMBRE 3.5
 set COLOR 42
@@ -36,10 +227,12 @@ set DECAY 2600
 set RELEASE 3000
 set APX 0
 set DETUNE 8
+set LEVEL -7.5
 touch HOLD 0
 touch PRESS 0
 
 name TINE PIANO
+is KEYS
 set MODEL KEYS
 set TIMBRE 1
 set COLOR 30
@@ -50,12 +243,14 @@ set APX 0
 set DRIFT 4
 set DETUNE 4
 set VELOCITY 85
+set LEVEL -2
 touch HIT 80
 touch HOLD 0
 touch PRESS 40
 touch INTO VIBRTO
 
 name WARM PAD
+is PAD
 set MODEL SOFT
 set COLOR 38
 set MORPH 30
@@ -65,11 +260,13 @@ set RELEASE 2600
 set APX 4
 set DETUNE 28
 set DRIFT 20
+set LEVEL -6
 touch INTO BRIGHT
 touch HOLD 30
 touch PRESS 70
 
 name WOODEN BASS
+is BASS
 set MODEL PLUCK
 set COLOR 12
 set MORPH 0
@@ -78,12 +275,13 @@ set RELEASE 180
 set APX 0
 set DETUNE 0
 set GLIDE 12
-set LEVEL 3
+set LEVEL 6
 touch HOLD 0
 touch PRESS 50
 touch INTO GROWL
 
 name FM BASS
+is BASS
 set MODEL FM
 set TIMBRE 1
 set COLOR 58
@@ -93,11 +291,13 @@ set DECAY 380
 set RELEASE 140
 set APX 0
 set GLIDE 8
+set LEVEL -4.5
 touch INTO GROWL
 touch HOLD 20
 touch PRESS 80
 
 name RUBBER LEAD
+is LEAD
 set MODEL FM
 set TIMBRE 2
 set COLOR 24
@@ -108,11 +308,13 @@ set RELEASE 260
 set APX 6
 set GLIDE 45
 set VOICES 1
+set LEVEL -5
 touch INTO VIBRTO
 touch HOLD 45
 touch PRESS 80
 
 name MUSIC BOX
+is MALLET
 set MODEL KEYS
 set TIMBRE 4
 set COLOR 12
@@ -123,10 +325,12 @@ set RELEASE 1400
 set APX 8
 set DETUNE 10
 set DRIFT 16
+set LEVEL -3.5
 touch HOLD 0
 touch PRESS 0
 
 name GAMELAN
+is MALLET
 set MODEL FM
 set TIMBRE 2.76
 set COLOR 52
@@ -137,10 +341,12 @@ set RELEASE 3600
 set APX 0
 set TUNING PELOG
 set DETUNE 14
+set LEVEL -8
 touch HOLD 0
 touch PRESS 0
 
 name SLOW GLASS
+is PAD
 set MODEL FM
 set TIMBRE 5
 set COLOR 14
@@ -151,11 +357,13 @@ set RELEASE 5000
 set APX 0
 set DETUNE 20
 set DRIFT 25
+set LEVEL -7
 touch INTO OCTAVE
 touch HOLD 60
 touch PRESS 60
 
 name HARP
+is PLUCK
 set MODEL PLUCK
 set COLOR 48
 set MORPH 25
@@ -164,11 +372,13 @@ set RELEASE 2600
 set APX 0
 set DETUNE 3
 set DRIFT 5
+set LEVEL 5
 touch HIT 70
 touch HOLD 0
 touch PRESS 0
 
 name BROKEN TOY
+is ODD
 set MODEL KEYS
 set TIMBRE 7
 set COLOR 55
@@ -178,11 +388,13 @@ set RELEASE 500
 set APX 82
 set DRIFT 60
 set DETUNE 30
+set LEVEL -4
 touch INTO BREAK
 touch HOLD 40
 touch PRESS 80
 
 name CHOIR OF REEDS
+is PAD
 set MODEL SOFT
 set COLOR 62
 set MORPH 70
@@ -192,11 +404,13 @@ set RELEASE 800
 set APX 28
 set DETUNE 45
 set DRIFT 35
+set LEVEL -3.5
 touch INTO SWELL
 touch HOLD 50
 touch PRESS 60
 
 name STEEL DRUM
+is MALLET
 set MODEL FM
 set TIMBRE 1.5
 set COLOR 36
@@ -206,12 +420,14 @@ set DECAY 700
 set RELEASE 700
 set APX 0
 set DETUNE 6
+set LEVEL -7
 touch HIT 80
 touch HOLD 0
 touch PRESS 40
 touch INTO VIBRTO
 
 name ORGAN HUM
+is KEYS
 set MODEL SOFT
 set COLOR 22
 set MORPH 0
@@ -222,11 +438,13 @@ set APX 0
 set DETUNE 5
 set DRIFT 6
 set VELOCITY 0
+set LEVEL -7
 touch INTO VIBRTO
 touch HOLD 0
 touch PRESS 70
 
 name BENT STRINGS
+is PAD
 set MODEL PLUCK
 set COLOR 65
 set MORPH 60
@@ -236,11 +454,13 @@ set APX 14
 set TUNING 31-EDO
 set DRIFT 45
 set DETUNE 25
+set LEVEL 4.5
 touch INTO VIBRTO
 touch HOLD 40
 touch PRESS 80
 
 name NIGHT KEYS
+is KEYS
 set MODEL KEYS
 set TIMBRE 0.5
 set COLOR 18
@@ -251,12 +471,14 @@ set RELEASE 1600
 set APX 10
 set DETUNE 16
 set DRIFT 22
+set LEVEL -5
 touch INTO DARK
 touch HOLD 20
 touch PRESS 40
 lean REVERB 70
 
 name SIREN
+is LEAD
 set MODEL FM
 set TIMBRE 0.5
 set COLOR 76
@@ -268,11 +490,13 @@ set APX 34
 set GLIDE 80
 set VOICES 1
 set DRIFT 50
+set LEVEL -6
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 90
 
 name PLUCK TO PAD
+is PAD
 set MODEL PLUCK
 set COLOR 34
 set MORPH 15
@@ -280,6 +504,7 @@ set DECAY 700
 set RELEASE 1800
 set APX 0
 set DETUNE 10
+set LEVEL 0
 touch INTO PAD
 touch HOLD 90
 touch TIME 45

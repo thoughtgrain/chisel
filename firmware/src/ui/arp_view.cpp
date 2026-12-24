@@ -49,6 +49,7 @@ void App::arp_knob(int col, float pos01) {
   auto& a = e_.track(t_).arp;
   const int f = arp_page_ * kPerPage + slot(col);
   if (f >= 16) return;
+  a.chosen = true;
   int lo = 0, hi = 0;
   if (int* v = arp_field(a, f / 4, f % 4, lo, hi)) *v = at(pos01, lo, hi);
   else a.latch = pos01 > 0.5f;
@@ -65,7 +66,7 @@ void App::arp_model(screen::Model& m) {
   m.page = std::to_string(arp_page_ + 1) + "/3";
   m.right = std::to_string(a.held()) + " HELD";
   m.b = {"SLOWER", "FASTER", "TRIPLET"};
-  m.acts_wide = "PADS PLAY THE ARP · NOTE REPEAT: OFF";
+  m.acts_wide = a.held() ? "NOTE REPEAT TURNS IT OFF" : a.latch ? "PLAY A CHORD: IT GOES ON BY ITSELF" : "HOLD PADS · LATCH KEEPS IT GOING";
   // the rhythm: one cell per step of the pattern (up to two rows), the playing step outlined
   m.vis = screen::Model::Vis::Arp;
   m.grid.clear(); m.trail.clear();
@@ -86,7 +87,7 @@ void App::arp_model(screen::Model& m) {
         m.trail.push_back({31 - static_cast<int>(k - p.k), hi > lo ? static_cast<float>(p.note - lo) / static_cast<float>(hi - lo) : 0.5f});
     auto name = [&](int n) {
       if (drums) return std::string(params::kStrikeVoices[((n % 8) + 8) % 8].name).substr(0, 3);
-      return std::string(n > 0 ? "+" : "") + std::to_string(n);
+      return note_name(n);
     };
     m.trail_lo = name(lo); m.trail_hi = name(hi);
   }

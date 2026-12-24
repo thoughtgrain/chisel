@@ -27,7 +27,7 @@ struct MenuItem { const char* label; const char* how; int code; };  // code: 1-1
 constexpr MenuItem kMenu[] = {
     {"HELP", "S+PUSH", 100},       {"MIDI CONFIG", "S+PAD 8", 101},   {"INPUT CONFIG", "S+SAMPLE", 102},
     {"TEXT AND TOUCH", "", 121}, {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113}, {"ENVELOPE", "SOUND, B1x4", 117}, {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
-    {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"FULL LEVEL", "S+PAD 1", 1},
+    {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"SCALE", "16 LEVELS,K2", 126}, {"FULL LEVEL", "S+PAD 1", 1},
     {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
@@ -181,6 +181,7 @@ void App::menu_select(int i) {
     case 123: open_steps(true); break;
     case 124: clear_track(); break;
     case 125: clear_steps(); break;
+    case 126: { if (view_ != View::Sound) set_view(View::Sound); levels_type_ = 0; if (!levels_ || panel_ != Panel::Levels) toggle_panel(Panel::Levels); break; }
     case 104: if (view_ != View::Perform) set_view(View::Perform); flex_page_ = true; say("FLEX BEAT · HOLD PADS 1-8 · OR PUSH", 1200); break;
     case 105: recall_take(); break;
     case 106: { auto g = e_.lock(); e_.resume(); say("CONTINUE", 700); break; }

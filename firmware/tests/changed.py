@@ -7,13 +7,13 @@ means the change is under everything, like the tests' own runner, so there's no 
 import subprocess
 import sys
 
-STEPS = "steps screens:steps gen gen_print"
+STEPS = "steps screens:steps gen gen_print gen_engines first_time"
 MAP = [  # the first that fits, most particular first
     ("firmware/src/ui/step_view", STEPS), ("firmware/src/ui/values_view", STEPS), ("firmware/src/ui/gen_view", STEPS),
     ("firmware/src/ui/erase_view", "erase"), ("firmware/src/ui/tape_view", "tape screens:record"),
-    ("firmware/src/ui/preset_view", "presets"), ("firmware/src/ui/second_view", "second_sound screens:sound"),
+    ("firmware/src/ui/preset_view", "presets kinds"), ("firmware/presets/", "presets kinds"), ("firmware/gen/presets", "presets kinds"), ("firmware/src/ui/second_view", "second_sound screens:sound"),
     ("firmware/src/ui/lean_view", "lean screens:sound"), ("firmware/src/ui/envelope_view", "envelopes screens:sound"),
-    ("firmware/src/ui/arp_view", "arp"), ("firmware/src/ui/settings_view", "settings_work parity"),
+    ("firmware/src/ui/arp_view", "arp first_time"), ("firmware/src/engine/arp", "arp first_time"), ("firmware/src/ui/settings_view", "settings_work parity"),
     ("firmware/src/ui/speak", "words"), ("firmware/src/ui/measure", "app"), ("firmware/src/ui/pictures", "words"),
     ("firmware/src/ui/screen", "words app"), ("firmware/src/ui/text", "words"), ("firmware/src/ui/palette", "app"),
     ("firmware/src/ui/views", "app flow steps screens:sound screens:effects"),
@@ -21,10 +21,10 @@ MAP = [  # the first that fits, most particular first
     ("firmware/src/hal/midi", "midi_and_panel midi_router midi_sync"), ("firmware/src/hal/surface", "midi_and_panel flow"),
     ("firmware/src/hal/", "midi_and_panel"), ("firmware/src/main.cpp", ""),
     ("firmware/src/engine/files", "files loading user_files tails_and_saving scene_sounds"),
-    ("firmware/src/engine/gen", "gen gen_print"), ("firmware/src/engine/midi", "midi_router midi_sync"),
+    ("firmware/src/engine/gen", "gen gen_print gen_engines"), ("firmware/src/engine/midi", "midi_router midi_sync"),
     ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song tape files"),
-    ("firmware/src/dsp/tuning", "tuning apx"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),
-    ("firmware/src/modules/", "modules"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
+    ("firmware/src/dsp/scales", "scales"), ("firmware/src/dsp/tuning", "tuning apx scales"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),
+    ("firmware/src/modules/", "modules presets kinds"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
     ("firmware/tests/test_main.cpp", "ASK"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
     ("firmware/Makefile", ""), ("firmware/", "ALL"),
 ]

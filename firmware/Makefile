@@ -20,7 +20,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test check walk sim guide touch tour device package fonts params clean web
+.PHONY: test check walk sim guide journey touch tour device package fonts params clean web
 
 build/host/chisel-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -60,6 +60,15 @@ sim: build/host/chisel-sim
 guide: build/host/chisel-sim
 	rm -rf build/guide && ./build/host/chisel-sim --guide build/guide
 	python3 ../tools/guide_images.py build/guide ../docs/img
+
+# a whole song, played through the panel: the screens and audio in docs/16-a-whole-track.md (needs ffmpeg)
+build/host/chisel-journey: $(SRC) sim/journey.cpp sim/journey_script.inc $(HDRS)
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
+
+journey: build/host/chisel-journey
+	rm -rf build/journey && ./build/host/chisel-journey build/journey
+	python3 ../tools/journey_media.py build/journey ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts
 touch: build/host/chisel-sim

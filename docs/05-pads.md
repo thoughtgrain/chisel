@@ -25,7 +25,7 @@ The pads play the track.
 | --- | --- |
 | STRIKE | 1–8 the voices, 9–16 the same voices accented |
 | LATTICE, WAVETABLE, SWARM, and synths from files | Degrees of the tuning, ROOT on pad 1. Every root is mid |
-| SAMPLER | A minor scale; with CHOP, slices |
+| SAMPLER | A minor scale, or the one picked in 16 LEVELS; with CHOP, slices |
 | STRETCH | Slices, with CHOP |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 | EMPTY | All white: any of them picks a sound |
@@ -84,7 +84,7 @@ Pads 1–4 start and stop recording into that track.
 
 ## 16 LEVELS
 
-LATTICE in 19-EDO, root C (degree 0 at pad 1):
+The pads go up the [scale](04-navigation.md#scales) picked on K2, with the root lit full. LYDIAN from F, for example, puts F on pads 1, 8 and 15. With CHROMATIC they're every degree of the tuning. LATTICE in 19-EDO, root C (degree 0 at pad 1):
 
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |

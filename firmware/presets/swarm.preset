@@ -1,7 +1,226 @@
 # SWARM: many voices around one.
 from SWARM
 
+# The everyday ones first.
+name SAW BASS
+is BASS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 1
+set DETUNE 0
+set NOISE 0
+set OCTAVE -1
+set BLEND 0
+set RETRIG ON
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 280
+set SUSTAIN 55
+set RELEASE 80
+set LEVEL -1.5
+touch HOLD 0
+touch PRESS 0
+
+name FAT BASS
+is BASS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 3
+set DETUNE 9
+set NOISE 0
+set OCTAVE -1
+set BLEND 40
+set RETRIG ON
+set ENVELOPE ADSR
+set ATTACK 2
+set DECAY 350
+set SUSTAIN 65
+set RELEASE 100
+set LEVEL -2.5
+touch HOLD 0
+touch PRESS 0
+
+name SAW LEAD
+is LEAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 2
+set DETUNE 7
+set NOISE 0
+set OCTAVE +0
+set BLEND 50
+set ENVELOPE ADSR
+set ATTACK 4
+set DECAY 300
+set SUSTAIN 80
+set RELEASE 180
+set LEVEL -0.5
+touch HOLD 0
+touch PRESS 45
+touch INTO VIBRTO
+
+name SUPERSAW
+is LEAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 7
+set DETUNE 24
+set NOISE 0
+set OCTAVE +0
+set BLEND 70
+set ENVELOPE ADSR
+set ATTACK 6
+set DECAY 500
+set SUSTAIN 85
+set RELEASE 350
+set LEVEL -6
+touch HOLD 0
+touch PRESS 0
+
+name SUPERSAW PAD
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 9
+set DETUNE 26
+set NOISE 0
+set OCTAVE +0
+set BLEND 75
+set ENVELOPE ADSR
+set ATTACK 500
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 1800
+set LEVEL 0
+touch HOLD 0
+touch PRESS 0
+
+name STRING SECTION
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 6
+set DETUNE 15
+set NOISE 2
+set OCTAVE +0
+set BLEND 65
+set ENVELOPE ADSR
+set ATTACK 220
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 600
+set LEVEL 2
+touch HOLD 0
+touch PRESS 0
+
+name WARM PAD
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE GLASS
+set POS 40
+set SWARM 6
+set DETUNE 16
+set NOISE 0
+set OCTAVE +0
+set BLEND 60
+set ENVELOPE ADSR
+set ATTACK 500
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 1600
+set LEVEL -6
+touch HOLD 0
+touch PRESS 25
+touch INTO BRIGHT
+
+name POLY SYNTH
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 2
+set DETUNE 10
+set NOISE 0
+set OCTAVE +0
+set BLEND 50
+set ENVELOPE ADSR
+set ATTACK 3
+set DECAY 600
+set SUSTAIN 50
+set RELEASE 300
+set LEVEL -0.5
+touch HOLD 0
+touch PRESS 0
+
+name BRASS SECTION
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 4
+set DETUNE 11
+set NOISE 1
+set OCTAVE +0
+set BLEND 55
+set ENVELOPE ADSR
+set ATTACK 40
+set DECAY 400
+set SUSTAIN 75
+set RELEASE 180
+set LEVEL 1
+touch HOLD 0
+touch PRESS 0
+
+name TRANCE PLUCK
+is PLUCK
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set TABLE SAW
+set SWARM 5
+set DETUNE 18
+set NOISE 0
+set OCTAVE +0
+set BLEND 65
+set RETRIG ON
+set ENVELOPE PLUCK
+set ATTACK 0
+set DECAY 280
+set SUSTAIN 0
+set RELEASE 240
+set LEVEL -2.5
+touch HOLD 0
+touch PRESS 0
+
+# And the ones that show what this engine is good at.
 name BIG SAW
+is LEAD
 set TABLE SAW
 set POS 40
 set SWARM 9
@@ -12,11 +231,13 @@ set OCTAVE +0
 set BLEND 70
 set ATTACK 8
 set RELEASE 500
+set LEVEL -4
 touch INTO BRIGHT
 touch HOLD 0
 touch PRESS 70
 
 name HIVE
+is PAD
 set TABLE PULSE
 set POS 60
 set SWARM 16
@@ -27,11 +248,13 @@ set OCTAVE -1
 set BLEND 90
 set ATTACK 120
 set RELEASE 900
+set LEVEL 4
 touch INTO BREAK
 touch HOLD 40
 touch PRESS 80
 
 name SUB SWARM
+is BASS
 set TABLE PULSE
 set POS 10
 set SWARM 5
@@ -42,12 +265,13 @@ set OCTAVE -2
 set BLEND 40
 set ATTACK 4
 set RELEASE 200
-set LEVEL 3
+set LEVEL 1
 touch INTO GROWL
 touch HOLD 0
 touch PRESS 90
 
 name REESE
+is BASS
 set TABLE SAW
 set POS 20
 set SWARM 3
@@ -59,11 +283,13 @@ set BLEND 60
 set PHASE M 20
 set ATTACK 6
 set RELEASE 180
+set LEVEL -2
 touch INTO DARK
 touch HOLD 40
 touch PRESS 60
 
 name GLASS CLOUD
+is PAD
 set TABLE GLASS
 set POS 35
 set ANIMATE DRIFT
@@ -76,11 +302,13 @@ set OCTAVE +0
 set BLEND 85
 set ATTACK 700
 set RELEASE 3200
+set LEVEL -4
 touch INTO SWELL
 touch HOLD 40
 touch PRESS 70
 
 name CROWD
+is ODD
 set TABLE VOCAL
 set POS 50
 set ANIMATE RANDOM
@@ -93,11 +321,13 @@ set OCTAVE -1
 set BLEND 95
 set ATTACK 350
 set RELEASE 1200
+set LEVEL 4.5
 touch INTO BRIGHT
 touch HOLD 60
 touch PRESS 60
 
 name STADIUM STAB
+is KEYS
 set TABLE SAW
 set POS 55
 set SWARM 11
@@ -111,6 +341,7 @@ set ATTACK 0
 set DECAY 180
 set SUSTAIN 0
 set RELEASE 140
+set LEVEL -5
 touch INTO BRIGHT
 touch HIT 90
 touch HOLD 0
@@ -118,6 +349,7 @@ touch PRESS 50
 touch TAIL 0
 
 name BOWED METAL
+is PAD
 set TABLE METAL
 set POS 30
 set ANIMATE BOUNCE
@@ -131,11 +363,13 @@ set BLEND 55
 set PHASE M 45
 set ATTACK 260
 set RELEASE 1600
+set LEVEL -4.5
 touch INTO VIBRTO
 touch HOLD 50
 touch PRESS 80
 
 name SOFT STRINGS
+is PAD
 set TABLE SAW
 set POS 12
 set ANIMATE DRIFT
@@ -148,11 +382,13 @@ set OCTAVE +0
 set BLEND 60
 set ATTACK 420
 set RELEASE 1300
+set LEVEL 6
 touch INTO SWELL
 touch HOLD 30
 touch PRESS 80
 
 name BREATH
+is ODD
 set TABLE GLASS
 set POS 5
 set SWARM 4
@@ -163,11 +399,13 @@ set OCTAVE +0
 set BLEND 35
 set ATTACK 180
 set RELEASE 700
+set LEVEL -2
 touch INTO BRIGHT
 touch HOLD 0
 touch PRESS 90
 
 name PHASE LEAD
+is LEAD
 set TABLE PULSE
 set POS 45
 set ANIMATE SWEEP
@@ -181,11 +419,13 @@ set BLEND 30
 set PHASE M 80
 set ATTACK 4
 set RELEASE 180
+set LEVEL 3
 touch INTO VIBRTO
 touch HOLD 40
 touch PRESS 80
 
 name DOOM DRONE
+is ODD
 set TABLE METAL
 set POS 65
 set ANIMATE SCAN
@@ -199,12 +439,14 @@ set BLEND 70
 set PHASE M 30
 set ATTACK 1500
 set RELEASE 4000
+set LEVEL -1
 touch INTO GROWL
 touch HOLD 80
 touch TIME 80
 touch PRESS 90
 
 name HYMN
+is PAD
 set TABLE VOCAL
 set POS 15
 set ANIMATE DRIFT
@@ -217,12 +459,14 @@ set OCTAVE +0
 set BLEND 50
 set ATTACK 160
 set RELEASE 1800
+set LEVEL 5
 touch INTO OCTAVE
 touch HOLD 50
 touch PRESS 70
 lean REVERB 80
 
 name ACID BEES
+is LEAD
 set TABLE FORMNT
 set POS 70
 set ANIMATE WOBBLE
@@ -235,11 +479,13 @@ set OCTAVE -1
 set BLEND 80
 set ATTACK 0
 set RELEASE 120
+set LEVEL 3.5
 touch INTO BREAK
 touch HOLD 0
 touch PRESS 90
 
 name TINY CHOIR
+is PAD
 set TABLE VOCAL
 set POS 80
 set SWARM 6
@@ -250,11 +496,13 @@ set OCTAVE +1
 set BLEND 65
 set ATTACK 90
 set RELEASE 900
+set LEVEL 6
 touch INTO SWELL
 touch HOLD 30
 touch PRESS 60
 
 name WIDE KEYS
+is KEYS
 set TABLE GLASS
 set POS 60
 set SWARM 5
@@ -268,12 +516,14 @@ set ATTACK 0
 set DECAY 1200
 set SUSTAIN 20
 set RELEASE 650
+set LEVEL -5
 touch INTO PAD
 touch HOLD 70
 touch HIT 70
 touch PRESS 60
 
 name ENGINE ROOM
+is ODD
 set TABLE METAL
 set POS 10
 set ANIMATE STEP
@@ -287,11 +537,13 @@ set BLEND 60
 set PHASE M 70
 set ATTACK 20
 set RELEASE 300
+set LEVEL -7
 touch INTO GROWL
 touch HOLD 40
 touch PRESS 80
 
 name FIREFLIES
+is ODD
 set TABLE GLASS
 set POS 90
 set ANIMATE CHAOS
@@ -304,11 +556,13 @@ set OCTAVE +2
 set BLEND 90
 set ATTACK 40
 set RELEASE 1500
+set LEVEL -3.5
 touch INTO BREAK
 touch HOLD 40
 touch PRESS 60
 
 name ONE THEN MANY
+is PAD
 set TABLE SAW
 set POS 25
 set SWARM 16
@@ -319,6 +573,7 @@ set OCTAVE +0
 set BLEND 80
 set ATTACK 2
 set RELEASE 800
+set LEVEL -0.5
 touch INTO PAD
 touch HOLD 100
 touch TIME 45
@@ -326,6 +581,7 @@ touch HIT 50
 touch PRESS 90
 
 name TAPE ORCHESTRA
+is PAD
 set TABLE SAW
 set POS 32
 set ANIMATE RANDOM
@@ -339,6 +595,7 @@ set BLEND 75
 set PHASE M 5
 set ATTACK 520
 set RELEASE 2200
+set LEVEL -4
 touch INTO DARK
 touch HOLD 40
 touch PRESS 40

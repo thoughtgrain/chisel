@@ -1,3 +1,4 @@
+#include "dsp/scales.hpp"
 #include "engine/files.hpp"
 #include "modules/module.hpp"
 
@@ -364,6 +365,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     float bpm, main_db, main_comp;
     { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; }
     o << "chisel 3\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\n";
+  o << "scales 2\n";
   }
   std::set<std::string> used;
   struct Now { const params::DeviceSpec* spec; bool off, second; std::array<float, params::kMaxParams> knobs; dsp::Settings all; dsp::SamplePtr held; dsp::DiskPtr disk; };
@@ -381,6 +383,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     engine::Tape tape;
     tape.audio = tr.tape.audio; tape.beats = tr.tape.beats; tape.layers = tr.tape.layers; tape.level = tr.tape.level; tape.on = tr.tape.on;
     *steps = tr.pattern;
+    const int scale = tr.scale;
     for (size_t i = 0; i < tr.lane.size() && i < 16; ++i) {
       auto& d = *tr.lane[i];
       Now n{&d.spec(), static_cast<bool>(tr.bypass[i]), i == 1 && tr.second() != nullptr, {}, {}, nullptr, d.disk()};
@@ -392,6 +395,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     }
     g.unlock();
     o << "track " << t << "\n";
+    if (scale >= 0) o << "scale " << dsp::scale(scale).cell << "\n";
     if (home >= 0) o << "home " << home << "\n";
     if (from != engine::kFromInput) o << "recfrom " << from << "\n";
     if (gen.on() || gen.seed != 1) write_gen(o, gen);
@@ -465,6 +469,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     }
   }
   o << "playing " << playing << "\n";
+  if (e.key_root >= 0) o << "key " << e.key_root << "\n";  // only this thread changes it
   if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }  // only this thread changes the song
   // the synths and effects from files that it uses go with it, so it opens on another card
   for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) save_text(dir + "/modules/" + m->file, m->text);
@@ -497,6 +502,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   const size_t scene_params = line == "chisel 1" || line == "chisel 2" ? 16 : static_cast<size_t>(params::kMaxParams);  // devices used to stop at 16 settings
   const bool own_sounds = line != "chisel 1";  // since 2, each scene has engines and effects of its own
   int t = -1, playing = 0;
+  bool new_scales = false;  // RESONATOR had eight scales once, and a choice is saved as how far along the list it is
   bool lane_reset = false, scenes_saved = false;
   bool scene_skip = false;
   engine::Scene* sc = nullptr;  // the scene being read, once the tracks are done
@@ -512,8 +518,8 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     a.sample = got.sample; a.disk = got.disk;
     return a;
   };
-  e.song.clear(); e.song_on = false;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
+  e.song.clear(); e.song_on = false; e.key_root = -1;
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
@@ -521,6 +527,9 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
     else if (key == "main") in >> e.main_db >> e.main_comp;
     else if (key == "track") { in >> t; lane_reset = false; }
+    else if (key == "scales") new_scales = true;
+    else if (key == "key") { in >> e.key_root; e.key_root = std::clamp(e.key_root, -1, 11); }
+    else if (key == "scale" && t >= 0 && t < engine::kTracks && !sc) { std::string cell; in >> cell; for (int k = 0; k < dsp::kScaleCount; ++k) if (cell == dsp::scale(k).cell) e.track(t).scale = k; }
     else if (key == "macro") { size_t m = 99; in >> m; if (m < e.macros().size()) { in >> e.macros()[m].value; for (auto& tg : e.macros()[m].targets) in >> tg.amount; } }
     else if (key == "scene") {
       int i = -1; in >> i;
@@ -745,6 +754,19 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       devs.erase(devs.begin() + 1);
       for (auto& m : scene.mods[q]) for (auto& tg : m.targets) { if (tg.pos == 1) tg = engine::ModTarget{}; else if (tg.pos > 1 && tg.pos != engine::kMixPos) --tg.pos; }
       if (scene.steps[q]) scene.steps[q]->removed_pos(1);
+    }
+  }
+  if (!new_scales) {
+    const int si = params::param_index(*params::find("resonator"), "SCALE");
+    auto locks = [&](engine::Pattern& p, int pos) { for (auto& step : p.locks) for (auto& l : step) if (l.pos == pos && l.param == si) l.value *= 0.5f; };  // 0-7 of 7 is 0-7 of 14
+    for (int k = 0; k < engine::kTracks; ++k) {
+      auto& tr = e.track(k);
+      for (size_t d = 0; d < tr.lane.size(); ++d) if (tr.lane[d]->id() == "resonator") { tr.lane[d]->set(si, tr.lane[d]->get(si) * 0.5f); locks(tr.pattern, static_cast<int>(d)); }
+      for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) {
+        auto& scene = e.scene(i);
+        auto& devs = scene.devices[static_cast<size_t>(k)];
+        for (size_t d = 0; d < devs.size(); ++d) if (devs[d].id == "resonator") { devs[d].s.v[static_cast<size_t>(si)] *= 0.5f; if (auto& p = scene.steps[static_cast<size_t>(k)]) locks(*p, static_cast<int>(d)); }
+      }
     }
   }
   if (scenes_saved) e.set_playing_scene(playing);

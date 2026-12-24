@@ -119,7 +119,7 @@ DEVICES = [
      "visual": "tuning",
      "pages": [page([("MODEL", "FM", 0), ("TIMBRE", "2.00", .3), ("COLOR", "45", .45), ("MORPH", "20", .2)],
                     [("ATTACK", "3", .03), ("DECAY", "600", .5), ("RELEASE", "900", .55), ("APX", "30", .3)]),
-               page([("TUNING", "19-EDO", .3), ("ROOT", "C", 0), ("DRIFT", "12", .12), ("DETUNE", "6", .06)],
+               page([("TUNING", "12-TET", 0), ("ROOT", "C", 0), ("DRIFT", "12", .12), ("DETUNE", "6", .06)],
                     [("GLIDE", "0", 0), ("VOICES", "8", 1), ("VELOCITY", "60", .6), ("LEVEL", "0.0", .8)]),
                page([("SUSTAIN", "60", 0.6), ("ENVELOPE", "ADSR", 0)])],
      "actions": ["MODEL", "TUNING", "HOLD", "TRIG"],

@@ -68,6 +68,7 @@ bool parse_presets(const std::string& file, const std::string& text, std::vector
     const std::string first = lower(s.substr(0, sp)), rest = sp == std::string::npos ? "" : trim(s.substr(sp));
     if (first == "name") { done(); const std::string engine = p.engine; p = Preset{}; p.file = file; p.engine = engine; p.name = upper(rest).substr(0, 20); part = 0; named = true; continue; }
     if (first == "by" || first == "about") continue;
+    if (first == "is") { p.kind = upper(rest).substr(0, 8); continue; }  // BASS, LEAD, PAD: what it's for
     if (first == "from") {
       const auto* sp2 = params::find(lower(rest));
       if (!sp2 || sp2->kind != params::DeviceKind::Source || lower(rest) == "empty") return fail("THERE'S NO ENGINE CALLED " + upper(rest));
@@ -158,6 +159,13 @@ const Module* Library::find(std::string_view id) const {
   for (const auto& e : entries_) if (e.module && id == e.module->spec.id) return e.module.get();
   for (size_t i = kept_.size(); i-- > 0;) if (id == kept_[i]->spec.id) return kept_[i].get();  // gone from the card, still in use
   return nullptr;
+}
+
+std::vector<const Preset*> Library::of_kind(std::string_view kind) const {
+  std::vector<const Preset*> out;
+  for (const auto& p : yours_) if (p.kind == kind || kind == "YOURS") out.push_back(&p);
+  for (const auto& p : factory_) if (p.kind == kind) out.push_back(&p);
+  return out;
 }
 
 std::vector<const Preset*> Library::presets(std::string_view engine) const {

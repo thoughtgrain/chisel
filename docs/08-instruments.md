@@ -11,7 +11,7 @@ CHISEL has four instruments in the source slot, alongside STREAM, LOOPER and SAM
 
 Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
 
-Each also has twenty presets (SHIFT + B3), and the synths share an [ENVELOPE page](04-navigation.md#envelope). If none of them is the instrument you want, [write one](13-modules.md): a text file on the card joins this list.
+Each also has 28 to 32 presets (SHIFT + B3, or [by kind](04-navigation.md#sound--sample) with B3), and the synths share an [ENVELOPE page](04-navigation.md#envelope). If none of them is the instrument you want, [write one](13-modules.md): a text file on the card joins this list.
 
 All four share one idea: **APX**, a single parameter that walks a sound from clean to broken. LATTICE, WAVETABLE and SWARM also share one tuning engine, so every melodic instrument can play in 19-EDO or a gamelan scale.
 
@@ -133,7 +133,7 @@ The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, U
 
 ### Playing it
 
-- **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1. In 19-EDO that's most of an octave; in 12-TET it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
+- **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1, until I pick a [scale](04-navigation.md#scales) in 16 LEVELS. In 19-EDO that's most of an octave; in 12-TET, which is where it starts, it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
 - **Steps (SEQ):** 16 note triggers; a step gets the note or chord I last played, and B3 puts its degree on K1.
 - **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
 - **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.

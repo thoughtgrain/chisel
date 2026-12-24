@@ -423,7 +423,7 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::B2));
   feed(press(Button::PadBank)); feed(press(Button::Sample)); calm(); feed(press(Button::EncoderPush));
   pick("SAMPLER"); feed(press(Button::EncoderPush)); calm(); shot("sampler");
-  feed(press(Button::SampleSelect)); pick("break.wav"); shot("browse");
+  feed(press(Button::SampleSelect)); pick("break.wav"); run(2.5); shot("browse");
   feed(press(Button::EncoderPush)); feed(pad(1, 110)); run(0.4); shot("break");
   calm(); feed(btn(Button::PadBank, true)); feed(ccw); feed(btn(Button::PadBank, false)); run(0.1); shot("pad-bank");  // track 2, from anywhere
   feed(press(Button::Seq));
@@ -451,7 +451,7 @@ int run_guide(const std::filesystem::path& out) {
     feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
   }
   feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
-  calm(); shot("tape");
+  run(3); shot("tape");
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
   feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");

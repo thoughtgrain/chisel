@@ -5,7 +5,7 @@
 //   - the first "# NN · Title" heading becomes frontmatter (title + sidebar order)
 //   - links between chapters (02-hardware.md#x) become site routes (/chisel/spec/02-hardware/#x)
 //   - links to data/ point at the copy the walkthrough site already serves
-//   - images are copied into public/ and relinked
+//   - images and audio are copied into public/ and relinked; audio gets a player
 //   - any other relative link goes to the file on GitHub
 //   - ```mermaid blocks are rendered to SVG with the Mermaid CLI, once for each
 //     theme, and swapped for <img> tags that the theme CSS shows or hides
@@ -60,10 +60,21 @@ function rewriteLinks(md) {
       copyFileSync(src, join(PUB, 'img', basename(path)));
       return `](${BASE}/img/${basename(path)}${anchor})`;
     }
+    if (path.startsWith('audio/')) {
+      const src = join(DOCS, path);
+      if (!existsSync(src)) fail('missing audio ' + path);
+      mkdirSync(join(PUB, 'audio'), { recursive: true });
+      copyFileSync(src, join(PUB, 'audio', basename(path)));
+      return `](${BASE}/audio/${basename(path)})`;
+    }
     const resolved = path.startsWith('../') ? path.slice(3) : 'docs/' + path;
     return `](${REPO}/${resolved}${anchor})`;
   });
 }
+
+// A link to a recording on a line of its own is a player here. GitHub shows the link.
+const players = (md) => md.replace(/^\[([^\]]+)\]\((\/chisel\/spec\/audio\/[^)]+)\)$/gm, (all, name, url) =>
+  `<figure class="listen"><figcaption>${name}</figcaption><audio controls preload="none" src="${url}" aria-label="${name}"></audio></figure>`);
 
 let diagramCount = 0;
 function renderMermaid(md, slug) {
@@ -106,7 +117,7 @@ for (const file of files) {
   const title = num ? full.replace(/^\d\d · /, '') : full;
   const slug = slugOf(file);
   let body = raw.slice(m[0].length);
-  body = renderMermaid(rewriteLinks(plainModules(body)), slug);
+  body = renderMermaid(players(rewriteLinks(plainModules(body))), slug);
   const order = slug === '' ? -1 : num ? Number(num) : 99;  // the overview first, then 00 onward
   const fm = ['---', `title: ${JSON.stringify(slug === '' ? 'CHISEL spec' : title)}`, `sidebar:`, `  order: ${order}`];
   if (num) fm.push(`  label: ${JSON.stringify(num + ' ' + title)}`);

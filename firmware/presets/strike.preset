@@ -1,7 +1,506 @@
 # STRIKE: kits. Settings before the first drum are for all eight, or for the whole kit.
 from STRIKE
 
+# The everyday ones first.
+name 808 KIT
+is KIT
+set APX 0
+set DRIVE 8
+set COMP 20
+drum 1
+set MODEL 808
+set TUNE 0
+set DECAY 900
+set TONE 30
+set SNAP 35
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 0
+set DECAY 200
+set TONE 45
+set SNAP 55
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE -2
+set DECAY 450
+set TONE 40
+set SNAP 30
+set LEVEL 0
+drum 4
+set MODEL CLAVE
+set TUNE 3
+set DECAY 60
+set TONE 60
+set SNAP 50
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE 1
+set DECAY 45
+set TONE 60
+set SNAP 40
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 1
+set DECAY 380
+set TONE 60
+set SNAP 40
+set LEVEL -6
+drum 7
+set MODEL BURST
+set TUNE 0
+set DECAY 220
+set TONE 55
+set SNAP 55
+set LEVEL -2
+drum 8
+set MODEL COWBEL
+set TUNE 0
+set DECAY 260
+set TONE 50
+set SNAP 40
+set LEVEL -5
+
+name 909 KIT
+is KIT
+set APX 0
+set DRIVE 15
+set COMP 35
+drum 1
+set MODEL ANALOG
+set TUNE 1
+set DECAY 320
+set TONE 45
+set SNAP 70
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 1
+set DECAY 180
+set TONE 60
+set SNAP 70
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE 0
+set DECAY 350
+set TONE 45
+set SNAP 45
+set LEVEL 0
+drum 4
+set MODEL CLICK
+set TUNE 0
+set DECAY 50
+set TONE 60
+set SNAP 60
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE 3
+set DECAY 40
+set TONE 70
+set SNAP 50
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 3
+set DECAY 320
+set TONE 70
+set SNAP 50
+set LEVEL -6
+drum 7
+set MODEL BURST
+set TUNE 1
+set DECAY 200
+set TONE 60
+set SNAP 60
+set LEVEL -2
+drum 8
+set MODEL BELL
+set TUNE 2
+set DECAY 300
+set TONE 55
+set SNAP 40
+set LEVEL -7
+
+name ACOUSTIC KIT
+is KIT
+set APX 0
+set DRIVE 4
+set COMP 25
+drum 1
+set MODEL ANALOG
+set TUNE 0
+set DECAY 190
+set TONE 55
+set SNAP 60
+set LEVEL 2
+drum 2
+set MODEL MODAL
+set TUNE 0
+set DECAY 210
+set TONE 55
+set SNAP 60
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE 1
+set DECAY 320
+set TONE 50
+set SNAP 45
+set LEVEL 0
+drum 4
+set MODEL WOOD
+set TUNE 0
+set DECAY 50
+set TONE 50
+set SNAP 50
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE -1
+set DECAY 55
+set TONE 50
+set SNAP 35
+set LEVEL -6
+drum 6
+set MODEL METAL
+set TUNE -1
+set DECAY 450
+set TONE 50
+set SNAP 35
+set LEVEL -7
+drum 7
+set MODEL ROOM
+set TUNE 0
+set DECAY 220
+set TONE 50
+set SNAP 50
+set LEVEL -3
+drum 8
+set MODEL BELL
+set TUNE 0
+set DECAY 900
+set TONE 50
+set SNAP 30
+set LEVEL -9
+
+name HIP HOP KIT
+is KIT
+set APX 0
+set DRIVE 28
+set COMP 45
+drum 1
+set MODEL SUB
+set TUNE 0
+set DECAY 380
+set TONE 40
+set SNAP 60
+set LEVEL 3
+drum 2
+set MODEL NOISE
+set TUNE -1
+set DECAY 190
+set TONE 42
+set SNAP 70
+set LEVEL 1
+drum 3
+set MODEL MODAL
+set TUNE -3
+set DECAY 320
+set TONE 35
+set SNAP 40
+set LEVEL 0
+drum 4
+set MODEL WOOD
+set TUNE -2
+set DECAY 60
+set TONE 45
+set SNAP 50
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE -2
+set DECAY 45
+set TONE 45
+set SNAP 45
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE -2
+set DECAY 280
+set TONE 45
+set SNAP 45
+set LEVEL -7
+drum 7
+set MODEL ROOM
+set TUNE -1
+set DECAY 200
+set TONE 45
+set SNAP 60
+set LEVEL -1
+drum 8
+set MODEL COWBEL
+set TUNE -3
+set DECAY 200
+set TONE 45
+set SNAP 40
+set LEVEL -7
+
+name HOUSE KIT
+is KIT
+set APX 0
+set DRIVE 12
+set COMP 40
+drum 1
+set MODEL ANALOG
+set TUNE 0
+set DECAY 300
+set TONE 40
+set SNAP 60
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 0
+set DECAY 150
+set TONE 60
+set SNAP 60
+set LEVEL -1
+drum 3
+set MODEL CONGA
+set TUNE 0
+set DECAY 240
+set TONE 50
+set SNAP 45
+set LEVEL -2
+drum 4
+set MODEL CLAVE
+set TUNE 1
+set DECAY 55
+set TONE 60
+set SNAP 55
+set LEVEL -4
+drum 5
+set MODEL METAL
+set TUNE 2
+set DECAY 35
+set TONE 65
+set SNAP 45
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 2
+set DECAY 300
+set TONE 70
+set SNAP 50
+set LEVEL -4
+drum 7
+set MODEL BURST
+set TUNE 0
+set DECAY 240
+set TONE 60
+set SNAP 65
+set LEVEL 0
+drum 8
+set MODEL COWBEL
+set TUNE 2
+set DECAY 180
+set TONE 55
+set SNAP 40
+set LEVEL -7
+
+name TECHNO KIT
+is KIT
+set APX 0
+set DRIVE 32
+set COMP 45
+drum 1
+set MODEL ANALOG
+set TUNE -1
+set DECAY 420
+set TONE 35
+set SNAP 55
+set LEVEL 3
+drum 2
+set MODEL 909
+set TUNE -1
+set DECAY 160
+set TONE 50
+set SNAP 65
+set LEVEL -2
+drum 3
+set MODEL FM
+set TUNE -2
+set DECAY 260
+set TONE 45
+set SNAP 40
+set LEVEL -3
+drum 4
+set MODEL CLICK
+set TUNE 2
+set DECAY 40
+set TONE 65
+set SNAP 60
+set LEVEL -4
+drum 5
+set MODEL METAL
+set TUNE 4
+set DECAY 30
+set TONE 75
+set SNAP 55
+set LEVEL -6
+drum 6
+set MODEL METAL
+set TUNE 4
+set DECAY 260
+set TONE 75
+set SNAP 55
+set LEVEL -6
+drum 7
+set MODEL BURST
+set TUNE -1
+set DECAY 180
+set TONE 55
+set SNAP 60
+set LEVEL -3
+drum 8
+set MODEL ZAP
+set TUNE 0
+set DECAY 160
+set TONE 55
+set SNAP 50
+set LEVEL -7
+
+name ROCK KIT
+is KIT
+set APX 0
+set DRIVE 22
+set COMP 50
+drum 1
+set MODEL ANALOG
+set TUNE 1
+set DECAY 210
+set TONE 60
+set SNAP 80
+set LEVEL 3
+drum 2
+set MODEL MODAL
+set TUNE 2
+set DECAY 260
+set TONE 65
+set SNAP 80
+set LEVEL 2
+drum 3
+set MODEL MODAL
+set TUNE -1
+set DECAY 420
+set TONE 50
+set SNAP 55
+set LEVEL 1
+drum 4
+set MODEL WOOD
+set TUNE 1
+set DECAY 50
+set TONE 55
+set SNAP 60
+set LEVEL -3
+drum 5
+set MODEL METAL
+set TUNE 0
+set DECAY 60
+set TONE 60
+set SNAP 50
+set LEVEL -6
+drum 6
+set MODEL METAL
+set TUNE 0
+set DECAY 700
+set TONE 60
+set SNAP 50
+set LEVEL -6
+drum 7
+set MODEL ROOM
+set TUNE 1
+set DECAY 240
+set TONE 55
+set SNAP 55
+set LEVEL -3
+drum 8
+set MODEL BELL
+set TUNE 1
+set DECAY 700
+set TONE 60
+set SNAP 45
+set LEVEL -8
+
+name LATIN KIT
+is KIT
+set APX 0
+set DRIVE 5
+set COMP 20
+drum 1
+set MODEL ANALOG
+set TUNE 2
+set DECAY 220
+set TONE 45
+set SNAP 45
+set LEVEL 1
+drum 2
+set MODEL MODAL
+set TUNE 3
+set DECAY 140
+set TONE 60
+set SNAP 65
+set LEVEL -2
+drum 3
+set MODEL CONGA
+set TUNE 0
+set DECAY 300
+set TONE 50
+set SNAP 50
+set LEVEL 1
+drum 4
+set MODEL CLAVE
+set TUNE 4
+set DECAY 70
+set TONE 65
+set SNAP 60
+set LEVEL -2
+drum 5
+set MODEL NOISE
+set TUNE 3
+set DECAY 40
+set TONE 70
+set SNAP 40
+set LEVEL -5
+drum 6
+set MODEL NOISE
+set TUNE 1
+set DECAY 160
+set TONE 65
+set SNAP 35
+set LEVEL -6
+drum 7
+set MODEL SNAP
+set TUNE 2
+set DECAY 120
+set TONE 60
+set SNAP 60
+set LEVEL -4
+drum 8
+set MODEL COWBEL
+set TUNE 3
+set DECAY 260
+set TONE 60
+set SNAP 50
+set LEVEL -4
+
+# And the ones that show what this engine is good at.
 name 808 STATE
+is KIT
 set APX 0
 set DRIVE 15
 set COMP 20
@@ -56,6 +555,7 @@ set TONE 50
 set SNAP 40
 
 name 909 CLUB
+is KIT
 set APX 0
 set DRIVE 28
 set COMP 40
@@ -110,6 +610,7 @@ set TONE 60
 set SNAP 50
 
 name DUSTY BREAK
+is KIT
 set APX 0
 set DRIVE 45
 set COMP 60
@@ -174,6 +675,7 @@ set TONE 35
 set SNAP 40
 
 name BRUSH TRIO
+is KIT
 set APX 0
 set DRIVE 4
 set COMP 12
@@ -233,6 +735,7 @@ set SNAP 20
 set LEVEL -6
 
 name TINY TOYS
+is KIT
 set APX 0
 set DRIVE 8
 set COMP 10
@@ -286,6 +789,7 @@ set TONE 70
 set SNAP 40
 
 name SUB PRESSURE
+is KIT
 set APX 0
 set DRIVE 34
 set COMP 45
@@ -343,6 +847,7 @@ set TONE 40
 set SNAP 50
 
 name TIN FACTORY
+is KIT
 set APX 0
 set DRIVE 60
 set COMP 50
@@ -410,6 +915,7 @@ set LEVEL 0
 set APX 60
 
 name HAND DRUMS
+is KIT
 set APX 0
 set DRIVE 6
 set COMP 18
@@ -467,6 +973,7 @@ set TONE 55
 set SNAP 40
 
 name DEEP HOUSE
+is KIT
 set APX 0
 set DRIVE 18
 set COMP 32
@@ -526,6 +1033,7 @@ set SNAP 40
 set LEVEL -3
 
 name TRAP SHINE
+is KIT
 set APX 0
 set DRIVE 24
 set COMP 38
@@ -581,6 +1089,7 @@ set TONE 60
 set SNAP 60
 
 name LO-FI ROOM
+is KIT
 set APX 0
 set DRIVE 40
 set COMP 55
@@ -651,6 +1160,7 @@ set LEVEL -3
 set APX 34
 
 name ELECTRO
+is KIT
 set APX 0
 set DRIVE 22
 set COMP 30
@@ -705,6 +1215,7 @@ set TONE 65
 set SNAP 60
 
 name GLITCH BOX
+is KIT
 set DRIVE 30
 set COMP 35
 set APX ALL +20
@@ -774,6 +1285,7 @@ set LEVEL 0
 set APX 95
 
 name CATHEDRAL
+is KIT
 set APX 0
 set DRIVE 6
 set COMP 15
@@ -831,6 +1343,7 @@ set TONE 60
 set SNAP 20
 
 name PUNK GARAGE
+is KIT
 set APX 0
 set DRIVE 72
 set COMP 70
@@ -894,6 +1407,7 @@ set TONE 65
 set SNAP 70
 
 name MINIMAL
+is KIT
 set APX 0
 set DRIVE 5
 set COMP 10
@@ -955,6 +1469,7 @@ set SNAP 50
 set LEVEL -4
 
 name SPACE LAB
+is KIT
 set APX 0
 set DRIVE 14
 set COMP 20
@@ -1022,6 +1537,7 @@ set LEVEL 0
 set APX 40
 
 name MARCHING
+is KIT
 set APX 0
 set DRIVE 16
 set COMP 48
@@ -1083,6 +1599,7 @@ set SNAP 50
 set LEVEL -4
 
 name RUBBER BAND
+is KIT
 set APX 0
 set DRIVE 26
 set COMP 25
@@ -1141,6 +1658,7 @@ set SNAP 50
 set LEVEL 1
 
 name NIGHT MARKET
+is KIT
 set APX 0
 set DRIVE 20
 set COMP 34
