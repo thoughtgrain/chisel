@@ -1,6 +1,6 @@
 # 08 · Instruments
 
-MAGPIE has four instruments in the source slot, and three [slicers](#slicer-shuffle-and-mosaic), alongside STREAM, LOOPER, SAMPLER and STRETCH:
+MAGPIE has four instruments in the source slot, and four [slicers](#slicer-shuffle-mosaic-and-crumbs), alongside STREAM, LOOPER, SAMPLER and STRETCH:
 
 | Instrument | What it is | Built for |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ MAGPIE has four instruments in the source slot, and three [slicers](#slicer-shuf
 | **SLICER** | A sample cut at its hits, a piece on each pad | Playing a break your own way |
 | **SHUFFLE** | A loop that rearranges itself and stays in time | Breaks that never repeat, or do |
 | **MOSAIC** | The pieces sorted by how they sound | Textures out of any recording |
+| **CRUMBS** | A granular slicer: each piece as a stream of tiny grains | Slowing, freezing and smearing a hit |
 
 Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
 
@@ -207,16 +208,20 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 | 3 | PHASE M | RETRIG |  |  |  |  |
 | ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | LEVEL |
 
-BLEND balances the main oscillator against the swarm. PHASE M is phase modulation between them, for an edge without a filter. RETRIG restarts the oscillators' phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.
+BLEND balances the main oscillator against the swarm. PHASE M lets the main one push the others' phase around, for an edge without a filter. RETRIG restarts the oscillators' phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.
 
 ### Playing it
 
 - **Pads and STEPS:** as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.
 - **Actions:** △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.
 
-## SLICER, SHUFFLE and MOSAIC
+## SLICER, SHUFFLE, MOSAIC and CRUMBS
 
-Three ways to cut a sample up. They all start with a built-in drum loop, so there's something to play straight away. SAMPLE SELECT loads one of yours, and it stays when you change from one of the three to another.
+Four ways to cut a sample up. They all start with a built-in drum loop, so there's something to play straight away. SAMPLE SELECT loads one of yours, and it stays when you change from one of them to another.
+
+**From the tape.** Press something with LOOP, then pick one of these on the same track, and the loop on the tape goes into it. Play a beat, press it, and cut it up. SHIFT + − puts it back.
+
+Each has about 20 [presets](04-navigation.md#sound--sample), sorted into BREAKS and TEXTURES. They set how the sample is cut and played, never which sample, so you can try them all on yours.
 
 **How it finds the cuts.** A hit is a moment that's suddenly louder than what came just before it, and stays louder. The sample is listened to twice, once whole and once with only the top of it, because a hat over a ringing kick hardly changes how loud the whole thing is. Each hit is kept with how sure it is, and **SENSE** decides how sure is enough. That's why you can turn SENSE while it plays: the listening happened once, when the sample loaded. If nothing in a sample is struck, like a pad or a voice, you get sixteen equal pieces.
 
@@ -234,7 +239,8 @@ The pieces are on the pads in order. Each plays at its own speed whatever the te
 | PLAY | SLICE plays the piece to its end. HELD stops when you let go. ON carries on past the end, through the rest of the sample |
 | LEVEL | How loud |
 | FILL | What happens when a piece ends before the next one starts. OFF is silence, RING goes back and forth over its last moment as it dies away, LOOP goes round while you hold it |
-| ATTACK, FADE | How the ends of a piece are smoothed |
+| SMOOTH | How long a piece takes to give way, at its end or when another one stops it. Short is crisp, long is soft |
+| ATTACK | How long it takes to come in |
 | CHOKE | ONE: a new piece stops the last, like a real break. OFF: they overlap |
 | REVERSE | How often a piece plays backwards |
 | VELOCITY | How much softer a soft hit is |
@@ -265,7 +271,8 @@ The picture is what it's playing, left to right. How high a block is says how fa
 | KEEP | What it never touches: the first beat, every beat, or beats 1 and 3. That's what stops it from falling apart |
 | EVERY | How many times round before the shuffle repeats. NEVER keeps going |
 | DROP | How often a piece is an octave down |
-| FILL, FADE, PITCH | As on SLICER |
+| SMOOTH | How one piece gives way to the next. Two that follow each other in the loop anyway aren't cut at all, so what's left alone sounds left alone |
+| FILL, PITCH | As on SLICER |
 
 **Hold a pad** and it sticks on that piece. **Lean** and it stutters two, four, then eight times as fast. Let go and the loop is where it would have been.
 
@@ -290,6 +297,29 @@ It forgets where the pieces were and puts them in order of what they sound like.
 
 [Listen: pads 1, 5, 9, 13 and 16, held one after another](audio/cut-mosaic.mp3)
 
-## Cost
+### CRUMBS: grains
 
-The figures in the lists and in [Devices](07-devices.md) are estimates. **MEASURE DSP**, in the MENU, plays each device on the unit itself, times it, and writes `MAGPIE/dsp-costs.txt` with the real figure beside the listed one. Once there's a file from a real unit, the lists will use it.
+![CRUMBS holding a piece, with a dot for every grain](img/cut-crumbs.png)
+
+On a sampler, slowing a sound down also makes it lower, because it's the same recording read more slowly. CRUMBS pulls those apart. It plays each piece as a stream of short overlapping *grains*. SPEED is how fast the starting point moves through the piece, and PITCH is how fast each grain is read. So a snare can last four seconds at its own pitch, or go up an octave and stay as short as it was.
+
+In the picture each dot is a grain. Left to right is where in the sample it's reading, and it climbs as it goes from its start to its end.
+
+| | |
+| --- | --- |
+| SPEED | +100 is as recorded, +50 half as fast, 0 stands still, and below 0 goes backwards. **B2 FREEZE** stops it wherever it is |
+| GRAIN | How long each grain is. Long ones are smooth, and under about 20 ms they turn into a buzz |
+| SMOOTH | Lets each grain start a little early or late, wherever it best continues the one before. Two copies of a wave that don't line up cancel each other, and that's what makes grains sound rough. At 0 you get all of that |
+| SPRAY | How far from the starting point each grain may land. A little hides the seams, a lot is a cloud |
+| PITCH | Up or down two octaves, and the length stays the same |
+| STRAY | How often a grain is taken from one of the pieces nearby instead |
+| AT ONCE | How many grains overlap. 1 has gaps in it, 8 is thick |
+| DRIFT | How far out of tune each grain may be |
+| SLICES, SENSE | As on SLICER |
+| PLAY | HELD goes round the piece until you let go. SLICE goes through it once. ON carries on into the rest of the sample |
+| REVERSE, WIDTH | How often a grain is backwards, and how wide they're spread |
+| ATTACK, FADE | How it starts and ends. With ATTACK at 0 the first grain keeps its hit, so a drum still sounds like one |
+
+**Lean** and the grains spread out, then start straying into the pieces around it. With SPEED at 100 and SPRAY, STRAY and DRIFT at 0, the grains add back up to the sample exactly, so everything you hear beyond that is something you turned up.
+
+[Listen: pads held in HALF SPEED, FROZEN and THE WHOLE STREET](audio/cut-crumbs.mp3)

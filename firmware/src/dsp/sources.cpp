@@ -1076,20 +1076,20 @@ float next_place(int mode, float held, Rng& rng) {
   const float x = clampf(held, 0.03f, 0.97f);
   return 3.9f * x * (1 - x);
 }
-float animate(int mode, float phase, float note_age_beats, float held, Rng& rng, float& state) {
+float animate(int mode, float phase, float note_age_beats, float held, float& state, float drift) {
   float p = phase - std::floor(phase);
   switch (mode) {
     case 0: return p - 0.5f;                                            // SCAN
     case 1: return (p < 0.5f ? p * 2 : 2 - p * 2) - 0.5f;               // BOUNCE
-    case 2: return std::floor(p * 4) / 4 - 0.375f;                       // STEP
-    case 3: state += (rng.bi() * 0.02f - state * 0.001f); return clampf(state, -0.5f, 0.5f);  // DRIFT
+    case 2: state += (std::floor(p * 4) / 4 - 0.375f - state) * 0.01f; return state;  // STEP: in 2 ms, so a step doesn't click
+    case 3: return 0.42f * drift;                                        // DRIFT
     case 4: return 0.5f * std::sin(kTwoPi * p) * std::min(1.0f, note_age_beats / 4);  // SPIRAL
-    case 5: return held - 0.5f;                                         // RANDOM (held per cycle)
+    case 5: state += (held - 0.5f - state) * 0.01f; return state;       // RANDOM (held per cycle)
     case 6: return 0.15f * std::sin(kTwoPi * p * 4);                     // WOBBLE
     case 7: return std::min(1.0f, note_age_beats / 2) - 0.5f;            // SWEEP
     case 8: return std::min(0.5f, note_age_beats / 8);                   // RISE
     case 9: return -std::min(0.5f, note_age_beats / 8);                  // FALL
-    case 10: return p < 0.5f ? 0.4f : -0.4f;                             // PULSE
+    case 10: state += ((p < 0.5f ? 0.4f : -0.4f) - state) * 0.01f; return state;  // PULSE
     default: state += (clampf(held, 0, 1) - 0.5f - state) * 0.0008f; return state;  // CHAOS: a new place each cycle, and a glide to it
   }
 }
@@ -1276,8 +1276,7 @@ void Lattice::process(float* l, float* r, int n, const Ctx&) {
     vc.filt.set(lerp(400.0f, 14000.0f, color * color), 0.7f);
     for (int s = 0; s < n; ++s) {
       vc.hz = vc.target_hz + (vc.hz - vc.target_hz) * gc;
-      vc.drift_v += (vc.rng.bi() * 0.002f - vc.drift_v * 0.0005f);
-      float cents = vc.apx.pitch_cents() + vc.drift_v * 400.0f * drift + vc.hand.cents;
+      float cents = vc.apx.pitch_cents() + vc.drift.tick(vc.rng) * 25.0f * drift + vc.hand.cents;
       float hz = vc.hz * vc.wheel * std::exp2(cents / 1200.0f);
       const float pluck = vc.env.tick();
       float e = vc.hand.next(pluck, vc.on, touch);
@@ -1286,8 +1285,11 @@ void Lattice::process(float* l, float* r, int n, const Ctx&) {
       switch (m) {
         case 0: {  // FM: ratio TIMBRE, index from COLOR, MORPH feeds back
           vc.p2 += hz * timbre / kSr; vc.p2 -= std::floor(vc.p2);
-          float modv = std::sin(kTwoPi * vc.p2 + vc.fb * morph * 2.0f) * color * 6.0f * (0.3f + 0.7f * pluck);
-          vc.fb = modv;
+          // It hears itself before COLOR, never after: scaled by the index as well, a bright sound fed back
+          // so much that it stopped being a note and became noise. The last two together keep it steady.
+          const float self = std::sin(kTwoPi * vc.p2 + (vc.fb + vc.fb2) * 0.5f * morph * 1.3f);
+          vc.fb2 = vc.fb; vc.fb = self;
+          const float modv = self * color * 6.0f * (0.3f + 0.7f * pluck);
           vc.p1 += hz / kSr; vc.p1 -= std::floor(vc.p1);
           y = std::sin(kTwoPi * vc.p1 + modv);
           break;
@@ -1409,10 +1411,11 @@ void Wavetable::process(float* l, float* r, int n, const Ctx& c) {
   for (int s = 0; s < n; ++s) {
     anim_phase_ += rate;
     if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = next_place(mode, anim_held_, rng_); }
+    const float wander = mode == 3 ? anim_drift_.tick(rng_) : 0.0f;
     for (auto& vc : voices_) {
       if (!vc.env.active()) continue;
       float age_beats = static_cast<float>(vc.age++) / c.samples_per_beat();
-      float off = animate(mode, anim_phase_, age_beats, anim_held_, rng_, anim_state_);
+      float off = animate(mode, anim_phase_, age_beats, anim_held_, anim_state_, wander);
       off += vc.hand.bright * 0.6f;  // harder, or pressed: further into the table
       vc.pa = clampf(pa + off, 0, 1); vc.pb = clampf(pb - off * 0.5f, 0, 1);
       float hz = vc.hz * vc.wheel * std::exp2((vc.apx.pitch_cents() + vc.hand.cents) / 1200.0f);
@@ -1521,22 +1524,24 @@ void Swarm::process(float* l, float* r, int n, const Ctx& c) {
   for (int s = 0; s < n; ++s) {
     anim_phase_ += rate;
     if (anim_phase_ >= 1) { anim_phase_ -= 1; anim_held_ = next_place(mode, anim_held_, rng_); }
+    const float wander = mode == 3 ? anim_drift_.tick(rng_) : 0.0f;
     for (auto& vc : voices_) {
       if (!vc.env.active()) continue;
-      float pos = clampf(base_pos + vc.hand.bright * 0.6f + animate(mode, anim_phase_, static_cast<float>(vc.age++) / c.samples_per_beat(), anim_held_, rng_, anim_state_), 0, 1);
+      float pos = clampf(base_pos + vc.hand.bright * 0.6f + animate(mode, anim_phase_, static_cast<float>(vc.age++) / c.samples_per_beat(), anim_held_, anim_state_, wander), 0, 1);
       vc.pos = pos;
       float hz = vc.hz * vc.wheel * std::exp2((vc.apx.pitch_cents() + vc.hand.cents) / 1200.0f);
       float main = 0, swarm = 0, side = 0;
-      const float inc = hz / kSr;
+      const float inc = hz / kSr, push = vc.pushed * pm * 0.15f;
       for (int k = 0; k < count; ++k) {
-        float jit = pm > 0 ? rng_.bi() * pm * 0.002f : 0.0f;
-        vc.ph[k] += inc * ratio[static_cast<size_t>(k)] + jit;
+        vc.ph[k] += inc * ratio[static_cast<size_t>(k)];
         vc.ph[k] -= std::floor(vc.ph[k]);
-        float x = b.read(t, pos, vc.ph[k]);
+        float at = vc.ph[k] + push;  // PHASE M: the middle one leans on the others' phase
+        float x = b.read(t, pos, at - std::floor(at));
         if (k == count / 2) main = x;
         swarm += x;
         side += k & 1 ? x : -x;
       }
+      vc.pushed += (main - vc.pushed) * 0.2f;
       swarm /= std::sqrt(static_cast<float>(count));
       float grit = nz > 0 ? noise_lp_.lp(rng_.bi()) * nz * (0.5f + std::fabs(swarm)) : 0.0f;
       vc.now = vc.hand.next(vc.env.tick(), vc.on, touch);

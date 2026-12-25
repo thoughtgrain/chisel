@@ -71,6 +71,7 @@ journey: build/host/magpie-journey
 	rm -rf build/files && ./build/host/magpie-journey build/files files
 	rm -rf build/kit && ./build/host/magpie-journey build/kit kit
 	rm -rf build/cut && ./build/host/magpie-journey build/cut slicers
+	rm -rf build/techno && ./build/host/magpie-journey build/techno techno
 	python3 ../tools/journey_media.py build/journey build/files ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts

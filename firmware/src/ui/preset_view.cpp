@@ -12,6 +12,7 @@
 #include <map>
 #include <sstream>
 
+#include "dsp/slicers.hpp"
 #include "dsp/sources.hpp"
 #include "engine/files.hpp"
 #include "ui/app.hpp"
@@ -197,6 +198,14 @@ void App::audition(int64_t ms) {  // engine lock held
   heard_track_ = t_;
   heard_note_ = s->id() == "sampler" ? 60 : 0;
   heard_until_ = now_ + ms;
+  heard_next_ = 0;
+  if (s->slices()) {  // one piece says little about a break: SHUFFLE plays its loop, and the others four pieces
+    const bool slow = s->id() == "crumbs" || s->id() == "mosaic";
+    heard_every_ = s->id() == "shuffle" ? 0 : slow ? 600 : 260; heard_by_ = s->id() == "mosaic" ? 4 : 1;
+    heard_until_ = now_ + (heard_every_ ? heard_every_ * 4 : 2400);
+    heard_next_ = heard_every_ ? now_ + heard_every_ : 0;
+    if (!heard_every_) heard_note_ = dsp::Shuffle::kTheLoop;
+  }
   e_.note_on(t_, heard_note_, 0.75f);
 }
 

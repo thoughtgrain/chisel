@@ -486,14 +486,14 @@ set MORPH 82
 set ATTACK 60
 set DECAY 4000
 set RELEASE 600
-set APX 34
+set APX 0
 set GLIDE 80
 set VOICES 1
 set DRIFT 50
 set LEVEL -6
-touch INTO BREAK
+touch INTO VIBRTO
 touch HOLD 0
-touch PRESS 90
+touch PRESS 60
 
 name PLUCK TO PAD
 is PAD

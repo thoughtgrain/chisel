@@ -68,7 +68,7 @@
     function group(title, list) {
       var ul = el('ul');
       list.forEach(function (d) {
-        ul.appendChild(el('li', null, [el('b', { text: d.name }), el('span', { class: 'c', text: d.cost + '%' }), el('span', { class: 'w', text: d.what.split('. ')[0].replace(/\.$/, '') + '.' })]));
+        ul.appendChild(el('li', null, [el('b', { text: d.name }), el('span', { class: 'w', text: d.what.split('. ')[0].replace(/\.$/, '') + '.' })]));
       });
       host.appendChild(el('section', { class: 'lib-group', 'aria-label': title }, [el('h4', { text: title + ' · ' + list.length }), ul]));
     }

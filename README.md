@@ -1,6 +1,6 @@
 # <img src="assets/magpie.svg" width="44" height="44" alt=""> MAGPIE
 
-A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the [Torso S-4](https://torsoelectronics.com/).
+A sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired with love for the [Torso S-4](https://torsoelectronics.com/).
 
 **Walkthrough site:** https://thoughtgrain.github.io/magpie/ · **Docs:** https://thoughtgrain.github.io/magpie/spec/ · **Play it:** https://thoughtgrain.github.io/magpie/play/
 
@@ -19,7 +19,8 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - **Your own samples on STRIKE:** any drum can be [a sample](docs/08-instruments.md#your-own-samples), and holding, leaning, rolling and everything else about it works the same.
 - **Tape to kit:** a loop [cut at its hits](docs/04-navigation.md#tape-to-kit) onto the drums, with steps that play it.
 - **Sound to file:** a synth and all its effects, [as one light instrument](docs/04-navigation.md#sound-to-file).
-- **Three slicers:** [SLICER](docs/08-instruments.md#slicer-shuffle-and-mosaic) puts a loop's hits on the pads, SHUFFLE rearranges it in time, and MOSAIC sorts it by sound.
+- **Four slicers:** [SLICER](docs/08-instruments.md#slicer-shuffle-mosaic-and-crumbs) puts a loop's hits on the pads, SHUFFLE rearranges it in time, MOSAIC sorts it by sound, and CRUMBS plays it as grains. They come with 81 presets, and a loop on the tape goes straight in.
+- **[BREAK-IN](docs/19-break-in.md):** a techno track made with them, press by press, and on the card to take apart.
 - **Export:** the song [as files, without playing it](docs/04-navigation.md#exporting-without-the-sound).
 - **Stems:** each track to [a file of its own](docs/04-navigation.md#recording-a-song-and-stems), with the mix's EQ, OTT and compressor or without.
 - **Autosave:** if the battery runs out, [carry on where you were](docs/04-navigation.md#keeping-your-work).
@@ -28,6 +29,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Fixed**
 
+- **Noise on the synths:** DRIFT hissed on WAVETABLE, SWARM and LATTICE, and LATTICE's FM turned into white noise with MORPH up.
 - A recording that reaches eight minutes is saved, and the song plays on. Before, it could be lost.
 
 ### v0.5 · December 2026
@@ -56,7 +58,7 @@ The design became an instrument: a complete firmware that runs from the SD card,
 
 ### v0.4 · design
 
-- **New:** reorderable lanes with up to 2 added effects from a library of 23, the WAVETABLE and SWARM synths, the STRETCH source, a DSP cost on every device, and HELP.
+- **New:** reorderable lanes with up to 2 added effects from a library of 23, the WAVETABLE and SWARM synths, the STRETCH source, and HELP.
 - **Changed:** COPY moved to SHIFT + ERASE, where it's printed.
 
 ### v0.3 · design

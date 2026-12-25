@@ -296,7 +296,7 @@ class Lattice final : public Device {
  private:
   struct Voice {
     bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, from_hz = 220, target_hz = 220, wheel = 1, hit = 1;
-    float p1 = 0, p2 = 0, p3 = 0, fb = 0, drift_v = 0; Env env; Svf filt; Delay ks; Rng rng; Apx apx; Hand hand; float now = 0;
+    float p1 = 0, p2 = 0, p3 = 0, fb = 0, fb2 = 0; Wander drift{0.4f}; Env env; Svf filt; Delay ks; Rng rng; Apx apx; Hand hand; float now = 0;
   };
   void let_go(Voice& vc);
   float sustain_of(int model) const;
@@ -333,6 +333,7 @@ class Wavetable final : public Device {
   size_t next_ = 0;
   bool hold_ = false;
   float anim_phase_ = 0, anim_held_ = 0.5f, anim_state_ = 0.1f;
+  Wander anim_drift_;
   Rng rng_{21};
 };
 
@@ -365,13 +366,14 @@ class Swarm final : public Device {
   int tuning() const override { return vi(tuning_); }
 
  private:
-  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; Hand hand; float now = 0; };
+  struct Voice { bool on = false; int degree = 0; float vel = 1, press = 0, hz = 220, wheel = 1, pos = 0, pushed = 0; uint32_t age = 0; std::array<float, kCopies> ph{}; Env env; Apx apx; Hand hand; float now = 0; };
   void let_go(Voice& vc);
   int table_, pos_, animate_, arate_, swarm_, detune_, noise_, apx_, tuning_, root_, octave_, blend_, phase_m_, retrig_, attack_, decay_, sustain_, release_, level_, envelope_;
   std::array<Voice, 4> voices_{};
   size_t next_ = 0;
   bool hold_ = false;
   float anim_phase_ = 0, anim_held_ = 0.5f, anim_state_ = 0.1f;
+  Wander anim_drift_;
   OnePole noise_lp_;
   Rng rng_{31};
 };

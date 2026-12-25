@@ -133,7 +133,7 @@ void App::slices_to_steps() {
   auto g = e_.lock();
   auto& tr = e_.track(t_);
   auto* s = dynamic_cast<dsp::Slicing*>(tr.source());
-  if (!s || s->id() != "slicer" || !s->sample()) { say("SLICES TO STEPS IS FOR SLICER", 1800); return; }
+  if (!s || (s->id() != "slicer" && s->id() != "crumbs") || !s->sample()) { say("SLICES TO STEPS: SLICER AND CRUMBS", 1800); return; }
   s->look();
   const size_t frames = s->sample()->frames();
   const int bars = dsp::loop_bars(frames, e_.bpm()), steps = std::min(engine::kSteps, bars * 16);

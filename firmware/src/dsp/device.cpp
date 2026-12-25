@@ -75,6 +75,7 @@ std::unique_ptr<Device> make_device(std::string_view id) {
   if (id == "slicer") return std::make_unique<Slicer>();
   if (id == "shuffle") return std::make_unique<Shuffle>();
   if (id == "mosaic") return std::make_unique<Mosaic>();
+  if (id == "crumbs") return std::make_unique<Crumbs>();
   if (id == "strike") return std::make_unique<Strike>();
   if (id == "lattice") return std::make_unique<Lattice>();
   if (id == "wavetable") return std::make_unique<Wavetable>();

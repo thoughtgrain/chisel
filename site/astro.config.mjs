@@ -14,7 +14,7 @@ export default defineConfig({
     starlight({
       title: 'MAGPIE',
       favicon: '/favicon.svg',
-      description: 'The MAGPIE design spec: a sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
+      description: 'The MAGPIE design spec: a sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/thoughtgrain/magpie' }],
       customCss: [
         '@fontsource-variable/instrument-sans',

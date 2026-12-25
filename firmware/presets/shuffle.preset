@@ -1,0 +1,214 @@
+# SHUFFLE: what happens to the loop. Turn SEED for another take on any of these.
+from SHUFFLE
+
+# From nothing at all to everything
+name THE LOOP, IN TIME
+is BREAK
+set SWAP 0
+set REPEAT 0
+set REVERSE 0
+set SKIP 0
+
+name JUST A LITTLE
+is BREAK
+set SWAP 15
+set REPEAT 8
+set REVERSE 0
+set SKIP 0
+set KEEP BEATS
+set EVERY 4
+set SEED 7
+
+name FILLS NOW AND THEN
+is BREAK
+set SWAP 10
+set REPEAT 30
+set REVERSE 0
+set SKIP 0
+set KEEP 1+3
+set EVERY 8
+set SEED 3
+
+name NEW EVERY BAR
+is BREAK
+set SWAP 40
+set REPEAT 15
+set REVERSE 5
+set SKIP 5
+set KEEP FIRST
+set EVERY NEVER
+set SEED 12
+
+name SAME TWO BARS
+is BREAK
+set SWAP 45
+set REPEAT 15
+set REVERSE 10
+set SKIP 0
+set EVERY 2
+set SEED 21
+
+# Styles
+name JUNGLE EDIT
+is BREAK
+set SWAP 50
+set REPEAT 25
+set REVERSE 5
+set SKIP 0
+set PIECES 16
+set PITCH 4
+set KEEP FIRST
+set EVERY 4
+set SEED 5
+
+name HALF TIME
+is BREAK
+set SWAP 20
+set REPEAT 0
+set REVERSE 0
+set SKIP 30
+set PITCH -5
+set DROP 20
+set FILL RING
+set KEEP 1+3
+set SEED 9
+
+name GLITCH
+is BREAK
+set SWAP 60
+set REPEAT 60
+set REVERSE 25
+set SKIP 10
+set PIECES 32
+set KEEP FIRST
+set EVERY 4
+set SEED 33
+
+name DRILL
+is BREAK
+set SWAP 30
+set REPEAT 85
+set REVERSE 0
+set SKIP 5
+set PIECES 16
+set SMOOTH 5
+set SEED 14
+
+name DUB GAPS
+is BREAK
+set SWAP 10
+set REPEAT 0
+set REVERSE 0
+set SKIP 50
+set KEEP FIRST
+set FILL RING
+set SMOOTH 120
+set SEED 4
+
+name BROKEN BEAT
+is BREAK
+set SWAP 70
+set REPEAT 5
+set REVERSE 0
+set SKIP 15
+set PIECES 16
+set KEEP FIRST
+set EVERY 2
+set SEED 18
+
+name BIG BLOCKS
+is BREAK
+set LEVEL -2
+set PIECES 8
+set SWAP 60
+set REPEAT 10
+set REVERSE 10
+set SKIP 0
+set KEEP FIRST
+set SEED 2
+
+name FINE DUST
+is BREAK
+set PIECES 32
+set SWAP 45
+set REPEAT 0
+set REVERSE 40
+set SKIP 20
+set SMOOTH 4
+set SEED 27
+
+# One thing at a time
+name ONLY ROLLS
+is BREAK
+set SWAP 0
+set REPEAT 60
+set REVERSE 0
+set SKIP 0
+set KEEP BEATS
+set SEED 11
+
+name ONLY BACKWARDS
+is BREAK
+set SWAP 0
+set REPEAT 0
+set REVERSE 60
+set SKIP 0
+set KEEP BEATS
+set SEED 6
+
+name ONLY GAPS
+is BREAK
+set SWAP 0
+set REPEAT 0
+set REVERSE 0
+set SKIP 45
+set KEEP 1+3
+set SMOOTH 5
+set SEED 8
+
+name OCTAVES DOWN
+is BREAK
+set SWAP 10
+set REPEAT 0
+set REVERSE 0
+set SKIP 0
+set DROP 50
+set FILL RING
+set KEEP OFF
+set SEED 10
+
+# Hardly a loop any more
+name NOTHING KEPT
+is BREAK
+set SWAP 100
+set REPEAT 30
+set REVERSE 30
+set SKIP 15
+set KEEP OFF
+set EVERY NEVER
+set SEED 42
+
+name SLOW TAPE MESS
+is TEXTURE
+set SWAP 60
+set REPEAT 20
+set REVERSE 50
+set SKIP 0
+set PITCH -12
+set PIECES 8
+set FILL RING
+set SMOOTH 300
+set KEEP OFF
+set SEED 16
+
+name TINY AND FAST
+is TEXTURE
+set PIECES 32
+set SWAP 80
+set REPEAT 80
+set REVERSE 0
+set SKIP 0
+set PITCH 12
+set LOW CUT 200
+set KEEP OFF
+set SEED 25

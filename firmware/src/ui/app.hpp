@@ -343,7 +343,8 @@ class App {
   void audition(int64_t ms);                // a note of the sound the list is on, while nothing's playing
   std::vector<const modules::Preset*> found_;
   int heard_note_ = -9999, heard_track_ = 0;
-  int64_t heard_until_ = 0;
+  int64_t heard_until_ = 0, heard_next_ = 0;
+  int heard_every_ = 0, heard_by_ = 0;
   void hear_preset();
   void keep_preset();                   // whatever's playing stays, with one undo back to what was there
   void apply_preset(const modules::Preset& p, int pos);

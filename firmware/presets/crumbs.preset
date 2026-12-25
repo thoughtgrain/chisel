@@ -1,0 +1,203 @@
+# CRUMBS: a piece on each pad, in grains. SPEED is how fast it goes through the piece, PITCH is separate.
+from CRUMBS
+
+# Time and pitch, apart
+name AS IT IS
+is BREAK
+set SPEED 100
+set SPRAY 0
+set GRAIN 60
+set WIDTH 0
+set PLAY SLICE
+
+name HALF SPEED
+is BREAK
+set SPEED 50
+set GRAIN 60
+set SPRAY 4
+set AT ONCE 4
+set PLAY SLICE
+set WIDTH 15
+
+name DOUBLE SPEED
+is BREAK
+set SPEED 200
+set GRAIN 40
+set SPRAY 0
+set PLAY SLICE
+set WIDTH 0
+
+name SAME LENGTH, LOWER
+is BREAK
+set SPEED 100
+set PITCH -7
+set GRAIN 50
+set SPRAY 0
+set PLAY SLICE
+set WIDTH 0
+
+name SAME LENGTH, HIGHER
+is BREAK
+set SPEED 100
+set PITCH 7
+set GRAIN 50
+set SPRAY 0
+set PLAY SLICE
+set WIDTH 0
+
+name BACKWARDS, SLOWLY
+is BREAK
+set SPEED -50
+set GRAIN 90
+set SPRAY 5
+set PLAY SLICE
+set REVERSE 100
+
+# Hold it
+name A HIT, STRETCHED
+is TEXTURE
+set SPEED 12
+set GRAIN 90
+set SPRAY 8
+set AT ONCE 5
+set FADE 250
+
+name FROZEN
+is TEXTURE
+set SPEED 0
+set GRAIN 160
+set SPRAY 12
+set AT ONCE 6
+set ATTACK 10
+set FADE 600
+set WIDTH 70
+
+name FROZEN, GLASSY
+is TEXTURE
+set SPEED 0
+set GRAIN 220
+set SPRAY 20
+set AT ONCE 6
+set PITCH 12
+set ATTACK 60
+set FADE 900
+set WIDTH 90
+set LOW CUT 250
+
+name DRONE
+is TEXTURE
+set SPEED 2
+set GRAIN 400
+set SPRAY 30
+set AT ONCE 8
+set PITCH -12
+set ATTACK 300
+set FADE 1500
+set WIDTH 80
+set HIGH CUT 3500
+set LEVEL 2
+
+name CLOUD
+is TEXTURE
+set SPEED 10
+set GRAIN 120
+set SPRAY 80
+set AT ONCE 8
+set DRIFT 10
+set ATTACK 80
+set FADE 800
+set WIDTH 100
+
+name OCTAVE DUST
+is TEXTURE
+set SPEED 25
+set GRAIN 35
+set SPRAY 50
+set AT ONCE 4
+set DRIFT 100
+set WIDTH 100
+set FADE 300
+
+name BREATHING
+is TEXTURE
+set SPEED 5
+set GRAIN 300
+set SPRAY 40
+set AT ONCE 3
+set REVERSE 50
+set ATTACK 400
+set FADE 1200
+set WIDTH 60
+
+# Between the pieces
+name NEIGHBOURS
+is BREAK
+set SPEED 50
+set STRAY 30
+set GRAIN 90
+set SPRAY 10
+set WIDTH 50
+
+name THE WHOLE STREET
+is TEXTURE
+set SPEED 20
+set STRAY 100
+set GRAIN 140
+set SPRAY 60
+set AT ONCE 7
+set WIDTH 100
+set FADE 500
+
+# Broken up
+name PEBBLES
+is BREAK
+set SPEED 50
+set GRAIN 30
+set AT ONCE 1
+set SPRAY 15
+set WIDTH 80
+set FADE 60
+
+name ROBOT
+is BREAK
+set SPEED 40
+set GRAIN 12
+set SPRAY 0
+set SMOOTH 0
+set AT ONCE 1
+set WIDTH 0
+set PLAY SLICE
+
+name INSECTS
+is TEXTURE
+set SPEED 15
+set GRAIN 8
+set SMOOTH 0
+set SPRAY 70
+set AT ONCE 2
+set PITCH 12
+set DRIFT 30
+set WIDTH 100
+set LOW CUT 400
+set LEVEL 4
+
+name STUTTER
+is BREAK
+set SPEED 20
+set GRAIN 110
+set SPRAY 0
+set AT ONCE 1
+set PLAY HELD
+set WIDTH 0
+set FADE 30
+
+name SWARMING HITS
+is BREAK
+set SPEED 100
+set GRAIN 70
+set SPRAY 30
+set STRAY 50
+set AT ONCE 4
+set DRIFT 20
+set PLAY ON
+set WIDTH 90

@@ -24,8 +24,8 @@ write({{1, {1}, 5, 110, 0, nullptr}, {10, {5}, 2, 90, 0, nullptr}, {15, {8}, 2, 
        {49, {7}, 5, 110, 0, nullptr}, {58, {5}, 1, 90, 0, nullptr}, {59, {2}, 2, 92, 0, nullptr}}, 64);
 h.press(Button::SeqRecord); h.calm(); h.shot("bass-written");
 h.press(Button::Sample); h.calm(); h.with(Button::Shift, Button::B2); h.calm(); h.turn(1, 64); h.turn(1, 80); h.calm(); h.press(Button::B3); h.dial(0, 1, "2/1"); h.calm(); h.shot("bass-mod"); h.press(Button::Sample);
-to_page("EQ"); h.dial(0, 1, "4"); h.dial(1, 1, "800"); h.calm(); h.pad_on(1); h.wait(0.5); h.shot("bass-eq"); h.pad_off(1); h.wait(0.3);
-h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); preset("BASS GRIT", "drive-presets");
+to_page("EQ"); h.dial(0, 1, "2"); h.dial(1, 1, "800"); high_cut(1500); h.calm(); h.pad_on(1); h.wait(0.5); h.shot("bass-eq"); h.pad_off(1); h.wait(0.3);
+h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); preset("BASS GRIT", "drive-presets"); h.dial(0, 0, "12"); h.calm(); h.shot("bass-grit");
 h.record("2-bass", 4);
 // 4. keys: five beats against four
 track(3); h.press(Button::Sample); h.pad(1); sound("KEYS", "ELECTRIC PIANO", "keys");

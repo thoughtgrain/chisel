@@ -2,6 +2,7 @@
 // Screens, pads per screen and lights are in views.cpp.
 #include "dsp/scales.hpp"
 #include "ui/app.hpp"
+#include "dsp/slicers.hpp"
 
 #include <filesystem>
 #include <algorithm>
@@ -292,6 +293,9 @@ void App::tick(int64_t now) {
     }
   }
   if (view_ == View::Step && e_.seq_rec && any_note_held() && write_press_.size() < 4000) write_press_.push_back(*std::max_element(press_now_.begin(), press_now_.end()));
+  if (heard_note_ != -9999 && heard_next_ && now >= heard_next_ && now < heard_until_) {  // an engine with pieces: a few of them, one after another
+    auto g = e_.lock(); e_.note_off(heard_track_, heard_note_); heard_note_ += heard_by_; e_.note_on(heard_track_, heard_note_, 0.75f); heard_next_ += heard_every_;
+  }
   if (heard_note_ != -9999 && now >= heard_until_) { auto g = e_.lock(); e_.note_off(heard_track_, heard_note_); heard_note_ = -9999; }
   if (view_ == View::Step && held_step_ >= 0 && hearing_.empty() && now - held_at_ >= 250) {
     auto g = e_.lock();
@@ -742,7 +746,7 @@ void App::toggle_panel(Panel p) {
   bool& on = p == Panel::Chop ? chop_ : levels_;
   list_ = ListState{};
   if (p == Panel::Levels && !levels_ && (!s || s->id() == "empty")) { say("16 LEVELS: PICK A SOUND FIRST"); return; }
-  if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say(s && s->slices() ? (s->id() == "slicer" ? "IT'S CUT ALREADY: SLICES AND SENSE SAY HOW" : "IT'S CUT ALREADY") : "CHOP: SAMPLER AND STRETCH", 1600); return; }
+  if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say(s && s->slices() ? (s->id() == "slicer" || s->id() == "crumbs" ? "IT'S CUT ALREADY: SLICES AND SENSE SAY HOW" : "IT'S CUT ALREADY") : "CHOP: SAMPLER AND STRETCH", 1600); return; }
   if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }
   if (on && panel_ != p) { panel_ = p; for (auto& k : knob_) k = Pickup{}; return; }  // on already: show its settings
   on = !on;
@@ -1632,7 +1636,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       if (pos_ == 1) list_.title = "SECOND SOUNDS";
       if (pos_ == 0) {  // by what it's for, first: I know I want a bass before I know which engine makes one
         list_.title = "SOUNDS AND ENGINES";
-        for (const char* kind : {"YOURS", "KIT", "BASS", "LEAD", "PAD", "KEYS", "PLUCK", "MALLET"}) {
+        for (const char* kind : {"YOURS", "KIT", "BASS", "LEAD", "PAD", "KEYS", "PLUCK", "MALLET", "BREAK", "TEXTURE"}) {
           const size_t n = modules::Library::get().of_kind(kind).size();
           if (!n) continue;
           const std::string k = kind;
@@ -1702,7 +1706,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
   if (mode == ListState::Mode::Source && cur && pos_ == 0)  // and any other at the kinds, or they're out of sight above the engines (the one in use is marked)
-    for (size_t i = 0; i < list_.ids.size(); ++i) if (list_.ids[i] == (cur->id() == "strike" ? "?KIT" : "?BASS")) list_.index = static_cast<int>(i);
+    for (size_t i = 0; i < list_.ids.size(); ++i) if (list_.ids[i] == (cur->id() == "strike" ? "?KIT" : cur->slices() ? "?BREAK" : "?BASS")) list_.index = static_cast<int>(i);
 }
 
 void App::list_select() {
@@ -1752,6 +1756,16 @@ void App::list_select() {
       }
       if (id == "empty" && pos_ == 0) { g.unlock(); clear_track(); return; }  // no sound is no track: its steps would only surprise whatever comes next
       page_.erase(std::to_string(t_) + " " + id);  // chosen anew: its first page
+      if (pos_ == 0 && dsp::cuts_samples(id) && !tr.tape.empty()) {  // an engine that cuts samples, on a track with a loop on its tape: that's what it's for
+        const auto loop = tr.tape.audio;
+        keep_track("TAPE TO SLICES");
+        let_go_of_step();
+        if (!e_.replace(t_, 0, id)) { undo_.pop_back(); say("NOT ENOUGH DSP"); break; }
+        tr.source()->set_sample(loop);
+        e_.clear_tape(t_); undo_.back().tape = true;
+        say("THE LOOP ON THE TAPE IS IN " + std::string(params::find(id)->name) + " NOW · SHIFT + − UNDOES", 2800);
+        break;
+      }
       if (e_.replace(t_, pos_, id)) {
         if (auto* d = pos_ == 0 ? tr.source() : nullptr; d && e_.key_root >= 0)
           if (const int ri = params::param_index(d->spec(), "ROOT"); ri >= 0) d->set(ri, static_cast<float>(e_.key_root) / static_cast<float>(d->spec().params[ri].count - 1));

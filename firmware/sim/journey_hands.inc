@@ -23,3 +23,4 @@ auto write = [&](std::vector<Hit> hits, int steps) {
     at = (n.step - 1 + n.len) % steps + 1;
   }
 };
+auto high_cut = [&](double hz) { ++h.presses; h.down(Button::Shift); auto now = [&] { const auto v = h.app.model().rows[1][2].value; return v == "OFF" ? 99999.0 : std::strtod(v.c_str(), nullptr) * (v.back() == 'k' ? 1000 : 1); }; h.turn(2, 127); for (int k = 126; k > 30 && now() > hz; --k) h.turn(2, k); h.up(Button::Shift); std::printf("  HIGH CUT -> %s\n", h.app.model().rows[1][2].value.c_str()); h.wait(1); };

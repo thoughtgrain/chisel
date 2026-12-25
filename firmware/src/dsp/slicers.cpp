@@ -93,7 +93,7 @@ SamplePtr make_init_loop() {
   return made;
 }
 
-/* ---------------------------------------------------------------- what the three share */
+/* ---------------------------------------------------------------- what they share */
 
 bool Slicing::stale(int64_t with) {
   const bool ready = sample_ && sample_->cuts.ready();
@@ -123,14 +123,32 @@ void Slicing::cut_hits(float sense, double move) {
   for (int k = 0; k < n_; ++k) piece_[static_cast<size_t>(k)].to = k + 1 < n_ ? std::max(piece_[static_cast<size_t>(k)].from + 64, piece_[static_cast<size_t>(k + 1)].from) : len;
 }
 
+void Slicing::cut_as(int how, float sense, double move) {
+  if (how == 0) { cut_hits(sense, move); return; }
+  cut_even(2 << how);
+  const auto len = static_cast<double>(buf_l_.size());
+  for (int k = 0; move != 0 && k < n_; ++k) { auto& p = piece_[static_cast<size_t>(k)]; p.from = std::clamp(p.from + move, 0.0, len - 128); p.to = std::clamp(p.to + move, p.from + 64, len); }
+}
+
 void Slicing::start(Voice& vc, int piece, double rate, bool back, float l, float r, float up_ms, float down_ms) {
   const auto& p = piece_[static_cast<size_t>(piece)];
   vc = Voice{};
   vc.on = true; vc.piece = piece; vc.from = p.from; vc.to = p.to; vc.back = back; vc.rate = back ? -rate : rate;
-  vc.pos = back ? p.to - 1 : p.from;
+  vc.pos = back ? p.to - 2 : p.from;  // not on the very end: that's where one going forwards stops
   vc.l = l; vc.r = r;
   vc.up = 1.0f / std::max(24.0f, ms_samples(up_ms));                  // never quite at once: half a millisecond
-  vc.down = std::exp(-4.6f / std::max(48.0f, ms_samples(down_ms)));   // down to a hundredth in FADE
+  vc.down = std::exp(-4.6f / std::max(48.0f, ms_samples(down_ms)));   // down to a hundredth in SMOOTH
+  vc.edge = std::clamp(static_cast<double>(ms_samples(down_ms)), 88.0, (p.to - p.from) * 0.5);  // and it leaves that long before its cut
+}
+
+// The next piece is what comes next in the sample anyway: nothing to join, so it just goes on. This is
+// most of a loop, and cutting it at every step for nothing is what made it sound rough.
+bool Slicing::carry_on(Voice& vc, int piece, double rate, bool back, float l, float r) {
+  if (!vc.on || vc.let_go || vc.back || back || vc.filling || std::fabs(vc.rate - rate) > 1e-9 || vc.l != l || vc.r != r) return false;
+  const auto& p = piece_[static_cast<size_t>(piece)];
+  if (piece != vc.piece + 1 || std::fabs(vc.pos - p.from) > 0.004 * static_cast<double>(kSr)) return false;
+  vc.piece = piece; vc.to = p.to; vc.edge = std::min(vc.edge, (p.to - p.from) * 0.5);
+  return true;
 }
 
 void Slicing::run(Voice& vc, float* l, float* r, int from, int n, int fill) {
@@ -139,7 +157,7 @@ void Slicing::run(Voice& vc, float* l, float* r, int from, int n, int fill) {
   const double tail = std::min(vc.to - vc.from, 0.08 * static_cast<double>(kSr));  // what FILL goes round: the last 80 ms
   float gone = 1;
   for (int s = from; s < n; ++s) {
-    if (vc.pos >= vc.to - 1 || vc.pos < vc.from) {  // the end of the piece
+    if (vc.pos >= vc.to - 1 + (vc.on_time ? 0.004 * static_cast<double>(kSr) : 0.0) || vc.pos < vc.from) {  // the end of the piece
       if (fill == kNone || vc.back || tail < 256) vc.let_go = true;
       else if (fill == kLoop) vc.pos = vc.from;
       else { vc.filling = true; vc.rate = -vc.rate; vc.pos = std::clamp(vc.pos, vc.from, vc.to - 2); }
@@ -148,10 +166,10 @@ void Slicing::run(Voice& vc, float* l, float* r, int from, int n, int fill) {
     if (vc.filling) vc.ring *= 0.99994f;
     if (vc.left >= 0 && vc.left-- == 0) vc.let_go = true;
     if (vc.let_go) vc.env *= vc.down; else vc.env = std::min(1.0f, vc.env + vc.up);
-    // the last 2 ms of a piece go down with it, so the cut itself never clicks
-    gone = vc.filling || fill == kLoop ? 1.0f : std::clamp(static_cast<float>((vc.rate > 0 ? vc.to - vc.pos : vc.pos - vc.from) / (88.0 * std::fabs(vc.rate))), 0.0f, 1.0f);
+    // the end of a piece goes down with it, over SMOOTH, so the cut itself is never heard. Unless something carries it on
+    gone = vc.filling || (fill != kNone && !vc.back) || vc.on_time ? 1.0f : smoothstep(std::clamp(static_cast<float>((vc.rate > 0 ? vc.to - vc.pos : vc.pos - vc.from) / (vc.edge * std::fabs(vc.rate))), 0.0f, 1.0f));
     const auto i = static_cast<size_t>(std::max(0.0, vc.pos));
-    if (i + 1 < size) {
+    if (vc.pos >= 0 && i + 1 < size) {  // nothing before the start or after the end
       const float f = static_cast<float>(vc.pos - static_cast<double>(i)), g = vc.env * vc.ring * gone;
       l[s] += lerp(buf_l_[i], buf_l_[i + 1], f) * g * vc.l;
       r[s] += lerp(buf_r_[i], buf_r_[i + 1], f) * g * vc.r;
@@ -182,19 +200,14 @@ void Slicing::picture(Visual& v, const Voice* vs, size_t nv) const {
 
 Slicer::Slicer() : Slicing(*params::find("slicer")) {
   slices_ = P("SLICES"); sense_ = P("SENSE"); pitch_ = P("PITCH"); play_ = P("PLAY"); level_ = P("LEVEL"); fill_ = P("FILL");
-  attack_ = P("ATTACK"); fade_ = P("FADE"); choke_ = P("CHOKE"); reverse_ = P("REVERSE"); velocity_ = P("VELOCITY"); move_ = P("MOVE");
+  attack_ = P("ATTACK"); fade_ = P("SMOOTH"); choke_ = P("CHOKE"); reverse_ = P("REVERSE"); velocity_ = P("VELOCITY"); move_ = P("MOVE");
 }
 
 void Slicer::cut() {
   const int how = vi(slices_);
   if (!stale(how * 1000000LL + std::lround(v(sense_)) * 1000 + std::lround(v(move_) * 4))) return;
   if (buf_l_.empty()) { n_ = 0; return; }
-  const double move = static_cast<double>(ms_samples(1) * v(move_));
-  if (how == 0) cut_hits(pct(sense_), move);
-  else {
-    cut_even(2 << how);
-    for (int k = 0; move != 0 && k < n_; ++k) { auto& p = piece_[static_cast<size_t>(k)]; const auto len = static_cast<double>(buf_l_.size()); p.from = std::clamp(p.from + move, 0.0, len - 128); p.to = std::clamp(p.to + move, p.from + 64, len); }
-  }
+  cut_as(how, pct(sense_), static_cast<double>(ms_samples(1) * v(move_)));
 }
 
 void Slicer::note_on(int note, float vel) {
@@ -242,7 +255,7 @@ void Slicer::process(float* l, float* r, int n, const Ctx&) {
 
 Shuffle::Shuffle() : Slicing(*params::find("shuffle")) {
   swap_ = P("SWAP"); repeat_ = P("REPEAT"); reverse_ = P("REVERSE"); skip_ = P("SKIP"); level_ = P("LEVEL"); seed_ = P("SEED");
-  pieces_ = P("PIECES"); bars_ = P("BARS"); keep_ = P("KEEP"); every_ = P("EVERY"); pitch_ = P("PITCH"); drop_ = P("DROP"); fill_ = P("FILL"); fade_ = P("FADE");
+  pieces_ = P("PIECES"); bars_ = P("BARS"); keep_ = P("KEEP"); every_ = P("EVERY"); pitch_ = P("PITCH"); drop_ = P("DROP"); fill_ = P("FILL"); fade_ = P("SMOOTH");
 }
 
 void Shuffle::cut() {
@@ -297,7 +310,7 @@ Shuffle::Move Shuffle::move_at(int64_t k) const {
 }
 
 void Shuffle::note_on(int note, float vel) { cut(); held_ = note; vel_ = vel; lean_ = 0; at_ = -1; free_ = 0; }
-void Shuffle::note_off(int note) { if (held_ == note) { held_ = -1; at_ = -1; } }
+void Shuffle::note_off(int note) { if (held_ == note) { held_ = kNone; at_ = -1; } }
 void Shuffle::pressure(int note, float p) { if (held_ == note) lean_ = p; }
 void Shuffle::action(int i, bool down, float p) {
   if (i == 1 && down) set(seed_, params::to_norm(spec_.params[seed_], 1 + static_cast<float>((static_cast<int>(std::lround(v(seed_))) + 36) % 99)));
@@ -310,7 +323,7 @@ void Shuffle::process(float* l, float* r, int n, const Ctx& c) {
   cut();
   if (buf_l_.empty() || n_ < 1) return;
   std::array<float, kBlock> a{}, b{};
-  const bool going = c.playing || held_ >= 0;
+  const bool going = c.playing || held_ != kNone;
   if (!going) { at_ = -1; for (auto& vc : voices_) vc.let_go = true; }
   const double step = 4.0 / per_, per_sample = 1.0 / static_cast<double>(c.samples_per_beat());
   int done = 0;
@@ -320,16 +333,23 @@ void Shuffle::process(float* l, float* r, int n, const Ctx& c) {
       const double beat = (c.playing ? c.beat : free_) + done * per_sample;
       const auto k = static_cast<int64_t>(std::floor(beat / step + 1e-7));
       Move m = move_at(k);
-      if (held_ >= 0) { m = Move{}; m.piece = ((held_ % n_) + n_) % n_; m.times = lean_ > 0.85f ? 8 : lean_ > 0.55f ? 4 : lean_ > 0.25f ? 2 : 1; }  // stuck on this one, faster the harder it's leaned on
+      if (stuck()) { m = Move{}; m.piece = ((held_ % n_) + n_) % n_; m.times = lean_ > 0.85f ? 8 : lean_ > 0.55f ? 4 : lean_ > 0.25f ? 2 : 1; }  // stuck on this one, faster the harder it's leaned on
       const auto sub = static_cast<int64_t>(std::floor((beat / step - static_cast<double>(k)) * m.times + 1e-7));
       const int64_t now = k * 16 + std::min<int64_t>(sub, m.times - 1) + (m.times << 24) * 0;
       if (now != at_) {
         at_ = now; shown_ = k;
-        for (auto& vc : voices_) if (vc.on) { vc.let_go = true; vc.filling = false; }
-        if (!m.skip) {
-          const float g = held_ >= 0 ? lerp(0.5f, 1.0f, vel_) : 1.0f;
-          start(voices_[next_++ % voices_.size()], m.piece, static_cast<double>(semis(v(pitch_) + 2 * bend - (m.drop ? 12.0f : 0.0f))), m.back, g, g, 0, v(fade_));
+        const float g = stuck() ? lerp(0.5f, 1.0f, vel_) : 1.0f;
+        const auto rate = static_cast<double>(semis(v(pitch_) + 2 * bend - (m.drop ? 12.0f : 0.0f)));
+        auto& last = voices_[(next_ + voices_.size() - 1) % voices_.size()];
+        if (!m.skip && sub == 0 && carry_on(last, m.piece, rate, m.back, g, g)) {}
+        else {
+          for (auto& vc : voices_) if (vc.on) { vc.let_go = true; vc.filling = false; }
+          if (!m.skip) start(voices_[next_++ % voices_.size()], m.piece, rate, m.back, g, g, std::min(20.0f, v(fade_) * 0.12f), v(fade_));
         }
+        // when what follows carries it on, it mustn't fade first
+        const Move then = move_at(k + 1);
+        auto& now_on = voices_[(next_ + voices_.size() - 1) % voices_.size()];
+        now_on.on_time = !stuck() && m.times == 1 && !then.skip && !then.back && !then.drop && !m.drop && then.piece == m.piece + 1;
       }
       const double next = (static_cast<double>(k) + static_cast<double>(std::min<int64_t>(sub, m.times - 1) + 1) / m.times) * step;
       until = std::min(n, done + std::max(1, static_cast<int>(std::ceil((next - beat) / per_sample))));
@@ -337,7 +357,7 @@ void Shuffle::process(float* l, float* r, int n, const Ctx& c) {
     for (auto& vc : voices_) run(vc, a.data(), b.data(), done, until, vi(fill_));
     done = until;
   }
-  if (held_ >= 0) free_ += n * per_sample;
+  if (held_ != kNone) free_ += n * per_sample;
   const float g = params::db_to_gain(v(level_));
   for (int s = 0; s < n; ++s) { l[s] += a[static_cast<size_t>(s)] * g; r[s] += b[static_cast<size_t>(s)] * g; }
 }
@@ -352,7 +372,7 @@ void Shuffle::visual(Visual& v) const {  // the loop in the order it's playing i
     v.b[static_cast<size_t>(k)] = static_cast<float>(m.times + (m.back ? 16 : 0) + (m.drop ? 32 : 0));
   }
   v.sel = v.nmark > 0 && n_ > 0 ? static_cast<int>(shown_ % n_) : -1;
-  if (held_ >= 0 && v.sel >= 0 && v.sel < v.na) {  // a held pad: that piece, wherever the loop has got to
+  if (stuck() && v.sel >= 0 && v.sel < v.na) {  // a held pad: that piece, wherever the loop has got to
     v.a[static_cast<size_t>(v.sel)] = static_cast<float>(((held_ % n_) + n_) % n_) / static_cast<float>(n_);
     v.b[static_cast<size_t>(v.sel)] = lean_ > 0.85f ? 8 : lean_ > 0.55f ? 4 : lean_ > 0.25f ? 2 : 1;
   }
@@ -430,6 +450,168 @@ void Mosaic::visual(Visual& v) const {  // the pieces in order, each as tall as 
   for (int k = 0; k < n_; ++k) top = std::max(top, piece_[static_cast<size_t>(k)].loud);
   for (int k = 0; k < v.na; ++k) { v.a[static_cast<size_t>(k)] = std::sqrt(piece_[static_cast<size_t>(k)].loud / top); v.b[static_cast<size_t>(k)] = 0; }
   for (const auto& vc : voices_) if (vc.on && vc.piece < v.na) v.b[static_cast<size_t>(vc.piece)] = std::max(v.b[static_cast<size_t>(vc.piece)], vc.env);
+}
+
+/* ---------------------------------------------------------------- CRUMBS */
+
+// A place moves through the piece at SPEED, and grains start from around it at their own PITCH. They
+// overlap evenly, so with nothing random the grains add up to the sample exactly as it was.
+Crumbs::Crumbs() : Slicing(*params::find("crumbs")) {
+  speed_ = P("SPEED"); grain_ = P("GRAIN"); spray_ = P("SPRAY"); pitch_ = P("PITCH"); level_ = P("LEVEL"); stray_ = P("STRAY"); once_ = P("AT ONCE"); drift_ = P("DRIFT");
+  slices_ = P("SLICES"); sense_ = P("SENSE"); play_ = P("PLAY"); reverse_ = P("REVERSE"); width_ = P("WIDTH"); attack_ = P("ATTACK"); fade_ = P("FADE"); velocity_ = P("VELOCITY"); smooth_ = P("SMOOTH");
+}
+
+void Crumbs::cut() {
+  const int how = vi(slices_);
+  if (!stale(how * 1000 + std::lround(v(sense_)))) return;
+  if (buf_l_.empty()) { n_ = 0; return; }
+  cut_as(how, pct(sense_), 0);
+}
+
+void Crumbs::note_on(int note, float vel) {
+  cut();
+  if (n_ < 1) return;
+  size_t to = hands_.size();
+  for (size_t k = 0; k < hands_.size(); ++k) {
+    if (hands_[k].on && hands_[k].note == note) { hands_[k].let_go = true; hands_[k].down = std::min(hands_[k].down, 0.995f); }
+    if (!hands_[k].on) to = k;
+  }
+  if (to == hands_.size()) { to = next_++ % hands_.size(); for (auto& g : grains_) if (g.hand == to) g.on = false; }
+  Hand h;
+  h.on = true; h.note = note; h.piece = ((note % n_) + n_) % n_; h.vel = lerp(1.0f, vel, pct(velocity_));
+  h.at = v(speed_) < 0 ? piece(h.piece).to - 1 : piece(h.piece).from;
+  h.up = 1.0f / std::max(24.0f, ms_samples(v(attack_)));
+  h.down = std::exp(-4.6f / std::max(48.0f, ms_samples(v(fade_))));
+  hands_[to] = h;
+}
+
+void Crumbs::note_off(int note) {
+  const bool still = frozen_ || std::fabs(v(speed_)) < 1;  // it would never get to the end of the piece
+  if (vi(play_) == 0 && !still) return;
+  for (auto& h : hands_) if (h.on && h.note == note) h.let_go = true;
+}
+void Crumbs::pressure(int note, float p) { for (auto& h : hands_) if (h.on && h.note == note) h.press = p; }
+void Crumbs::action(int i, bool down, float p) {
+  if (i == 1 && down) frozen_ = !frozen_;
+  if (i == 3) { if (down) note_on(0, 0.5f + p * 0.5f); else note_off(0); }
+}
+
+void Crumbs::drop(size_t hand, double speed, int when) {
+  Hand& h = hands_[hand];
+  const auto& p = piece(h.piece);
+  const float len = std::max(64.0f, ms_samples(v(grain_))), loose = std::min(1.0f, pct(spray_) + h.press * 0.5f), astray = std::min(1.0f, pct(stray_) + h.press * h.press * 0.4f);
+  double at = h.at + static_cast<double>(rng_.bi() * loose) * std::min((p.to - p.from) * 0.5, 0.25 * static_cast<double>(kSr));
+  if (astray > 0 && rng_.uni() < astray) {  // the same way into a piece nearby
+    const int far = 1 + static_cast<int>(rng_.uni() * 2.99f), k = std::clamp(h.piece + (rng_.uni() < 0.5f ? -far : far), 0, n_ - 1);
+    at = std::min(piece(k).from + (at - p.from), piece(k).to - 1);
+  }
+  Grain& g = grains_[next_grain_++ % grains_.size()];
+  const float pan = rng_.bi() * pct(width_) * std::min(1.0f, loose * 4), many = std::max(1.0f, std::round(v(once_)));
+  const bool back = rng_.uni() < pct(reverse_);
+  g = Grain{};
+  g.on = true; g.hand = hand;
+  g.rate = static_cast<double>(semis(v(pitch_) + 2 * bend + rng_.bi() * pct(drift_) * 12.0f));
+  // where the place will be, seen from the middle of the grain: so a grain and the ones over it line up at SPEED 100
+  if (back) { at += static_cast<double>(len) * g.rate; g.rate = -g.rate; }
+  else if (speed < 0) at -= static_cast<double>(len) * g.rate * 0.5;
+  g.pos = std::clamp(at, 0.0, static_cast<double>(buf_l_.size()) - 2);
+  g.step = 1.0f / len;
+  // SMOOTH: two copies of a wave that don't line up cancel, and at every grain. That's the roughness.
+  // So a grain may begin a little early or late, wherever it best continues the one before it.
+  const Grain* was = nullptr;
+  for (const auto& x : grains_) if (&x != &g && x.on && x.hand == hand && x.rate == g.rate && (!was || x.phase < was->phase)) was = &x;
+  if (const float reach = pct(smooth_); reach > 0.01f && was && !back && !h.fresh) {
+    constexpr int kLook = 48;
+    const double wide = static_cast<double>(reach) * 0.008 * static_cast<double>(kSr), hop = 6 * g.rate, end = static_cast<double>(buf_l_.size()) - 2 - kLook * hop;
+    auto at_ = [&](double q) { const auto i = static_cast<size_t>(q); const float f = static_cast<float>(q - static_cast<double>(i)); return lerp(buf_l_[i] + buf_r_[i], buf_l_[i + 1] + buf_r_[i + 1], f); };
+    if (end > 0 && was->pos >= 0 && was->pos + when * was->rate < end) {
+      std::array<float, kLook> old{};
+      for (int q = 0; q < kLook; ++q) old[static_cast<size_t>(q)] = at_(was->pos + when * was->rate + q * hop);
+      double best_at = g.pos; float best = -1e9f;
+      for (int c = 0; c <= 48; ++c) {  // from where it should be, outwards: a tie stays there
+        const double off = (c % 2 ? 1 : -1) * ((c + 1) / 2) * wide / 24, q0 = g.pos + off;
+        if (q0 < 0 || q0 >= end) continue;
+        float same = 0, all = 1e-6f;
+        for (int q = 0; q < kLook; ++q) { const float x = at_(q0 + q * hop); same += x * old[static_cast<size_t>(q)]; all += x * x; }
+        const float fit = same / std::sqrt(all) - static_cast<float>(c) * 1e-5f;
+        if (fit > best) { best = fit; best_at = q0; }
+      }
+      g.pos = best_at;
+    }
+  }
+  g.struck = h.fresh; h.fresh = false;  // the first one keeps its hit: no fade in
+  const float even = many >= 2 ? 2 / many : 1.0f, mixed = many >= 2 ? std::sqrt(2 / many) : 1.0f, amp = h.vel * lerp(even, mixed, std::min(1.0f, loose * 2));
+  g.l = amp * std::min(1.0f, 1 - pan); g.r = amp * std::min(1.0f, 1 + pan);
+}
+
+void Crumbs::process(float* l, float* r, int n, const Ctx&) {
+  cut();
+  if (buf_l_.empty() || n_ < 1) return;
+  const double speed = frozen_ ? 0.0 : static_cast<double>(v(speed_)) / 100, size = static_cast<double>(buf_l_.size());
+  const double gap = static_cast<double>(std::max(64.0f, ms_samples(v(grain_))) / std::max(1.0f, std::round(v(once_))));
+  const int play = vi(play_);
+  std::array<std::array<float, kBlock>, 6> env{};
+  bool any = false;
+  std::array<float, kBlock> a{}, b{};
+  // Hands first: each moves its place along and drops its grains on the exact sample. A grain is
+  // played from there to the end of the block here, and from the next block on below.
+  auto sound = [&](Grain& g, int from) {
+    const auto& e = env[g.hand];
+    for (int s = from; s < n; ++s) {
+      float w = 0.5f - 0.5f * std::cos(kTwoPi * g.phase);
+      if (g.struck && g.phase < 0.5f) w = std::min(1.0f, g.phase / g.step * (1.0f / 24));  // half a millisecond
+      const auto i = static_cast<size_t>(g.pos);
+      if (g.pos >= 0 && i + 1 < buf_l_.size()) {
+        const float f = static_cast<float>(g.pos - static_cast<double>(i)), x = w * e[static_cast<size_t>(s)];
+        a[static_cast<size_t>(s)] += lerp(buf_l_[i], buf_l_[i + 1], f) * x * g.l;
+        b[static_cast<size_t>(s)] += lerp(buf_r_[i], buf_r_[i + 1], f) * x * g.r;
+      }
+      g.pos += g.rate; g.phase += g.step;
+      if (g.phase >= 1) { g.on = false; return; }
+    }
+  };
+  std::array<std::pair<size_t, int>, 64> fresh{};
+  size_t nfresh = 0;
+  for (size_t k = 0; k < hands_.size(); ++k) {
+    Hand& h = hands_[k];
+    if (!h.on) continue;
+    any = true;
+    const auto& p = piece(h.piece);
+    for (int s = 0; s < n; ++s) {
+      if (h.let_go) h.env *= h.down; else h.env = std::min(1.0f, h.env + h.up);
+      env[k][static_cast<size_t>(s)] = h.env;
+      if (h.next <= 0) {
+        if (nfresh < fresh.size() && !(h.let_go && h.env < 0.01f)) { fresh[nfresh++] = {next_grain_ % grains_.size(), s}; drop(k, speed, s); }
+        h.next += gap;
+      }
+      h.next -= 1;
+      h.at += speed;
+      if (play == 2) { if (h.at >= size || h.at < 0) h.let_go = true; }
+      else if (h.at >= p.to || h.at < p.from) {
+        if (play == 0) { h.let_go = true; h.at = std::clamp(h.at, p.from, p.to - 1); }
+        else { h.at = speed < 0 ? p.to - 1 : p.from; }  // HELD: round again
+      }
+    }
+    if (h.let_go && h.env < 0.001f) h.on = false;
+  }
+  if (!any) { for (auto& g : grains_) g.on = false; return; }
+  for (size_t k = 0; k < grains_.size(); ++k) {
+    if (!grains_[k].on) continue;
+    int from = 0;
+    for (size_t q = 0; q < nfresh; ++q) if (fresh[q].first == k) from = fresh[q].second;
+    sound(grains_[k], from);
+  }
+  const float g = params::db_to_gain(v(level_));
+  for (int s = 0; s < n; ++s) { l[s] += softclip(a[static_cast<size_t>(s)]) * g; r[s] += softclip(b[static_cast<size_t>(s)]) * g; }
+}
+
+void Crumbs::visual(Visual& v) const {  // the cuts, and a dot for every grain: along is where it's reading, up is how far through it is
+  picture(v, nullptr, 0);
+  v.flags = 3;
+  for (const auto& h : hands_) if (h.on && !h.let_go) v.sel = h.piece;
+  const auto len = static_cast<float>(std::max<size_t>(1, buf_l_.size()));
+  v.nmark = 0;
+  for (const auto& g : grains_) if (g.on && v.nmark + 1 < static_cast<int>(v.mark.size())) { v.mark[static_cast<size_t>(v.nmark++)] = static_cast<float>(g.pos) / len; v.mark[static_cast<size_t>(v.nmark++)] = g.phase; }
 }
 
 }  // namespace magpie::dsp

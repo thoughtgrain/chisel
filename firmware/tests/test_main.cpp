@@ -2145,7 +2145,7 @@ void test_autosave() {
     for (int k = 0; k < 70; ++k) app.tick(now + 2000 + k * 1000);
     settle();
     CHECK(fs::exists(dir / "AUTOSAVE/project.txt"));
-    int tapes = 0; for (auto& f : fs::directory_iterator(dir / "AUTOSAVE")) tapes += f.path().extension() == ".wav";
+    int tapes = 0; for (auto& f : fs::directory_iterator(dir / "AUTOSAVE")) tapes += f.path().extension() == ".wav" && f.path().filename().string().starts_with("tape-");
     CHECK(tapes == 1);
     now += 100000;
     const auto when = fs::last_write_time(dir / "AUTOSAVE/tape-1.wav");
@@ -2185,7 +2185,7 @@ void test_autosave() {
 }
 
 // EXPORT: the song to files without playing it, and its stems.
-// The three that cut samples up: hits found, pads in order, SHUFFLE in time and repeatable, MOSAIC sorted.
+// The four that cut samples up: hits found, pads in order, SHUFFLE in time and repeatable, MOSAIC sorted.
 void test_slicers() {
   constexpr int kB = dsp::kBlock;
   auto loop = dsp::make_init_loop();
@@ -2240,6 +2240,8 @@ void test_slicers() {
   s.note_on(2, 1);
   auto f = run(s, c, 700);
   CHECK(peak(f, 11400, 13000) > 0.0005f && peak(f, f.size() - 640, f.size()) < peak(f, 11400, 13000));
+  s.set(params::param_index(s.spec(), "FILL"), 0); real_set(s, "REVERSE", 100); s.kill(); s.note_on(2, 1);
+  auto rev = run(s, c, 200); CHECK(peak(rev, 0, 12000) > 0.1f && peak(rev, 0, 400) < peak(rev, 8000, 12000)); real_set(s, "REVERSE", 0);  // the hit comes at the end
   dsp::Slicer pad;  // nothing struck in it
   pad.set_sample([] { auto p = std::make_shared<dsp::Sample>(); for (int i = 0; i < 88200; ++i) p->l.push_back(0.3f * std::sin(static_cast<float>(i) * 0.03f)); p->r = p->l; p->cuts.put(dsp::find_cuts(*p)); return p; }());
   pad.look();
@@ -2278,6 +2280,16 @@ void test_slicers() {
   sh.note_on(4, 1); sh.pressure(4, 1); auto roll = run(sh, c, 300); sh.note_off(4);  // a pad held while it's stopped
   CHECK(peak(roll, 15000, roll.size()) > 0.05f);
 
+  for (int seed = 1; seed < 40; ++seed) {  // whatever it does to a loop, it's never much louder than the loop
+    dsp::Shuffle any;
+    any.set_sample(loop);
+    for (const char* q : {"SWAP", "REPEAT", "REVERSE", "DROP"}) real_set(any, q, 60);
+    real_set(any, "SEED", static_cast<float>(seed)); any.set(params::param_index(any.spec(), "FILL"), static_cast<float>(seed % 3) / 2);
+    c = dsp::Ctx{}; c.bpm = seed % 2 ? 120.0f : 93.0f; c.playing = true;
+    const auto o = run(any, c, 3000);
+    CHECK(peak(o, 0, o.size()) < 2 * peak(loop->l, 0, loop->l.size()));
+  }
+  c = dsp::Ctx{};
   dsp::Mosaic m;
   m.set_sample(loop);
   for (int by = 0; by < 4; ++by) {
@@ -2294,6 +2306,61 @@ void test_slicers() {
   CHECK(lit > dark * 2);
   m.note_on(5, 1); run(m, c, 3000); auto on = run(m, c, 400); CHECK(peak(on, 0, on.size()) > 0.02f);  // it goes on while it's held
   m.note_off(5); run(m, c, 1500); quiet = run(m, c, 10); CHECK(peak(quiet, 0, quiet.size()) < 1e-3f);
+
+  dsp::Crumbs gr8;
+  gr8.set_sample(loop); gr8.look();
+  CHECK(gr8.slices() == 11);
+  real_set(gr8, "SPRAY", 0); real_set(gr8, "SPEED", 100); real_set(gr8, "WIDTH", 0);
+  c = dsp::Ctx{}; gr8.note_on(2, 1); gr8.note_off(99);
+  auto gr = run(gr8, c, 90);
+  { const auto at = static_cast<size_t>(gr8.piece(2).from); float d = 0, all = 0; for (size_t i = 3600; i < std::min<size_t>(gr.size(), static_cast<size_t>(gr8.piece(2).to - gr8.piece(2).from) - 4000); ++i) { d += std::fabs(gr[i] - dsp::softclip(loop->l[at + i])); all += std::fabs(loop->l[at + i]); }
+    std::printf("  (CRUMBS at SPEED 100 against the sample: %.2f%% apart)\n", static_cast<double>(100 * d / all)); CHECK(all > 1 && d < all * 0.03f); }
+  gr8.note_off(2); run(gr8, c, 600); quiet = run(gr8, c, 10); CHECK(peak(quiet, 0, quiet.size()) < 1e-3f);
+  real_set(gr8, "SPEED", 0); gr8.note_on(2, 1); run(gr8, c, 2000); auto ice = run(gr8, c, 200); CHECK(peak(ice, 0, ice.size()) > 0.01f);  // frozen, it never ends
+  gr8.pressure(2, 1); auto swarm = run(gr8, c, 1000); CHECK(peak(swarm, 0, swarm.size()) < 1.01f && jump(swarm) < 0.8f);
+  gr8.note_off(2); run(gr8, c, 600); quiet = run(gr8, c, 10); CHECK(peak(quiet, 0, quiet.size()) < 1e-3f);
+  gr8.set(params::param_index(gr8.spec(), "PLAY"), 0); real_set(gr8, "SPEED", -50); gr8.note_on(3, 1); gr8.note_off(3); CHECK(peak(run(gr8, c, 100), 0, 3000) > 0.001f); run(gr8, c, 3000); quiet = run(gr8, c, 10); CHECK(peak(quiet, 0, quiet.size()) < 1e-3f);  // SLICE plays to its end by itself
+
+  {  // SMOOTH: a steady note, slowed down, should stay steady. Without it the grains cancel each other
+    dsp::Crumbs hum;
+    hum.set_sample([] { auto q = std::make_shared<dsp::Sample>(); for (int i = 0; i < 88200; ++i) q->l.push_back(0.4f * std::sin(static_cast<float>(i) * 0.0313f) + 0.2f * std::sin(static_cast<float>(i) * 0.0626f)); q->r = q->l; q->cuts.put(dsp::find_cuts(*q)); return q; }());
+    float wobble[2]{};
+    for (int k = 0; k < 2; ++k) {
+      hum.kill(); real_set(hum, "SMOOTH", k ? 60 : 0); real_set(hum, "SPEED", 37); real_set(hum, "SPRAY", 5); real_set(hum, "WIDTH", 0);
+      hum.note_on(3, 1); run(hum, c, 100); const auto o = run(hum, c, 400);
+      float lo = 1e9f, hi = 0;
+      for (size_t i = 0; i + 882 < o.size(); i += 882) { float e = 0; for (size_t q = i; q < i + 882; ++q) e += o[q] * o[q]; lo = std::min(lo, e); hi = std::max(hi, e); }
+      wobble[k] = 10 * std::log10(hi / (lo + 1e-9f));
+    }
+    std::printf("  (a steady note in CRUMBS wobbles %.1f dB, with SMOOTH %.1f)\n", static_cast<double>(wobble[0]), static_cast<double>(wobble[1]));
+    CHECK(wobble[0] > 3 && wobble[1] < 1.6f);
+  }
+
+  for (const char* id : {"wavetable", "swarm", "lattice"}) {  // DRIFT wanders. It isn't a noise: a held note hardly changes from one period to the next
+    auto w = dsp::make_device(id);
+    const bool lat = std::string_view(id) == "lattice";
+    for (const char* q : {"APX", "DETUNE", "NOISE", "PHASE M", "SWARM", "TUNING"}) if (params::param_index(w->spec(), q) >= 0) real_set(*w, q, std::string_view(q) == "SWARM" ? 1 : 0);
+    if (lat) { real_set(*w, "MODEL", 0); real_set(*w, "MORPH", 0); real_set(*w, "DRIFT", 100); }
+    else { const int i = params::param_index(w->spec(), "ANIMATE"); w->set(i, params::to_norm(w->spec().params[i], 3)); CHECK(w->text(i) == "DRIFT"); }
+    w->note_on(0, 1); run(*w, c, 200); const auto o = run(*w, c, 60);
+    float best = 1e9f, all = 0;
+    for (size_t i = 0; i < 1500; ++i) all += o[i] * o[i];
+    for (size_t lag = 100; lag < 2000; ++lag) { float d = 0; for (size_t i = 0; i < 1500; ++i) d += (o[i] - o[i + lag]) * (o[i] - o[i + lag]); best = std::min(best, d); }
+    std::printf("  (%s with DRIFT: %.1f%% changes from one period to the next)\n", id, static_cast<double>(100 * best / all));
+    CHECK(all > 0.1f && best < all * 0.03f);
+  }
+  {  // LATTICE's FM is a note wherever MORPH and COLOR are, and never noise: one period is much like the next
+    for (float morph : {0.0f, 50.0f, 100.0f}) for (float color : {40.0f, 100.0f}) {
+      auto fm = dsp::make_device("lattice");
+      real_set(*fm, "MODEL", 0); real_set(*fm, "TIMBRE", 1); real_set(*fm, "COLOR", color); real_set(*fm, "MORPH", morph); real_set(*fm, "APX", 0); real_set(*fm, "DRIFT", 0); real_set(*fm, "TUNING", 0);
+      fm->note_on(0, 1); run(*fm, c, 60); const auto o = run(*fm, c, 60);
+      float best = 1e9f, all = 0;
+      for (size_t i = 0; i < 2000; ++i) all += o[i] * o[i];
+      for (size_t lag = 100; lag < 1500; ++lag) { float d = 0; for (size_t i = 0; i < 2000; ++i) d += (o[i] - o[i + lag]) * (o[i] - o[i + lag]); best = std::min(best, d); }
+      if (best > all * 0.15f) std::printf("  (MORPH %.0f COLOR %.0f: %.2f of it changes from one period to the next)\n", static_cast<double>(morph), static_cast<double>(color), static_cast<double>(best / all));
+      CHECK(all > 0.1f && best < all * 0.15f);
+    }
+  }
 
   // In the app: chosen, listened to in the background, played, written as steps, saved and loaded
   CardFor card("magpie-slicers");
@@ -2432,22 +2499,24 @@ void test_whole_track() {
   namespace fs = std::filesystem;
   const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
   const fs::path root = fs::temp_directory_path() / "magpie-whole-track";
-  for (const char* name : {"WHOLE-TRACK", "RENAMED"}) {
+  for (const char* name : {"WHOLE-TRACK", "RENAMED", "BREAK-IN"}) {
+    const bool rave = std::string_view(name) == "BREAK-IN";
     fs::remove_all(root);
     fs::create_directories(root / "MAGPIE/projects");
-    fs::copy("projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
+    fs::copy(rave ? "projects/BREAK-IN" : "projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
     setenv("MAGPIE_ROOT", root.c_str(), 1);
     engine::Engine e;
     std::string err;
     CHECK(files::load_project(e, name, &err));
     CHECK(err.empty());
-    CHECK(e.song_on && e.song.size() == 6);
+    CHECK(e.song_on && e.song.size() == (rave ? 12u : 6u));
     int stored = 0, tapes = 0;
     for (int k = 0; k < engine::kScenes; ++k) stored += e.scene(k).stored;
-    CHECK(stored == 5);
+    CHECK(stored == (rave ? 9 : 5));
+    if (rave) { int cut = 0; for (int k = 0; k < engine::kScenes; ++k) if (e.scene(k).stored) { const auto& d = e.scene(k).devices[0].front(); cut += dsp::cuts_samples(d.id) && d.sample && d.sample->frames() > 100000; } CHECK(cut == 9); }  // its break is in every scene
     for (int k = 0; k < engine::kScenes; ++k) for (const auto& tp : e.scene(k).tape) tapes += !tp.empty();
     for (int k = 0; k < engine::kTracks; ++k) tapes += !e.track(k).tape.empty();
-    CHECK(tapes >= 2);
+    CHECK(tapes >= (rave ? 1 : 2));
     e.play();
     float l[dsp::kBlock], r[dsp::kBlock], loud = 0;
     for (int k = 0; k < 44100 * 20 / dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, dsp::kBlock); for (float x : l) { loud = std::max(loud, std::fabs(x)); } }
@@ -3071,10 +3140,11 @@ void test_presets() {
   auto& lib = magpie::modules::Library::get();
   lib.scan_presets(files::presets_dir());
   std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
-  for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper", "phasebend.syn"}) {
+  for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper", "phasebend.syn", "slicer", "shuffle", "mosaic", "crumbs"}) {
+    const bool pieces = dsp::cuts_samples(engine);
     const auto all = lib.presets(engine);
     CHECK(all.size() >= 20);
-    if (dsp::make_device(engine)->has_touch()) for (const auto* p : all) CHECK(!p->kind.empty());  // every instrument sound says what it's for
+    if (pieces || dsp::make_device(engine)->has_touch()) for (const auto* p : all) CHECK(!p->kind.empty());  // every instrument sound says what it's for
     std::vector<std::array<float, 6>> prints;
     std::vector<std::vector<float>> takes;
     for (size_t i = 0; i < all.size(); ++i) {
@@ -3107,7 +3177,7 @@ void test_presets() {
       float peak = 0;
       if (std::string_view(engine) == "stream") { auto g = rg.e.lock(); rg.e.play(); }
       for (int k = 0; k < (std::string_view(engine) == "stream" ? 1900 : 900); ++k) {
-        if (k % 100 == 0) { auto g = rg.e.lock(); const bool dr = std::string_view(engine) == "strike"; const int base = std::string_view(engine) == "sampler" ? 60 : 0; if (dr) { if (k < 800) rg.e.note_on(0, k / 100, 0.9f); } else if (k == 0) { rg.e.note_on(0, base, 0.9f); if (std::string_view(engine) == "stretch") rg.e.track(0).source()->action(3, true, 1); } else if (k == 300) rg.e.note_on(0, base + 7, 0.6f); else if (k == 600) { rg.e.note_off(0, base); rg.e.note_off(0, base + 7); } }
+        if (k % 100 == 0) { auto g = rg.e.lock(); const bool dr = std::string_view(engine) == "strike"; const int base = std::string_view(engine) == "sampler" ? 60 : 0; if (std::string_view(engine) == "shuffle") { if (k == 0) rg.e.note_on(0, dsp::Shuffle::kTheLoop, 0.9f); } else if (pieces) { if (k < 800) { const int by = std::string_view(engine) == "mosaic" ? 2 : 1; rg.e.note_off(0, (k / 100 - 1) * by); rg.e.note_on(0, k / 100 * by, 0.9f); } else rg.e.note_off(0, 7 * (std::string_view(engine) == "mosaic" ? 2 : 1)); } else if (dr) { if (k < 800) rg.e.note_on(0, k / 100, 0.9f); } else if (k == 0) { rg.e.note_on(0, base, 0.9f); if (std::string_view(engine) == "stretch") rg.e.track(0).source()->action(3, true, 1); } else if (k == 300) rg.e.note_on(0, base + 7, 0.6f); else if (k == 600) { rg.e.note_off(0, base); rg.e.note_off(0, base + 7); } }
         rg.e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock);
         float prev = 0;
         for (size_t q = 0; q < l.size(); q += 16) heard.push_back(l[q]);
@@ -3118,7 +3188,7 @@ void test_presets() {
       CHECK(sound);
       bool twin = false;
       const std::string_view kind = engine;
-      if (kind == "stream" || kind == "stretch") {  // the same file every time: only the very same audio counts as a twin
+      if (kind == "stream" || kind == "stretch" || pieces) {  // the same file every time: only the very same audio counts as a twin
         const bool recording_only = all[i]->name == "LAYER ON TOP" || all[i]->name == "FADING MEMORY" || all[i]->name == "TWO BAR LOOP";  // SOS is about the next take, and the test file is two bars long
         for (const auto& h : takes) { double diff = 0, sum = 1e-9; for (size_t k = 0; k < h.size(); ++k) { diff += (h[k] - heard[k]) * (h[k] - heard[k]); sum += h[k] * h[k]; } twin |= diff < sum * 0.001 && !recording_only; }
         takes.push_back(heard);
@@ -4214,7 +4284,7 @@ void test_fx_presets() {
 
 // Any BASS, on an empty track, without knowing which engine makes one.
 void test_kinds() {
-  for (const char* kind : {"KITS", "BASSS", "LEADS", "PADS", "KEYS", "PLUCKS", "MALLETS"}) {
+  for (const char* kind : {"KITS", "BASSS", "LEADS", "PADS", "KEYS", "PLUCKS", "MALLETS", "BREAKS", "TEXTURES"}) {
     Rig r; { auto g = r.e.lock(); r.e.replace(1, 0, "empty"); r.e.track(1).pattern = engine::Pattern{}; } r.app.start(); r.send(tap(Button::PadBank)); r.send(pad(1));
     const auto m = r.app.model(); const std::string want = std::string(kind) == "BASSS" ? "BASSES" : kind;
     const auto it = std::find(m.items.begin(), m.items.end(), want); CHECK(it != m.items.end()); if (it == m.items.end()) continue;
