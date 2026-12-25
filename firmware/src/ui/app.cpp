@@ -95,9 +95,19 @@ bool App::stray(const Event& ev, int64_t now) {
   if (ev.type == T::PadDown) pad_at_ = now;
   if (ev.type == T::ButtonDown) stray_[static_cast<size_t>(ev.button)] = false;  // a new press: whatever came of the last one is over, or its release would be lost and the button stuck down
   // the ENCODER and −/+ are right beside the pads: a hard hit brushes them
-  const bool playing_pads = view_ != View::Step && list_.mode == ListState::Mode::None && !fx_down_ && !bank_held(now) &&
-                            (now - pad_at_ < 250 || std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }));
-  if (playing_pads && ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
+  // A brush is one click, or comes with the hit. Holding a pad to hear a sound while I turn through its effects
+  // is on purpose, and shows as a second click the same way: from there on it turns as usual. A pad that says
+  // nothing any more (no hit, no pressure) isn't a hand, so it holds nothing back.
+  if (ev.type == T::PadPressure && ev.value > 0) leaned_at_ = now;
+  const bool free = view_ == View::Step || list_.mode != ListState::Mode::None || fx_down_ || bank_held(now);
+  const bool just_hit = !free && now - pad_at_ < 250, playing_pads = just_hit || (!free && any_note_held() && now - std::max(pad_at_, leaned_at_) < 600);
+  if (ev.type == T::Encoder && playing_pads) {
+    if (held_[static_cast<size_t>(Button::TapTempo)]) return false;
+    const int way = ev.delta > 0 ? 1 : -1;
+    const bool again = !just_hit && way == nudge_ && now - nudge_at_ < 700;
+    nudge_ = just_hit ? 0 : way; nudge_at_ = now;
+    if (!again) return true;
+  }
   if (playing_pads && ev.type == T::ButtonDown && (ev.button == Button::EncoderPush || ev.button == Button::Minus || ev.button == Button::Plus)) return stray_[static_cast<size_t>(ev.button)] = true;
   if (now >= quiet_at_) return false;
   if (ev.type == T::Encoder) return !held_[static_cast<size_t>(Button::TapTempo)];
@@ -139,8 +149,9 @@ bool App::phantom(const Event& ev, int64_t now) {
   bool& gone = pad_out_[static_cast<size_t>(ev.pad - 1)];
   if (ev.type == T::PadDown) {
     const bool light_hands = pad_touch_ == 0;  // TEXT AND TOUCH: LIGHT. Then a light hit is meant
-    gone = ev.value < (light_hands ? 5 : 10) || (now < quiet_at_ && ev.value < (light_hands ? 25 : 50));
-    return gone && out(now < quiet_at_ ? "light pad hits while a knob turned" : "pad hits too light to be one");
+    const bool light = ev.value < (light_hands ? 5 : 10) || (now < quiet_at_ && ev.value < (light_hands ? 25 : 50));
+    gone = light && held_notes_[static_cast<size_t>(ev.pad - 1)] == -9999;  // one that's already down keeps its release, or its note would never end
+    return light && out(now < quiet_at_ ? "light pad hits while a knob turned" : "pad hits too light to be one");
   }
   const bool was = gone;
   if (ev.type == T::PadUp) gone = false;
@@ -209,7 +220,7 @@ void App::handle(const Event& ev, int64_t now) {
     if (ev.type == Event::Type::ButtonDown) { held_[static_cast<size_t>(ev.button)] = false; taps_[static_cast<size_t>(ev.button)].down = false; }  // pressed again, so whatever held it before is over
     if (ev.type != Event::Type::ButtonUp) {  // said out loud, so that a press nobody made can be seen
       now_ = now;
-      say("IGNORED " + (ev.type == Event::Type::Encoder ? std::string("THE ENCODER") : std::string(surface::info(ev.button).name)) + (now < quiet_at_ ? " · A KNOB WAS TURNING" : " · A PAD WAS HELD"), 1200);
+      if (ev.type != Event::Type::Encoder || now < quiet_at_ || now - pad_at_ < 250) say("IGNORED " + (ev.type == Event::Type::Encoder ? std::string("THE ENCODER") : std::string(surface::info(ev.button).name)) + (now < quiet_at_ ? " · A KNOB WAS TURNING" : " · A PAD WAS HELD"), 1200);
     }
     if (trace_) std::fprintf(stderr, "magpie: left alone, %d ms after a knob turned: %s\n", static_cast<int>(now - turned_at_), ev.type == Event::Type::Encoder ? "ENCODER" : std::string(surface::info(ev.button).name).c_str());
     return;
@@ -1868,7 +1879,8 @@ void App::pad(int p, bool down, int value, int64_t now) {
     shift_job_ = p; shift_job_at_ = now;
     return;
   }
-  if (help_) { if (down) explain("P" + std::to_string(p), "PAD " + std::to_string(p)); return; }
+  const bool ends = !down && held_notes_[static_cast<size_t>(p - 1)] != -9999;  // whatever screen it was played on, and whatever's open now
+  if (help_ && !ends) { if (down) explain("P" + std::to_string(p), "PAD " + std::to_string(p)); return; }
   if (down && bank_held(now)) {  // PAD BANK + pad: jump to a track (or a scene bank)
     bank_used_ = true; bank_at_ = now;
     if (view_ == View::Scene && p <= 8) { scene_bank_ = p - 1; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); }
