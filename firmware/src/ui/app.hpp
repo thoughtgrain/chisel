@@ -249,7 +249,8 @@ class App {
   int64_t shift_job_at_ = 0;
   std::string place() const;                   // the screen, track, page and device the knobs reach
   bool turned_ = false;     // this event was a real turn of K1-K3
-  int64_t pad_at_ = -100000;
+  int64_t pad_at_ = -100000, leaned_at_ = -100000;  // the last hit, and the last pressure from a held pad
+  int64_t nudge_at_ = -100000; int nudge_ = 0;      // the ENCODER's last click while a pad is held, and which way
   bool guard_ = true;
   int shown_page() { auto g = e_.lock(); return view_ == View::Sound || view_ == View::Effects ? page(dev()) : 0; }
   bool trace_ = false;
