@@ -2,8 +2,10 @@
 #
 #   git tag v0.7 && git push origin v0.7
 #
-# It builds the SD card zip from the tagged code and runs every test. Only if they pass does it
-# make the release, with the zip on it and the notes from README's "What's new".
+# or on GitHub: Releases, Draft a new release, type the new tag, pick main, Publish.
+#
+# It builds the SD card zip from the tagged code and runs every test. Only if they pass does the zip
+# go on the release, with the notes from README's "What's new".
 name: Release
 
 on:
@@ -74,5 +76,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name release --dir release
-          gh release create "$GITHUB_REF_NAME" release/magpie-*-sd.zip --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --latest --title "MAGPIE $GITHUB_REF_NAME" --notes-file release/notes.md
+          title="MAGPIE $GITHUB_REF_NAME"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # started on GitHub, or this is a second run
+            gh release upload "$GITHUB_REF_NAME" release/magpie-*-sd.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release/notes.md --latest --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" release/magpie-*-sd.zip --verify-tag --latest \
+              --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
+          fi

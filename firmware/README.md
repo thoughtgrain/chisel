@@ -24,6 +24,8 @@ Write what's new in the main README under `### v0.7 · …`, set the version in 
 git tag v0.7 && git push origin v0.7
 ```
 
+Or do it on GitHub, which works from a phone: **Releases → Draft a new release**, type the new tag, pick `main`, and publish. The zip and the notes arrive when the tests have passed.
+
 [Another workflow](../.github/workflows/release.yml) builds that code, runs every test, and makes the release if they pass. The notes come from that README section, so there's one list to keep.
 
 ## Install it on a unit
