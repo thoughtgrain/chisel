@@ -36,6 +36,12 @@ autorun-off. If it ever hangs, hold POWER until the unit switches off.
 If a screen ever changes by itself, leave MAGPIE with SHIFT + STOP and look at the
 end of autorun/last-run.log: it names the control behind every change of screen.
 
+To switch off: press POWER, then POWER again. Your session is kept first.
+
+Updating: copy the new autorun folder and autorun.sh over the old ones. Don't replace
+your MAGPIE folder, or your projects go with it: copy what you want from the new one
+into it. MAGPIE/projects/WHOLE-TRACK is a whole song to play and take apart.
+
 Your samples: .wav files in MAGPIE/samples/. Projects save to MAGPIE/projects/
 (SHIFT + pad 16). When you leave, what you were doing is kept there as
 LAST-SESSION. autorun/launch.log says how the last start went, step by step,

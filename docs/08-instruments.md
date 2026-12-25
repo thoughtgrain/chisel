@@ -53,7 +53,7 @@ They're tests too, so they can't slip.
 
 ## STRIKE: drum synth
 
-An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX.
+An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX, and any of them can be [a sample](#your-own-samples) instead.
 
 ### Voices and models
 
@@ -79,6 +79,28 @@ Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by pla
 | 3 | CHOKE | DRIVE | COMP | KIT LVL | | |
 
 TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal's brightness and SNAP is the attack transient.
+
+### Your own samples
+
+Any of the eight drums can be a sample instead. Hit the drum, press **SAMPLE SELECT**, pick a file and push. While the list is open, the pads pick which drum it's for, so you can fill a kit without leaving.
+
+![A drum that's a sample: its shape in the picture, its name below, and MODEL says SAMPLE](img/kit-drum.png)
+
+A sample is one more MODEL, at the end of that drum's own list. That's the whole difference: turn MODEL and the synth's drum comes back, turn it again and the sample does. Everything else is the drum's, so it works the same on both:
+
+| | On a sample |
+| --- | --- |
+| Holding the pad | What it does on that drum: a hand damps a kick, a snare rolls, a rim shot bounces. INTO on the TOUCH page picks another |
+| Leaning | A louder, faster roll, a tighter damp, a higher bend |
+| TUNE | Two octaves either way, by speed, like a tape |
+| DECAY | All the way up plays the whole sample. Down from there cuts it short |
+| TONE | The middle leaves it alone. Down is darker, up is brighter |
+| SNAP | The middle leaves it alone. Down softens the hit, up digs it out |
+| APX, EQ, LEVEL, CHOKE, steps and locks | The same |
+
+Stereo samples stay stereo. A kit can be part synth and part samples, each scene can have its own, and the project remembers them all. A **preset** keeps a kit's settings but not its samples, and picking one replaces all eight drums.
+
+RECALL works here too: SHIFT + SAMPLE RECORD puts the last thing the input heard onto the drum you hit last. To get a whole kit out of one loop, see [Tape to kit](04-navigation.md#tape-to-kit).
 
 ### Playing it
 

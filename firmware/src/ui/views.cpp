@@ -645,6 +645,19 @@ screen::Model App::view_model() {  // engine lock held
     if (list_.mode == ListState::Mode::Browser) { m.b = {"BACK", "TO: " + load_name(load_to_), "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
+    if (list_.mode == ListState::Mode::Power) {
+      m.view = "SWITCH OFF?"; m.device.clear(); m.page.clear();
+      m.b = {"BACK", "—", "CHOOSE"};
+      for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
+      m.acts_wide = "POWER AGAIN, OR PUSH · SWITCH OFF";
+    }
+    if (list_.mode == ListState::Mode::Browser && load_to_ >= kSlot && tr.source()->id() == "strike") m.acts_wide = "PADS · WHICH DRUM · PUSH OR B3 · LOAD";
+    if (list_.mode == ListState::Mode::Recover) {
+      m.view = "RECOVER"; m.device = "IT STOPPED EARLY"; m.page.clear();
+      m.b = {"FRESH", "—", "CHOOSE"};
+      for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
+      m.acts_wide = "ENCODER · CHOOSE · PUSH OR B3 · DO IT";
+    }
     if (list_.mode == ListState::Mode::Menu) {
       m.view = "MENU";
       for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};

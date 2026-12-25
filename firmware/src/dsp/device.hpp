@@ -162,6 +162,7 @@ class Device {
   // Synths and effects from files: any number of samples, each with a name.
   virtual int slots() const { return 0; }
   virtual std::string slot_name(int /*k*/) const { return ""; }
+  virtual std::string slot_from(int /*k*/) const { return ""; }  // the file it asks for itself, under MAGPIE/samples
   virtual BundlePtr bundle() const { return nullptr; }
   virtual void set_bundle(BundlePtr) {}
   void put_slot(int k, SamplePtr s) {  // not on the audio thread: it makes a new set

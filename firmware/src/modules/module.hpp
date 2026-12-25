@@ -82,6 +82,7 @@ struct Module {
   std::vector<Loop> loops;
   std::vector<Picture> pictures;                  // none: its sound, live
   std::vector<std::string> samples;               // the names it gives its samples, in order
+  std::vector<std::string> samples_from;          // and the files it brings itself, under MAGPIE/samples; empty: whatever's chosen
   int out = -1, left = -1, right = -1;
   bool stereo = false, shaped = false;            // shaped: it calls envelope()
   int tuning = -1, root = -1, level = -1, mix = -1;

@@ -11,6 +11,9 @@
 // three; B1/B2, the ENCODER and −/+ turn pages or step through things.
 // CHOP, 16 LEVELS and NOTE REPEAT light up and change how the pads play.
 #pragma once
+#include <atomic>
+#include <set>
+#include <thread>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -21,6 +24,7 @@
 #include <vector>
 
 #include "engine/engine.hpp"
+#include "engine/files.hpp"
 #include "engine/midi_router.hpp"
 #include "hal/surface.hpp"
 #include "modules/module.hpp"
@@ -37,6 +41,7 @@ class App {
  public:
   enum class Takeover { Catch, Scaled, Instant };
   App(engine::Engine& e, surface::Port& out);
+  ~App() { bounce_stop_ = true; for (auto* t : {&saving_, &bouncing_}) if (t->joinable()) t->join(); }
 
   void start();
   void shutdown();
@@ -48,6 +53,9 @@ class App {
   void take_knobs(Takeover how) { take_knobs_ = how; }
   void note(const std::string& s) { say(s, 4000); }  // something to know from before the first screen
   void trace(bool on) { trace_ = on; }
+  void power_pressed();                     // POWER: asks, and again means yes
+  bool switch_off() const { return off_; }  // quit_requested(), and then the unit goes off
+  void autosave(bool on) { autosave_ = on; }  // the unit turns it on; tests and the simulator don't write unless they ask
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
   std::array<PadLook, 16> pad_lights() { return pad_looks(); }  // engine lock held
   int moves() const { return moves_; }  // say on stderr what moved the screen, and why (last-run.log on a unit)
@@ -87,7 +95,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -388,12 +396,37 @@ class App {
   void chain_strip(screen::Model& m);
   void play_note(int note, float vel);   // plays it, and records it when SEQ RECORD is on
   void finish_main_record(std::unique_lock<std::mutex>& g);
+  // keep_view.cpp
+  void autosave_tick();
+  void save_now();
+  void autosave_done();
+  void offer_recovery();
+  void recover(const std::string& id);
+  void start_song_record();
+  void cancel_song_record(std::unique_lock<std::mutex>& g);
+  int finish_stems(std::unique_lock<std::mutex>& g, bool keep);
+  // bounce_view.cpp
+  void sound_to_file();
+  void bounce_tick();
+  void bring_samples();
+  void tape_to_kit();
   void lift_tape();
   void load_to(const std::string& path);
   void tape_model(screen::Model& m);
 
   engine::Engine& e_;
   surface::Port& out_;
+  bool off_ = false;
+  int64_t asked_off_ = 0;
+  bool autosave_ = false, changed_ = false, save_told_ = false, stems_on_ = false;
+  int64_t autosave_at_ = 0;
+  files::SavedAudio autosave_audio_;
+  std::thread saving_, bouncing_;
+  std::atomic<bool> saved_{false}, bounce_over_{false}, bounce_stop_{false};
+  std::atomic<int> bounce_done_{0};
+  int bounce_told_ = -1;
+  std::string save_error_, song_file_, bounce_name_, bounce_from_, bounce_error_;  // save_error_ and bounce_error_ are the threads' until they say they're done
+  std::set<std::string> missing_;  // samples a file asked for that aren't on the card
   View view_ = View::Sound, prev_view_ = View::Sound;
   Panel panel_ = Panel::None;
   int t_ = 0, pos_ = 0;

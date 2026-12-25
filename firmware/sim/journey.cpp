@@ -4,13 +4,16 @@
 // docs/16-a-whole-track.md (`make journey`). With "files" it does the same for the pages about
 // synths and effects from text files (17 to 19).
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <thread>
 #include <vector>
 
+#include "engine/bounce.hpp"
 #include "engine/files.hpp"
 #include "hal/display.hpp"
 #include "ui/app.hpp"
@@ -149,6 +152,9 @@ int main(int argc, char** argv) {
   if (from_files) {
     h.prefix = "own";
     #include "files_script.inc"
+  } else if (argc > 2 && std::string_view(argv[2]) == "kit") {
+    h.prefix = "kit";
+    #include "kit_script.inc"
   } else {
     #include "journey_script.inc"
   }

@@ -1,5 +1,7 @@
 # 16 · A whole track, start to finish
 
+**It's on the card.** Open **WHOLE-TRACK** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart.
+
 I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song. Every press is here, in order, and every screen is what I saw.
 
 This is the second song I've made this way. The first had something happening on every step, and I could hear each feature but not much music. This one is slow and has room in it: the bass leads, the drums are played with held and leaned-on pads, and everything else stays out of their way.

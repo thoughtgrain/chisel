@@ -198,7 +198,14 @@ class Compiler {
   }
 
   // SAMPLE BODY: a place for a sound from the card. As many as you like.
-  bool sample(const std::string& rest) {
+  // SAMPLE BODY FROM KEYS/PIANO.WAV: the same, with that one in it to begin with.
+  bool sample(const std::string& all) {
+    std::string rest = all, from;
+    if (const auto at = lower(all).find(" from "); at != std::string::npos) {
+      rest = all.substr(0, at); from = trim(all.substr(at + 6));
+      if (lower(from).size() < 5 || !lower(from).ends_with(".wav")) return fail("FROM NEEDS A .WAV IN MAGPIE/SAMPLES");
+      if (from.find("..") != std::string::npos || from[0] == '/') return fail("FROM STARTS IN MAGPIE/SAMPLES: KEYS/PIANO.WAV");
+    }
     const std::string l = upper(trim(rest));
     std::string n = lower(l);
     std::replace(n.begin(), n.end(), ' ', '_');
@@ -210,6 +217,7 @@ class Compiler {
     if (names_.count(n)) return fail(l + " IS USED ALREADY: PICK ANOTHER NAME");
     samples_[n] = static_cast<int>(m_.samples.size());
     m_.samples.push_back(l);
+    m_.samples_from.push_back(from);
     return true;
   }
 

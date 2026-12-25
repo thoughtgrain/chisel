@@ -393,6 +393,9 @@ class Engine {
   void stop_main_record(std::vector<float>& l, std::vector<float>& r);
   void stop_main_hold() { main_rec_ = false; main_armed = true; }  // ready, waiting for PLAY
   bool main_recording() const { return main_rec_; }
+  // Each track into a file of its own beside it: after its fader, before MAIN, so together they're the mix.
+  std::array<dsp::SinkPtr, kTracks> stems{};
+  std::array<float, kTracks> stem_peak{};
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
   float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume

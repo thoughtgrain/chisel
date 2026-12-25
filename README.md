@@ -8,9 +8,21 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a lane that starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, laid out by the MPC's own printed buttons.
 
-The firmware is written and runs in the browser and a simulator, but hasn't been proven on a real unit yet. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is a working answer to what that could be.
+The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is a working answer to what that could be.
 
 ## What's new
+
+### v0.6 · December 2026
+
+**New**
+
+- **Your own samples on STRIKE:** any drum can be [a sample](docs/08-instruments.md#your-own-samples), and holding, leaning, rolling and everything else about it works the same.
+- **Tape to kit:** a loop [cut at its hits](docs/04-navigation.md#tape-to-kit) onto the drums, with steps that play it.
+- **Sound to file:** a synth and all its effects, [as one light instrument](docs/04-navigation.md#sound-to-file).
+- **Stems:** each track to [a file of its own](docs/04-navigation.md#recording-a-song-and-stems) when you record a song.
+- **Autosave:** if the battery runs out, [carry on where you were](docs/04-navigation.md#keeping-your-work).
+- **POWER** switches the unit off, and keeps your session first.
+- **WHOLE-TRACK**, [the song from the docs](docs/16-a-whole-track.md), is on the card to play and take apart.
 
 ### v0.5 · December 2026
 

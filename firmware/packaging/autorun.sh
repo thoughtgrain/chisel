@@ -74,6 +74,7 @@ code=$?
 say "MAGPIE exited with $code; its output is in last-run.log"
 cp /run/magpie.log "$HERE/last-run.log" 2>/dev/null
 sync
+[ "$code" = 42 ] && exit 0  # POWER: the unit is switching off
 systemctl start ac50.service
 exit "$code"
 RUN

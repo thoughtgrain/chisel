@@ -8,13 +8,13 @@ This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as o
 
 ## Let GitHub build it
 
-You don't need a compiler just to try this: [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.5-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
+You don't need a compiler just to try this: [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.6-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
 
 The tests run beside the build, not before it, because they take much longer. That means a zip can be there while the tests are still going: wait for the green tick before you put it on a card.
 
 ## Install it on a unit
 
-`make package` builds `magpie-0.5-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `MAGPIE-README.txt` inside it has the steps for each.
+`make package` builds `magpie-0.6-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `MAGPIE-README.txt` inside it has the steps for each.
 
 On **firmware 1.4** it uses Akai's own Developer Mode and nothing else:
 
@@ -44,7 +44,7 @@ make test      # host build with ASan/UBSan; runs the tests
 make sim       # scripted session: build/sim/*.png screens, session.wav audio, midi-out.txt
 make tour      # every device with sound through it (build/tour), and the sequencer (build/seq)
 make device    # build/device/magpie: one static AArch64 binary, nothing to install on the unit
-make package   # build/package/magpie-0.5-sd.zip: the top of the SD card, for 1.4, 1.3 and SampleBoot
+make package   # build/package/magpie-0.6-sd.zip: the top of the SD card, for 1.4, 1.3 and SampleBoot
 make web       # build/web: the same firmware in a browser, with the .syn/.efx editor
 make params    # regenerate gen/devices.inc from docs/data/magpie-map.json
 make fonts     # regenerate the screen fonts (needs Pillow and npm install in site/)
@@ -92,10 +92,9 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 
 | Verified here | Needs a unit |
 | --- | --- |
-| Builds for AArch64 (static, ~1 MB) | That it starts, and the audio device opens as expected |
+| Builds for AArch64 (static, ~2.5 MB), starts and plays on a real unit | |
 | More than 24,000 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
 | A 20-second scripted session through every view, with audio | Real CPU cost on four Cortex-A55 cores (on this desktop the default project uses ~9% of one core) |
-| | Whether the speaker and amp need ALSA mixer settings after the stock app stops |
 
 ## Not in this version
 

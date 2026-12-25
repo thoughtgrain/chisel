@@ -1,6 +1,6 @@
 # 11 · Building it
 
-Up to v0.4 this spec was a design on paper. As of late 2026, the box is understood well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. This chapter covers what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
+Up to v0.4 this spec was a design on paper. As of late 2026, the box is understood well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. It runs on one now. This chapter covers what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
 
 Each fact is marked with how solid it is. "Verified" means tested on hardware by someone, usually on one or two units. Nothing here is official unless it says so. The [sources](#sources) are at the end.
 
@@ -10,7 +10,7 @@ Each fact is marked with how solid it is. "Verified" means tested on hardware by
 
 | Part | What it is | What it means for MAGPIE | How solid |
 | --- | --- | --- | --- |
-| SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean, and the four tracks can spread across cores | verified |
+| SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean. There's room to spread the four tracks across cores one day | verified |
 | OS | Yocto "az0x" (scarthgap), Linux 6.12 PREEMPT_RT, systemd. Firmware 1.4 moved to 6.18 with LoadPin | A real-time kernel is already there. MAGPIE is an ordinary Linux process and needs no kernel modules, so LoadPin doesn't matter | verified |
 | Audio | AK4558 codec on I2S, **fixed 44.1 kHz**, 128-frame period (2.9 ms), opened as ALSA `hw:` directly | Every DSP cost is now a slice of a 2.9 ms deadline. No resampling, no other rates | verified |
 | Screen | ST7796S, **320 × 240**, SPI, driven through DRM. Firmware 1.3 also had `/dev/fb0`; 1.4 doesn't, so MAGPIE uses DRM dumb buffers with DIRTYFB. No GPU | The size this spec always assumed. CPU drawing only, and about 20 full frames per second over SPI | verified |
@@ -65,16 +65,16 @@ MAGPIE is a **replacement app**, not a mod. The Rust [mpc-sample-sdk](https://gi
                  │  CCs, timestamps                   screen, LEDs          │     dirty rectangles only
                  │                                        │ param changes    │
                  │                                        ▼ (lock-free)      │
- ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO) ─► track workers (cores 1–3)  │ ──► LEDs and pad colours
+ ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO, off core 0)                   │ ──► LEDs and pad colours
  44.1 kHz, 128   │  mixes, meters, deadline     lanes: source → … → effects │     back over rawmidi
                  └──────────────────────────────────────────────────────────┘
 ```
 
 Why this shape:
 
-- **The audio thread never waits on the UI.** Parameter changes go over a lock-free queue, nothing allocates in the audio path, and each 2.9 ms period renders the four lanes on worker cores. If a period runs late, the meter in the status bar is the first to know.
+- **The audio thread never waits on the UI.** Parameter changes go over a lock-free queue, nothing allocates in the audio path, and each 2.9 ms period renders the four lanes one after another, on one core. If a period runs late, the meter in the status bar is the first to know.
 - **The screen is slow, so draw less.** At about 20 full frames per second, the renderer only sends the rectangles that changed: a value, a bar, a moving playhead. That also keeps the flash rule (no more than 3 flashes a second) easy to keep.
-- **Core 0 is left for the UI and Linux.** The DSP budget in the spec becomes a real number: **100% means roughly 70% of three cores' time in each period**, leaving headroom for the scheduler. Every cost in [Devices](07-devices.md) is still an estimate until it's profiled, but now there's a clock to profile against.
+- **Core 0 is left for the UI and Linux.** All the sound is made on one of the other three, so **100% DSP is one core with no time to spare**. This page used to say the tracks were shared across three cores. That was the plan, not what the code does. Sharing them would make room for about twice as much, but tracks feed each other (sidechains, sends, one track recording another), so they'd have to finish in the right order 345 times a second. It's worth doing once **MEASURE DSP** on a unit shows it's needed.
 
 ### Testing only what changed
 
@@ -129,7 +129,7 @@ MAGPIE doesn't patch Akai's app, so it shouldn't care much which firmware is ins
 
 ## Build order
 
-All seven milestones are built. None has run on a unit yet.
+All of these are built, and it runs on a real unit.
 
 | Milestone | What works | Status |
 | --- | --- | --- |
@@ -142,6 +142,7 @@ All seven milestones are built. None has run on a unit yet.
 | **M6 · Stock parity** | The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths | built |
 | **M7 · Hands and songs** | TOUCH (force, hold and pressure on STRIKE and the synths), TAPE, scenes that hold steps and tapes, SONG with bars and an end, scenes and song saved with the project, undo for takes, MTC and position-locked sync | built |
 | **M8 · Sections** | Engines, effects, modulators and samples per scene, 2ND (a second sound that comes in on a hold or a lean), pressure in steps, takes as long as they're played, 8-bar patterns | built |
+| **M9 · Kits and keeping** | Samples in STRIKE, tape to kit, sound to file, stems, autosave and recovery, the POWER button | built |
 
 What's simplified or still to come is listed in [`firmware/README.md`](../firmware/README.md#not-in-this-version).
 
@@ -171,7 +172,7 @@ A side path worth doing: firmware 1.4 lets the stock app load effects built with
 - Whether turning on Developer Mode is recorded permanently on the unit (SampleBoot's README says so; Akai hasn't confirmed).
 - SampleBoot has an open black-screen issue on real 1.4 hardware.
 - Most community findings were verified on one or two units.
-- Three things M0 is built to check on first contact: which encoder value is clockwise, whether CC 57–64 light the PAD BANK A–H indicators, and whether the pad-colour SysEx counts pads from 0 in the same order as the pad notes.
+- Three things still to write down from a unit: which encoder value is clockwise, whether CC 57–64 light the PAD BANK A–H indicators, and whether the pad-colour SysEx counts pads from 0 in the same order as the pad notes.
 - inMusic says "open to custom coding" versions of the MPC Sample are coming, with a Creator Lab at NAMM, Jan 28–30, 2027. That could make an official path that beats everything above, so this chapter should be re-checked after NAMM.
 
 ## Sources

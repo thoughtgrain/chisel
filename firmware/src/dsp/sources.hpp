@@ -219,6 +219,19 @@ class Strike final : public Device {
   static size_t drum_at(int vx, int i, int eq_at) { return static_cast<size_t>(i < 8 ? vx * 8 + i : 64 + vx * 6 + i - eq_at); }  // where one drum's setting is in it
   ToneSet eq_shown() const override { return eq_set([this](int i) { return pv(sel_, i); }); }
   bool action_on(int i) const override { return i == 2 && fill_; }
+  // Any drum can be a sample instead: it's one more MODEL, at the end of that drum's list, and
+  // everything else about the drum (HOLD, pressure, DECAY, APX, its EQ) works on it the same way.
+  int slots() const override { return 8; }
+  std::string slot_name(int k) const override { return params::kStrikeVoices[std::clamp(k, 0, 7)].name; }
+  BundlePtr bundle() const override { return held_; }
+  void set_bundle(BundlePtr b) override { held_ = std::move(b); }
+  const Sample* sample_of(int vx) const {
+    if (!held_ || static_cast<size_t>(vx) >= held_->size()) return nullptr;
+    const auto* s = (*held_)[static_cast<size_t>(vx)].get();
+    return s && s->frames() > 1 ? s : nullptr;
+  }
+  bool sampled(int vx) const { return sample_of(vx) && model_of(vx) == params::kStrikeVoices[vx].count; }
+  void fit(int vx);  // a sample just landed on this drum: play it, as it was recorded
   void visual(Visual& v) const override;
   int selected() const { return sel_; }
   bool own(int i) const { return per_voice(i); }  // a setting each drum has its own of
@@ -234,12 +247,15 @@ class Strike final : public Device {
   struct Voice {
     int t = 0; bool on = false; float vel = 1, press = 0, ph1 = 0, ph2 = 0, held = 0;
     bool down = false; float down_t = 0, grab = 0, et = 0, stroke = 1, next = 0, gap = 0, p = 0, swirl = 0; OnePole dull;
+    double at = 0; float env = 0, was_m = 0, was_s = 0, seam_m = 0, seam_s = 0; double stuck = -1; OnePole low_m, low_s; bool again = false;  // playing a sample
     float mph[6] = {}; Svf svf; Rng rng; Apx apx;
   };
   bool per_voice(int i) const;
   float pv(int vx, int i) const;
   int model_of(int vx) const;
-  float voice_sample(int vx, Voice& vc);
+  int models(int vx) const { return params::kStrikeVoices[vx].count + (sample_of(vx) ? 1 : 0); }
+  float voice_sample(int vx, Voice& vc, float* side);
+  BundlePtr held_;
   int voice_, model_, tune_, decay_, tone_, snap_, level_, apx_, accent_, apx_all_, swing_, ratchet_, choke_, drive_, comp_, kit_;
   std::array<float, 8> into_{};  // TOUCH's INTO, one per drum
   float& per(int vx, int i) { return per_[drum_at(vx, i, eq_at_)]; }

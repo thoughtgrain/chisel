@@ -5,6 +5,8 @@
 // saved next to it as WAV.
 #pragma once
 #include <functional>
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -53,6 +55,21 @@ Moved bring_from_chisel(const std::function<void(int, int)>& tell = {});
 std::string load_text(const std::string& path);  // empty if it can't
 bool save_text(const std::string& path, const std::string& text);  // makes the folder if it has to    // <sd>/MAGPIE/samples, falling back to the card's root
 
+// Saving in two halves. pack() takes everything out of the engine (this thread, without the engine
+// locked) and write() puts it on the card (any thread: it only touches what's in the box).
+// The project itself is written last and swapped in whole, so losing power halfway leaves the one before.
+struct Packed {
+  std::string dir, text;
+  std::vector<std::pair<std::string, std::string>> modules;                   // path, text
+  std::vector<std::pair<dsp::SamplePtr, std::string>> audio;                  // what to write, and where
+  std::vector<std::pair<std::string, std::vector<uint8_t>>> files;            // the tuning and the wavetable
+  std::vector<std::string> keep;                                              // audio this one plays, by name
+  bool tidy = false;                                                          // delete audio nothing plays any more
+};
+// What an autosave has written already, so a tape goes to the card once however often it's saved.
+struct SavedAudio { std::map<const dsp::Sample*, std::pair<std::weak_ptr<const dsp::Sample>, std::string>> at; int n = 0; };
+Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once = nullptr);
+bool write(const Packed& p, std::string* error);
 bool save_project(engine::Engine& e, const std::string& name, std::string* error);  // call WITHOUT the engine locked: it takes it a piece at a time
 bool load_project(engine::Engine& e, const std::string& name, std::string* error);  // call with the engine locked
 

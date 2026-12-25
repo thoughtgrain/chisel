@@ -446,6 +446,7 @@ Every track has a **tape**: a loop that plays beside its engine, before the effe
 | Again | Another layer on top |
 | **B2 LIFT**, or SHIFT + − | The last layer comes off, and its steps go back |
 | **ERASE + B2** | Wipes the tape (B2 brings it back) |
+| **SHIFT + B3 TO KIT** | [Cuts the loop](#tape-to-kit) at its hits, onto STRIKE's drums |
 | K2 BARS | AUTO, 1, 2, 4 or 8 |
 | K3 TAPE | Its level, down to OFF |
 
@@ -462,13 +463,28 @@ press(track):
 
 The tape runs with the song, and like tape, changing the tempo changes its pitch. Effects stay live on it. STREAM, LOOPER and STRETCH play by themselves, so pressing one leaves the track EMPTY with the loop on its tape. On SAMPLER and STRETCH the LOOP button loops the sample, as on stock, so B3 here is the way to press those.
 
+#### Tape to kit
+
+**SHIFT + B3** on RECORD (or TAPE TO KIT in the MENU) turns the loop on a track's tape into a drum kit that plays it. It works on anything you've pressed, and on a loop from the card: SAMPLE SELECT, with B2 on TO: TAPE.
+
+![RECORD with a loop on the tape and SHIFT held: B3 says TO KIT](img/kit-tape.png)
+
+[Listen: a loop, then the kit made from it with the kick down, the snare up, and a roll by leaning on its pad](audio/kit-played.mp3)
+
+1. It finds every hit, by listening for sudden jumps in the whole sound and again in just the top of it. That second pass is how it hears a hi-hat over a kick that's still ringing.
+2. Hits that sound alike become one drum. It compares how low, middle and high each one is and how long it rings, after taking away whatever was already sounding.
+3. Each group goes on the drum it's most like, so a kick lands on BD and the hats still choke each other. It keeps the loudest hit with the most room to ring.
+4. The hits become steps, with how hard each was, and NUDGE for the ones off the grid. PLAY gives you the same loop, and now you can change it.
+
+Drums it had nothing for keep their synth. The tape comes off, because the steps play it now, and **SHIFT + −** puts everything back. A loop with a voice or chords all the way through has no clear hits, so chop those on SAMPLER or STRETCH instead.
+
 **Recording from outside.** The ENCODER picks the track, and a push starts or stops a take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take; if it has a sound already it says so first, and a second tap goes ahead. **B1 MONITOR** hears the input through the track. A track can't record itself.
 
 **SHIFT + SAMPLE RECORD is RECALL**, as on stock. MAGPIE always keeps the last 25 seconds of input, so a take you didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
 
 ### BROWSE · SAMPLE SELECT
 
-SAMPLE SELECT lists the WAVs in `MAGPIE/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one you pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps your place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
+SAMPLE SELECT lists the WAVs in `MAGPIE/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one you pick. **B2** says where it goes: **the drum you hit last** on [STRIKE](08-instruments.md#your-own-samples), where the pads pick another, **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps your place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
 
 **Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything MAGPIE does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
 
@@ -558,7 +574,7 @@ One thing the stock firmware has that MAGPIE doesn't yet: the 5 V SYNC OUT pulse
 | Metronome and count-in | SHIFT + TAP TEMPO |
 | Record the sequencer | SEQ RECORD |
 | Press a track to its tape | LOOP, or B3 on RECORD |
-| Record the main output | SHIFT + SEQ RECORD: starts at PLAY, saves two seconds after the music stops |
+| Record the main output | SHIFT + SEQ RECORD: starts at PLAY, saves two seconds after the music stops. MENU → STEMS writes [each track](#recording-a-song-and-stems) as well |
 | Clear a track's steps | ERASE + SEQ |
 | Record into a track | SAMPLE RECORD |
 | The last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
@@ -568,7 +584,32 @@ One thing the stock firmware has that MAGPIE doesn't yet: the 5 V SYNC OUT pulse
 | Copy / paste | SHIFT + ERASE, then SHIFT + ERASE on the target |
 | Clear or reset | Hold ERASE + a pad, a knob or the ENCODER's push |
 | All sound off | STOP when it's already stopped |
+| Switch off | POWER, then POWER again or push. MENU → SWITCH OFF does the same |
 | Quit to the stock app | Hold SHIFT + STOP for a second, or MENU → BACK TO AKAI'S OS |
+
+### Recording a song, and stems
+
+SHIFT + SEQ RECORD (or MENU → RECORD THE SONG) writes the main output to `MAGPIE/samples/SONG-1.wav`. With **STEMS** on, in the MENU or on the METRONOME page, it also writes `SONG-1-TRACK1.wav` to `-TRACK4.wav`: each track after its effects, pan and level, but before the mix's own EQ, OTT and compressor, so you can do those again on a computer. A track that made no sound gets no file.
+
+The stems are 6 dB quieter than they are in the mix, all four alike, because one loud track can go over what a file can hold. They start on the same sample, so line them up at zero, turn the group up 6 dB, and you have the mix.
+
+### Sound to file
+
+**MENU → SOUND TO FILE** turns a track's synth, with its effects, into one sampled instrument. A sound with a heavy chain might cost a third of the DSP. As a file it's about 7%, so you can use it again without paying for the chain.
+
+It plays the sound at eleven pitches on a second engine you don't hear, while everything else goes on, then writes two files: a recording in `MAGPIE/samples/SOUNDS`, and a short [text file](13-modules.md#a-synth-that-brings-its-own-sample) in `MAGPIE/modules` that plays it. It's called LATTICE-1 or whatever comes next, and it's at the end of the list of engines. The track you made it from isn't touched.
+
+It's a recording, so some things stay as they were: what the modulators were doing, how leaning changed the sound, and an echo in time with the song it came from. A note lasts six seconds at most. Drums go to tape and then [to a kit](#tape-to-kit) instead.
+
+### Keeping your work
+
+**Autosave.** About once a minute, if anything has changed and your hands are still, MAGPIE saves the whole project beside your own. If the battery runs out, the next start says **IT STOPPED EARLY** and offers to carry on where you were. Either way it's in PROJECT as **RECOVERED**. It never writes over a project you saved.
+
+![RECOVER, IT STOPPED EARLY: CARRY ON WHERE YOU WERE, or START FRESH](img/kit-recover.png)
+
+**POWER.** Pressing it asks first. Press it again, or push, and MAGPIE keeps your session and switches the unit off. If anything ever freezes, holding POWER until the unit goes dark still works.
+
+![SWITCH OFF?: SWITCH OFF, session kept, or CARRY ON PLAYING](img/kit-power.png)
 
 **Saving never stops the music.** Each part of a project is copied in a moment and written to the card afterwards, so you can save in the middle of a song.
 

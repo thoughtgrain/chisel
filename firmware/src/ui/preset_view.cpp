@@ -102,6 +102,7 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
     if (tr.bypass[static_cast<size_t>(pos)]) say("NOT ENOUGH DSP");
   }
   auto* d = tr.lane[static_cast<size_t>(pos)].get();
+  if (p.engine == "strike" && d->bundle()) { d->kill(); d->set_bundle(nullptr); }  // a kit is all eight drums
   dsp::Settings now, s = as_new(p.engine);
   d->read(now);
   s.join = now.join;

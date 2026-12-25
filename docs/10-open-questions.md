@@ -16,12 +16,13 @@
 - [ ] **Developer Mode.** Is turning it on recorded permanently on the unit, as SampleBoot's README says?
 - [ ] **Official path.** What do the "open to custom coding" units and the NAMM Creator Lab (Jan 28–30, 2027) offer?
 - [x] **Licence.** MIT.
-- [ ] **First contact.** Does the firmware start and make sound on a real unit? And the M0 probes, on a real unit: is encoder `0x01` clockwise, do CC 57–64 light PAD BANK A–H, and does pad-colour index 0 mean pad 1? See [`firmware/README.md`](../firmware/README.md).
+- [x] **First contact.** It starts and plays on a real unit.
+- [ ] **The M0 probes**, still to write down from one: is encoder `0x01` clockwise, do CC 57–64 light PAD BANK A–H, and does pad-colour index 0 mean pad 1? See [`firmware/README.md`](../firmware/README.md).
 
 ## Next steps
 
-1. **Run it on a unit**, and send back `autorun/launch.log` and `autorun/last-run.log`. Between them they say how the start went and what the MIDI ports are called.
-2. **Use the other cores.** Spread the four tracks across cores 1–3.
+1. **MEASURE DSP on a unit**, with a whole song: open WHOLE-TRACK, which comes on the card, and compare. The two logs in `autorun` say what the MIDI ports are called.
+2. **Use the other cores**, if that says they're needed. All the sound is made on one now.
 3. **Watch five people use it**, at least one of them by ear alone: map a modulator, put three scenes in order, glitch the hats but not the kick.
 
 ## How to contribute an answer
