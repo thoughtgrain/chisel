@@ -2213,6 +2213,14 @@ void test_stems() {
   float worst = 0;
   for (size_t i = 0; i < sum.size(); ++i) worst = std::max(worst, std::fabs(sum[i] - mixed[i]));
   CHECK(worst < 0.0001f);  // put together, they're the mix
+  engine::Engine quiet;  // the click is for the player, not for the file
+  { auto g = quiet.lock(); quiet.metronome = true; quiet.metro_level = 1; quiet.track(0).pattern = engine::Pattern{}; quiet.start_main_record(44100 * 4); quiet.play(); }
+  float heard = 0;
+  for (int k = 0; k < 400; ++k) { quiet.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) heard = std::max(heard, std::fabs(x)); }
+  std::vector<float> fl, fr;
+  { auto g = quiet.lock(); quiet.stop_main_record(fl, fr); }
+  float kept = 0; for (float x : fl) kept = std::max(kept, std::fabs(x));
+  CHECK(heard > 0.2f && kept < 0.001f);
 }
 
 // The song that comes on the card opens from any card, under any name, with its tapes and its parts.
