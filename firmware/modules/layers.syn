@@ -23,4 +23,9 @@ rest   = play(body, note, from, loop) * over
 # The air plays at its own speed on every key, and leaning brings it up
 behind = play(air, natural, 0, 1) * limit(breath / 100 + press, 0, 1) * 0.5
 
+# On the screen: the start, the body, and how much air there is
+picture left sample tip
+picture right sample body
+picture bar limit(breath / 100 + press, 0, 1)
+
 out    = lowpass(start + rest + behind, tone)

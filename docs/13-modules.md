@@ -59,6 +59,7 @@ Each line is one of these:
 | `knob TONE 100 to 8000 start 1200 hz` | A knob: lowest, highest, where it starts, and its unit |
 | `choice SHAPE SOFT, HARD, WILD start HARD` | A knob that picks from a list. Its value is 0, 1, 2... Names can be 6 letters. Leave out `start` and it begins on the first |
 | `sample BODY` | A place for a sound from the card, with a name of its own. As many as you like ([how](#samples)) |
+| `picture ...` | What to draw on its screen. Leave it out and you get the sound, live ([how](#its-picture)) |
 | `anything = a sum` | Works something out and gives it a name |
 | `# a note to yourself` | Ignored |
 
@@ -136,6 +137,57 @@ You don't write these, they're there:
 
 If you use one of those names for a knob of your own, yours is used and MAGPIE doesn't add its own.
 
+## Its screen
+
+You don't lay anything out. The knobs appear in the order you write them, six to a page: the first three on K1–K3, the next three on SHIFT + K1–K3, and the seventh starts page 2. So the order of the lines is the layout, and the three you'll reach for most go first.
+
+## Its picture
+
+This part is optional. With no `picture` line, the screen shows the sound as it plays, and that's fine for most files.
+
+**One line is enough to change it.** `picture` and a name draws that value as it goes by:
+
+```efx
+knob   AMOUNT 0 to 100 start 60 %
+loud   = smooth(abs(in), 20)
+out    = in * (1 - loud * amount / 100)
+picture loud over 2 seconds
+```
+
+**For more, say what kind of drawing it is.** Up to 8 lines, and they're drawn on top of each other in the order you write them.
+
+| Line | What it draws |
+| --- | --- |
+| `picture quiet` | A value as it goes by, over the last 40 ms. The same as `picture trace quiet` |
+| `picture quiet over 3 seconds` | The same, slower. From 3 ms to 30 seconds. `ms` works too |
+| `picture line sin(x * 6.28)` | A curve. `x` goes from 0 to 1 across the screen |
+| `picture line shape across ms 0 to 2000` | A curve of something in your file, as something else in it goes from one number to another. Leave the numbers out for 0 to 1 |
+| `picture dot place, level` | A marker: how far across, then how far up |
+| `picture bar press` | An upright meter at the right, from 0 to 1 |
+| `picture sample body` | The shape of a sample |
+
+And three things that go with any of them:
+
+| | |
+| --- | --- |
+| `left`, `right` | Only that half of the screen: `picture left line ...` |
+| `dim` | Greyed, for what's only there to compare with: `picture dim line x` |
+| `height -2 to 2` | At the end: the lowest and highest it can show. Without it, dots and bars go from 0 to 1 and the rest from −1 to 1 |
+
+**`across` is the useful one.** Say your file has `ms = age * 1000`, and a few lines later a `shape` worked out from it. `picture line shape across ms 0 to 2000` runs `ms` from 0 to 2000, works out everything that depends on it again, and draws what `shape` comes to. You don't write any of the sums twice, so the picture can't disagree with the sound. That's how PHASE BEND draws its own wave:
+
+![PHASE BEND on PULSE: how the sine is read on the left, with a dim line for steady speed, and the wave it makes on the right](img/own-phase-pulse.png)
+
+What to know:
+
+- **It moves with the knobs**, modulators and locks. With nothing playing, a synth is drawn as if pad 1 had just been hit.
+- **With several notes held**, it follows the newest.
+- **It can't change the sound.** Curves, dots and bars are worked out only when the screen is drawn.
+- **`across` can't go through anything with a memory**, like a filter, an echo or `smooth`: what those do depends on what came before. If you try, the screen says which line it is.
+- **`x` is only a word here.** If your file already has something called `x`, yours is used.
+- The line under the picture is still `about`, or the samples' names once you've picked some.
+- The ENVELOPE and EQ pages have their own pictures, and those stay as they are.
+
 ## Feedback
 
 A name used **above** the line that gives it a value means what it was one sample ago. That's all feedback is, and it's enough to build a filter by hand:
@@ -182,6 +234,11 @@ rest   = play(body, note, from, loop) * over
 
 # The air plays at its own speed on every key, and leaning brings it up
 behind = play(air, natural, 0, 1) * limit(breath / 100 + press, 0, 1) * 0.5
+
+# On the screen: the start, the body, and how much air there is
+picture left sample tip
+picture right sample body
+picture bar limit(breath / 100 + press, 0, 1)
 
 out    = lowpass(start + rest + behind, tone)
 ```

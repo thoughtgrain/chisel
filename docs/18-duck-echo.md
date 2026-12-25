@@ -66,6 +66,17 @@ The louder you are, the smaller `quiet` is. `loud * 4` means a normal playing le
 
 Only the *echo* is multiplied by `quiet`. The delay itself keeps running at full level, so when the echo comes up, everything you played is still in there. Turning down what goes *into* the delay would lose it.
 
+## Step 5: show it working
+
+```efx
+picture dim min(loud * 4, 1) over 3 seconds  height 0 to 1
+picture quiet over 3 seconds  height 0 to 1
+```
+
+Two lines, both optional. The dim one is how loud you are, and the bright one is how far up the echo is, over the last three seconds. You play, one rises and the other drops, and in the gap they change places. It's also the quickest way to set RETURN: turn it until the bright line gets back up just before your next phrase.
+
+![DUCK ECHO while playing: a dim line jumping up at each note, and a bright one dropping at the same moment and climbing back](img/own-duck-picture.png)
+
 ## The whole file
 
 ```efx
@@ -91,12 +102,14 @@ forget = 0.001 ^ (1 / (return * 44.1))
 loud   = max(abs(in), loud * forget)
 quiet  = 1 - min(loud * 4, 1) * duck / 100
 
+# On the screen: how loud you are, dim, and how far up the echo is
+picture dim min(loud * 4, 1) over 3 seconds  height 0 to 1
+picture quiet over 3 seconds  height 0 to 1
+
 out    = in + echo * smooth(quiet, 8)
 ```
 
 MIX is added by MAGPIE. Halfway or less is usually plenty.
-
-![DUCK ECHO at the end of a track's chain](img/own-duck-sound.png)
 
 ## Where to use it
 

@@ -79,7 +79,13 @@ class Compiler {
       if (first == "knob") return knob(rest);
       if (first == "choice") return choice(rest);
       if (first == "sample") return sample(rest);
-      return fail("I EXPECTED SOMETHING LIKE: OUT = ..." + suggest(first, {"name", "by", "about", "voices", "knob", "choice", "sample"}));
+      if (first == "picture") {  // read last, so it can draw anything in the file wherever it's written
+        if (rest.empty()) return fail("A PICTURE NEEDS SOMETHING TO DRAW: PICTURE OUT");
+        if (pictures_.size() >= 8) return fail("8 PICTURE LINES IS THE MOST THERE CAN BE");
+        pictures_.push_back({number, lower(rest)});
+        return true;
+      }
+      return fail("I EXPECTED SOMETHING LIKE: OUT = ..." + suggest(first, {"name", "by", "about", "voices", "knob", "choice", "sample", "picture"}));
     }
     const std::string to = lower(trim(s.substr(0, eq)));
     if (!is_name(to)) return fail("A NAME CAN ONLY HAVE LETTERS, NUMBERS AND _");
@@ -113,6 +119,8 @@ class Compiler {
     if (out) m_.out = names_["out"];
     if (left && right) { m_.left = names_["left"]; m_.right = names_["right"]; }
     for (auto& [name, slot] : early_) m_.loops.push_back({slot, names_[name]});
+    for (const auto& [n, text] : pictures_) { line_ = n; if (!picture(text)) return false; }
+    line_ = 0;
     mark_steady();
     spec();
     return true;
@@ -127,6 +135,9 @@ class Compiler {
   std::map<std::string, int> names_, knobs_, early_, samples_;
   std::map<float, int> numbers_;
   std::vector<std::string> written_, later_;
+  std::vector<std::pair<int, std::string>> pictures_;
+  int x_ = -1;  // while a picture is read: X, from 0 to 1 across the screen
+  bool drawing_ = false;
 
   bool fail(std::string s) {
     if (problem_.text.empty()) { problem_.line = line_; problem_.text = std::move(s); }
@@ -269,6 +280,119 @@ class Compiler {
       if (begin < 0) return fail("START ISN'T ONE OF THE CHOICES: " + first);
     }
     m_.params.push_back({keep(shown), params::Unit::Enum, 0, static_cast<float>(n - 1), static_cast<float>(begin), m_.lists.back().data(), n, static_cast<int>(m_.params.size())});
+    return true;
+  }
+
+  /* pictures */
+
+  static bool a_number(const std::string& s, float* v) { char* end = nullptr; *v = std::strtof(s.c_str(), &end); return !s.empty() && end == s.c_str() + s.size() && std::isfinite(*v); }
+  static std::vector<std::string> split(const std::string& s) {
+    std::vector<std::string> w;
+    for (size_t i = 0; (i = s.find_first_not_of(" \t", i)) != std::string::npos;) { const auto e = std::min(s.find_first_of(" \t", i), s.size()); w.push_back(s.substr(i, e - i)); i = e; }
+    return w;
+  }
+  // Takes "WORD ..." off the end, when what follows it reads as it should; a name of your own that's the same word is left alone.
+  static bool tail(std::string& s, const std::string& word, std::vector<std::string>& after, bool (*reads)(const std::vector<std::string>&)) {
+    const std::string look = " " + word + " ";
+    const auto p = s.rfind(look);
+    if (p == std::string::npos || trim(s.substr(0, p)).empty()) return false;
+    after = split(s.substr(p + look.size()));
+    if (!reads(after)) return false;
+    s = trim(s.substr(0, p));
+    return true;
+  }
+  int drawn(const std::string& s) {  // a sum, on its own
+    text_ = s; at_ = 0;
+    const int v = expression();
+    if (v < 0) return -1;
+    skip();
+    if (at_ < text_.size() && text_[at_] != ',') return bad(std::string("I DIDN'T EXPECT ") + upper(text_.substr(at_, 8)) + " HERE");
+    return v;
+  }
+
+  bool picture(std::string s) {
+    Picture p;
+    for (;;) {  // LEFT, RIGHT and DIM, when there's more after them that isn't part of a sum
+      const auto w = split(s);
+      if (w.size() < 2 || !(std::isalpha(static_cast<unsigned char>(w[1][0])) || w[1][0] == '(' || w[1][0] == '_' || w[1][0] == '-')) break;
+      if (w[1][0] == '-' && w[1].size() == 1) break;
+      if (w[1] == "across" || w[1] == "over" || w[1] == "height" || w[1] == "and" || w[1] == "or") break;
+      if (w[0] == "left") p.half = 1; else if (w[0] == "right") p.half = 2; else if (w[0] == "dim") p.dim = true; else break;
+      s = trim(s.substr(w[0].size()));
+    }
+    const auto sp = s.find_first_of(" \t");
+    const std::string kind = s.substr(0, sp), rest = sp == std::string::npos ? "" : trim(s.substr(sp));
+    using K = Picture::Kind;
+    if (!rest.empty() && !names_.count(kind)) {
+      if (kind == "line") p.kind = K::Line; else if (kind == "dot") p.kind = K::Dot; else if (kind == "bar") p.kind = K::Bar; else if (kind == "sample") p.kind = K::Sample;
+      if (p.kind != K::Trace || kind == "trace") s = rest;
+    }
+    if (p.kind == K::Sample) {
+      const auto it = samples_.find(s);
+      if (it == samples_.end()) return fail("THERE'S NO SAMPLE CALLED " + upper(s).substr(0, 14));
+      p.sample = it->second;
+      m_.pictures.push_back(std::move(p));
+      return true;
+    }
+    if (p.kind == K::Bar) { p.low = 0; }
+    if (p.kind == K::Dot) { p.low = 0; }
+    std::vector<std::string> w;
+    if (tail(s, "height", w, [](const std::vector<std::string>& a) { float v; return a.size() == 3 && a[1] == "to" && a_number(a[0], &v) && a_number(a[2], &v); })) {
+      a_number(w[0], &p.low); a_number(w[2], &p.high);
+      if (p.high <= p.low) return fail("THE SECOND NUMBER HAS TO BE THE BIGGER ONE");
+    }
+    std::string over;
+    if (p.kind == K::Trace && tail(s, "over", w, [](const std::vector<std::string>& a) { float v; return (a.size() == 1 || (a.size() == 2 && (a[1] == "seconds" || a[1] == "second" || a[1] == "ms"))) && a_number(a[0], &v); })) {
+      a_number(w[0], &p.seconds);
+      if (w.size() == 2 && w[1] == "ms") p.seconds /= 1000;
+      if (p.seconds < 0.003f || p.seconds > 30) return fail("OVER GOES FROM 3 MS TO 30 SECONDS");
+    }
+    if (p.kind == K::Line && tail(s, "across", w, [](const std::vector<std::string>& a) { float v; return (a.size() == 1 && is_name(a[0])) || (a.size() == 4 && is_name(a[0]) && a[2] == "to" && a_number(a[1], &v) && a_number(a[3], &v)); })) {
+      over = w[0];
+      if (w.size() == 4) { a_number(w[1], &p.from); a_number(w[3], &p.to); }
+    }
+    if (p.kind == K::Trace) {  // part of what the sound works out, so it can be followed as it goes
+      p.value = drawn(s);
+      if (p.value >= 0 && at_ < text_.size()) return fail("JUST ONE THING TO DRAW, OR: PICTURE DOT ACROSS, UP");
+      if (p.value < 0) return false;
+      m_.pictures.push_back(std::move(p));
+      return true;
+    }
+    // The rest are worked out when they're drawn, so what they need is kept apart from the sound's own operations.
+    if (!over.empty()) {
+      const auto it = names_.find(over);
+      if (it == names_.end()) return fail("I DON'T KNOW " + upper(over).substr(0, 14) + " TO GO ACROSS");
+      p.across = it->second;
+    } else p.across = x_ = m_.slots++;
+    const size_t sound = m_.nodes.size();
+    drawing_ = over.empty();
+    p.value = drawn(s);
+    if (p.value >= 0 && p.kind == K::Dot) {
+      if (at_ >= text_.size()) { drawing_ = false; return fail("A DOT NEEDS TWO: PICTURE DOT ACROSS, UP"); }
+      p.up = drawn(text_.substr(at_ + 1));
+    }
+    drawing_ = false;
+    if (p.value < 0 || (p.kind == K::Dot && p.up < 0)) return false;
+    if (at_ < text_.size()) return fail("THERE'S ONE THING TOO MANY HERE");
+    // whatever comes from what we're going across, in the order the file does it
+    std::vector<bool> moves(static_cast<size_t>(m_.slots), false), needs(static_cast<size_t>(m_.slots), false);
+    moves[static_cast<size_t>(p.across)] = true;
+    for (const auto& n : m_.nodes) if (n.out != p.across) for (int i : n.in) if (moves[static_cast<size_t>(i)]) moves[static_cast<size_t>(n.out)] = true;
+    needs[static_cast<size_t>(p.value)] = true;
+    if (p.up >= 0) needs[static_cast<size_t>(p.up)] = true;
+    for (size_t k = m_.nodes.size(); k-- > 0;) {
+      const auto& n = m_.nodes[k];
+      if (!needs[static_cast<size_t>(n.out)] || n.out == p.across || (k < sound && !moves[static_cast<size_t>(n.out)])) continue;
+      if (n.state >= 0 || n.delay >= 0 || n.apx >= 0 || n.hall >= 0) {
+        if (k >= sound) return fail("A PICTURE CAN'T HAVE ITS OWN SOUNDS OR FILTERS: DRAW A NAME, OR USE SIN(X)");
+        return fail("CAN'T GO ACROSS " + upper(over) + ": LINE " + std::to_string(n.line) + " REMEMBERS WHAT CAME BEFORE");
+      }
+      for (int i : n.in) needs[static_cast<size_t>(i)] = true;
+      p.nodes.push_back(n);
+    }
+    std::reverse(p.nodes.begin(), p.nodes.end());
+    m_.nodes.resize(sound);
+    m_.pictures.push_back(std::move(p));
     return true;
   }
 
@@ -433,6 +557,7 @@ class Compiler {
   }
   int named(const std::string& w) {
     if (auto it = names_.find(w); it != names_.end()) return it->second;
+    if (drawing_ && w == "x") return x_;
     if (w == "pi") return constant(dsp::kPi);
     if (is_given(w)) {
       auto& g = m_.given;
