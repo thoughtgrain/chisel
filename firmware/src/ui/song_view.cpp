@@ -181,7 +181,7 @@ void App::song_model(screen::Model& m) {
     const auto& p = e_.song[static_cast<size_t>(std::clamp(e_.song_pos(), 0, n - 1))];
     m.visual_big = e_.song_loop ? "PART " + std::to_string(e_.song_pos() + 1) + " GOES ROUND · BAR " + std::to_string(std::max(1, p.bars - e_.song_left() + 1)) + " OF " + std::to_string(p.bars)
                                 : clock_text(e_.song_seconds(true)) + " LEFT OF " + clock_text(all) + " · BAR " + std::to_string(std::max(1, p.bars - e_.song_left() + 1)) + " OF " + std::to_string(p.bars);
-  } else m.visual_big = clock_text(all) + " LONG" + (e_.playing() ? " · A SCENE IS PLAYING, NOT THE SONG" : e_.song_loop ? " · PLAY LOOPS PART " + std::to_string(e_.song_begin + 1) : " · PLAY STARTS AT THE TOP");
+  } else m.visual_big = clock_text(all) + " LONG" + (e_.playing() ? " · A SCENE IS PLAYING" : e_.song_loop ? " · PLAY LOOPS PART " + std::to_string(e_.song_begin + 1) : " · PLAY STARTS AT THE TOP");
   std::vector<screen::Cell> cells = {{"BARS", std::to_string(on_part ? e_.song[static_cast<size_t>(song_sel_)].bars : song_bars_), bars_at(on_part ? e_.song[static_cast<size_t>(song_sel_)].bars : song_bars_)}};
   if (on_part) { const auto t = song_target(1); cells.push_back({"SCENE", std::to_string(e_.song[static_cast<size_t>(song_sel_)].scene + 1), t ? t->cur : -1}); }
   fill_six(m, cells, 0);

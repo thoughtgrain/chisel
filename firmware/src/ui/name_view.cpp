@@ -30,6 +30,7 @@ void App::open_name(Naming::What what, std::string text, std::string from) {  //
   name_.most = main ? 14 : 16;
   if (name_.text.size() > name_.most) name_.text.resize(name_.most);
   name_.at = name_.text.size();
+  if (view_ == View::Project) view_ = prev_view_;  // PROJECT is only its list, and this isn't it: whatever's opened from here must come back to a real screen
 }
 
 void App::name_turn(int by) {  // engine lock held
@@ -112,7 +113,6 @@ void App::name_done() {  // the lock isn't held
     case W::SaveProject: {
       if (there(projects + "/" + name)) { taken(); return; }
       list_ = ListState{};
-      if (view_ == View::Project) view_ = prev_view_;
       g.unlock();
       save_project_as(name);
       return;
@@ -123,6 +123,7 @@ void App::name_done() {  // the lock isn't held
         if (std::rename((projects + "/" + from).c_str(), (projects + "/" + name).c_str()) != 0) { say("CAN'T RENAME IT ON THE CARD", 2200); return; }
         if (project_ == from) project_ = name;
       }
+      view_ = View::Project;
       open_list(ListState::Mode::Project);
       for (size_t i = 0; i < list_.ids.size(); ++i) if (list_.ids[i] == name) list_.index = static_cast<int>(i);
       break;

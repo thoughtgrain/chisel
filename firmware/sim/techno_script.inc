@@ -80,7 +80,7 @@ h.record("9-last-drop", 4);
 // 9. the song, and the file
 scenes(); h.press(Button::B1); auto bars = [&](const char* n) { for (int k = 0; k < 4 && h.app.model().rows[0][0].value != n; ++k) h.dial(0, 0, n); };
 bars("4"); h.pad(3); h.pad(7); bars("8"); h.pad(2); h.pad(1); bars("4"); h.pad(8); bars("8"); h.pad(1); h.pad(4); bars("4"); h.pad(5); bars("8"); h.pad(6); h.pad(9); bars("4"); h.pad(8); h.pad(3); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
-h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm();
+h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm(); h.press(Button::B3); h.calm();
 h.with(Button::Shift, Button::EncoderPush); h.choose("EXPORT THE SONG"); h.calm(); h.shot("export"); h.press(Button::EncoderPush);
 for (int k = 0; k < 9000 && h.app.model().progress < 0.4f; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(3)); h.wait(0.05); } h.shot("exporting");
 for (int k = 0; k < 30000 && h.app.overlay().find("SAVED") == std::string::npos; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); h.wait(0.05); } h.shot("exported");

@@ -813,7 +813,7 @@ void App::b_button(int i) {
     if (i == 1) { name_delete(); return; }
     if (i == 2) { g.unlock(); name_done(); return; }
     list_ = ListState{};
-    if (view_ == View::Project) open_list(ListState::Mode::Project);
+    if (name_.what == Naming::What::SaveProject || name_.what == Naming::What::RenameProject) { view_ = View::Project; open_list(ListState::Mode::Project); }
     return;
   }
   if (list_.mode != ListState::Mode::None) {
@@ -1930,7 +1930,7 @@ void App::list_select() {
     case ListState::Mode::Project: {
       view_ = prev_view_;
       std::string err;
-      if (id == "+") { view_ = View::Project; open_name(Naming::What::SaveProject, files::free_name(files::projects_dir(), "PROJECT-", ""), ""); }
+      if (id == "+") { open_name(Naming::What::SaveProject, files::free_name(files::projects_dir(), "PROJECT-", ""), ""); }
       else if (id == "=") { g.unlock(); save_project_as(project_); }
       else {
         if (working()) return;

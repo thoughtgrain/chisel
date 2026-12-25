@@ -445,9 +445,9 @@ int run_guide(const std::filesystem::path& out) {
     for (int p : {1, 5, 9, 13}) { on(p); feed(cc(17, 64)); feed(cc(17, static_cast<uint8_t>(40 + p * 5))); run(0.1); off(p); }
     calm(); shot("+sound");
     on(5); run(0.3); shot("+hold"); off(5); calm();
-    feed(press(Button::B3)); calm(); shot("+note");
+    feed(press(Button::B1)); calm(); shot("+note");
     feed(press(Button::B3)); calm(); for (int k = 0; k < 4; ++k) feed(cw); feed(cc(17, 90)); feed(cc(17, 120)); calm(); shot("+values");
-    feed(press(Button::B3)); feed(press(Button::Sample)); calm();
+    feed(press(Button::B2)); feed(press(Button::Sample)); calm();
     feed(shifted(press(Button::B2))); feed(cc(17, 60)); feed(cc(17, 90)); calm(); shot("+map"); feed(press(Button::B2)); calm(); shot("+marks");
     feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
   }
@@ -460,7 +460,7 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::EncoderPush)); feed(cc(17, 64)); shot("help");   // HELP: what K2 does here
   feed(shifted(press(Button::EncoderPush))); calm();
   feed(shifted(pad(16))); shot("project");
-  feed(press(Button::EncoderPush)); run(0.1); shot("saved");
+  feed(press(Button::EncoderPush)); calm(); shot("+naming"); feed(press(Button::B3)); run(0.1); shot("saved");
   return 0;
 }
 

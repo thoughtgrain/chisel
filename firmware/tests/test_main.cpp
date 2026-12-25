@@ -4864,6 +4864,8 @@ void test_reported() {
     Rig r; r.app.start();
     r.send(tap(Button::Sample)); r.send(join({down(Button::Shift), pad(16), up(Button::Shift)})); CHECK(r.app.model().vis == V::List);
     r.send(tap(Button::EncoderPush)); auto m = r.app.model(); CHECK(m.vis == V::Name && m.items[0] == "PROJECT-1");
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)})); r.send(tap(Button::B1)); CHECK(r.app.view() == View::Sound && r.app.model().view == "SOUND");  // the MENU on the way: back to a real screen
+    r.send(join({down(Button::Shift), pad(16), up(Button::Shift)})); r.send(tap(Button::EncoderPush));
     turn(r, 2); r.send(tap(Button::EncoderPush)); turn(r, 1); m = r.app.model(); CHECK(m.items[0] == "BA" && m.index == 1);  // the first turn starts over
     r.send(tap(Button::EncoderPush)); turn(r, -2); r.send(tap(Button::B2)); CHECK(r.app.model().items[0] == "BA");
     r.send(tap(Button::B3)); CHECK(r.app.overlay() == "SAVED BA" && std::filesystem::exists(files::projects_dir() + "/BA/project.txt") && r.app.view() == View::Sound);
