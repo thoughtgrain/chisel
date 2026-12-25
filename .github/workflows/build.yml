@@ -1,7 +1,7 @@
 # Builds MAGPIE on GitHub and keeps the results on the run's page:
 #   magpie-<version>-sd.zip   the top of the SD card, ready to copy
 #   magpie-web                the playable browser version
-# Nothing here publishes the site or makes a release.
+# Nothing here publishes the site or makes a release: a version tag does that (release.yml).
 name: Build
 
 on:
