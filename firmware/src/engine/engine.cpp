@@ -39,6 +39,17 @@ dsp::SamplePtr make_init_sample() {
   return s;
 }
 
+void fill_slots(dsp::Device& d, const dsp::Device* was) {
+  if (!d.slots()) return;
+  static const dsp::SamplePtr start = make_init_sample();
+  auto b = std::make_shared<dsp::Bundle>(static_cast<size_t>(d.slots()), start);
+  if (const auto had = was ? was->bundle() : nullptr)
+    for (int k = 0; k < d.slots(); ++k)
+      for (int j = 0; j < was->slots() && j < static_cast<int>(had->size()); ++j)
+        if (was->slot_name(j) == d.slot_name(k) && (*had)[static_cast<size_t>(j)]) (*b)[static_cast<size_t>(k)] = (*had)[static_cast<size_t>(j)];
+  d.set_bundle(std::move(b));
+}
+
 Engine::Engine() {
   modules::Library::get();  // devices from files answer to their names from here on
   main_env_.set(10, 200);
@@ -206,6 +217,7 @@ bool Engine::add(int t, std::string_view id, int at) {
   if (at < 1 || at > n) at = n;
   if (tr.second()) at = std::max(at, 2);  // the second sound stays beside the first
   tr.lane.insert(tr.lane.begin() + at, dsp::make_device(id));
+  fill_slots(*tr.lane[static_cast<size_t>(at)]);
   tr.bypass.insert(tr.bypass.begin() + at, false);
   if (at < n) {  // devices after it moved up one: their mappings and locks go with them
     for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= at && tg.pos != kMixPos) ++tg.pos;
@@ -233,6 +245,7 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   if (pos == 0) out_off(t);  // the new engine maps notes its own way: let go under the old one
   tr.spare.push_back({std::move(cur), true});  // another scene may use it; stock() decides
   cur = dsp::make_device(id);
+  fill_slots(*cur, tr.spare.back().d.get());
   if (pos > 0) cur->join = join;
   for (auto& j : tr.joining) j.on = false;
   if (cur->uses_sample()) cur->set_sample(old_sample ? old_sample : make_init_sample());
@@ -299,6 +312,7 @@ bool Engine::set_second(int t, std::string_view id) {
   const auto* spec = params::find(id);
   if (!spec || !can_afford(spec->cost)) return false;
   tr.lane.insert(tr.lane.begin() + 1, dsp::make_device(id));
+  fill_slots(*tr.lane[1]);
   tr.bypass.insert(tr.bypass.begin() + 1, false);
   if (tr.lane[1]->uses_sample()) tr.lane[1]->set_sample(make_init_sample());
   for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos >= 1 && tg.pos != kMixPos) ++tg.pos;
@@ -1380,7 +1394,7 @@ void Engine::keep_scene() {
     sc.tape[t].level = tr.tape.level; sc.tape[t].on = tr.tape.on;
     if (!settings) continue;
     if (sc.devices[t].capacity() >= tr.lane.size()) {
-      while (sc.devices[t].size() > tr.lane.size()) { drop(sc.devices[t].back().sample); sc.devices[t].pop_back(); }
+      while (sc.devices[t].size() > tr.lane.size()) { drop(sc.devices[t].back().sample); drop(sc.devices[t].back().bundle); sc.devices[t].pop_back(); }
       sc.devices[t].resize(tr.lane.size());
       for (size_t d = 0; d < tr.lane.size(); ++d) {
         auto& to = sc.devices[t][d];
@@ -1390,6 +1404,8 @@ void Engine::keep_scene() {
         drop(to.sample);
         to.sample = tr.lane[d]->held();
         to.disk = tr.lane[d]->disk();
+        drop(to.bundle);
+        to.bundle = tr.lane[d]->bundle();
       }
     }
     sc.mods[t] = tr.mods;
@@ -1402,6 +1418,11 @@ void Engine::keep_scene() {
 void Engine::drop(dsp::SamplePtr& s) {
   if (s) for (auto& slot : trash_) if (!slot) { slot = std::move(s); break; }
   s.reset();
+}
+void Engine::drop(dsp::BundlePtr& b) {  // the same bin: held by a pointer that keeps the whole set alive
+  static const dsp::Sample kNothing;
+  if (b) { dsp::SamplePtr s(std::move(b), &kNothing); drop(s); }
+  b.reset();
 }
 std::array<dsp::SamplePtr, 32> Engine::sweep() {
   std::array<dsp::SamplePtr, 32> out;
@@ -1430,7 +1451,7 @@ void Engine::store_scene(int i) {
       SceneDevice sd;
       sd.id = d.id(); sd.bypass = tr.bypass[k];
       d.read(sd.s);
-      sd.sample = d.held(); sd.disk = d.disk();
+      sd.sample = d.held(); sd.disk = d.disk(); sd.bundle = d.bundle();
       sc.devices[static_cast<size_t>(t)].push_back(std::move(sd));
     }
     sc.mods[static_cast<size_t>(t)] = tr.mods;
@@ -1479,6 +1500,7 @@ void Engine::set_lane(Track& tr, const std::vector<SceneDevice>& want) {
     auto& d = *tr.lane[i];
     d.write(want[i].s);
     tr.bypass[i] = want[i].bypass;
+    if (d.slots() && d.bundle() != want[i].bundle) { d.kill(); d.set_bundle(want[i].bundle); tr.joined = true; }
     if (!d.uses_sample() || d.unsettled()) continue;
     if (want[i].disk) { if (d.disk() != want[i].disk) { d.set_disk(want[i].disk); tr.joined = true; } }
     else if (d.disk() || d.held() != want[i].sample) { d.kill(); d.set_sample(want[i].sample); tr.joined = true; }
@@ -1586,7 +1608,7 @@ int Engine::everywhere(int t, std::vector<SceneSound>* before, int* over) {
       SceneDevice sd;
       sd.id = tr.lane[d]->id(); sd.bypass = tr.bypass[d];
       tr.lane[d]->read(sd.s);
-      sd.sample = tr.lane[d]->held(); sd.disk = tr.lane[d]->disk();
+      sd.sample = tr.lane[d]->held(); sd.disk = tr.lane[d]->disk(); sd.bundle = tr.lane[d]->bundle();
       sc.devices[k].push_back(std::move(sd));
     }
     sc.mods[k] = tr.mods;
@@ -1618,7 +1640,7 @@ SceneSound Engine::sound_of(int t) {
     SceneDevice sd;
     sd.id = tr.lane[d]->id(); sd.bypass = tr.bypass[d];
     tr.lane[d]->read(sd.s);
-    sd.sample = tr.lane[d]->held(); sd.disk = tr.lane[d]->disk();
+    sd.sample = tr.lane[d]->held(); sd.disk = tr.lane[d]->disk(); sd.bundle = tr.lane[d]->bundle();
     s.devices.push_back(std::move(sd));
   }
   s.mods = tr.mods; s.lean = tr.lean;

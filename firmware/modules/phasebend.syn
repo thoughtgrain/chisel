@@ -1,0 +1,56 @@
+# Phase distortion, the way Casio's CZ synths made their sounds in the 1980s:
+# take a sine wave, and read it at uneven speed. How it's built: docs, chapter 17.
+name   PHASE BEND
+about  A sine wave read at uneven speed
+voices 6
+
+choice WAVE   SAW, SQUARE, PULSE, RESO
+knob   BEND   0 to 100    start 75   %
+knob   SWEEP  20 to 6000  start 900  ms
+knob   STAYS  0 to 100    start 20   %
+knob   FORCE  0 to 100    start 40   %
+knob   LEAN   0 to 100    start 50   %
+knob   RISE   0 to 3000   start 0    ms
+knob   DETUNE 0 to 50     start 6
+knob   OTHER  -12 to 12   start 0    semitones
+knob   BLEND  0 to 100    start 40   %
+knob   OCTAVE -2 to 2     start 0    whole
+
+# How bent it is: up over RISE, down over SWEEP, and never below STAYS
+ms     = age * 1000
+moving = if(ms < rise, ms / rise, 0.05 ^ ((ms - rise) / sweep))
+amount = mix(stays, 100, moving * 100) / 100
+power  = mix(100, hit * 100, force) / 100
+bent   = limit(bend / 100 * amount * power + press * lean / 100, 0, 1)
+
+# How fast the note goes, with OCTAVE
+hz     = note * 2 ^ octave
+
+# How much of the wave the quick part gets. 1 is a plain sine, and tiny is bright.
+# High notes stop sooner, so they stay clean.
+quick  = limit(hz / 9000, 0.008, 1) ^ bent
+corner = quick / 2
+rings  = 1 + bent * limit(6000 / hz, 1, 24)
+
+# RESO begins each wave from nothing, so there's no jump where they meet
+lift   = if(wave == 3, 1, 0)
+
+# The first wave
+a      = ramp(hz)
+half_a = floor(a * 2)
+saw_a  = if(a < corner, a * 0.5 / corner, 0.5 + (a - corner) * 0.5 / (1 - corner))
+sq_a   = (half_a + min((a * 2 - half_a) / quick, 1)) / 2
+pul_a  = min(a / quick, 1)
+bent_a = pick(wave, saw_a, sq_a, pul_a, a * rings)
+one    = (lift - sin(2 * pi * bent_a + pi / 2)) * if(wave == 3, 1 - a, 1)
+
+# The second, a little out of tune or some way off, through the same bend
+b      = ramp(hz * semitones(other + detune / 100))
+half_b = floor(b * 2)
+saw_b  = if(b < corner, b * 0.5 / corner, 0.5 + (b - corner) * 0.5 / (1 - corner))
+sq_b   = (half_b + min((b * 2 - half_b) / quick, 1)) / 2
+pul_b  = min(b / quick, 1)
+bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
+two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
+
+out    = highpass(one + two * blend / 100, 15) * 0.5

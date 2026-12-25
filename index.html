@@ -228,6 +228,7 @@
           <p>This is a whole synthesizer. Save it as <code>mine.syn</code>, put it in a folder on the card, and it's in the list next to the built-in ones, with its own knobs, presets and envelopes.</p>
           <p>The format is small enough to write on a phone, and plain enough for a teenager to learn from. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming and not only MAGPIE.</p>
           <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write a synth</a><a class="btn" href="spec/15-tutorial-effect/">Write an effect</a></p>
+          <p>A file can use samples from the card too, as many as you like. <a href="spec/17-phase-bend/">See how a whole synth is built</a>.</p>
         </div>
         <pre class="code" tabindex="0" role="region" aria-label="A synth in MAGPIE's language"><code>name   MY SYNTH
 
@@ -319,9 +320,9 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
             <div><dt>Tape</dt><dd>Press what a track just played into a loop on that track, then use its engine for something else.</dd></div>
             <div><dt>Scenes and SONG</dt><dd>A scene has its own sounds, effects, steps and loops. SONG plays scenes in order.</dd></div>
             <div><dt>EQ and OTT</dt><dd>An EQ on every sound and every drum, drawn over the live signal. The whole mix has its own, with presets and OTT.</dd></div>
-            <div><dt>379 presets</dt><dd>200 sounds sorted into kits, basses, leads and pads, and 179 for the effects.</dd></div>
+            <div><dt>409 presets</dt><dd>222 sounds sorted into kits, basses, leads and pads, and 187 for the effects.</dd></div>
             <div><dt>Envelopes</dt><dd>Eight kinds, in the same place on every synth, with the sound drawn behind them.</dd></div>
-            <div><dt>Your own files</dt><dd>Synths and effects written as <a href="spec/14-tutorial-synth/">text files</a>, plus Scala tunings and wavetables from the card.</dd></div>
+            <div><dt>Your own files</dt><dd>Synths and effects written as <a href="spec/13-modules/">text files</a>, with as many samples in them as you like. <a href="spec/17-phase-bend/">PHASE BEND</a> and <a href="spec/18-duck-echo/">DUCK ECHO</a> are built in, and taken apart line by line.</dd></div>
             <div><dt>Access</dt><dd>The screen <a href="listen/">read aloud</a> over USB, large text, a lighter pad touch, and a MENU of every shortcut.</dd></div>
           </dl>
           <h4>Changed</h4>

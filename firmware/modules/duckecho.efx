@@ -1,0 +1,23 @@
+# An echo that gets out of the way while you play, and comes up in the gaps.
+# How it's built: docs, chapter 18.
+name   DUCK ECHO
+about  An echo that waits until you stop
+
+choice EVERY   1/16, 1/8, 1/8D, 1/4, 1/4D  start 1/8D
+knob   REPEATS 0 to 95     start 55   %
+knob   DUCK    0 to 100    start 70   %
+knob   RETURN  40 to 1500  start 300  ms
+knob   TONE    300 to 9000 start 3000 hz
+knob   THIN    20 to 1000  start 150  hz
+
+# Each repeat goes back in, a little darker and a little thinner
+wait    = min(beat * pick(every, 0.25, 0.5, 0.75, 1, 1.5), 1.9)
+echo    = delay(in + again, wait)
+again   = highpass(lowpass(echo, tone), thin) * repeats / 100
+
+# Notice a sound at once, forget it slowly
+forget = 0.001 ^ (1 / (return * 44.1))
+loud   = max(abs(in), loud * forget)
+quiet  = 1 - min(loud * 4, 1) * duck / 100
+
+out    = in + echo * smooth(quiet, 8)

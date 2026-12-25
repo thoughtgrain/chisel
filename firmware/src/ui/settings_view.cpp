@@ -219,7 +219,8 @@ void App::recall_take() {
   std::vector<float> l, r;
   if (!e_.take_recall(l, r)) { say("RECALL · NOTHING HEARD IN THE LAST 25 S"); return; }
   auto* s = e_.track(t_).source();
-  if (!s || !s->uses_sample() || s->id() == "stream" || s->id() == "looper") {
+  if (s && s->slots()) {}  // a synth from a file: into one of its samples
+  else if (!s || !s->uses_sample() || s->id() == "stream" || s->id() == "looper") {
     if (!e_.replace(t_, 0, "sampler")) { say("RECALL · NOT ENOUGH DSP FOR A SAMPLER"); return; }
   }
   const int t = t_;
@@ -232,6 +233,7 @@ void App::recall_take() {
   const double secs = static_cast<double>(smp->frames()) / dsp::kSr;
   g.lock();
   if (auto* now = e_.track(t).source(); now && now->uses_sample()) now->set_sample(smp);
+  else if (now && now->slots()) { const int p = load_first(); now->put_slot(p >= kSlot && p < kSlot + 1000 ? p - kSlot : 0, smp); }
   char b[64];
   std::snprintf(b, sizeof b, "RECALLED %.1f S → TRACK %d%s", secs, t + 1, saved ? "" : " · NOT SAVED");
   say(b, 1800);

@@ -102,13 +102,25 @@ bool parse_presets(const std::string& file, const std::string& text, std::vector
 Library& Library::get() { static Library l; return l; }
 
 Library::Library() {
-  // the factory's first: looking something up asks this library, which isn't finished until here
+  // Looking something up asks this library, which isn't finished until the end of this, so it's by its own address.
+  static Library* self;
+  self = this;
+  params::find_more = [](std::string_view id) -> const params::DeviceSpec* { const auto* m = self->find(id); return m ? &m->spec : nullptr; };
+  dsp::make_more = [](std::string_view id) { return self->make(id); };
+  built_in();
   for (const char* text : kFactoryPresets) {
     Problem p;
     if (!parse_presets("factory", text, factory_, &p)) std::fprintf(stderr, "magpie: factory preset, line %d: %s\n", p.line, p.text.c_str());
   }
-  params::find_more = [](std::string_view id) -> const params::DeviceSpec* { const auto* m = get().find(id); return m ? &m->spec : nullptr; };
-  dsp::make_more = [](std::string_view id) { return get().make(id); };
+}
+
+// The ones that come inside MAGPIE. A file of the same name on the card is used instead, so they can be changed.
+void Library::built_in() {
+  for (const auto& [file, text] : kBuiltIn) {
+    if (std::any_of(entries_.begin(), entries_.end(), [&, f = std::string_view(file)](const Entry& e) { return e.file == f; })) continue;
+    const auto& e = add(file, text);
+    if (!e.module) std::fprintf(stderr, "magpie: %s, line %d: %s\n", file, e.problem.line, e.problem.text.c_str());
+  }
 }
 
 const Entry& Library::add(const std::string& file, const std::string& text) {
@@ -143,6 +155,7 @@ void Library::scan(const std::string& dir) {
     here.push_back(lower(n));
   }
   std::erase_if(entries_, [&](const Entry& e) { return std::find(here.begin(), here.end(), e.file) == here.end(); });
+  built_in();
 }
 
 void Library::scan_presets(const std::string& dir) {

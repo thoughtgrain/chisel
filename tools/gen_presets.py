@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Put firmware/presets/*.preset into firmware/gen/presets.inc, so MAGPIE has them without a card.
+"""Put firmware/presets/*.preset, and the synths and effects from files that come inside MAGPIE,
+into firmware/gen/presets.inc, so they're there without a card.
 
 Usage: python3 tools/gen_presets.py
 """
@@ -15,6 +16,11 @@ for f in files:
     # a string literal may be cut short by some compilers: a piece per preset
     parts = text.replace("\r", "").split("\nname ")
     out.append("  " + "\n  ".join(f'R"PRESET({("name " if i else "") + p}\n)PRESET"' for i, p in enumerate(parts)) + ",")
+out.append("};")
+BUILT_IN = ["phasebend.syn", "duckecho.efx"]
+out.append("struct BuiltIn { const char *file, *text; };")
+out.append("inline constexpr BuiltIn kBuiltIn[] = {")
+out += [f'  {{"{n}", R"MODULE({(ROOT / "modules" / n).read_text()})MODULE"}},' for n in BUILT_IN]
 out.append("};")
 (ROOT / "gen/presets.inc").write_text("\n".join(out) + "\n")
 print(f"gen_presets: {count} presets from {len(files)} files")

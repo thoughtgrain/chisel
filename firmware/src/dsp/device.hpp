@@ -21,6 +21,9 @@ struct Sample {
   size_t frames() const { return l.size(); }
 };
 using SamplePtr = std::shared_ptr<const Sample>;
+// The samples a file asks for by name (see src/modules), all at once: as many as it likes.
+using Bundle = std::vector<SamplePtr>;
+using BundlePtr = std::shared_ptr<const Bundle>;
 
 // Audio played straight from a file on the card instead of memory: STREAM uses it
 // for long files. Another thread reads seconds ahead into a buffer; the audio
@@ -145,6 +148,20 @@ class Device {
   virtual size_t memory_bytes() const { return 0; }  // audio this device holds in memory
   virtual SamplePtr sample() const { return nullptr; }
   virtual bool recording() const { return false; }
+
+  // Synths and effects from files: any number of samples, each with a name.
+  virtual int slots() const { return 0; }
+  virtual std::string slot_name(int /*k*/) const { return ""; }
+  virtual BundlePtr bundle() const { return nullptr; }
+  virtual void set_bundle(BundlePtr) {}
+  void put_slot(int k, SamplePtr s) {  // not on the audio thread: it makes a new set
+    if (k < 0 || k >= slots()) return;
+    auto was = bundle();
+    auto b = was ? std::make_shared<Bundle>(*was) : std::make_shared<Bundle>();
+    b->resize(static_cast<size_t>(slots()));
+    (*b)[static_cast<size_t>(k)] = std::move(s);
+    set_bundle(std::move(b));
+  }
 
   // Tuned sources: tuning table index and root, for KEYS.
   virtual int tuning() const { return -1; }

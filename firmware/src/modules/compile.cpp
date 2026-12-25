@@ -20,8 +20,10 @@ std::string trim(std::string s) {
 struct Function { const char* name; Op op; int least, most; const char* takes; };
 constexpr Function kFunctions[] = {
     {"sine", Op::Sine, 1, 1, "SINE(HZ)"}, {"saw", Op::Saw, 1, 1, "SAW(HZ)"}, {"square", Op::Square, 1, 2, "SQUARE(HZ, WIDTH)"},
-    {"triangle", Op::Triangle, 1, 1, "TRIANGLE(HZ)"}, {"noise", Op::Noise, 0, 0, "NOISE()"}, {"random", Op::Random, 0, 0, "RANDOM()"},
+    {"triangle", Op::Triangle, 1, 1, "TRIANGLE(HZ)"}, {"ramp", Op::Ramp, 1, 1, "RAMP(HZ)"}, {"noise", Op::Noise, 0, 0, "NOISE()"}, {"random", Op::Random, 0, 0, "RANDOM()"},
     {"envelope", Op::Envelope, 4, 4, "ENVELOPE(ATTACK, DECAY, SUSTAIN, RELEASE)"},
+    {"play", Op::Play, 2, 4, "PLAY(SAMPLE, HZ, START, LOOP)"}, {"play_left", Op::Play, 2, 4, "PLAY_LEFT(SAMPLE, HZ, START, LOOP)"}, {"play_right", Op::Play, 2, 4, "PLAY_RIGHT(SAMPLE, HZ, START, LOOP)"},
+    {"read", Op::Read, 2, 2, "READ(SAMPLE, PLACE)"}, {"length", Op::Length, 1, 1, "LENGTH(SAMPLE)"},
     {"lowpass", Op::Lowpass, 2, 3, "LOWPASS(SOUND, HZ, RESONANCE)"}, {"highpass", Op::Highpass, 2, 3, "HIGHPASS(SOUND, HZ, RESONANCE)"}, {"bandpass", Op::Bandpass, 2, 3, "BANDPASS(SOUND, HZ, RESONANCE)"},
     {"delay", Op::Delay, 2, 3, "DELAY(SOUND, SECONDS, REPEATS)"}, {"smooth", Op::Smooth, 2, 2, "SMOOTH(VALUE, MS)"}, {"hold", Op::Hold, 2, 2, "HOLD(VALUE, HZ)"},
     {"soft", Op::Soft, 1, 1, "SOFT(SOUND)"}, {"hard", Op::Hard, 1, 1, "HARD(SOUND)"}, {"fold", Op::Fold, 1, 1, "FOLD(SOUND)"}, {"crush", Op::Crush, 2, 2, "CRUSH(SOUND, BITS)"},
@@ -30,6 +32,7 @@ constexpr Function kFunctions[] = {
     {"min", Op::Min, 2, 2, "MIN(A, B)"}, {"max", Op::Max, 2, 2, "MAX(A, B)"}, {"limit", Op::Limit, 3, 3, "LIMIT(X, LOWEST, HIGHEST)"}, {"sin", Op::SinOf, 1, 1, "SIN(X)"},
     {"semitones", Op::Semitones, 1, 1, "SEMITONES(X)"}, {"decibels", Op::Decibels, 1, 1, "DECIBELS(X)"}, {"if", Op::If, 3, 3, "IF(QUESTION, YES, NO)"}, {"pick", Op::Pick, 3, 9, "PICK(CHOICE, FIRST, SECOND...)"},
 };
+constexpr float kNatural = 130.8128f;  // pad 1 with ROOT on C: the speed a sample was recorded at
 constexpr const char* kSynthGiven[] = {"note", "hit", "press", "held", "age"};
 constexpr const char* kEffectGiven[] = {"in"};
 constexpr const char* kGiven[] = {"time", "tempo", "beat", "left", "right"};
@@ -75,11 +78,13 @@ class Compiler {
       }
       if (first == "knob") return knob(rest);
       if (first == "choice") return choice(rest);
-      return fail("I EXPECTED SOMETHING LIKE: OUT = ..." + suggest(first, {"name", "by", "about", "voices", "knob", "choice"}));
+      if (first == "sample") return sample(rest);
+      return fail("I EXPECTED SOMETHING LIKE: OUT = ..." + suggest(first, {"name", "by", "about", "voices", "knob", "choice", "sample"}));
     }
     const std::string to = lower(trim(s.substr(0, eq)));
     if (!is_name(to)) return fail("A NAME CAN ONLY HAVE LETTERS, NUMBERS AND _");
     if (knobs_.count(to)) return fail(upper(to) + " IS A KNOB: PICK ANOTHER NAME");
+    if (samples_.count(to)) return fail(upper(to) + " IS A SAMPLE: PICK ANOTHER NAME");
     if (is_given(to) && to != "left" && to != "right") return fail(upper(to) + " IS GIVEN TO YOU: PICK ANOTHER NAME");
     text_ = s.substr(eq + 1); at_ = 0;
     if (trim(text_).empty()) return fail("THERE'S NOTHING AFTER THE =");
@@ -119,7 +124,7 @@ class Compiler {
   int line_ = 0;
   std::string text_, name_;
   size_t at_ = 0;
-  std::map<std::string, int> names_, knobs_, early_;
+  std::map<std::string, int> names_, knobs_, early_, samples_;
   std::map<float, int> numbers_;
   std::vector<std::string> written_, later_;
 
@@ -171,12 +176,29 @@ class Compiler {
     if (!is_name(n)) return fail("A KNOB'S NAME CAN ONLY HAVE LETTERS, NUMBERS AND SPACES");
     if (is_given(n) || n == "out") return fail(l + " MEANS SOMETHING ALREADY: PICK ANOTHER NAME");
     if (knobs_.count(n)) return fail("THERE ARE TWO KNOBS CALLED " + l);
+    if (samples_.count(n)) return fail(l + " IS A SAMPLE: PICK ANOTHER NAME");
     if (static_cast<int>(m_.params.size()) >= kOwnKnobs) return fail(std::to_string(kOwnKnobs) + " KNOBS IS THE MOST THERE CAN BE");
     const int slot = m_.slots++;
     knobs_[n] = slot;
     names_[n] = slot;
     m_.knob_slot.push_back(slot);
     *out = l;
+    return true;
+  }
+
+  // SAMPLE BODY: a place for a sound from the card. As many as you like.
+  bool sample(const std::string& rest) {
+    const std::string l = upper(trim(rest));
+    std::string n = lower(l);
+    std::replace(n.begin(), n.end(), ' ', '_');
+    if (l.empty()) return fail("A SAMPLE NEEDS A NAME: SAMPLE BODY");
+    if (l.size() > 8) return fail(l + " IS TOO LONG: 8 LETTERS AT MOST");
+    if (!is_name(n)) return fail("A SAMPLE'S NAME CAN ONLY HAVE LETTERS, NUMBERS AND SPACES");
+    if (is_given(n) || is_function(n) || n == "out") return fail(l + " MEANS SOMETHING ALREADY: PICK ANOTHER NAME");
+    if (samples_.count(n)) return fail("THERE ARE TWO SAMPLES CALLED " + l);
+    if (names_.count(n)) return fail(l + " IS USED ALREADY: PICK ANOTHER NAME");
+    samples_[n] = static_cast<int>(m_.samples.size());
+    m_.samples.push_back(l);
     return true;
   }
 
@@ -219,8 +241,10 @@ class Compiler {
     return true;
   }
 
-  bool choice(const std::string& rest) {
-    // LABEL one, two, three
+  bool choice(const std::string& all) {
+    // LABEL one, two, three  [start two]
+    std::string rest = all, first;
+    if (const auto last = lower(all).rfind(" start "); last != std::string::npos && last > all.rfind(',')) { first = upper(trim(all.substr(last + 7))).substr(0, 6); rest = trim(all.substr(0, last)); }
     const auto comma = rest.find(',');
     if (comma == std::string::npos) return fail("A CHOICE LOOKS LIKE: CHOICE SHAPE SOFT, HARD, WILD");
     std::string head = trim(rest.substr(0, comma));
@@ -238,7 +262,13 @@ class Compiler {
     }
     m_.lists.push_back(names);
     const int n = static_cast<int>(names.size());
-    m_.params.push_back({keep(shown), params::Unit::Enum, 0, static_cast<float>(n - 1), 0, m_.lists.back().data(), n, static_cast<int>(m_.params.size())});
+    int begin = 0;
+    if (!first.empty()) {
+      begin = -1;
+      for (int k = 0; k < n; ++k) if (first == names[static_cast<size_t>(k)]) begin = k;
+      if (begin < 0) return fail("START ISN'T ONE OF THE CHOICES: " + first);
+    }
+    m_.params.push_back({keep(shown), params::Unit::Enum, 0, static_cast<float>(n - 1), static_cast<float>(begin), m_.lists.back().data(), n, static_cast<int>(m_.params.size())});
     return true;
   }
 
@@ -259,7 +289,7 @@ class Compiler {
     Node n;
     n.op = op; n.in = std::move(in); n.out = m_.slots++; n.line = line_;
     switch (op) {
-      case Op::Sine: case Op::Saw: case Op::Square: case Op::Triangle: case Op::Random: case Op::Envelope: case Op::Noise:
+      case Op::Sine: case Op::Saw: case Op::Square: case Op::Triangle: case Op::Ramp: case Op::Play: case Op::Random: case Op::Envelope: case Op::Noise:
       case Op::Lowpass: case Op::Highpass: case Op::Bandpass: case Op::Smooth: case Op::Hold: n.state = m_.states++; break;
       case Op::Delay: n.delay = m_.delays++; if (m_.delays > 8) return bad("8 DELAYS IS THE MOST THERE CAN BE"); break;
       case Op::Glitch: n.apx = m_.apxs++; if (m_.apxs > 2) return bad("2 GLITCHES IS THE MOST THERE CAN BE"); break;
@@ -368,16 +398,38 @@ class Compiler {
     }
     ++at_;
     std::vector<int> in;
+    const bool sampled = f->op == Op::Play || f->op == Op::Read || f->op == Op::Length;
+    int which = -1;
+    if (sampled) {  // the first thing in the ( ) is a sample's name, not a sum
+      skip();
+      size_t e = at_;
+      while (e < text_.size() && (std::isalnum(static_cast<unsigned char>(text_[e])) || text_[e] == '_')) ++e;
+      const std::string n = lower(text_.substr(at_, e - at_));
+      const auto it = samples_.find(n);
+      if (it == samples_.end()) {
+        std::vector<std::string> known;
+        for (const auto& [k, i] : samples_) known.push_back(k);
+        if (known.empty()) return bad("ADD A LINE FIRST, LIKE: SAMPLE " + (n.empty() ? "BODY" : upper(n).substr(0, 8)));
+        return bad("THERE'S NO SAMPLE CALLED " + upper(n).substr(0, 14) + suggest(n, known));
+      }
+      which = it->second;
+      at_ = e;
+      if (f->most > 1 && !eat(",")) return bad("IT GOES LIKE THIS: " + std::string(f->takes));
+    }
     if (!eat(")")) {
       do { const int v = expression(); if (v < 0) return v; in.push_back(v); } while (eat(","));
       if (!eat(")")) return bad(upper(word) + "( HAS NO ) TO GO WITH IT");
     }
-    if (static_cast<int>(in.size()) < f->least || static_cast<int>(in.size()) > f->most) return bad("IT GOES LIKE THIS: " + std::string(f->takes));
+    const int given = static_cast<int>(in.size()) + (sampled ? 1 : 0);
+    if (given < f->least || given > f->most) return bad("IT GOES LIKE THIS: " + std::string(f->takes));
     // what's left out
     if (f->op == Op::Square && in.size() == 1) in.push_back(constant(50));
     if ((f->op == Op::Lowpass || f->op == Op::Highpass || f->op == Op::Bandpass) && in.size() == 2) in.push_back(constant(0));
     if (f->op == Op::Delay && in.size() == 2) in.push_back(constant(0));
-    return node(f->op, std::move(in));
+    if (f->op == Op::Play) while (in.size() < 3) in.push_back(constant(0));
+    const int v = node(f->op, std::move(in));
+    if (v >= 0 && sampled) { m_.nodes.back().sample = which; m_.nodes.back().side = word == "play_left" ? 1 : word == "play_right" ? 2 : 0; }
+    return v;
   }
   int named(const std::string& w) {
     if (auto it = names_.find(w); it != names_.end()) return it->second;
@@ -394,6 +446,8 @@ class Compiler {
       if (auto it = early_.find(w); it != early_.end()) return it->second;
       return early_[w] = m_.slots++;
     }
+    if (samples_.count(w)) return bad(upper(w) + " IS A SAMPLE: PLAY(" + upper(w) + ", NOTE)");
+    if (w == "natural") return constant(kNatural);  // last, so a file with a name of its own like it still works
     if (is_function(w)) return bad(upper(w) + " NEEDS ( ) AFTER IT");
     std::vector<std::string> known(later_);
     for (const auto& [n, s] : names_) known.push_back(n);
@@ -423,11 +477,12 @@ class Compiler {
     switch (n.op) {
       case Op::Sine: case Op::SinOf: case Op::Pow: case Op::Semitones: case Op::Decibels: return 5;
       case Op::Saw: case Op::Square: case Op::Triangle: case Op::Envelope: return 3;
+      case Op::Play: return 5;
       case Op::Lowpass: case Op::Highpass: case Op::Bandpass: return 6;
       case Op::Delay: return 4;
       case Op::Glitch: return 10;
       case Op::Reverb: return 50;
-      case Op::Smooth: case Op::Soft: case Op::Fold: case Op::Crush: return 2;
+      case Op::Smooth: case Op::Soft: case Op::Fold: case Op::Crush: case Op::Ramp: case Op::Read: return 2;
       default: return 1;
     }
   }

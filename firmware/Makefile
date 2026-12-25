@@ -62,13 +62,14 @@ guide: build/host/magpie-sim
 	python3 ../tools/guide_images.py build/guide ../docs/img
 
 # a whole song, played through the panel: the screens and audio in docs/16-a-whole-track.md (needs ffmpeg)
-build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_script.inc $(HDRS)
+build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
 
 journey: build/host/magpie-journey
 	rm -rf build/journey && ./build/host/magpie-journey build/journey
-	python3 ../tools/journey_media.py build/journey ../docs
+	rm -rf build/files && ./build/host/magpie-journey build/files files
+	python3 ../tools/journey_media.py build/journey build/files ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts
 touch: build/host/magpie-sim

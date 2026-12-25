@@ -377,6 +377,90 @@ set CRUSH 55
 set WET 85
 
 )PRESET",
+  R"PRESET(# DUCK ECHO: how long it waits is RETURN, and how far it steps back is DUCK.
+from DUCKECHO.EFX
+
+)PRESET"
+  R"PRESET(name ROOM TO PLAY
+set EVERY 1/8D
+set REPEATS 55
+set DUCK 70
+set RETURN 300
+set TONE 3000
+set THIN 150
+set MIX 42
+
+)PRESET"
+  R"PRESET(name DOTTED GAPS
+set EVERY 1/8D
+set REPEATS 68
+set DUCK 88
+set RETURN 420
+set TONE 2600
+set THIN 220
+set MIX 48
+
+)PRESET"
+  R"PRESET(name QUARTER WAIT
+set EVERY 1/4
+set REPEATS 60
+set DUCK 85
+set RETURN 600
+set TONE 2200
+set THIN 180
+set MIX 50
+
+)PRESET"
+  R"PRESET(name VOCAL THROW
+set EVERY 1/4
+set REPEATS 45
+set DUCK 95
+set RETURN 250
+set TONE 4200
+set THIN 300
+set MIX 45
+
+)PRESET"
+  R"PRESET(name SLAP BEHIND
+set EVERY 1/16
+set REPEATS 22
+set DUCK 55
+set RETURN 120
+set TONE 5200
+set THIN 200
+set MIX 45
+
+)PRESET"
+  R"PRESET(name DUB SPACE
+set EVERY 1/4D
+set REPEATS 84
+set DUCK 75
+set RETURN 900
+set TONE 1300
+set THIN 260
+set MIX 52
+
+)PRESET"
+  R"PRESET(name BUSY DRUMS
+set EVERY 1/8
+set REPEATS 38
+set DUCK 92
+set RETURN 90
+set TONE 3600
+set THIN 420
+set MIX 40
+
+)PRESET"
+  R"PRESET(name LONG TAIL
+set EVERY 1/4D
+set REPEATS 90
+set DUCK 60
+set RETURN 1300
+set TONE 1800
+set THIN 120
+set MIX 38
+
+)PRESET",
   R"PRESET(# ECHO: DELAY and REVERB are how much of each.
 from ECHO
 
@@ -2147,6 +2231,450 @@ set XFADE 10
 set TAPE 5
 
 )PRESET",
+  R"PRESET(# PHASE BEND: the everyday sounds of a phase distortion synth. SWEEP and STAYS do most of the work.
+from PHASEBEND.SYN
+
+)PRESET"
+  R"PRESET(name CZ BASS
+is BASS
+set WAVE SAW
+set BEND 88
+set SWEEP 420
+set STAYS 22
+set FORCE 45
+set LEAN 30
+set RISE 0
+set DETUNE 5
+set OTHER 0
+set BLEND 35
+set OCTAVE -1
+set ATTACK 0
+set DECAY 700
+set SUSTAIN 70
+set RELEASE 90
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name ROUND BASS
+is BASS
+set WAVE SAW
+set BEND 48
+set SWEEP 300
+set STAYS 10
+set FORCE 30
+set LEAN 40
+set RISE 0
+set DETUNE 0
+set OTHER 0
+set BLEND 0
+set OCTAVE -2
+set ATTACK 0
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 110
+set LEVEL 2
+
+)PRESET"
+  R"PRESET(name SQUARE BASS
+is BASS
+set WAVE SQUARE
+set BEND 78
+set SWEEP 500
+set STAYS 30
+set FORCE 35
+set LEAN 30
+set RISE 0
+set DETUNE 7
+set OTHER 0
+set BLEND 45
+set OCTAVE -1
+set ATTACK 0
+set DECAY 600
+set SUSTAIN 75
+set RELEASE 90
+set LEVEL -2
+
+)PRESET"
+  R"PRESET(name SLAP BASS
+is BASS
+set WAVE PULSE
+set BEND 82
+set SWEEP 160
+set STAYS 14
+set FORCE 70
+set LEAN 45
+set RISE 0
+set DETUNE 4
+set OTHER 12
+set BLEND 30
+set OCTAVE -1
+set ATTACK 0
+set DECAY 500
+set SUSTAIN 45
+set RELEASE 80
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name RESO BASS
+is BASS
+set WAVE RESO
+set BEND 62
+set SWEEP 380
+set STAYS 8
+set FORCE 50
+set LEAN 60
+set RISE 0
+set DETUNE 3
+set OTHER 0
+set BLEND 30
+set OCTAVE -1
+set ATTACK 0
+set DECAY 600
+set SUSTAIN 65
+set RELEASE 90
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name SOFT BRASS
+is LEAD
+set WAVE SAW
+set BEND 76
+set SWEEP 2400
+set STAYS 48
+set FORCE 45
+set LEAN 45
+set RISE 110
+set DETUNE 9
+set OTHER 0
+set BLEND 70
+set OCTAVE 0
+set ATTACK 30
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 240
+set LEVEL -3
+
+)PRESET"
+  R"PRESET(name SYNC LEAD
+is LEAD
+set WAVE RESO
+set BEND 85
+set SWEEP 1500
+set STAYS 45
+set FORCE 35
+set LEAN 70
+set RISE 0
+set DETUNE 8
+set OTHER 0
+set BLEND 60
+set OCTAVE 0
+set ATTACK 3
+set DECAY 700
+set SUSTAIN 90
+set RELEASE 160
+set LEVEL -3
+
+)PRESET"
+  R"PRESET(name SQUARE LEAD
+is LEAD
+set WAVE SQUARE
+set BEND 72
+set SWEEP 1100
+set STAYS 45
+set FORCE 30
+set LEAN 55
+set RISE 0
+set DETUNE 6
+set OTHER 0
+set BLEND 40
+set OCTAVE 0
+set ATTACK 4
+set DECAY 600
+set SUSTAIN 90
+set RELEASE 160
+set LEVEL -4
+
+)PRESET"
+  R"PRESET(name FIFTHS
+is LEAD
+set WAVE SAW
+set BEND 74
+set SWEEP 1300
+set STAYS 38
+set FORCE 35
+set LEAN 50
+set RISE 20
+set DETUNE 5
+set OTHER 7
+set BLEND 75
+set OCTAVE 0
+set ATTACK 6
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 220
+set LEVEL -5
+
+)PRESET"
+  R"PRESET(name WHISTLE
+is LEAD
+set WAVE SAW
+set BEND 18
+set SWEEP 900
+set STAYS 30
+set FORCE 30
+set LEAN 60
+set RISE 40
+set DETUNE 3
+set OTHER 12
+set BLEND 18
+set OCTAVE 1
+set ATTACK 25
+set DECAY 500
+set SUSTAIN 95
+set RELEASE 220
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name WARM STRINGS
+is PAD
+set WAVE SAW
+set BEND 68
+set SWEEP 5200
+set STAYS 45
+set FORCE 20
+set LEAN 40
+set RISE 700
+set DETUNE 13
+set OTHER 0
+set BLEND 95
+set OCTAVE 0
+set ATTACK 450
+set DECAY 2000
+set SUSTAIN 90
+set RELEASE 1200
+set LEVEL -6
+
+)PRESET"
+  R"PRESET(name GLASS PAD
+is PAD
+set WAVE PULSE
+set BEND 58
+set SWEEP 5000
+set STAYS 25
+set FORCE 20
+set LEAN 55
+set RISE 900
+set DETUNE 9
+set OTHER 12
+set BLEND 55
+set OCTAVE 0
+set ATTACK 600
+set DECAY 2400
+set SUSTAIN 80
+set RELEASE 1800
+set LEVEL -3
+
+)PRESET"
+  R"PRESET(name SLOW SWEEP
+is PAD
+set WAVE RESO
+set BEND 72
+set SWEEP 5800
+set STAYS 12
+set FORCE 15
+set LEAN 60
+set RISE 2200
+set DETUNE 11
+set OTHER 0
+set BLEND 80
+set OCTAVE -1
+set ATTACK 350
+set DECAY 3000
+set SUSTAIN 95
+set RELEASE 1600
+set LEVEL -4
+
+)PRESET"
+  R"PRESET(name HOLLOW CHOIR
+is PAD
+set WAVE SQUARE
+set BEND 44
+set SWEEP 4200
+set STAYS 35
+set FORCE 15
+set LEAN 60
+set RISE 1300
+set DETUNE 14
+set OTHER 12
+set BLEND 45
+set OCTAVE 0
+set ATTACK 700
+set DECAY 2200
+set SUSTAIN 90
+set RELEASE 1500
+set LEVEL -5
+
+)PRESET"
+  R"PRESET(name CZ PIANO
+is KEYS
+set WAVE SAW
+set BEND 80
+set SWEEP 650
+set STAYS 6
+set FORCE 75
+set LEAN 20
+set RISE 0
+set DETUNE 4
+set OTHER 0
+set BLEND 55
+set OCTAVE 0
+set ATTACK 0
+set DECAY 1900
+set SUSTAIN 0
+set RELEASE 260
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name ELECTRIC KEYS
+is KEYS
+set WAVE PULSE
+set BEND 46
+set SWEEP 420
+set STAYS 10
+set FORCE 85
+set LEAN 35
+set RISE 0
+set DETUNE 5
+set OTHER 12
+set BLEND 22
+set OCTAVE 0
+set ATTACK 0
+set DECAY 2400
+set SUSTAIN 12
+set RELEASE 320
+set LEVEL 2
+
+)PRESET"
+  R"PRESET(name CLAV
+is KEYS
+set WAVE PULSE
+set BEND 92
+set SWEEP 260
+set STAYS 30
+set FORCE 60
+set LEAN 40
+set RISE 0
+set DETUNE 3
+set OTHER 0
+set BLEND 30
+set OCTAVE 0
+set ATTACK 0
+set DECAY 650
+set SUSTAIN 20
+set RELEASE 70
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name ORGAN
+is KEYS
+set WAVE SQUARE
+set BEND 30
+set SWEEP 900
+set STAYS 85
+set FORCE 5
+set LEAN 60
+set RISE 0
+set DETUNE 4
+set OTHER 12
+set BLEND 70
+set OCTAVE 0
+set ATTACK 3
+set DECAY 500
+set SUSTAIN 100
+set RELEASE 60
+set LEVEL -5
+
+)PRESET"
+  R"PRESET(name HARP
+is PLUCK
+set WAVE SAW
+set BEND 84
+set SWEEP 190
+set STAYS 4
+set FORCE 60
+set LEAN 20
+set RISE 0
+set DETUNE 5
+set OTHER 12
+set BLEND 28
+set OCTAVE 0
+set ATTACK 0
+set DECAY 1100
+set SUSTAIN 0
+set RELEASE 700
+set LEVEL 1
+
+)PRESET"
+  R"PRESET(name SMALL PLUCK
+is PLUCK
+set WAVE RESO
+set BEND 58
+set SWEEP 110
+set STAYS 3
+set FORCE 65
+set LEAN 40
+set RISE 0
+set DETUNE 6
+set OTHER 0
+set BLEND 45
+set OCTAVE 0
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 0
+set RELEASE 260
+set LEVEL 3
+
+)PRESET"
+  R"PRESET(name CHIME
+is MALLET
+set WAVE PULSE
+set BEND 66
+set SWEEP 900
+set STAYS 4
+set FORCE 60
+set LEAN 30
+set RISE 0
+set DETUNE 7
+set OTHER 7
+set BLEND 65
+set OCTAVE 1
+set ATTACK 0
+set DECAY 2600
+set SUSTAIN 0
+set RELEASE 2200
+set LEVEL -3
+
+)PRESET"
+  R"PRESET(name WOOD BARS
+is MALLET
+set WAVE SAW
+set BEND 70
+set SWEEP 60
+set STAYS 2
+set FORCE 70
+set LEAN 20
+set RISE 0
+set DETUNE 2
+set OTHER 12
+set BLEND 40
+set OCTAVE 0
+set ATTACK 0
+set DECAY 380
+set SUSTAIN 0
+set RELEASE 240
+set LEVEL 3
+
+)PRESET",
   R"PRESET(# SAMPLER: ways to play whatever sample is loaded. The sample itself, START and LENGTH stay yours.
 from SAMPLER
 
@@ -2775,8 +3303,8 @@ drum 2
 set MODEL MODAL
 set TUNE 0
 set DECAY 210
-set TONE 55
-set SNAP 60
+set TONE 40
+set SNAP 50
 set LEVEL 0
 drum 3
 set MODEL MODAL
@@ -3091,7 +3619,7 @@ set MODEL MODAL
 set TUNE 3
 set DECAY 140
 set TONE 60
-set SNAP 65
+set SNAP 20
 set LEVEL -2
 drum 3
 set MODEL CONGA
@@ -3393,7 +3921,7 @@ set MODEL MODAL
 set TUNE 12
 set DECAY 90
 set TONE 70
-set SNAP 60
+set SNAP 25
 drum 3
 set MODEL FM
 set TUNE 14
@@ -3509,7 +4037,7 @@ set MODEL MODAL
 set TUNE 3
 set DECAY 300
 set TONE 80
-set SNAP 90
+set SNAP 40
 set LEVEL 0
 set APX 45
 drum 3
@@ -3578,7 +4106,7 @@ set MODEL MODAL
 set TUNE -5
 set DECAY 180
 set TONE 40
-set SNAP 45
+set SNAP 5
 drum 3
 set MODEL CONGA
 set TUNE 0
@@ -5694,4 +6222,88 @@ touch HOLD 60
 touch PRESS 80
 
 )PRESET",
+};
+struct BuiltIn { const char *file, *text; };
+inline constexpr BuiltIn kBuiltIn[] = {
+  {"phasebend.syn", R"MODULE(# Phase distortion, the way Casio's CZ synths made their sounds in the 1980s:
+# take a sine wave, and read it at uneven speed. How it's built: docs, chapter 17.
+name   PHASE BEND
+about  A sine wave read at uneven speed
+voices 6
+
+choice WAVE   SAW, SQUARE, PULSE, RESO
+knob   BEND   0 to 100    start 75   %
+knob   SWEEP  20 to 6000  start 900  ms
+knob   STAYS  0 to 100    start 20   %
+knob   FORCE  0 to 100    start 40   %
+knob   LEAN   0 to 100    start 50   %
+knob   RISE   0 to 3000   start 0    ms
+knob   DETUNE 0 to 50     start 6
+knob   OTHER  -12 to 12   start 0    semitones
+knob   BLEND  0 to 100    start 40   %
+knob   OCTAVE -2 to 2     start 0    whole
+
+# How bent it is: up over RISE, down over SWEEP, and never below STAYS
+ms     = age * 1000
+moving = if(ms < rise, ms / rise, 0.05 ^ ((ms - rise) / sweep))
+amount = mix(stays, 100, moving * 100) / 100
+power  = mix(100, hit * 100, force) / 100
+bent   = limit(bend / 100 * amount * power + press * lean / 100, 0, 1)
+
+# How fast the note goes, with OCTAVE
+hz     = note * 2 ^ octave
+
+# How much of the wave the quick part gets. 1 is a plain sine, and tiny is bright.
+# High notes stop sooner, so they stay clean.
+quick  = limit(hz / 9000, 0.008, 1) ^ bent
+corner = quick / 2
+rings  = 1 + bent * limit(6000 / hz, 1, 24)
+
+# RESO begins each wave from nothing, so there's no jump where they meet
+lift   = if(wave == 3, 1, 0)
+
+# The first wave
+a      = ramp(hz)
+half_a = floor(a * 2)
+saw_a  = if(a < corner, a * 0.5 / corner, 0.5 + (a - corner) * 0.5 / (1 - corner))
+sq_a   = (half_a + min((a * 2 - half_a) / quick, 1)) / 2
+pul_a  = min(a / quick, 1)
+bent_a = pick(wave, saw_a, sq_a, pul_a, a * rings)
+one    = (lift - sin(2 * pi * bent_a + pi / 2)) * if(wave == 3, 1 - a, 1)
+
+# The second, a little out of tune or some way off, through the same bend
+b      = ramp(hz * semitones(other + detune / 100))
+half_b = floor(b * 2)
+saw_b  = if(b < corner, b * 0.5 / corner, 0.5 + (b - corner) * 0.5 / (1 - corner))
+sq_b   = (half_b + min((b * 2 - half_b) / quick, 1)) / 2
+pul_b  = min(b / quick, 1)
+bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
+two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
+
+out    = highpass(one + two * blend / 100, 15) * 0.5
+)MODULE"},
+  {"duckecho.efx", R"MODULE(# An echo that gets out of the way while you play, and comes up in the gaps.
+# How it's built: docs, chapter 18.
+name   DUCK ECHO
+about  An echo that waits until you stop
+
+choice EVERY   1/16, 1/8, 1/8D, 1/4, 1/4D  start 1/8D
+knob   REPEATS 0 to 95     start 55   %
+knob   DUCK    0 to 100    start 70   %
+knob   RETURN  40 to 1500  start 300  ms
+knob   TONE    300 to 9000 start 3000 hz
+knob   THIN    20 to 1000  start 150  hz
+
+# Each repeat goes back in, a little darker and a little thinner
+wait    = min(beat * pick(every, 0.25, 0.5, 0.75, 1, 1.5), 1.9)
+echo    = delay(in + again, wait)
+again   = highpass(lowpass(echo, tone), thin) * repeats / 100
+
+# Notice a sound at once, forget it slowly
+forget = 0.001 ^ (1 / (return * 44.1))
+loud   = max(abs(in), loud * forget)
+quiet  = 1 - min(loud * 4, 1) * duck / 100
+
+out    = in + echo * smooth(quiet, 8)
+)MODULE"},
 };

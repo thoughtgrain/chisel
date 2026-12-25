@@ -115,7 +115,7 @@ size_t memory_in_use(const engine::Engine& e) {
   size_t bytes = 0;
   std::set<const dsp::Sample*> seen;
   auto tape = [&](const dsp::SamplePtr& p) { if (p && seen.insert(p.get()).second) bytes += p->frames() * 8; };
-  auto device = [&](const dsp::Device& d) { if (auto s = d.held()) tape(s); else bytes += d.memory_bytes(); };
+  auto device = [&](const dsp::Device& d) { if (auto s = d.held()) tape(s); else bytes += d.memory_bytes(); if (const auto b = d.bundle()) for (const auto& x : *b) tape(x); };
   for (int t = 0; t < engine::kTracks; ++t) {
     for (const auto& d : e.track(t).lane) device(*d);
     for (const auto& s : e.track(t).spare) device(*s.d);
@@ -123,7 +123,7 @@ size_t memory_in_use(const engine::Engine& e) {
   }
   for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) {
     for (const auto& tp : e.scene(i).tape) tape(tp.audio);
-    for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) tape(d.sample);
+    for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) { tape(d.sample); if (d.bundle) for (const auto& x : *d.bundle) tape(x); }
   }
   return bytes;
 }
@@ -426,6 +426,16 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     out << "sample " << path << "\n";
     return true;
   };
+  auto slot_lines = [&](std::ostream& out, const dsp::BundlePtr& b) {  // the ones a file asks for, by number
+    for (size_t k = 0; b && k < b->size(); ++k) {
+      const auto& smp = (*b)[k];
+      if (!smp || smp->frames() == 0) continue;
+      const std::string path = place(smp, "audio", n_audio);
+      if (path.empty()) return false;
+      out << "slot " << k << " " << path << "\n";
+    }
+    return true;
+  };
   std::ostringstream o;
   {
     float bpm, main_db, main_comp;
@@ -438,7 +448,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   o << "scales 2\n";
   }
   std::set<std::string> used;
-  struct Now { const params::DeviceSpec* spec; bool off, second; std::array<float, params::kMaxParams> knobs; dsp::Settings all; dsp::SamplePtr held; dsp::DiskPtr disk; };
+  struct Now { const params::DeviceSpec* spec; bool off, second; std::array<float, params::kMaxParams> knobs; dsp::Settings all; dsp::SamplePtr held; dsp::DiskPtr disk; dsp::BundlePtr bundle; };
   std::vector<Now> lane;
   for (int t = 0; t < engine::kTracks; ++t) {
     lane.clear(); lane.reserve(16);
@@ -456,7 +466,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     const int scale = tr.scale;
     for (size_t i = 0; i < tr.lane.size() && i < 16; ++i) {
       auto& d = *tr.lane[i];
-      Now n{&d.spec(), static_cast<bool>(tr.bypass[i]), i == 1 && tr.second() != nullptr, {}, {}, nullptr, d.disk()};
+      Now n{&d.spec(), static_cast<bool>(tr.bypass[i]), i == 1 && tr.second() != nullptr, {}, {}, nullptr, d.disk(), d.bundle()};
       for (int k = 0; k < d.count(); ++k) n.knobs[static_cast<size_t>(k)] = d.get(k);
       d.read(n.all);
       if (!n.disk) n.held = d.held();
@@ -479,7 +489,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       for (int k = 0; k < d.spec->count; ++k) o << " " << d.knobs[static_cast<size_t>(k)];
       o << "\n";
       write_more(o, *d.spec, d.all, d.second);
-      if (!sample_line(o, d.held, d.disk)) return false;
+      if (!sample_line(o, d.held, d.disk) || !slot_lines(o, d.bundle)) return false;
     }
     if (!tape_line(o, tape)) return false;
     write_steps(o, *steps);
@@ -525,7 +535,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
         for (float x : d.s.v) o << " " << x;
         o << " " << d.bypass << "\n";
         write_more(o, *spec, d.s, &d == &devices.front() + 1 && spec->kind == params::DeviceKind::Source);
-        if (!sample_line(o, d.sample, d.disk)) return false;
+        if (!sample_line(o, d.sample, d.disk) || !slot_lines(o, d.bundle)) return false;
       }
       write_mods(o, mods);
       write_leans(o, leans);
@@ -699,7 +709,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (!lane_reset) { for (auto& d : tr.lane) d->all_off(); tr.lane.clear(); tr.bypass.clear(); lane_reset = true; }
       tr.lane.push_back(std::move(dev));
       tr.bypass.push_back(bypass != 0);
-    } else if (sc && (key == "touch" || key == "drums" || key == "join" || key == "sample")) {  // more about the scene's last device
+    } else if (sc && (key == "touch" || key == "drums" || key == "join" || key == "sample" || key == "slot")) {  // more about the scene's last device
       auto& devs = sc->devices[static_cast<size_t>(t)];
       if (devs.empty() || scene_skip) continue;
       auto& d = devs.back();
@@ -707,7 +717,17 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (key == "touch") { fill(d.s.touch.data(), d.s.touch.size()); fill(d.s.into.data(), d.s.into.size()); }
       else if (key == "join") fill(d.s.join.data(), d.s.join.size());
       else if (key == "drums") fill(d.s.drums.data(), d.s.drums.size());
-      else {
+      else if (key == "slot") {
+        const auto* m = modules::Library::get().find(d.id);
+        int k = -1; in >> k;
+        std::string path;
+        std::getline(in >> std::ws, path);
+        if (!m || k < 0 || k >= static_cast<int>(m->samples.size())) continue;
+        auto b = d.bundle ? std::make_shared<dsp::Bundle>(*d.bundle) : std::make_shared<dsp::Bundle>();
+        b->resize(m->samples.size());
+        (*b)[static_cast<size_t>(k)] = fetch(path, d.id, 0).sample;
+        d.bundle = std::move(b);
+      } else {
         std::string path;
         std::getline(in >> std::ws, path);
         const auto& spec = *params::find(d.id);
@@ -744,6 +764,11 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       auto& tp = sc ? sc->tape[static_cast<size_t>(t)] : e.track(t).tape;
       tp.audio = smp;
       tp.beats = beats; tp.on = on; tp.level = std::clamp(level, 0.0f, 1.0f); tp.layers = std::max(1, layers);
+    } else if (key == "slot") {
+      int k = -1; in >> k;
+      std::string path;
+      std::getline(in >> std::ws, path);
+      if (!e.track(t).lane.empty() && k >= 0 && k < e.track(t).lane.back()->slots()) e.track(t).lane.back()->put_slot(k, fetch(path, e.track(t).lane.back()->id(), 0).sample);
     } else if (key == "sample") {
       std::string path;
       std::getline(in >> std::ws, path);
@@ -810,7 +835,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
           engine::SceneDevice sd;
           sd.id = d.id(); sd.bypass = tr.bypass[p];
           d.read(sd.s);
-          sd.sample = d.held(); sd.disk = d.disk();
+          sd.sample = d.held(); sd.disk = d.disk(); sd.bundle = d.bundle();
           for (const auto& o : old) {
             if (o.id != sd.id) continue;
             sd.s.v = o.s.v;

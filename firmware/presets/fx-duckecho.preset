@@ -1,0 +1,74 @@
+# DUCK ECHO: how long it waits is RETURN, and how far it steps back is DUCK.
+from DUCKECHO.EFX
+
+name ROOM TO PLAY
+set EVERY 1/8D
+set REPEATS 55
+set DUCK 70
+set RETURN 300
+set TONE 3000
+set THIN 150
+set MIX 42
+
+name DOTTED GAPS
+set EVERY 1/8D
+set REPEATS 68
+set DUCK 88
+set RETURN 420
+set TONE 2600
+set THIN 220
+set MIX 48
+
+name QUARTER WAIT
+set EVERY 1/4
+set REPEATS 60
+set DUCK 85
+set RETURN 600
+set TONE 2200
+set THIN 180
+set MIX 50
+
+name VOCAL THROW
+set EVERY 1/4
+set REPEATS 45
+set DUCK 95
+set RETURN 250
+set TONE 4200
+set THIN 300
+set MIX 45
+
+name SLAP BEHIND
+set EVERY 1/16
+set REPEATS 22
+set DUCK 55
+set RETURN 120
+set TONE 5200
+set THIN 200
+set MIX 45
+
+name DUB SPACE
+set EVERY 1/4D
+set REPEATS 84
+set DUCK 75
+set RETURN 900
+set TONE 1300
+set THIN 260
+set MIX 52
+
+name BUSY DRUMS
+set EVERY 1/8
+set REPEATS 38
+set DUCK 92
+set RETURN 90
+set TONE 3600
+set THIN 420
+set MIX 40
+
+name LONG TAIL
+set EVERY 1/4D
+set REPEATS 90
+set DUCK 60
+set RETURN 1300
+set TONE 1800
+set THIN 120
+set MIX 38

@@ -379,12 +379,50 @@ void App::set_track(int t) {
   auto* s = e_.track(t_).source();
   if (auto* st = dynamic_cast<dsp::Strike*>(s)) strike_row_ = st->selected();
   if (view_ == View::Browser) {  // the same files, for this track now
-    if (load_to_ == 0 && !(s && (s->uses_sample() || s->id() == "empty"))) load_to_ = 1;
-    if (load_to_ == 3) load_to_ = s && s->uses_sample() ? 0 : 1;
+    if (load_to_ != 1 && load_to_ != 2) load_to_ = load_first();
     open_list(ListState::Mode::Browser);
     list_.index = std::min(was_list.index, std::max(0, static_cast<int>(list_.items.size()) - 1));
   } else if (view_ == View::Project) list_ = was_list;  // a project is all four tracks
   say("TRACK " + std::to_string(t_ + 1) + " · " + (s ? s->spec().name : ""), 900);
+}
+
+/* ---------------------------------------------------------------- where a sample goes */
+
+std::vector<int> App::load_places() const {  // engine lock held
+  std::vector<int> out;
+  const auto& tr = e_.track(t_);
+  const auto* s = tr.source();
+  if (s && (s->uses_sample() || s->id() == "empty")) out.push_back(0);
+  for (size_t p = 0; p < tr.lane.size(); ++p) for (int k = 0; k < tr.lane[p]->slots(); ++k) out.push_back(kSlot + static_cast<int>(p) * 1000 + k);
+  out.push_back(1);
+  out.push_back(2);
+  if (tr.second() && tr.second()->uses_sample()) out.push_back(3);
+  return out;
+}
+
+std::string App::load_name(int place) const {  // engine lock held
+  if (place < kSlot) { static constexpr const char* kTo[] = {"ENGINE", "TAPE", "DISC", "2ND"}; return kTo[std::clamp(place, 0, 3)]; }
+  const auto& tr = e_.track(t_);
+  const auto p = static_cast<size_t>((place - kSlot) / 1000);
+  const int k = (place - kSlot) % 1000;
+  return p < tr.lane.size() && k < tr.lane[p]->slots() ? tr.lane[p]->slot_name(k) : "—";
+}
+
+bool App::fresh_slot(int place) const {
+  const auto& tr = e_.track(t_);
+  const auto p = static_cast<size_t>((place - kSlot) / 1000), k = static_cast<size_t>((place - kSlot) % 1000);
+  if (p >= tr.lane.size()) return false;
+  const auto b = tr.lane[p]->bundle();
+  return !b || k >= b->size() || !(*b)[k] || (*b)[k]->path == "(init)";
+}
+
+int App::load_first() const {  // engine lock held
+  const auto places = load_places();
+  const int here = kSlot + (view_ == View::Sound ? 0 : pos_) * 1000;
+  for (int p : places) if (p >= here && p < here + 1000 && fresh_slot(p)) return p;
+  for (int p : places) if (p >= here && p < here + 1000) return p;
+  for (int p : places) if (p >= kSlot && fresh_slot(p)) return p;
+  return places.front();
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -586,7 +624,8 @@ void App::button(Button b, bool down, int64_t now) {
         auto g = e_.lock();
         auto* s = e_.track(t_).source();
         const auto* two = e_.track(t_).second();
-        load_to_ = two && two->uses_sample() && second_first ? 3 : s && (s->uses_sample() || s->id() == "empty") ? 0 : 1;  // an engine that takes no samples: the tape does. An empty track gets a SAMPLER
+        if (second_first) pos_ = 1;
+        load_to_ = two && two->uses_sample() && second_first ? 3 : load_first(); (void)s;  // an engine that takes no samples: the tape does. An empty track gets a SAMPLER
         open_list(ListState::Mode::Browser);
       }
       break;
@@ -714,12 +753,11 @@ void App::b_button(int i) {
     }
     if (i == 0) { list_ = ListState{}; if (view_ == View::Browser || view_ == View::Project) view_ = prev_view_; }
     if (i == 1 && list_.mode == ListState::Mode::Browser) {
-      auto* s = e_.track(t_).source();
-      auto* two = e_.track(t_).second();
-      load_to_ = (load_to_ + 1) % (two && two->uses_sample() ? 4 : 3);
-      if (load_to_ == 0 && !(s && (s->uses_sample() || s->id() == "empty"))) load_to_ = 1;
+      const auto places = load_places();
+      const auto now = std::find(places.begin(), places.end(), load_to_);
+      load_to_ = now == places.end() || now + 1 == places.end() ? places.front() : *(now + 1);
       static constexpr const char* kSays[] = {"INTO THE ENGINE", "ONTO THE TAPE, FITTED TO WHOLE BARS", "DISC: PLAYED FROM THE CARD (STREAM)", "THE SECOND SOUND: COMES IN WHEN HELD"};
-      say(kSays[load_to_], 1200);
+      say(load_to_ >= kSlot ? "INTO " + load_name(load_to_) + " · ONE OF " + std::string(e_.track(t_).lane[static_cast<size_t>((load_to_ - kSlot) / 1000)]->spec().name) + "'S SAMPLES" : kSays[load_to_], 1200);
     }
     if (i == 2) { g.unlock(); list_select(); }
     return;
@@ -1727,6 +1765,21 @@ void App::list_select() {
       const bool to_second = load_to_ == 3 && tr.second();
       auto* s = to_second ? tr.second() : tr.source();
       if (id.empty()) break;
+      if (load_to_ >= kSlot) {
+        const int where = (load_to_ - kSlot) / 1000, k = (load_to_ - kSlot) % 1000, t = t_;
+        const std::string into = load_name(load_to_);
+        const size_t used = files::memory_in_use(e_);
+        g.unlock();
+        auto got = files::prepare_sample(id, false, files::kMemoryBudget > used ? files::kMemoryBudget - used : 0, 0);
+        g.lock();
+        if (where >= static_cast<int>(e_.track(t).lane.size()) || k >= e_.track(t).lane[static_cast<size_t>(where)]->slots()) break;  // it changed while the file was read
+        if (!got.sample) { say("LOAD FAILED: " + got.error, 2500); break; }
+        e_.track(t).lane[static_cast<size_t>(where)]->put_slot(k, got.sample);
+        const int next = load_first();
+        const bool more = next >= kSlot && next != load_to_ && fresh_slot(next);
+        say(id.substr(id.rfind('/') + 1) + " → " + into + (more ? " · SAMPLE SELECT: " + load_name(next) + " NEXT" : ""), 2200);
+        break;
+      }
       if (load_to_ != 0 && !to_second) { g.unlock(); load_to(id); return; }
       const bool fresh = !to_second && s && s->id() == "empty";
       if (fresh) { if (!e_.replace(t_, 0, "sampler")) { say("NOT ENOUGH DSP FOR A SAMPLER"); break; } s = tr.source(); pos_ = 0; }

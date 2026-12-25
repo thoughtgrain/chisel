@@ -34,7 +34,7 @@ struct Problem { int line = 0; std::string text; };  // text is in capitals, for
 enum class Op : uint8_t {
   Add, Sub, Mul, Div, Pow, Neg, Less, More, Same, And, Or, Not, If,
   Abs, Sqrt, Floor, Round, Min, Max, Limit, SinOf, Semitones, Decibels, Pick, Mix,
-  Sine, Saw, Square, Triangle, Noise, Random, Envelope,
+  Sine, Saw, Square, Triangle, Ramp, Noise, Random, Envelope, Play, Read, Length,
   Lowpass, Highpass, Bandpass, Delay, Smooth, Hold,
   Soft, Hard, Fold, Crush, Glitch, Reverb,
 };
@@ -44,6 +44,7 @@ struct Node {
   int out = 0;
   std::vector<int> in;
   int state = -1, delay = -1, apx = -1, hall = -1;
+  int sample = -1, side = 0;  // which of the file's samples, and 0 both sides, 1 left, 2 right
   bool steady = false;   // the same for a whole period: worked out once
   int line = 0;
 };
@@ -64,6 +65,7 @@ struct Module {
   struct Given { int note = -1, hit = -1, press = -1, held = -1, age = -1, time = -1, tempo = -1, beat = -1, in = -1, left = -1, right = -1; } given;
   struct Loop { int read = 0, write = 0; };       // read: last sample's value of write
   std::vector<Loop> loops;
+  std::vector<std::string> samples;               // the names it gives its samples, in order
   int out = -1, left = -1, right = -1;
   bool stereo = false, shaped = false;            // shaped: it calls envelope()
   int tuning = -1, root = -1, level = -1, mix = -1;
@@ -101,6 +103,7 @@ class Library {
 
  private:
   Library();
+  void built_in();
   std::vector<Entry> entries_;
   std::vector<std::shared_ptr<Module>> kept_;
   std::vector<Preset> factory_, yours_;
