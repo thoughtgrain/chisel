@@ -7,7 +7,7 @@ cd "$(dirname -- "$0")/.."
 [ -f site/dist/index.html ] && [ -f firmware/build/web/magpie.wasm ] || { echo "nothing built" >&2; exit 1; }
 git checkout -q gh-pages
 trap 'git checkout -q main' EXIT
-git merge -q --no-edit main
+git merge -q --no-edit -X theirs main  # the only difference is the ?v= addresses, made again below
 rm -rf spec play listen
 cp -r site/dist spec
 mkdir play listen
