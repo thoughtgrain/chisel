@@ -203,9 +203,9 @@ It has to be the same drop and also more. Two changes, eight bars apart.
 
 ![The bass on its tape: two bars](img/rave-bass-tape.png)
 
-I didn't write its part. **SHIFT + B3** from STEPS is GEN, and turning any knob starts it. PULSES up to 14 out of 16 for a nearly constant line, and it stays in E Phrygian because the track does. Both sounds go through the same GATE, so the acid ducks with the bass.
+I didn't write its part. **SHIFT + B3** from STEPS is GEN, and turning any knob starts it. PULSES up to 11 out of 16 for a busy line with a few holes in it, and it stays in E Phrygian because the track does. Both sounds go through the same GATE, so the acid ducks with the bass.
 
-![GEN on: fourteen pulses out of sixteen](img/rave-gen-acid.png)
+![GEN on: eleven pulses out of sixteen](img/rave-gen-acid.png)
 
 [Listen: the last drop](audio/rave-last-drop.mp3)
 
