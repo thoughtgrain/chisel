@@ -23,6 +23,9 @@ for f in assets/app.js assets/styles.css; do
 done
 bird=$(sha256sum assets/magpie.svg | cut -c1-10)
 sed -i "s#assets/magpie.svg[^\"]*#assets/magpie.svg?v=$bird#g" index.html
+for f in wasi.js magpie.wasm; do  # the page and the program have to match, so an old copy of one is never used with the other
+  sed -i "s#\(['\"]\)$f[^'\"]*\1#\1$f?v=$(sha256sum "play/$f" | cut -c1-10)\1#" play/index.html
+done
 find spec -name '*.html' -exec sed -i "s#spec/favicon.svg[^\"]*#spec/favicon.svg?v=$bird#g" {} +
 git add -A
 git diff --cached --quiet || git commit -qm "Publish: ${1:-the site}"  # the merge alone may have been all of it
