@@ -47,7 +47,9 @@ std::string in_words(const std::string& s) {
 namespace {
 bool nothing(const std::string& s) { return s.empty() || s == "—"; }
 std::string cell_text(const screen::Cell& c) { return c.label.empty() ? "" : in_words(c.label) + " " + (nothing(c.value) ? "not used" : in_words(c.value)); }
+bool list_like(const screen::Model& m) { return m.vis == screen::Model::Vis::List || m.vis == screen::Model::Vis::Song || m.vis == screen::Model::Vis::Name; }
 std::string item_text(const screen::Model& m) {
+  if (m.vis == screen::Model::Vis::Name) return (m.items.empty() ? "" : in_words(m.items[0]) + ", at ") + (m.notes.empty() ? "" : m.notes[0]);
   const auto i = static_cast<size_t>(std::clamp(m.index, 0, std::max(0, static_cast<int>(m.items.size()) - 1)));
   if (i >= m.items.size()) return "";
   std::string s = in_words(m.items[i]);
@@ -60,7 +62,7 @@ std::string page_text(const std::string& p) {
   return slash == std::string::npos ? "" : "page " + p.substr(0, slash) + " of " + p.substr(slash + 1);
 }
 std::string place(const screen::Model& m) {
-  const bool list = m.vis == screen::Model::Vis::List;
+  const bool list = m.vis == screen::Model::Vis::List || m.vis == screen::Model::Vis::Song || m.vis == screen::Model::Vis::Name;
   return std::to_string(m.track) + "|" + m.view + "|" + m.device + "|" + (list ? "list" : m.page) + "|" + (m.vis == screen::Model::Vis::Help ? "help" : "");
 }
 }  // namespace
@@ -73,7 +75,8 @@ std::string Speaker::describe(const screen::Model& m, const std::string& extra) 
   if (!nothing(m.device) && m.device != m.view) head += ", " + in_words(m.device);
   if (m.vis != screen::Model::Vis::List) if (const auto p = page_text(m.page); !p.empty()) head += ", " + p;
   say(head);
-  if (m.vis == screen::Model::Vis::List) say(item_text(m));
+  if (list_like(m)) say(item_text(m));
+  if (m.vis == screen::Model::Vis::Song) say(in_words(m.visual_big));
   if (m.vis == screen::Model::Vis::Help) for (const auto& i : m.items) say(in_words(i));
   if (m.vis == screen::Model::Vis::Text) { say(in_words(m.visual_big)); for (const auto& l : m.visual_lines) say(in_words(l)); }
   say(extra);
@@ -92,7 +95,7 @@ std::string Speaker::describe(const screen::Model& m, const std::string& extra) 
 std::string Speaker::next(const screen::Model& m, const std::string& extra, bool playing, int64_t now, int64_t since_input) {
   std::vector<std::string> cells;
   for (const auto& row : m.rows) for (const auto& c : row) cells.push_back(cell_text(c));
-  const std::string at = place(m), line = m.vis == screen::Model::Vis::List ? item_text(m) : m.vis == screen::Model::Vis::Help ? in_words((m.items.empty() ? "" : m.items.front()) + ". " + (m.items.size() > 1 ? m.items[1] : "")) : "";
+  const std::string at = place(m), line = list_like(m) ? item_text(m) : m.vis == screen::Model::Vis::Help ? in_words((m.items.empty() ? "" : m.items.front()) + ". " + (m.items.size() > 1 ? m.items[1] : "")) : "";
   std::string say;
   bool wait = true;
   if (at != where_) {

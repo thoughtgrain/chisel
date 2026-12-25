@@ -1,6 +1,11 @@
 #include "engine/engine.hpp"
 #include "dsp/scales.hpp"
 
+#if defined(__linux__)
+#include <pthread.h>
+#include <time.h>
+#endif
+
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -55,6 +60,17 @@ void fill_slots(dsp::Device& d, const dsp::Device* was) {
 }
 
 Engine::Engine() {
+#if defined(__linux__)
+  // Whoever holds the lock while the audio waits for it runs at the audio's priority until it lets go. Without
+  // this, Linux may pause the screen halfway through something to write to the card, and the audio waits for both.
+  pthread_mutexattr_t a;
+  pthread_mutexattr_init(&a);
+  if (pthread_mutexattr_setprotocol(&a, PTHREAD_PRIO_INHERIT) == 0) {
+    pthread_mutex_destroy(m_.native_handle());
+    if (pthread_mutex_init(m_.native_handle(), &a) != 0) pthread_mutex_init(m_.native_handle(), nullptr);
+  }
+  pthread_mutexattr_destroy(&a);
+#endif
   modules::Library::get();  // devices from files answer to their names from here on
   main_env_.set(10, 200);
   arp_events_.reserve(256);
@@ -374,6 +390,7 @@ void Engine::src_off(Track& tr, int note) {
   }
 }
 void Engine::src_all_off(Track& tr) {
+  tr.direct.fill(kNoNote);
   tr.finger.fill(false);
   if (auto* s = tr.source()) s->all_off();
   if (auto* s = tr.second()) s->all_off();
@@ -438,6 +455,8 @@ void Engine::play_on(Track& tr, int note, float vel) {
     return;
   }
   src_on(tr, note, vel);
+  if (std::find(tr.direct.begin(), tr.direct.end(), note) == tr.direct.end())
+    if (auto free = std::find(tr.direct.begin(), tr.direct.end(), kNoNote); free != tr.direct.end()) *free = note;
   emit(static_cast<int>(&tr - tracks_.data()), note, vel, true, by_hand_);
 }
 void Engine::play_off(Track& tr, int note) {
@@ -445,7 +464,13 @@ void Engine::play_off(Track& tr, int note) {
   if (!s) return;
   if (playing_ && preroll_ <= 0 && tr.heard.note_first >= 0) tr.heard.note(beat_ - top_);
   for (auto& j : tr.joining) if (j.loose && j.note == note) j.on = j.loose = false;
-  if (tr.arp.on && sequenced(s)) { tr.arp.release(note); return; }
+  // It ends where it began. A scene can switch the arp on or off while a pad is down, and a release that only
+  // reached the arp left the note itself sounding for ever.
+  const auto began = std::find(tr.direct.begin(), tr.direct.end(), note);
+  const bool direct = began != tr.direct.end();
+  if (direct) *began = kNoNote;
+  if (tr.arp.busy() || tr.arp.on) tr.arp.release(note);
+  if (tr.arp.on && sequenced(s) && !direct) return;
   src_off(tr, note);
   emit(static_cast<int>(&tr - tracks_.data()), note, 0, false, by_hand_);
 }
@@ -1081,9 +1106,12 @@ void Engine::apply_modulation(int n) {
       }
     }
   }
-  for (const auto& mc : macros_) {
-    if (mc.value <= 0.0001f) continue;
+  for (auto& tr : tracks_) for (auto& ln : tr.lent) ln.want = 0;
+  for (auto& mc : macros_) {
+    if (mc.value <= 0.0001f) { mc.on_track = -1; continue; }
+    if (mc.on_track < 0) mc.on_track = std::clamp(focus, 0, kTracks - 1);  // where I was when it was pressed: a latched one stays there
     for (const auto& tg : mc.targets) {
+      if (tg.param >= 0 && !tg.device.empty() && (tg.track < 0 || tg.track == mc.on_track)) lend(tracks_[static_cast<size_t>(mc.on_track)], tg.device, std::min(1.0f, mc.value * 2));
       if (tg.param < 0 || tg.device.empty()) continue;
       for (int t = 0; t < kTracks; ++t) {
         if (tg.track >= 0 && tg.track != t) continue;
@@ -1094,23 +1122,90 @@ void Engine::apply_modulation(int n) {
   }
 }
 
+// PERFORM on an effect that's switched off: it's in the chain for as long as the pad is held. What goes in follows
+// the pressure, and what's inside it (an echo) finishes by itself after I let go.
+void Engine::lend(Track& tr, std::string_view id, float want) {
+  for (size_t i = 1; i < tr.lane.size(); ++i) {
+    const auto* d = tr.lane[i].get();
+    if (d->id() != id || !tr.bypass[i]) continue;
+    Lent* at = nullptr;
+    for (auto& ln : tr.lent) if (ln.d == d) at = &ln;
+    if (!at) {
+      int cost = project_cost() + d->spec().cost;
+      for (const auto& tk : tracks_) for (const auto& ln : tk.lent) if (ln.d) cost += ln.cost;
+      if (cost > params::kBudget) return;
+      for (auto& ln : tr.lent) if (!ln.d) { at = &ln; break; }
+      if (!at) return;
+      *at = Lent{d, d->spec().cost, 0, 0, 0};
+    }
+    at->want = std::max(at->want, want);
+  }
+}
+
+void Engine::run_lent(Track& tr, dsp::Device& d, float* l, float* r, int n, const dsp::Ctx& c) {
+  Lent* at = nullptr;
+  for (auto& ln : tr.lent) if (ln.d == &d) at = &ln;
+  if (!at) return;
+  std::array<float, kBlock> wl{}, wr{};
+  const float from = at->send, to = from + std::clamp(at->want - from, -0.2f, 0.2f);  // 15 ms from nothing to all of it
+  at->send = to;
+  for (int s = 0; s < n; ++s) {
+    const float x = dsp::lerp(from, to, static_cast<float>(s + 1) / static_cast<float>(n));
+    wl[static_cast<size_t>(s)] = l[s] * x; wr[static_cast<size_t>(s)] = r[s] * x;
+    l[s] *= 1 - x; r[s] *= 1 - x;
+  }
+  d.process(wl.data(), wr.data(), n, c);
+  at->rung = to > 0 ? 0 : at->rung + n;
+  constexpr int kLongest = 8 * kSr, kFade = kSr / 2;
+  float peak = 0;
+  for (int s = 0; s < n; ++s) {
+    const float out = std::clamp(static_cast<float>(kLongest - at->rung) / static_cast<float>(kFade), 0.0f, 1.0f);
+    const float a = wl[static_cast<size_t>(s)] * out, b = wr[static_cast<size_t>(s)] * out;
+    l[s] += a; r[s] += b;
+    peak = std::max(peak, std::max(std::fabs(a), std::fabs(b)));
+  }
+  at->quiet = to <= 0 && peak < 1e-4f ? at->quiet + n : 0;
+  if (at->quiet > kSr / 2 || at->rung >= kLongest) { d.kill(); *at = Lent{}; }
+}
+
+int Engine::macro_works(int m) const {
+  const auto& tg = macros_[static_cast<size_t>(m)].targets[0];
+  int best = 0;
+  for (int t = 0; t < kTracks; ++t) {
+    if (tg.track >= 0 && tg.track != t) continue;
+    const auto& tr = tracks_[static_cast<size_t>(t)];
+    for (size_t i = 1; i < tr.lane.size(); ++i)
+      if (tr.lane[i]->id() == tg.device) best = std::max(best, !tr.bypass[i] ? 2 : t == focus ? 1 : 0);
+  }
+  return best;
+}
+
 /* ---------------------------------------------------------------- render */
 
 void Engine::render(float* out_l, float* out_r, const float* in_l, const float* in_r, int n) {
-  auto t_start = std::chrono::steady_clock::now();
   std::unique_lock<std::mutex> g(m_, std::try_to_lock);
-  // The UI is in the middle of something, usually for a few microseconds: there's time to wait for it.
-  while (!g.owns_lock() && std::chrono::steady_clock::now() - t_start < std::chrono::microseconds(900)) {
-#if !defined(__wasm__)  // one thread there: nobody to wait for
-    std::this_thread::yield();
-#endif
-    (void)g.try_lock();
+#if defined(__linux__)
+  // The screen is in the middle of something, usually for a few microseconds. The sound card has two periods
+  // (5.8 ms) in hand, so there's time to wait for it.
+  if (!g.owns_lock()) {
+    timespec until{};
+    clock_gettime(CLOCK_REALTIME, &until);
+    until.tv_nsec += 3000000;
+    if (until.tv_nsec >= 1000000000) { until.tv_nsec -= 1000000000; ++until.tv_sec; }
+    if (pthread_mutex_timedlock(m_.native_handle(), &until) == 0) g = std::unique_lock<std::mutex>(m_, std::adopt_lock);
   }
-  if (!g.owns_lock()) {  // still going: one silent period rather than a half-built lane
-    std::memset(out_l, 0, sizeof(float) * static_cast<size_t>(n));
-    std::memset(out_r, 0, sizeof(float) * static_cast<size_t>(n));
+#endif
+  if (!g.owns_lock()) {  // still going: one silent period rather than a half-built lane, down from the last sample so it isn't a click
+    for (int k = 0; k < n; ++k) {
+      const float x = std::max(0.0f, 1.0f - static_cast<float>(k + 1) / 48.0f);
+      out_l[k] = end_l_ * x; out_r[k] = end_r_ * x;
+    }
+    end_l_ = end_r_ = 0;
+    back_in_ = true;
+    late_.fetch_add(1, std::memory_order_relaxed);
     return;
   }
+  auto t_start = std::chrono::steady_clock::now();  // the work, not the wait
   n = std::min(n, kBlock);
   const double beats = static_cast<double>(n) / (60.0 / static_cast<double>(bpm_) * static_cast<double>(kSr)) * (playing_ ? trim_ : 1.0);
   // INPUT CONFIG: gain and which channels, then RECALL keeps the last 25 s of it
@@ -1224,6 +1319,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     c.key = tr.key;
     for (size_t i = tr.second() ? 2 : 1; i < tr.lane.size(); ++i)
       if (!tr.bypass[i]) tr.lane[i]->process(l, r, n, c);
+      else run_lent(tr, *tr.lane[i], l, r, n, c);
     if (tr.tails[0].d) run_tails(tr, l, r, n, c);
     if (tr.joined && n > 0) { tr.seam_l = tr.last_l - l[0]; tr.seam_r = tr.last_r - r[0]; tr.joined = false; }  // carry on from the last sound's final sample, and let the difference die away in 3 ms
     if (std::fabs(tr.seam_l) + std::fabs(tr.seam_r) > 1e-5f)
@@ -1374,6 +1470,8 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   }
   if (playing_ && !counting) beat_ += beats;
   for (auto& tr : tracks_) for (auto& d : tr.lane) d->meter = tr.meter;
+  if (back_in_) { back_in_ = false; for (int k = 0; k < std::min(n, 48); ++k) { const float x = static_cast<float>(k) / 48.0f; out_l[k] *= x; out_r[k] *= x; } }
+  if (n > 0) { end_l_ = out_l[n - 1]; end_r_ = out_r[n - 1]; }
   float used = std::chrono::duration<float>(std::chrono::steady_clock::now() - t_start).count();
   float period = static_cast<float>(n) / kSr;
   load_.store(load_.load() * 0.95f + 0.05f * used / period);
@@ -1830,18 +1928,41 @@ void Engine::change_scene(int i, double at) {
 /* ---------------------------------------------------------------- SONG */
 
 void Engine::song_start() {
-  song_pos_ = 0;
-  song_left_ = song.empty() ? 0 : song[0].bars;
+  song_pos_ = std::clamp(song_begin, 0, std::max(0, static_cast<int>(song.size()) - 1));
+  if (!song_loop) song_begin = 0;  // the next PLAY is from the top again
+  song_jump_ = -1;
+  song_left_ = song.empty() ? 0 : song[static_cast<size_t>(song_pos_)].bars;
   cued_scene_ = -1;
-  if (!song.empty()) recall_scene(song[0].scene);
+  if (!song.empty()) recall_scene(song[static_cast<size_t>(song_pos_)].scene);
 }
 void Engine::song_bar(double at) {  // a bar has gone by
-  if (--song_left_ > 0) return;
-  if (++song_pos_ >= static_cast<int>(song.size())) { song_pos_ = 0; stop(); return; }  // the end
+  if (--song_left_ > 0 && song_jump_ < 0) return;
+  if (song_jump_ >= 0 && song_jump_ < static_cast<int>(song.size())) song_pos_ = song_jump_;
+  else if (!song_loop) ++song_pos_;
+  song_jump_ = -1;
+  if (song_pos_ >= static_cast<int>(song.size())) { song_pos_ = 0; stop(); return; }  // the end
   song_left_ = song[static_cast<size_t>(song_pos_)].bars;
   change_scene(song[static_cast<size_t>(song_pos_)].scene, at);
   top_ = std::floor((at + 1e-9) / 4.0) * 4.0;
   for (auto& tr : tracks_) if (tr.from < top_) { tr.from = top_; tr.lock_k = -1; tr.heard.forget(); }  // the same scene twice still starts again
+}
+void Engine::song_jump(int part) {
+  if (part < 0 || part >= static_cast<int>(song.size())) return;
+  if (!playing_) { song_on = true; song_begin = part; return; }
+  if (!song_on) { song_on = true; song_left_ = 1; song_pos_ = part; }
+  cued_scene_ = -1;
+  song_jump_ = part;
+}
+void Engine::song_edit(int at, bool gone) {
+  if (song_pos_ > at || (gone && song_pos_ == at && song_pos_ >= static_cast<int>(song.size()))) song_pos_ = std::max(0, song_pos_ + (gone ? -1 : 1));
+  if (song_jump_ >= static_cast<int>(song.size())) song_jump_ = -1;
+  if (song.empty()) { song_on = song_loop = false; song_left_ = 0; }
+}
+float Engine::song_seconds(bool left) const {
+  double beats = 0;
+  for (size_t i = 0; i < song.size(); ++i) if (!left || static_cast<int>(i) > song_pos_) beats += song[i].bars * 4.0;
+  if (left) beats += std::max(0.0, song_left_ * 4.0 - (beat_ - std::floor(beat_ / 4) * 4));
+  return static_cast<float>(beats * 60.0 / static_cast<double>(bpm_));
 }
 void Engine::song_at(double beat) {  // told where to be by an outside clock: the part that's playing there
   int bar = static_cast<int>(beat / 4), start = 0;
@@ -1860,6 +1981,7 @@ void Engine::song_at(double beat) {  // told where to be by an outside clock: th
 
 void Engine::cue_scene(int i) {
   if (!scenes_[static_cast<size_t>(i)].stored) return;
+  song_on = false;  // I asked for this one, so it goes round; the song waits until I go back to it
   if (!playing_) { recall_scene(i); return; }
   cued_scene_ = i;
 }

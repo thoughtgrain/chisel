@@ -124,12 +124,12 @@ void App::behind(dsp::Visual& v, const dsp::Scope& s) {
 
 void App::scan_mains() {
   mains_.clear();
-  for (const auto& n : kMains) mains_.push_back({n.name, n.says, n.t});
+  for (const auto& n : kMains) mains_.push_back({n.name, n.says, n.t, ""});
   const size_t built_in = mains_.size();
   for (const auto& f : files::list_dir(files::presets_dir(), ".main")) {
     if (f.back() == '/') continue;
     std::istringstream in(files::load_text(files::presets_dir() + "/" + f));
-    MainPreset p{f.substr(0, f.rfind('.')), "YOURS", {}};
+    MainPreset p{f.substr(0, f.rfind('.')), "YOURS", {}, f};
     std::string line, key;
     auto num = [](std::istream& s, float& x, float scale, float lo, float hi) { float v; if (s >> v) x = std::clamp(v * scale, lo, hi); };
     while (std::getline(in, line)) {
@@ -169,7 +169,7 @@ void App::open_main_presets() {  // engine lock held
   auto line = [&](std::string name, std::string note) { list_.items.push_back(name); list_.ids.push_back(std::move(name)); list_.notes.push_back(std::move(note)); list_.flags.push_back(0); };
   line("SAVE THIS AS NEW", "");
   for (size_t i = 0; i < mains_.size(); ++i) { line(mains_[i].name, mains_[i].says); if (mains_[i].name == e_.main_name) { list_.index = static_cast<int>(i) + 1; list_.flags.back() = 1; } }
-  main_was_ = std::make_unique<MainPreset>(MainPreset{e_.main_name, "", e_.main_tone});
+  main_was_ = std::make_unique<MainPreset>(MainPreset{e_.main_name, "", e_.main_tone, ""});
   say("TURN TO HEAR THEM · PUSH KEEPS · B1 BACK", 1500);
 }
 
@@ -186,18 +186,18 @@ void App::end_main(bool keep) {  // engine lock held
   for (auto& k : knob_) k = Pickup{};
 }
 
-void App::save_main() {  // engine lock held
-  const std::string file = files::free_name(files::presets_dir(), "MAIN-", ".main"), name = file.substr(0, file.rfind('.'));
+void App::save_main(const std::string& name) {  // engine lock held
+  const std::string file = name + ".main";
   const auto& t = e_.main_tone;
   std::ostringstream o;
-  o << "# What MAIN does to the whole mix, saved on the unit. Change the name to anything up to 14 letters.\nname " << name << "\n# dB at 100, 300, 1k, 3k and 10k\neq";
+  o << "# What MAIN does to the whole mix, saved on the unit.\nname " << name << "\n# dB at 100, 300, 1k, 3k and 10k\neq";
   for (float x : t.eq) o << " " << std::lround(x * 10) / 10.0;
   o << "\namount " << std::lround(t.amount * 100) << "\nbass " << std::lround(t.bass * 100) << "\nwidth " << std::lround(t.width * 100) << "\nwarmth " << std::lround(t.warmth * 100) << "\nott " << std::lround(t.ott * 100) << "\nott_time " << std::lround(t.ott_time * 100) << "\nott_color " << std::lround(t.ott_color * 100) << "\n";
   const bool ok = files::save_text(files::presets_dir() + "/" + file, o.str());
   list_ = ListState{};
   end_main(true);
   if (ok) { e_.main_name = name; scan_mains(); }
-  say(ok ? "SAVED " + name + " · RENAME IT IN THE FILE" : "CAN'T WRITE TO THE CARD", 2200);
+  say(ok ? "SAVED " + name : "CAN'T WRITE TO THE CARD", 2200);
 }
 
 // The EQ page every sound has, wherever I am.

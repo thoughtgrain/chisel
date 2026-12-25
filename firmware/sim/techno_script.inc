@@ -1,6 +1,6 @@
 // the second song: a break cut up over a techno kick, E Phrygian at 138
 auto engine_is = [&](const char* name, const char* shot = nullptr) { if (h.app.model().view != "SOUND") h.press(Button::Sample); h.calm(); if (h.app.model().vis != screen::Model::Vis::List) h.press(Button::B3); h.wait(0.3); h.choose(name, false); h.wait(0.2); if (shot) h.shot(shot); h.press(Button::EncoderPush); h.wait(0.3); };
-auto steps_view = [&] { for (int k = 0; k < 3 && h.app.model().view != "STEP"; ++k) h.press(Button::Seq); h.calm(); };
+auto steps_view = [&] { for (int k = 0; k < 3 && h.app.model().view.find("STEP") == std::string::npos; ++k) h.press(Button::Seq); h.calm(); };
 auto scenes = [&] { for (int k = 0; k < 3 && h.app.model().view != "SCENES"; ++k) h.press(Button::Seq); h.calm(); };
 auto mix_view = [&] { h.press(Button::Mute); for (int k = 0; k < 4 && h.app.model().view != "MIX"; ++k) h.press(Button::B1); h.calm(); };
 auto mute = [&](std::vector<int> ts) { mix_view(); for (int t : ts) { track(t); h.press(Button::B3); h.calm(); } };

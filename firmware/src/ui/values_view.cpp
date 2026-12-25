@@ -1,7 +1,7 @@
-// VALUES (STEPS, B3 twice): one setting across the sixteen steps, to see and to edit. It can be the
+// VALUES (STEPS, B3): one setting across the sixteen steps, to see and to edit. It can be the
 // notes' (VEL, LENGTH...), the sound's, or any effect's on the track.
 //
-//   K1, B1 B2     which setting
+//   K1, B3        which setting
 //   pads, ENCODER which step. A pad never adds a step or takes one away here
 //   K2            that step's value
 //   K3            the value the other steps have
@@ -71,7 +71,7 @@ void App::value_step(int dir) {
   const auto all = values();
   const auto now = value_now();
   const int at = static_cast<int>(std::find(all.begin(), all.end(), now) - all.begin());
-  value_ = all[static_cast<size_t>(std::clamp(at + dir, 0, static_cast<int>(all.size()) - 1))];
+  value_ = all[static_cast<size_t>((at + dir + static_cast<int>(all.size())) % static_cast<int>(all.size()))];
   for (auto& k : knob_) k = Pickup{};
 }
 
@@ -153,7 +153,6 @@ void App::value_model(screen::Model& m) {
   m.view = "VALUES";
   m.device = std::string(d ? (voice >= 0 ? params::kStrikeVoices[voice].name : d->spec().name) : "NOTES") + " " + label;
   m.page = pat.length > engine::kPageSteps ? std::to_string(step_page_ * engine::kPageSteps + 1) + "-" + std::to_string(std::min(pat.length, (step_page_ + 1) * engine::kPageSteps)) : "";
-  m.b = {n > 0 ? "BEFORE" : "—", n + 1 < static_cast<int>(all.size()) ? "NEXT" : "—", "SET SOUND"};
   m.right = m.page.empty() ? std::to_string(n + 1) + "/" + std::to_string(all.size()) : m.page;
   m.page.clear();
   m.vis = screen::Model::Vis::Values;

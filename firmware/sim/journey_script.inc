@@ -37,7 +37,7 @@ h.press(Button::B3); h.press(Button::B2); h.dial(1, 0, "20"); h.calm(); h.shot("
 h.dial(0, 0, "TIMBRE"); for (auto [p, v] : {std::pair{1, "1.4"}, {4, "0.6"}, {7, "1.9"}, {14, "0.5"}}) { h.pad(p); h.dial(0, 1, v); } h.calm(); h.shot("keys-drawn"); h.press(Button::B3);
 h.press(Button::Sample); h.calm(); to_page("EQ"); h.dial(1, 0, "250"); h.calm(); h.pad_on(9); h.wait(0.4); h.shot("keys-eq"); h.pad_off(9); h.wait(0.3);
 h.press(Button::KnobFx); h.calm(); to_effect("ECHO"); preset("DOTTED PING", "echo-presets");
-h.press(Button::Seq); h.calm(); if (h.app.model().view != "STEP") h.press(Button::Seq); h.pad_on(14); h.wait(0.4); h.dial(1, 1, "75"); h.shot("echo-one-step"); h.pad_off(14); h.wait(0.3);
+h.press(Button::Seq); h.calm(); if (h.app.model().view.find("STEP") == std::string::npos) h.press(Button::Seq); h.pad_on(14); h.wait(0.4); h.dial(1, 1, "75"); h.shot("echo-one-step"); h.pad_off(14); h.wait(0.3);
 h.record("3-keys", 4);
 // 5. strings, leaned on
 track(4); h.press(Button::Sample); h.pad(1); sound("PADS", "SOFT STRINGS", "strings");

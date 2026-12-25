@@ -97,7 +97,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -128,6 +128,8 @@ class App {
   void step_through(int dir);  // the ENCODER and −/+: pages, the chain, steps, scenes, tracks
   void set_view(View v);
   void set_track(int t);
+  void sound_first();
+  void bank_to_sound();
   void say(std::string s, int64_t ms = 1500);
   void explain(const std::string& id, const std::string& title);  // HELP: takes the lock
   bool shift() const { return held_[static_cast<size_t>(surface::Button::Shift)]; }
@@ -248,6 +250,11 @@ class App {
   std::map<std::string, int> phantoms_;     // what was left out, counted for last-run.log
   struct Reading { int last = -1, held = -1, dir = 0; int64_t at = -100000; };
   std::array<Reading, 4> readings_{};       // K1-K3 and the fader
+  struct Light { int vel = 0; int64_t at = -100000; };
+  std::array<Light, 16> light_{};           // a hit too light to count, until pressure says there was a finger behind it
+  std::array<int, 16> perform_on_{};        // PERFORM: a pad that's down, and what it holds (0 nothing, 1 a macro or an action, 2 FLEX), wherever I am when it comes up
+  int perform_t_ = 0;
+  void let_go_of_perform(int pad);
   std::array<bool, 16> pad_out_{};          // pads whose hit was left out: so is the rest of it
   std::array<bool, surface::kButtonCount> pressed_{};  // a release with no press before it is nothing
   int64_t bank_at_ = 0, push_at_ = 0, shook_at_ = -100000, fx_at_ = 0;  // the last: when a pad was last hit or let go
@@ -320,7 +327,7 @@ class App {
   // Presets (preset_view.cpp): the list plays each one as it's turned to.
   void open_presets();
   // MAIN (ui/main_view.cpp): the whole mix
-  struct MainPreset { std::string name, says; dsp::MainTone tone; };
+  struct MainPreset { std::string name, says; dsp::MainTone tone; std::string file{}; };  // file: empty for the ones that came with it
   std::vector<MainPreset> mains_;
   std::unique_ptr<MainPreset> main_was_;  // while the list is open: what to go back to
   float* main_value(int i, float* lo, float* hi);
@@ -335,7 +342,7 @@ class App {
   void open_main_presets();
   void hear_main();
   void end_main(bool keep);
-  void save_main();
+  void save_main(const std::string& name);
   int eq_page(const dsp::Device* d) const;  // -1: it has none
   bool on_eq(const dsp::Device* d) const;
   void open_eq();
@@ -348,7 +355,43 @@ class App {
   void hear_preset();
   void keep_preset();                   // whatever's playing stays, with one undo back to what was there
   void apply_preset(const modules::Preset& p, int pos);
-  void save_preset();
+  void save_preset(const std::string& name);
+  // Naming (name_view.cpp)
+  struct Naming {
+    enum class What { SaveProject, RenameProject, SavePreset, RenamePreset, SaveMain, RenameMain } what = What::SaveProject;
+    std::string text, from;  // from: the file or folder being renamed
+    size_t at = 0;
+    bool fresh = false;      // nobody's touched it: the first turn starts over
+    size_t most = 16;
+    std::string old{};
+  } name_;
+  void open_name(Naming::What what, std::string text, std::string from);
+  void name_turn(int by);
+  void name_knob(float pos01);
+  void name_move(int by);
+  void name_delete();
+  void name_done();
+  void name_model(screen::Model& m);
+  void rename_selected();
+  void save_project_as(const std::string& name);
+  // The song, and SEQ held (song_view.cpp)
+  void go_to_scene(int s);
+  bool picking_scene() const;
+  bool pick_scene(const surface::Event& ev, int64_t now);
+  void open_song();
+  void close_song();
+  void song_add(int s);
+  void song_button(int i);
+  void song_push();
+  void song_knob(int k, float pos01);
+  std::optional<KnobTarget> song_target(int k);
+  void song_model(screen::Model& m);
+  std::string scene_text() const;
+  int song_sel_ = 0;                  // the part under the cursor; one past the last is + ADD
+  bool seq_steps_ = false;            // SEQ held: SAMPLE or KNOB FX said what the steps should show
+  void steps_of(bool effects);
+  bool quick_used_ = false;           // SEQ held: a scene was picked, so letting go does nothing more
+  std::array<bool, 16> quick_pad_{};  // pads that went down picking one
   void set_view_quietly();
   void scan_modules();                  // reads MAGPIE/modules and MAGPIE/presets
   int preset_pos_ = 0;
@@ -488,6 +531,13 @@ class App {
   int rec_src_ = 0;      // RECORD: what the next take records (engine::kFrom...)
   // STEPS: page of 16, the step pad held for locks
   int step_page_ = 0, held_step_ = -1;
+  int follow_ = 3;                   // STEPS FOLLOW, in METRONOME: which of the waits below, 0 for never
+  static constexpr std::array<int, 5> kFollowWait{0, 0, 2000, 4000, 8000};
+  bool busy_with_steps() const { return now_ - step_touch_at_ < kFollowWait[static_cast<size_t>(follow_)]; }
+  int64_t step_touch_at_ = -100000;  // the last time a step, or what the knobs change in one, was touched
+  int64_t flip_at_ = -100000; int flip_from_ = -1;  // when following last turned the page, and from which
+  void follow_steps();
+  bool following() const;
   int step_more_ = 0;  // B3 MORE: 1 = RATCHET CHORD ACCENT / STEPS SPEED SWING, 2 = PRESSURE
   bool take_open_ = false; // a take is running on: say so when it ends
   bool held_edited_ = false;

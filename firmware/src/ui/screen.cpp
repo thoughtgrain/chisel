@@ -412,7 +412,7 @@ void lane_boxes(Canvas& c, const Model& m) {
 }
 
 void list(Canvas& c, const Model& m) {
-  const int rows = 5, rh = 16;
+  const int rh = 16, rows = std::clamp((kParamsY - kVy) / rh, 1, 5);  // four with the chain above it: a fifth would be under the settings
   int n = static_cast<int>(m.items.size());
   int start = std::clamp(m.index - 2, 0, std::max(0, n - rows));
   for (int k = 0; k < rows && start + k < n; ++k) {
@@ -457,6 +457,55 @@ void cells(Canvas& c, const Model& m, int count, int per_row) {
     if (st == 3) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
   }
   if (!m.tag.empty()) text::draw(c, kVx + kVw - text::width(Font::Value, m.tag), kVy + kVh - 26, m.tag, P::kDim, Font::Value);
+}
+
+// The song: its parts in a row, the one playing filled in, the one under the cursor boxed, and the whole of it as a line below.
+void song(Canvas& c, const Model& m) {
+  const int n = static_cast<int>(m.items.size()), show = 6, w = kVw / show;
+  const int first = std::clamp(m.index - 2, 0, std::max(0, n - show));
+  text::draw(c, kVx, kVy, fit(m.visual_big, 42), P::kInk, Font::Label);
+  for (int k = 0; k < show && first + k < n; ++k) {
+    const auto i = static_cast<size_t>(first + k);
+    const Rect r{kVx + k * w + 1, kVy + 21, w - 4, 42};
+    const bool playing = m.flags[i] & 1, next = m.flags[i] & 2, add = i + 1 == m.items.size();
+    if (playing) c.fill(r, P::kInk); else rect_outline(c, r, add ? P::kFaint : P::kDim);
+    if (static_cast<int>(i) == m.index) for (int e = 1; e <= 2; ++e) rect_outline(c, {r.x - e, r.y - e, r.w + 2 * e, r.h + 2 * e}, P::kInk);
+    const uint32_t ink = playing ? P::kBg : P::kInk;
+    if (add) { text::draw(c, r.x + (r.w - text::width(Font::Label, "+ ADD")) / 2, r.y + 13, "+ ADD", P::kInk, Font::Label); continue; }
+    text::draw(c, r.x + (r.w - text::width(Font::Value, m.items[i])) / 2, r.y + 1, m.items[i], ink, Font::Value);
+    const std::string bars = next ? "NEXT" : m.notes[i];
+    text::draw(c, r.x + (r.w - text::width(Font::Label, bars)) / 2, r.y + 25, bars, ink, Font::Label);
+  }
+  int total = 0;
+  for (size_t i = 0; i + 1 < m.flags.size(); ++i) total += m.flags[i] >> 2;
+  if (!total) return;
+  const int y = kVy + 72;
+  int at = 0;
+  for (size_t i = 0; i + 1 < m.flags.size(); ++i) {
+    const int bars = m.flags[i] >> 2, x0 = kVx + at * kVw / total, x1 = kVx + (at + bars) * kVw / total;
+    c.fill({x0, y, std::max(1, x1 - x0 - 2), 5}, static_cast<int>(i) == m.index ? P::kDim : P::kFaint);
+    at += bars;
+  }
+  const int to = static_cast<int>(m.vals[0] * static_cast<float>(kVw));
+  if (to > 0) { c.fill({kVx, y + 1, to, 3}, P::kInk); c.fill({kVx + to - 1, y - 3, 3, 11}, P::kInk); }
+}
+
+// Naming: what it's called so far, and the letters either side of this one.
+void naming(Canvas& c, const Model& m) {
+  const std::string& s = m.items.empty() ? m.visual_big : m.items[0];
+  const int cw = text::cell_width(Font::Value), x0 = kVx + 4, y = kVy + 8;
+  const bool fresh = !m.flags.empty() && m.flags[0];
+  if (fresh) c.fill({x0 - 4, y - 2, static_cast<int>(s.size()) * cw + 8, text::cell_height(Font::Value) + 4}, P::kInk);  // chosen, all of it: the first letter replaces it
+  for (size_t i = 0; i < s.size(); ++i) text::draw(c, x0 + static_cast<int>(i) * cw, y, std::string(1, s[i]), fresh ? P::kBg : P::kInk, Font::Value);
+  if (!fresh) c.fill({x0 + m.index * cw, y + text::cell_height(Font::Value) + 1, cw - 1, 3}, P::kInk);
+  const int lw = kVw / 13, ly = kVy + 52;
+  for (size_t k = 0; k < m.visual_big.size() && k < 13; ++k) {
+    const int x = kVx + static_cast<int>(k) * lw;
+    const char ch = m.visual_big[k];
+    if (k == 6) c.fill({x, ly - 2, lw, 22}, P::kInk);
+    if (ch == ' ') { if (k == 6 || (m.index < static_cast<int>(s.size()))) c.fill({x + lw / 2 - 5, ly + 13, 10, 2}, k == 6 ? P::kBg : P::kDim); continue; }
+    text::draw(c, x + (lw - text::cell_width(Font::Label)) / 2, ly, std::string(1, ch), k == 6 ? P::kBg : P::kDim, Font::Label);
+  }
 }
 
 // STEP view's grid: every row of 16 at once. A mark above the selected column and
@@ -597,7 +646,12 @@ void bars(Canvas& c, const Model& m, int count, bool labels) {
     int hh = static_cast<int>(std::clamp(m.vals[static_cast<size_t>(i)], 0.0f, 1.0f) * static_cast<float>(kVh - 22));
     c.fill({kVx + i * bw + 6, kVy + kVh - 18 - (kVh - 22), bw - 12, kVh - 22}, P::kFaint);
     c.fill({kVx + i * bw + 6, kVy + kVh - 18 - hh, bw - 12, hh}, i == m.index ? P::kInk : P::kDim);
-    if (labels && i < static_cast<int>(m.items.size())) text::draw(c, kVx + i * bw + 6, kVy + kVh - 16, fit(m.items[static_cast<size_t>(i)], static_cast<size_t>(bw / 7)), P::kDim, Font::Label);
+    const int works = m.vis == Model::Vis::Macros && i < static_cast<int>(m.flags.size()) ? m.flags[static_cast<size_t>(i)] : 1;
+    if (m.vis == Model::Vis::Macros) {  // on already: a full line on top. Not in this chain: struck out
+      if (works == 2) c.fill({kVx + i * bw + 6, kVy + 1, bw - 12, 2}, P::kInk);
+      if (works == 0) { c.fill({kVx + i * bw + 5, kVy + 4, bw - 10, kVh - 22}, P::kBg); c.fill({kVx + i * bw + 8, kVy + kVh / 2 - 8, bw - 16, 2}, P::kFaint); }
+    }
+    if (labels && i < static_cast<int>(m.items.size())) text::draw(c, kVx + i * bw + (m.vis == Model::Vis::Macros ? 1 : 6), kVy + kVh - 16, fit(m.items[static_cast<size_t>(i)], static_cast<size_t>(bw / 7)), i == m.index ? P::kInk : works ? P::kDim : P::kFaint, Font::Label);
   }
 }
 
@@ -667,6 +721,8 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Lane: lane_boxes(c, m); return;
     case Model::Vis::List: list(c, m); return;
     case Model::Vis::Scenes: cells(c, m, 16, 4); return;
+    case Model::Vis::Song: song(c, m); return;
+    case Model::Vis::Name: naming(c, m); return;
     case Model::Vis::Steps: cells(c, m, 16, 16); return;
     case Model::Vis::Grid: step_grid(c, m); return;
     case Model::Vis::Press: press_curve(c, m); return;
@@ -842,7 +898,7 @@ bool goes_large(const Model& m) {
   using V = Model::Vis;
   if (!m.large) return false;
   if (m.vis == V::List) return m.rows[0][0].label.empty() || m.view != m.device;
-  return m.vis != V::Help && m.vis != V::Text && m.vis != V::Grid && m.vis != V::Values && m.vis != V::Scenes && m.vis != V::Steps;  // those are the picture
+  return m.vis != V::Help && m.vis != V::Text && m.vis != V::Grid && m.vis != V::Values && m.vis != V::Scenes && m.vis != V::Steps && m.vis != V::Song && m.vis != V::Name;  // those are the picture
 }
 }  // namespace
 

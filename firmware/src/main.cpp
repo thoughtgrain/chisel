@@ -1,10 +1,11 @@
 // MAGPIE on the device.
 //
-// Three threads:
+// The threads that matter:
 //   audio (SCHED_FIFO, off core 0): read the input, render the engine, write
 //          the output, one 128-frame period (2.9 ms) at a time
 //   UI    (this thread, core 0): wait on the panel's rawmidi port with a 50 ms
-//          timeout, which is also the 20 fps frame clock for the SPI screen
+//          timeout, which is also the 20 fps frame clock. Another thread sends each picture
+//          to the SPI screen, so pads never wait for it
 //   MIDI  (core 0): the TRS jacks and USB MIDI, polled every millisecond. Incoming
 //          messages go to the App's MIDI router with the engine lock held; the
 //          engine's outgoing notes and clock are drained to the ports.
@@ -201,7 +202,9 @@ int main() {
   }
   std::fprintf(stderr, "magpie: running. Hold SHIFT + STOP for 1 s to exit.\n");
 
-  int64_t next_frame = now_ms();
+  int64_t next_frame = now_ms(), next_glitch_look = 0;
+  std::array<int, 3> glitches{};
+  int glitch_lines = 0;
   // If the screen and buttons ever stop answering for a minute, leave: the launcher starts
   // Akai's OS again, so the unit is never stuck here.
   std::atomic<int64_t> alive{now_ms()};
@@ -232,6 +235,23 @@ int main() {
       inbox_cv.notify_one();
     }
   });
+  // Sending a picture to the panel takes tens of milliseconds, and a pad hit meanwhile used to wait for it. It has a
+  // thread of its own now: front and to_send are its while sending is set, and this thread's otherwise.
+  std::atomic<bool> sending{false}, send_run{true};
+  magpie::display::Rect to_send{};
+  std::mutex send_m;
+  std::condition_variable send_cv;
+  std::thread sender([&] {
+    std::unique_lock lk(send_m);
+    while (true) {
+      send_cv.wait(lk, [&] { return sending.load(std::memory_order_acquire) || !send_run; });
+      if (!sending.load(std::memory_order_acquire)) return;
+      lk.unlock();
+      screen_out->present(front, to_send);
+      sending.store(false, std::memory_order_release);
+      lk.lock();
+    }
+  });
   while (!g_stop && !app.quit_requested()) {
     alive.store(now_ms());
     int wait = static_cast<int>(std::max<int64_t>(0, next_frame - now_ms()));
@@ -246,14 +266,30 @@ int main() {
     int64_t t = now_ms();
     app.tick(t);
     if (power.pressed()) app.power_pressed();
+    if (t >= next_glitch_look) {  // for last-run.log: what was heard as a click, and which kind
+      next_glitch_look = t + 2000;
+      const std::array<int, 3> seen{engine.late(), pcm_out ? pcm_out->xruns() : 0, pcm_in ? pcm_in->xruns() : 0};
+      if (seen != glitches && glitch_lines++ < 200) std::fprintf(stderr, "magpie: %lld s · the sound was held up: %d by the screen, %d by the output, %d by the input · DSP %d%%\n", static_cast<long long>((t - shown) / 1000), seen[0], seen[1], seen[2], static_cast<int>(engine.load() * 100));
+      glitches = seen;
+    }
     if (t >= next_frame) {
-      magpie::screen::render(back, app.model());
-      auto dirty = magpie::display::diff(back, front);
-      if (!dirty.empty()) { screen_out->present(back, dirty); front = back; }
+      if (!sending.load(std::memory_order_acquire)) {
+        magpie::screen::render(back, app.model());
+        const auto dirty = magpie::display::diff(back, front);
+        if (!dirty.empty()) {
+          front = back; to_send = dirty;
+          sending.store(true, std::memory_order_release);
+          { std::lock_guard lk(send_m); }
+          send_cv.notify_one();
+        }
+      }
       next_frame = t + 50;
     }
   }
 
+  { std::lock_guard lk(send_m); send_run = false; }
+  send_cv.notify_one();
+  sender.join();
   panel_run = false;
   panel.join();
   run.store(false);

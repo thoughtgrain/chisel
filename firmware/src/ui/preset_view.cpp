@@ -234,7 +234,7 @@ void App::keep_preset() {  // engine lock held
   for (auto& k : knob_) k = Pickup{};
 }
 
-void App::save_preset() {  // engine lock held
+void App::save_preset(const std::string& name) {  // engine lock held
   auto& tr = e_.track(t_);
   const auto pos = static_cast<size_t>(preset_pos_);
   if (pos >= tr.lane.size()) return;
@@ -254,11 +254,9 @@ void App::save_preset() {  // engine lock held
       }
   };
   auto& d = *tr.lane[pos];
-  std::string stem = caps(std::string(d.id()));
-  stem = stem.substr(0, stem.find('.'));
-  const std::string file = files::free_name(files::presets_dir(), stem + "-", ".preset"), name = file.substr(0, file.rfind('.'));
+  const std::string file = name + ".preset";
   std::ostringstream o;
-  o << "# A sound saved on the unit. Change the name to anything up to 20 letters.\nfrom " << d.id() << "\nname " << name << "\n";
+  o << "# A sound saved on the unit.\nfrom " << d.id() << "\nname " << name << "\n";
   settings(o, d);
   if (d.has_touch()) for (int i = 0; i < dsp::kTouchParams; ++i) { if (i == dsp::kInto && d.id() == "strike") continue; o << "touch " << kTouch[i] << " " << (i == dsp::kInto ? dsp::kIntoNames[dsp::pick(d.touch[0], dsp::kIntoCount)] : std::to_string(static_cast<int>(std::lround(d.touch[static_cast<size_t>(i)] * 100)))) << "\n"; }
   if (pos == 0) {
@@ -274,7 +272,7 @@ void App::save_preset() {  // engine lock held
   modules::Library::get().scan_presets(files::presets_dir());
   preset_was_.reset();
   list_ = ListState{};
-  say(ok ? "SAVED " + name + " · RENAME IT IN THE FILE" : "CAN'T WRITE TO THE CARD", 2200);
+  say(ok ? "SAVED " + name : "CAN'T WRITE TO THE CARD", 2200);
 }
 
 }  // namespace magpie

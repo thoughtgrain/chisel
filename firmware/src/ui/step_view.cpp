@@ -4,9 +4,11 @@
 //   pads 1-16     the steps on this page: tap to add or take away. Dark is empty, bright plays
 //   hold one      the knobs change that step only, whatever they were set to do; tap a later
 //                 step meanwhile and the note lasts until there. Stopped, it sounds while held
-//   K1-K3         the settings I was just shaping, on SOUND or EFFECTS; with B3, the step's note
-//   B1 B2         PAGE - and +, as on SOUND
-//   B3            what the knobs set: SOUND, NOTE, or VALUES (values_view.cpp)
+//   B1 B2 B3      what the knobs change, the one that's lit: NOTE (the step's), the sound, or VALUES
+//                 (values_view.cpp). The lit one again turns its page; the sound's go on into the effects that are on
+//   the title     whose it is: ALL STEPS, or STEP 5 ONLY
+//   playing       the pads and the grid follow, sixteen at a time, until I touch a step or a knob; some
+//                 seconds after I've stopped they follow again (STEPS FOLLOW, in METRONOME, says how many)
 //   ENCODER       the step before or after; push toggles it; held, it holds the step
 //   - / +         the 16 steps before or after; + twice on the last ones adds 16, ERASE + - takes 16 off
 //   hold SAMPLE   the pads play the sound: what I play is what the next step writes
@@ -212,6 +214,11 @@ void App::step_pad(int p, bool down, bool push) {
     return;
   }
   auto& pat = tr.pattern;
+  if (down) {  // the page turned as the finger came down: it was aimed at the one before
+    if (!push && flip_from_ >= 0 && now_ - flip_at_ < 200) step_page_ = flip_from_;
+    flip_from_ = -1;
+  }
+  step_touch_at_ = now_;
   const int idx = step_page_ * engine::kPageSteps + p - 1, by = push ? 17 : p;
   const auto row = static_cast<size_t>(step_row());
   if (!down) {
@@ -309,6 +316,10 @@ std::optional<App::KnobTarget> App::step_knob_target(int col) {
 }
 
 void App::step_knob(int col, float pos01, float delta) {
+  if (std::fabs(delta) > 0) {
+    if ((step_note_ || step_vals_) && follow_ && !busy_with_steps()) step_page_ = step_sel_ / engine::kPageSteps;  // back to the step it changes
+    step_touch_at_ = now_;
+  }
   auto& tr = e_.track(t_);
   auto* src = tr.source();
   if (!step_sequenced()) return;
@@ -412,6 +423,7 @@ void App::step_knob(int col, float pos01, float delta) {
 }
 
 void App::step_encoder(int delta) {
+  step_touch_at_ = now_;
   auto& tr = e_.track(t_);
   if (!step_sequenced()) { say("NO STEPS ON THIS TRACK", 900); return; }
   if (borrowed(now_)) {  // SAMPLE held: the drum, or the note a step will write
@@ -489,21 +501,63 @@ void App::step_b(int i) {
     return;
   }
   if (sh) { gen_page_ = true; step_edit_ = false; return; }
-  if (i == 2) {  // SOUND, NOTE, VALUES
-    if (step_vals_) step_vals_ = false;
-    else if (step_note_) { step_note_ = false; step_vals_ = true; }
-    else step_note_ = true;
+  if (i == 0) {
+    if (step_note_) step_more_ = (step_more_ + 1) % 3;
+    else { step_note_ = true; step_vals_ = false; step_more_ = 0; }
     return;
   }
-  const int dir = i == 0 ? -1 : 1;
-  if (step_vals_) { value_step(dir); return; }
-  if (step_note_) { step_more_ = (step_more_ + dir + 3) % 3; return; }
+  if (i == 2) {
+    if (step_vals_) value_step(1);
+    else { step_vals_ = true; step_note_ = false; }
+    return;
+  }
+  if (step_note_ || step_vals_) { step_note_ = step_vals_ = false; return; }
   auto* d = dev();
-  const int n = dev_pages(d);
-  page_[page_key(d)] = ((std::min(page(d), n - 1) + dir) % n + n) % n;
+  if (page(d) + 1 < dev_pages(d)) { page_[page_key(d)] = page(d) + 1; return; }
+  const int n = static_cast<int>(tr.lane.size());
+  for (int k = 1; k <= n; ++k) {  // past its last page: the next effect that's on, and round to the engine
+    pos_ = (pos_ + 1) % n;
+    if (pos_ == 0 || !tr.bypass[static_cast<size_t>(pos_)]) break;
+  }
+  page_[page_key(dev())] = 0;
+  if (n > 1) say(std::string(dev()->spec().name), 700);
 }
 
+// SEQ + SAMPLE: the steps, with the sound under the knobs. SEQ + KNOB FX: with an effect, and again for the next one.
+void App::steps_of(bool effects) {
+  const bool here = view_ == View::Step && !step_note_ && !step_vals_ && !gen_page_;
+  if (view_ != View::Step) open_steps(false);
+  auto g = e_.lock();
+  let_go_of_step();
+  if (!step_sequenced()) return;
+  step_note_ = step_vals_ = gen_page_ = false;
+  for (auto& k : knob_) k = Pickup{};
+  const auto& tr = e_.track(t_);
+  const int n = static_cast<int>(tr.lane.size()), was = pos_;
+  if (!effects) { pos_ = 0; return; }
+  const int first = tr.second() ? 2 : 1;
+  if (first >= n) { say("NO EFFECTS ON THIS TRACK", 1200); return; }
+  bool any = false;
+  for (int k = first; k < n; ++k) any |= !tr.bypass[static_cast<size_t>(k)];
+  int at = here && was >= first ? was : first - 1;
+  for (int k = 0; k < n; ++k) { at = at + 1 >= n ? first : at + 1; if (!any || !tr.bypass[static_cast<size_t>(at)]) break; }  // the ones that are on; all of them if none is
+  pos_ = at;
+  page_[page_key(dev())] = 0;
+  say(std::string(dev()->spec().name) + (any ? "" : " IS OFF · KNOB FX TURNS IT ON"), 1200);
+}
+
+// Playing: the sixteen on the pads are the sixteen being heard, unless I'm busy with some.
+void App::follow_steps() {  // engine lock held
+  if (view_ != View::Step || !follow_ || !e_.playing() || gen_page_ || held_step_ >= 0 || step_edit_ || !step_sequenced() || list_.mode != ListState::Mode::None || busy_with_steps()) return;
+  const int at = e_.track_step(t_);
+  if (at < 0 || at / engine::kPageSteps == step_page_) return;
+  flip_from_ = step_page_; flip_at_ = now_;
+  step_page_ = at / engine::kPageSteps;
+}
+bool App::following() const { return follow_ && e_.playing() && e_.track(t_).pattern.length > engine::kPageSteps && !step_edit_ && !busy_with_steps(); }
+
 void App::step_minus_plus(int dir) {
+  step_touch_at_ = now_;
   if (!step_sequenced()) { say("NO STEPS ON THIS TRACK", 900); return; }
   if (gen_page_) { gen_page_n_ = std::clamp(gen_page_n_ + dir, 0, gen_pages() - 1); for (auto& k : knob_) k = Pickup{}; return; }
   auto& pat = e_.track(t_).pattern;
@@ -562,16 +616,17 @@ void App::step_model(screen::Model& m) {
   auto* d = dev();
   const int n_pages = dev_pages(d), pg_now = std::min(page(d), n_pages - 1);
   const std::string drum = strike ? params::kStrikeVoices[strike_row_].name : "";
-  if (step_edit_ && held_step_ < 0) m.view = "STEP EDIT"; else if (at >= 0) m.view = "STEP " + std::to_string(at + 1);  // the knobs change this one only
   const std::string sound = pos_ == 0 ? (strike ? drum : std::string(src->spec().name)) : std::string(d->spec().name);
+  const bool one = at >= 0 || step_note_;  // a note is always one step's; the sound is every step's until one is held
+  m.view = one ? "STEP " + std::to_string((at >= 0 ? at : step_sel_) + 1) + (step_note_ ? "" : " ONLY") : "ALL STEPS";
   m.device = step_note_ ? (strike ? drum + " " : std::string()) + kNotePages[step_more_] : sound;
-  if (step_edit_ && held_step_ < 0) m.device = std::to_string(at + 1) + " " + m.device;
   m.page = step_note_ ? std::to_string(step_more_ + 1) + "/3" : std::to_string(pg_now + 1) + "/" + std::to_string(n_pages);
   const bool sh = shift();
-  m.b = {sh ? (e_.fill ? "FILL ON" : "FILL") : step_note_ || n_pages > 1 ? "PAGE −" : "—", sh ? (step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL")) : step_note_ || n_pages > 1 ? "PAGE +" : "—",
-         sh ? (tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN")) : step_note_ ? "VALUES" : "SET NOTE"};
-  m.right = e_.fill ? "FILL" : pages > 1 ? std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16)) : "";  // REC shows in red in the status bar
-  m.acts_wide = borrowed(now_) ? "PADS PLAY · STEPS WRITE " + hand_text() : "TAP ADDS " + hand_text() + (hand_text().size() > 8 ? " · HOLD: EDIT ONE" : " · HOLD + KNOB: ONE STEP");
+  m.b = {sh ? (e_.fill ? "FILL ON" : "FILL") : "NOTE", sh ? (step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL")) : pos_ > 0 ? std::string(d->spec().name) : "SOUND",
+         sh ? (tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN")) : "VALUES"};
+  m.b_on = sh ? -1 : step_vals_ ? 2 : step_note_ ? 0 : 1;
+  m.right = e_.fill ? "FILL" : pages > 1 ? std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16)) + (e_.playing() && follow_ && !following() ? " STAY" : "") : "";  // REC shows in red in the status bar
+  m.acts_wide = borrowed(now_) ? "PADS PLAY · STEPS WRITE " + hand_text() : "TAP ADDS " + hand_text() + (hand_text().size() > 8 ? " · HOLD: EDIT ONE" : step_note_ ? " · ENCODER: WHICH STEP" : " · HOLD ONE: ONLY IT");
   if (held_step_ >= 0) m.acts_wide = "ONLY STEP " + std::to_string(at + 1) + " · TAP WHERE ITS NOTE ENDS";
   else if (writing()) m.acts_wide = e_.playing() ? "RECORDING WHAT THE PADS PLAY" : any_note_held() ? "ENCODER: LONGER OR SHORTER · NOW " + std::to_string(write_len_) : "PLAY: INTO STEP " + std::to_string(step_sel_ + 1) + " · HOLD + ENCODER: LENGTH";
   else if (step_edit_) m.acts_wide = "PADS PICK A STEP · PUSH: ON OR OFF";
@@ -693,7 +748,6 @@ void App::step_model(screen::Model& m) {
       m.lane.push_back(s >= pat.length || !e.on ? -2.0f : which == 1 ? e.vel : which == 2 ? std::sqrt(std::min(1.0f, e.steps() / 16.0f)) : static_cast<float>(e.prob) / 100);
     }
   }
-  if (at < 0) m.device = std::to_string(step_sel_ + 1) + " " + m.device;  // which step's
   if (!st.on) m.right = "EMPTY";
 }
 

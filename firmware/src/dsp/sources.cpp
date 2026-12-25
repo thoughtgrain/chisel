@@ -410,6 +410,20 @@ void Looper::process(float* l, float* r, int n, const Ctx& c) {
 /* ---------------------------------------------------------------- SAMPLER */
 
 namespace {
+// A voice that's finished, then the quietest of those let go, and only then one that's still held. Going round in
+// turn took a held note's voice while others stood idle.
+template <class V, class N> auto& free_voice(V& voices, size_t n, N& next) {
+  const size_t from = next++ % n;
+  size_t best = from;
+  float least = 1e9f;
+  for (size_t k = 0; k < n; ++k) {
+    const size_t i = (from + k) % n;
+    if (voices[i].on) continue;
+    if (!voices[i].env.active()) return voices[i];
+    if (voices[i].env.v < least) { least = voices[i].env.v; best = i; }
+  }
+  return voices[best];
+}
 template <class V> float loudest(const V& voices) {
   float best = -1;
   for (const auto& vc : voices) if (vc.env.active()) best = std::max(best, vc.env.v);
@@ -424,7 +438,7 @@ Sampler::Sampler() : SampleSource(*params::find("sampler")) {
 }
 
 void Sampler::note_on(int note, float vel) {
-  auto& vc = voices_[next_++ % voices_.size()];
+  auto& vc = free_voice(voices_, voices_.size(), next_);
   vc.on = true; vc.note = note; vc.vel = vel;
   vc.pos = static_cast<double>(v(start_)) * static_cast<double>(buf_l_.size());
   vc.env.set(v(attack_), v(decay_), pct(sustain_), v(release_), vi(envelope_), v(curve_) * 0.01f);
@@ -1219,7 +1233,7 @@ float Lattice::sustain_of(int model) const {
 
 void Lattice::note_on(int degree, float vel) {
   int maxv = std::clamp(static_cast<int>(v(voices_n_)), 1, 8);
-  auto& vc = voices_[next_++ % static_cast<size_t>(maxv)];
+  auto& vc = free_voice(voices_, static_cast<size_t>(maxv), next_);
   float hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)));
   vc.from_hz = vc.on ? vc.hz : hz;
   vc.target_hz = hz; vc.hz = v(glide_) > 0.5f ? vc.from_hz : hz;
@@ -1366,7 +1380,7 @@ Wavetable::Wavetable() : Device(*params::find("wavetable")) {
 }
 
 void Wavetable::note_on(int degree, float vel) {
-  auto& vc = voices_[next_++ % voices_.size()];
+  auto& vc = free_voice(voices_, voices_.size(), next_);
   vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
   vc.press = 0; vc.hand.on();
@@ -1472,7 +1486,7 @@ Swarm::Swarm() : Device(*params::find("swarm")) {
 }
 
 void Swarm::note_on(int degree, float vel) {
-  auto& vc = voices_[next_++ % voices_.size()];
+  auto& vc = free_voice(voices_, voices_.size(), next_);
   vc.hz = dsp::tuning(vi(tuning_)).hz(degree, 48.0f + static_cast<float>(vi(root_)) + 12.0f * v(octave_));
   vc.degree = degree; vc.on = true; vc.vel = vel; vc.age = 0;
   if (vi(retrig_) == 1) for (auto& p : vc.ph) p = 0;
