@@ -5,6 +5,7 @@ set -eu
 cd "$(dirname -- "$0")/.."
 [ "$(git branch --show-current)" = main ] && [ -z "$(git status --porcelain)" ] || { echo "commit everything on main first" >&2; exit 1; }
 [ -f site/dist/index.html ] && [ -f firmware/build/web/magpie.wasm ] || { echo "nothing built" >&2; exit 1; }
+node firmware/web/check.js firmware/build/web || { echo "the browser version doesn't work: not publishing" >&2; exit 1; }
 git checkout -q gh-pages
 trap 'git checkout -q main' EXIT
 git merge -q --no-edit -X theirs main  # the only difference is the ?v= addresses, made again below

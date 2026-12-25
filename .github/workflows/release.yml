@@ -1,0 +1,88 @@
+# Makes a release from a version tag:
+#
+#   git tag v0.7 && git push origin v0.7
+#
+# or on GitHub: Releases, Draft a new release, type the new tag, pick main, Publish.
+#
+# It builds the SD card zip from the tagged code and runs every test. Only if they pass does the zip
+# go on the release, with the notes from README's "What's new".
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: firmware
+
+jobs:
+  package:
+    name: SD card zip and notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a commit, because a tag can be moved to different code later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install ziglang==0.17.1
+      - name: Build the SD card zip
+        run: make package
+      - name: Check the program is for the MPC Sample
+        run: file build/device/magpie | tee /dev/stderr | grep -q "ARM aarch64.*statically linked"
+      - name: Check the browser version works too
+        run: make web-check
+      - name: Write the notes
+        run: |
+          mkdir -p build/release
+          cp build/package/magpie-*-sd.zip build/release/
+          python3 ../tools/release_notes.py "$GITHUB_REF_NAME" build/release/magpie-*-sd.zip | tee build/release/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: firmware/build/release
+          if-no-files-found: error
+
+  test:
+    name: Every test, with memory checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make test
+      - run: make walk
+
+  publish:
+    name: Make the release
+    needs: [package, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write # the only job that may, and it runs none of the repo's code
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Get the zip and the notes, and make it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name release --dir release
+          title="MAGPIE $GITHUB_REF_NAME"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # started on GitHub, or this is a second run. Whether it's a pre-release stays as it is
+            gh release upload "$GITHUB_REF_NAME" release/magpie-*-sd.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" release/magpie-*-sd.zip --verify-tag --latest \
+              --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
+          fi

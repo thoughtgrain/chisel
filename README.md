@@ -2,7 +2,7 @@
 
 A sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired with love for the [Torso S-4](https://torsoelectronics.com/).
 
-**Walkthrough site:** https://thoughtgrain.github.io/magpie/ · **Docs:** https://thoughtgrain.github.io/magpie/spec/ · **Play it:** https://thoughtgrain.github.io/magpie/play/
+**Walkthrough site:** https://thoughtgrain.github.io/magpie/ · **Docs:** https://thoughtgrain.github.io/magpie/spec/ · **Play it:** https://thoughtgrain.github.io/magpie/play/ · **Download:** [the newest release](https://github.com/thoughtgrain/magpie/releases)
 
 ![MAGPIE on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/magpie-device.png)
 

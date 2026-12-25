@@ -40,7 +40,8 @@ To switch off: press POWER, then POWER again. Your session is kept first.
 
 Updating: copy the new autorun folder and autorun.sh over the old ones. Don't replace
 your MAGPIE folder, or your projects go with it: copy what you want from the new one
-into it. MAGPIE/projects/WHOLE-TRACK is a whole song to play and take apart.
+into it. MAGPIE/projects has two whole songs to play and take apart: WHOLE-TRACK, a
+slow one, and BREAK-IN, a techno one.
 
 Your samples: .wav files in MAGPIE/samples/. Projects save to MAGPIE/projects/
 (SHIFT + pad 16). When you leave, what you were doing is kept there as

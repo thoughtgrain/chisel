@@ -5,7 +5,7 @@ function magpieWasi(getMemory) {
   const ENOSYS = 52, EBADF = 8, ENOENT = 44;
   let line = '';
   const view = () => new DataView(getMemory().buffer);
-  return {
+  const calls = {
     fd_write(fd, iovs, n, written) {
       const v = view(), mem = new Uint8Array(getMemory().buffer);
       let total = 0;
@@ -27,6 +27,9 @@ function magpieWasi(getMemory) {
     path_open() { return ENOENT; },
     path_filestat_get() { return ENOENT; },
     path_create_directory() { return ENOENT; },
+    path_remove_directory() { return ENOENT; },
+    path_unlink_file() { return ENOENT; },
+    path_rename() { return ENOENT; },
     fd_close() { return 0; },
     fd_fdstat_get() { return EBADF; },
     fd_fdstat_set_flags() { return ENOSYS; },
@@ -35,5 +38,8 @@ function magpieWasi(getMemory) {
     fd_seek() { return EBADF; },
     proc_exit(code) { throw new Error('exit ' + code); },
   };
+  // A browser won't start a program that asks for even one call that isn't here, whether or not it
+  // would ever make it. So anything else gets the answer a missing call gives, and MAGPIE goes on.
+  return new Proxy(calls, { get: (all, name) => all[name] || (() => ENOSYS) });
 }
 if (typeof module !== 'undefined') module.exports = { magpieWasi };

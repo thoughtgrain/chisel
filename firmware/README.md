@@ -2,15 +2,31 @@
 
 This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
-> **Status: complete, but never run on a real MPC Sample.** It builds for the device, passes more than 24,000 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. The first runs on hardware will surely turn up things only a unit can show. See [What's verified](#whats-verified-and-what-isnt).
+> **Status: complete, and it starts and plays on a real MPC Sample.** It builds for the device, passes more than 24,000 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. Some things only a unit can show, like how close the busiest songs come to its limit. See [What's verified](#whats-verified-and-what-isnt).
 
 > **Unofficial.** Running anything that isn't Akai's on an MPC Sample can void the warranty, and a root shell can damage the unit. MAGPIE never writes to flash: it runs from RAM and the stock app comes back when it exits. Back up your projects first.
 
-## Let GitHub build it
+## Download it
 
-You don't need a compiler just to try this: [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.6-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
+**[The newest release](https://github.com/thoughtgrain/magpie/releases)** has the zip for the SD card. Every test passed before it was made.
+
+### The newest build
+
+For what's changed since then, [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.6-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
 
 The tests run beside the build, not before it, because they take much longer. That means a zip can be there while the tests are still going: wait for the green tick before you put it on a card.
+
+### Making a release
+
+Write what's new in the main README under `### v0.7 · …`, set the version in `firmware/Makefile`, and push a tag:
+
+```sh
+git tag v0.7 && git push origin v0.7
+```
+
+Or do it on GitHub, which works from a phone: **Releases → Draft a new release**, type the new tag, pick `main`, and publish. The zip and the notes arrive when the tests have passed.
+
+[Another workflow](../.github/workflows/release.yml) builds that code, runs every test, and makes the release if they pass. The notes come from that README section, so there's one list to keep. For something longer at the top, add `releases/v0.7.md`.
 
 ## Install it on a unit
 
