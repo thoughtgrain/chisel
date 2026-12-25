@@ -37,6 +37,8 @@ jobs:
         run: make package
       - name: Check the program is for the MPC Sample
         run: file build/device/magpie | tee /dev/stderr | grep -q "ARM aarch64.*statically linked"
+      - name: Check the browser version works too
+        run: make web-check
       - name: Write the notes
         run: |
           mkdir -p build/release

@@ -20,7 +20,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test check walk sim guide journey touch tour device package fonts params clean web
+.PHONY: test check walk sim guide journey touch tour device package fonts params clean web web-check
 
 build/host/magpie-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -104,6 +104,10 @@ build/web/magpie.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html we
 	mkdir -p build/web
 	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Isrc -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(WEB_SRC) -o $@ -s
 	cp web/index.html web/wasi.js build/web/
+
+# it has to start, draw and play too: that it builds says nothing about whether a browser will open it (needs node)
+web-check: web
+	node web/check.js build/web
 
 fonts:
 	python3 ../tools/gen_font.py

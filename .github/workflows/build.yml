@@ -42,7 +42,7 @@ jobs:
         run: make package
       - name: Build the browser version
         run: |
-          make web
+          make web-check
           mkdir -p build/web/listen
           cp web/listen/index.html build/web/listen/
       - name: Check the program is for the MPC Sample
