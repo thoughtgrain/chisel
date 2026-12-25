@@ -12,9 +12,9 @@ Most synths start with something bright and take away what they don't want with 
 
 Picture a sine wave drawn on paper, and your finger following it from left to right. At a steady speed you hear a sine. Now hurry through the first half and stroll through the second. Your finger follows the same line and still finishes on time, so the note is the same. But what comes out has a steep side and a gentle side, and that's a different sound: close to a saw.
 
-![Four rows, one for each wave. On the left, how far along the sine it has read. On the right, what comes out: a saw, a square, a pulse, and a ringing wave](img/own-phase-shapes.png)
+![Four landscapes made of waves, for SAW, SQUARE, PULSE and RESO. In each one the front wave is sharp and the ones behind it soften into a plain curve](img/own-phase-four.png)
 
-The left column is the finger, and the right is what you hear. The dotted line is steady speed. The further the line bends away from it, the brighter the sound.
+This is what it looks like on the unit: SAW and SQUARE on top, PULSE and RESO below. The front ridge is the wave as the note begins, bent as far as it goes. Each one behind it is a little later and a little less bent, until the back is nearly the plain sine it's all made from. The steeper the front, the brighter the start.
 
 That's why it suits a small instrument. There's no filter to work out, and one number, how bent it is, takes you from a flute to a brass section.
 
@@ -102,19 +102,19 @@ One wave on its own is a bit still. So the file does it all twice and adds them 
 
 ## Step 8: draw it
 
-The last lines are what's on the screen, and they're optional. This is the diagram at the top of this page, except that it's live:
+The landscape on the screen is one line at the end of the file, and it's optional:
 
 ```syn
-picture left dim line x  height 0 to 1
-picture left line if(wave == 3, 1 - a, bent_a) across a  height 0 to 1
-picture right line one * (1 - lift / 2) across a  height -1.1 to 1.1
+picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05 to 1.05
 ```
 
-The first is the steady speed, dim, to compare with. The second goes `across a`: it takes the position from 0 to 1 and draws where the finger is at each point. The third does the same for the finished wave. Turn BEND and both move. Hold a note and you can watch it settle.
+It reads like a sentence. Draw `one`, the first wave, **across** `a`, which is one trip along it. Then do it again and again, going **through** `moving` from 1, where the note starts, to 0, where it ends up. Each time is a ridge further back. (`1 - lift / 2` only brings RESO down to the same size as the rest.)
 
-![RESO: a line falling across the left, and a ringing wave that fades out on the right](img/own-phase-reso.png)
+`moving` is the line from step 3 that says how far the note has settled. So the lit ridge is where the note is *now*, and as you hold one it moves back through the landscape.
 
-RESO goes round so many times that its finger is only a blur, so on that one the left side shows how it fades instead.
+![A note settling: the lit ridge is near the back](img/own-phase-settling.png)
+
+Turn BEND and the whole landscape sharpens. Turn STAYS up and the back never quite goes flat. SWEEP doesn't change its shape at all, only how fast the light moves through it.
 
 [The reference](13-modules.md#its-picture) has everything else a file can draw.
 
@@ -176,10 +176,8 @@ pul_b  = min(b / quick, 1)
 bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
 two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
 
-# On the screen: how the sine is being read (or, for RESO, how it fades), and the wave that makes
-picture left dim line x  height 0 to 1
-picture left line if(wave == 3, 1 - a, bent_a) across a  height 0 to 1
-picture right line one * (1 - lift / 2) across a  height -1.1 to 1.1
+# On the screen: one wave after another, from the start of the note at the front to where it settles
+picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05 to 1.05
 
 out    = highpass(one + two * blend / 100, 15) * 0.5
 ```

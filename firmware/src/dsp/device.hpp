@@ -90,6 +90,7 @@ struct Visual {
     bool dim = false;
     int half = 0;                  // 0 the whole width, 1 the left, 2 the right
     int bar = 0, bars = 1;         // which bar of how many
+    float back = -1;               // one of a stack: 0 at the front, 1 at the far end. It hides what's behind it
     std::array<float, 128> a{}, b{};  // heights 0-1 across the width; an outline has its lowest in b. Dot: a[0] across, b[0] up. Bar: a[0]
   };
   std::vector<Layer> layers;

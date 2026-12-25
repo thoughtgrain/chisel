@@ -4,10 +4,12 @@ auto load = [&](const char* name) { h.with(Button::Shift, Button::B3); h.calm();
 h.with(Button::Erase, Button::Seq); h.calm();
 // PHASE BEND
 track(2); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("PHASE BEND", false); h.wait(0.3); h.shot("phase-list"); h.press(Button::EncoderPush); h.calm();
-hold({1}, 0.3); h.pad_on(1); h.wait(0.5); h.shot("phase-sound"); h.pad_off(1); h.wait(0.5);
+hold({1}, 0.3); h.pad_on(1); h.wait(0.5); h.pad_off(1); h.wait(0.5);
 h.dial(0, 1, "100"); h.calm();
 h.take("1-phase-waves", [&] { for (const char* w : {"SAW", "SQUARE", "PULSE", "RESO"}) { h.dial(0, 0, w); hold({1}, 2.2, 110, 0.5); } });
-h.press(Button::B2); h.calm(); h.shot("phase-more"); h.press(Button::B1); h.dial(0, 0, "PULSE"); h.dial(0, 1, "50"); h.calm(); h.shot("phase-pulse"); h.dial(0, 0, "RESO"); h.calm(); h.shot("phase-reso"); h.dial(0, 1, "100");
+h.dial(0, 1, "75"); h.calm();
+for (const auto& [w, name] : {std::pair{"SAW", "phase-saw"}, {"SQUARE", "phase-square"}, {"PULSE", "phase-pulse"}, {"RESO", "phase-reso"}}) { h.dial(0, 0, w); h.calm(); h.shot(name); }
+h.dial(0, 0, "SAW"); h.pad_on(1); h.wait(0.45); h.shot("phase-settling"); h.pad_off(1); h.wait(0.6);
 h.with(Button::Shift, Button::B3); h.calm(); h.choose("CZ BASS", false); h.wait(0.3); h.shot("phase-presets"); h.press(Button::EncoderPush); h.calm();
 h.take("2-phase-presets", [&] {
   for (int k = 0; k < 2; ++k) { hold({1}, 0.5); hold({1}, 0.16); hold({8}, 0.3); hold({6}, 0.45, 90, 0.1); } h.wait(0.3);

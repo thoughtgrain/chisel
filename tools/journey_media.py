@@ -16,7 +16,7 @@ for prefix, src, pages in SETS:
     if not src.exists():
         continue
     page = "".join((docs / p).read_text() for p in pages)
-    keep = {"own-phase-shapes.png"}  # drawn by tools/phase_picture.py
+    keep = {"own-phase-four.png"}  # made below
     for old in [*docs.glob(f"img/{prefix}-*.png"), *docs.glob(f"audio/{prefix}-*.mp3")]:
         if old.name not in keep:
             old.unlink()
@@ -29,4 +29,12 @@ for prefix, src, pages in SETS:
     for name in sorted(set(re.findall(rf"audio/{prefix}-([\w-]+)\.mp3", page))):
         [wav] = src.glob(f"[0-9]*-{name}.wav")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "192k", docs / "audio" / f"{prefix}-{name}.mp3"], check=True)
+waves = [files / f for n in ("saw", "square", "pulse", "reso") for f in sorted(p.name for p in files.glob(f"own-[0-9][0-9]-phase-{n}.png"))]
+if len(waves) == 4:  # PHASE BEND's four, only the pictures, two by two
+    box = (4, 42, 316, 108)
+    w, h, gap = (box[2] - box[0]) * 2, (box[3] - box[1]) * 2, 24
+    sheet = Image.new("RGB", (w * 2 + gap * 3, h * 2 + gap * 3), "#0A0A0A")
+    for i, f in enumerate(waves):
+        sheet.paste(Image.open(f).convert("RGB").crop(box).resize((w, h), Image.NEAREST), (gap + i % 2 * (w + gap), gap + i // 2 * (h + gap)))
+    sheet.save(docs / "img/own-phase-four.png")
 print("journey: done")

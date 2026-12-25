@@ -51,12 +51,14 @@ struct Node {
 
 // One PICTURE line. What it draws is worked out from what the sound last did, not by the sound itself.
 struct Picture {
-  enum class Kind { Trace, Line, Dot, Bar, Sample } kind = Kind::Trace;
+  enum class Kind { Trace, Line, Stack, Dot, Bar, Sample } kind = Kind::Trace;
   bool dim = false;
   int half = 0;                  // 1 left, 2 right
   std::vector<Node> nodes;       // to run, across the screen: 128 places at once
   int across = -1, value = -1, up = -1;  // the slot that goes from low to high across it; what's drawn; a dot's height
   float from = 0, to = 1;        // what ACROSS goes between
+  int through = -1;              // a stack: what changes from the front one to the one at the back
+  float front = 0, back = 1;
   float low = -1, high = 1;      // HEIGHT
   float seconds = 0.04f;         // a trace: how long it shows
   int sample = -1;

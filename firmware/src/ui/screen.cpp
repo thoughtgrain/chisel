@@ -137,7 +137,20 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
           const auto ink = l.dim ? P::kDim : P::kInk;
           auto at = [&](float a) { return top + hh - 1 - static_cast<int>(std::lround(a * static_cast<float>(hh - 1))); };
           switch (l.kind) {
-            case dsp::Visual::Layer::Kind::Line: polyline(c, l.a.data(), static_cast<int>(l.a.size()), lx, top, lw, hh, ink, 0, 1); break;
+            case dsp::Visual::Layer::Kind::Line:
+              if (l.back >= 0) {  // a ridge: up and to the right the further back it is, and solid, so it hides the ones behind
+                const int dx = lw / 6, rise = hh * 3 / 5, rw = lw - dx, rh = hh - rise;
+                const int rx = lx + static_cast<int>(std::lround(l.back * static_cast<float>(dx))), ry = top + static_cast<int>(std::lround((1 - l.back) * static_cast<float>(rise)));
+                for (int i = 0; i < rw; ++i) {
+                  const float fi = static_cast<float>(i) / static_cast<float>(rw - 1) * static_cast<float>(l.a.size() - 1);
+                  const auto k = static_cast<size_t>(fi); const size_t k1 = std::min(k + 1, l.a.size() - 1);
+                  const int yy = ry + rh - 1 - static_cast<int>(std::lround((l.a[k] + (l.a[k1] - l.a[k]) * (fi - static_cast<float>(k))) * static_cast<float>(rh - 1)));
+                  c.fill({rx + i, yy, 1, ry + rh - yy}, P::kBg);
+                }
+                polyline(c, l.a.data(), static_cast<int>(l.a.size()), rx, ry, rw, rh, ink, 0, 1);
+                break;
+              }
+              polyline(c, l.a.data(), static_cast<int>(l.a.size()), lx, top, lw, hh, ink, 0, 1); break;
             case dsp::Visual::Layer::Kind::Outline:
               for (int i = 0; i < lw; ++i) { const auto k = static_cast<size_t>(i) * l.a.size() / static_cast<size_t>(lw); const int hi = at(l.a[k]), lo = at(l.b[k]); c.fill({lx + i, hi, 1, std::max(1, lo - hi)}, ink); }
               break;
