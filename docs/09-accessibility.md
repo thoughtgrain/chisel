@@ -36,7 +36,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
 
 - No double-taps. The S-4 latches TEMP with a double-tap; MAGPIE makes TEMP a toggle instead, because timing gestures exclude a lot of players.
 - **PAD TOUCH** (same page) is LIGHT, NORMAL or FIRM. LIGHT gets a hard hit or a full lean out of much less force. FULL LEVEL (SHIFT + pad 1) plays everything at full strength, however softly it's hit.
-- One-handed reach: I need to check on a unit that SHIFT and ERASE can be held while the other hand works the knobs and pads.
+- One-handed reach: still to check on a unit, that SHIFT and ERASE can be held while the other hand works the knobs and pads.
 
 ## Cognitive
 
@@ -57,7 +57,7 @@ The MPC Sample has no screen reader, so MAGPIE says what's on its screen itself.
 
 Pressing Connect is what turns it on, and MAGPIE remembers it. That matters: a setting you can only find on the screen is no use to someone who can't see the screen. (It's also in MENU → TEXT AND TOUCH, as SCREEN READER.)
 
-**What it says.** A new screen is described once: the track, where I am, what the knobs turn and what the three buttons do. After that it only says what I change. Turning a knob says the setting and its value once it stops. Moving through a list says the line I'm on and how many there are. In HELP, every control says what it does.
+**What it says.** A new screen is described once: the track, where you are, what the knobs turn and what the three buttons do. After that it only says what you change. Turning a knob says the setting and its value once it stops. Moving through a list says the line you're on and how many there are. In HELP, every control says what it does.
 
 **Whose voice.** The page writes the words into a live region, so your own screen reader reads them, at your own speed. If you don't use one, the browser can speak instead.
 

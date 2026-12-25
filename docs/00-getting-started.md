@@ -13,7 +13,7 @@ If MAGPIE isn't on your unit yet, [Building it](11-building.md#how-it-gets-onto-
 
 ![SOUND screen for track 1, STRIKE: eight voice bars, then VOICE 1 BD, MODEL ANALOG and TUNE +0 on the top row, DECAY, LEVEL and APX below](img/start-01-home.png)
 
-MAGPIE opens on **SOUND**, the home screen, on track 1 (△). A new project has one sound, a STRIKE drum kit with a beat already in it, and three empty tracks. I kept it that way on purpose: a project that starts with four busy tracks is noise to dig out of.
+MAGPIE opens on **SOUND**, the home screen, on track 1 (△). A new project has one sound, a STRIKE drum kit with a beat already in it, and three empty tracks. That's on purpose: a project that starts with four busy tracks is noise to dig out of.
 
 What's on screen, top to bottom:
 
@@ -47,7 +47,7 @@ While SHIFT is down, the bottom row lights up and K1–K3 turn DECAY, LEVEL and 
 
 **Press PLAY.**
 
-![STRIKE playing: the voice bars light as they hit, the drum I picked stays picked](img/start-05-play.png)
+![STRIKE playing: the voice bars light as they hit, the drum that was picked stays picked](img/start-05-play.png)
 
 The beat runs. The voice bars light as each one hits. The outlined one is the drum the knobs edit: hit a pad to pick another. The beat never changes it, so you can work on the snare while everything plays.
 
@@ -79,7 +79,7 @@ LATTICE is loaded. Its pads play degrees of its tuning from ROOT, so the bottom-
 
 ![PRESETS for LATTICE, with VIBRAPHONE highlighted, and its settings already on the knobs below](img/start-10-presets.png)
 
-Every engine has about thirty **presets** to start from, and yours go in the same list. Turning plays each one as you pass it, so you choose with your ears. Push keeps the one you're on, and B1 puts your own sound back. I'm pressing B1 here.
+Every engine has about thirty **presets** to start from, and yours go in the same list. Turning plays each one as you pass it, so you choose with your ears. Push keeps the one you're on, and B1 puts your own sound back. Here, B1 is about to be pressed.
 
 ## 6. How it answers your hand: TOUCH
 

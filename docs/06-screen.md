@@ -12,7 +12,7 @@ The screen is **monochrome: soft white on black**, like an Elektron box, with on
 | Faint | ink at 22% | Rules, empty slots, the track of a bar; never text |
 | Record | `#FF6B5E` | Recording only: the REC mark in the status bar, a LOOPER or STREAM being written. 7.1:1, so it passes the same bar as text |
 
-Ink on background is 15.9:1 and Dim is 7.1:1, so every piece of text clears the 7:1 (AAA) bar I'm holding the small screen to. Faint is 1.75:1, so it's for decoration only, never text. Values are always full ink.
+Ink on background is 15.9:1 and Dim is 7.1:1, so every piece of text clears the 7:1 (AAA) bar set for the small screen. Faint is 1.75:1, so it's for decoration only, never text. Values are always full ink.
 
 Red is reserved so it can't be misread. Whenever anything is recording (SEQ RECORD armed, a LOOPER or STREAM taking input, the main output being captured) a red dot and REC appear at the top right, the pads involved turn red, and nothing else on the panel is ever red. It's never the only signal: the word REC and the SEQ RECORD and SAMPLE RECORD lights say the same thing.
 
@@ -26,7 +26,7 @@ The panel is 320 × 240 (confirmed; see [Building it](11-building.md#the-hardwar
 
 | Zone | Holds | Why it's there |
 | --- | --- | --- |
-| Status, 20 px | The track's shape and number, the screen, the device, page n of m, DSP use, output meter | Where I am, at a glance |
+| Status, 20 px | The track's shape and number, the screen, the device, page n of m, DSP use, output meter | Where you are, at a glance |
 | B labels, 20 px | What B1, B2 and B3 do right now | The buttons sit directly above the display, so their labels go along its top edge |
 | Picture, 90 px | What the sound or effect is doing, in line art | It helps, and nothing in it is needed: every value is also a number |
 | Settings, 90 px | Two rows of three. The row the knobs turn is inverted | K1–K3 are three knobs in a row, so the page is too. SHIFT moves them to the second row |
@@ -68,7 +68,7 @@ Hold a slot in EFFECTS and the picture becomes the chain, as a row of boxes with
 
 ## The help screen
 
-The first thing in the MENU is HELP. The picture and settings zones become one drawing of the panel: controls with a job here are outlined, the one I pressed is filled, and its name and job are underneath.
+The first thing in the MENU is HELP. The picture and settings zones become one drawing of the panel: controls with a job here are outlined, the one you pressed is filled, and its name and job are underneath.
 
 ![HELP: a drawing of the panel with K2 filled, and what K2 does](img/start-35-help.png)
 

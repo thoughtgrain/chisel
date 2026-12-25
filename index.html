@@ -25,14 +25,14 @@
     <div class="top-right">
     <nav aria-label="Sections">
       <ul>
-        <li><a href="#new">New</a></li>
-        <li><a href="#play">Play</a></li>
+        <li><a href="#play">Overview</a></li>
         <li><a href="#hands">Hands</a></li>
-        <li><a href="#labels">Labels</a></li>
         <li><a href="#flow">Sound</a></li>
         <li><a href="#apx">APX</a></li>
         <li><a href="#make">Make</a></li>
+        <li><a href="#labels">Buttons</a></li>
         <li><a href="#a11y">Access</a></li>
+        <li><a href="#new">New</a></li>
         <li><a href="spec/">Docs</a></li>
       </ul>
     </nav>
@@ -61,44 +61,12 @@
     </div>
   </section>
 
-  <section id="new" class="sec" aria-labelledby="new-title">
+  <section id="play" class="sec" aria-labelledby="play-title">
     <div class="wrap">
       <p class="num">01</p>
-      <h2 id="new-title">What's new</h2>
-      <p class="intro">The firmware is written, and the version in your browser is the same code. These are the latest parts of it.</p>
-      <ul class="news">
-        <li><h3>It's MAGPIE now</h3><p>This used to be called CHISEL. A magpie collects what catches its eye and carries it home, which is what a sampler does. <a href="spec/11-building/#from-chisel">Your files come with you</a>.</p></li>
-        <li><h3>A whole song</h3><p>From an empty project to a finished track, press by press, with <a href="spec/16-a-whole-track/">a recording at every stage</a>.</p></li>
-        <li><h3>EQ you can see, and OTT</h3><p>Every sound and every drum has its own EQ, with the sound drawn live behind the curve. The whole mix has one too, with presets, and OTT before it.</p></li>
-        <li><h3>Write your own</h3><p>A synth or an effect can be a text file you drop on the card. There's a tutorial for <a href="spec/14-tutorial-synth/">a synth</a> and <a href="spec/15-tutorial-effect/">an effect</a>, and they don't expect you to know any code.</p></li>
-        <li><h3>Hear the screen</h3><p>MAGPIE can say what's on its screen, and then only what you change. Connect the unit by USB and open <a href="listen/">the page that reads it aloud</a>.</p></li>
-        <li><h3>Envelopes you can see</h3><p>Eight kinds, from ADSR to BELL to LOOP, in the same place on every synth. The sound itself is drawn behind the line, so you can see what the envelope takes away.</p></li>
-        <li><h3>379 presets</h3><p>200 sounds, sorted into kits, basses, leads and pads, and 179 for the effects. Turning the ENCODER plays each one as you pass it.</p></li>
-        <li><h3>A second sound</h3><p>Tap for a kalimba. Hold, and a glitchy pad can come in under it while the kalimba stays exactly as it was.</p></li>
-        <li><h3>Tape</h3><p>Play something, press LOOP, and the last bars you played become a loop on that track. The engine is free again for the next layer. You didn't have to press record first.</p></li>
-        <li><h3>Scenes that are sections</h3><p>Each scene has its own engines, effects, steps and loops, so a verse and a chorus can be different instruments. SONG puts them in order, and echoes ring across the change.</p></li>
-        <li><h3>Your own tunings</h3><p>Scala files and wavetables load from the card, and a project keeps its own copy.</p></li>
-        <li><h3>Easier to use</h3><p>Large text, a lighter pad touch, and a MENU that lists every shortcut by name.</p></li>
-      </ul>
-      <details class="older">
-        <summary>Earlier versions</summary>
-        <dl>
-          <dt>v0.5</dt><dd>The firmware itself, the step sequencer with parameter locks, GEN, the arp, resampling, long files from the card, a picture for every device, and red only for recording.</dd>
-          <dt>v0.4</dt><dd>Lanes you can rearrange and add to, 23 insert effects, WAVETABLE, SWARM and STRETCH, a DSP budget, HELP on SHIFT, and a job for the fader in every view.</dd>
-          <dt>v0.3</dt><dd>Plain names: every stage and device is named for what it does.</dd>
-          <dt>v0.2</dt><dd>The S-4's views on the MPC's printed buttons, 8-parameter pages on K1–K3 + ENCODER, the STRIKE drum synth and the LATTICE microtonal synth, APX, and the monochrome screen.</dd>
-          <dt>v0.1</dt><dd>The first sketch, with its own navigation.</dd>
-        </dl>
-      </details>
-    </div>
-  </section>
-
-  <section id="play" class="sec dark" aria-labelledby="play-title">
-    <div class="wrap">
-      <p class="num">02</p>
-      <h2 id="play-title">Play it now</h2>
-      <p class="intro">This isn't a mock-up. The firmware runs in the page: the same sound engine, the same screens, and every button and pad. Your keyboard plays the pads.</p>
-      <p class="ctas"><a class="btn primary" href="play/">Open the playable MAGPIE</a><a class="btn" href="spec/00-getting-started/">The guided tour</a></p>
+      <h2 id="play-title">Pick a sound, shape it, build a song</h2>
+      <p class="intro">Four tracks, each with a drum kit, a synth or a sample on it, and a chain of effects. The pads play the track you're on, the knobs change what's on the screen, and the same few steps take you from an empty project to a finished track.</p>
+      <p class="ctas"><a class="btn primary" href="play/">Try it in your browser</a><a class="btn" href="spec/16-a-whole-track/">Hear a whole track being made</a></p>
       <div class="screens">
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-01-home.png" width="640" height="480" loading="lazy" alt="The home screen, SOUND: STRIKE's eight drum voices, and the settings VOICE, MODEL, TUNE, DECAY, LEVEL and APX"></div>
@@ -114,15 +82,23 @@
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-30-tape.png" width="640" height="480" loading="lazy" alt="RECORD, showing a loop on track 2's tape"></div>
-          <figcaption><b>Press it to tape</b><span>What you just played, as a loop beside the engine, already in time.</span></figcaption>
+          <figcaption><b>Press it to tape</b><span>What you just played becomes a loop, already in time. The engine is free for another layer, and you didn't have to press record first.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/track-song.png" width="640" height="480" loading="lazy" alt="SCENES with SONG on: six parts in order along the bottom of the screen"></div>
+          <figcaption><b>Arrange it with scenes</b><span>Each scene has its own sounds, effects, steps and loops, so a verse and a chorus can be different instruments. SONG puts them in order.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="scr-box"><img src="docs/img/track-main-eq.png" width="640" height="480" loading="lazy" alt="The EQ for the whole mix: a curve drawn over the live sound"></div>
+          <figcaption><b>Mix it on the same box</b><span>Levels, mutes and sends for each track. EQ, OTT and presets for the whole mix, with the live sound behind the curve.</span></figcaption>
         </figure>
       </div>
     </div>
   </section>
 
-  <section id="hands" class="sec" aria-labelledby="hands-title">
+  <section id="hands" class="sec dark" aria-labelledby="hands-title">
     <div class="wrap">
-      <p class="num">03</p>
+      <p class="num">02</p>
       <h2 id="hands-title">Your hands are part of the sound</h2>
       <div class="cols">
         <div class="prose">
@@ -158,37 +134,9 @@
     </div>
   </section>
 
-  <section id="labels" class="sec dark" aria-labelledby="labels-title">
-    <div class="wrap">
-      <p class="num">04</p>
-      <h2 id="labels-title">The printed label wins</h2>
-      <p class="intro">A button does what's printed on it, and SHIFT with a control does what's printed under it. If you know Akai's own OS, your hands already know most of this. "Exact" means the printed word describes the job. "Good" means it's close, and the screen says what's happening. The S-4 column is for anyone coming from one.</p>
-      <figure class="device-fig">
-        <img src="docs/img/magpie-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos: the screen at the top with B1 to B3 above it and K1 to K3 below, sixteen lit pads, and the buttons on either side.">
-        <figcaption>My drawing of the panel, without logos.</figcaption>
-      </figure>
-      <div class="table-box" role="region" aria-labelledby="labels-title" tabindex="0">
-        <table>
-          <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">MAGPIE</th><th scope="col">S-4</th><th scope="col">Fit</th></tr></thead>
-          <tbody id="label-rows"><tr><td colspan="5">The label map loads from <a href="spec/02-hardware/">the label map</a>.</td></tr></tbody>
-        </table>
-      </div>
-      <details class="padshift">
-        <summary>SHIFT + pad: the labels printed under each pad</summary>
-        <div class="table-box" tabindex="0">
-          <table>
-            <thead><tr><th scope="col">Pad</th><th scope="col">Printed</th><th scope="col">MAGPIE</th></tr></thead>
-            <tbody id="padshift-rows"></tbody>
-          </table>
-        </div>
-      </details>
-      <p class="aside">There's a list of all of these on the unit as well. SHIFT and a push of the ENCODER opens the MENU, so nobody has to remember which pad a job lives under.</p>
-    </div>
-  </section>
-
   <section id="flow" class="sec" aria-labelledby="flow-title">
     <div class="wrap">
-      <p class="num">05</p>
+      <p class="num">03</p>
       <h2 id="flow-title">Four tracks, and what's in them</h2>
       <p class="intro">Each track is a sound, then a chain of effects: GRAINS, RESONATOR, DRIVE and ECHO to start with, all switched off. A track should sound like its engine until you decide otherwise. Put them in any order, and add two more from a library of <span id="fx-count">23</span>. Each costs some of the DSP, and the screen always says how much is left.</p>
       <figure class="diagram">
@@ -246,7 +194,7 @@
 
   <section id="apx" class="sec dark" aria-labelledby="apx-title">
     <div class="wrap">
-      <p class="num">06</p>
+      <p class="num">04</p>
       <h2 id="apx-title">Four instruments and one knob called APX</h2>
       <div class="cols">
         <div class="prose">
@@ -273,12 +221,12 @@
 
   <section id="make" class="sec" aria-labelledby="make-title">
     <div class="wrap">
-      <p class="num">07</p>
+      <p class="num">05</p>
       <h2 id="make-title">Make a synth in a text file</h2>
       <div class="cols">
         <div class="prose">
-          <p>This is a whole synthesizer. Save it as <code>mine.syn</code>, put it in a folder on the card, and it's in the list next to the ones I made, with its own knobs, presets and envelopes.</p>
-          <p>I wanted something you could write on a phone, and something a teenager could learn from. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming and not only MAGPIE.</p>
+          <p>This is a whole synthesizer. Save it as <code>mine.syn</code>, put it in a folder on the card, and it's in the list next to the built-in ones, with its own knobs, presets and envelopes.</p>
+          <p>The format is small enough to write on a phone, and plain enough for a teenager to learn from. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming and not only MAGPIE.</p>
           <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write a synth</a><a class="btn" href="spec/15-tutorial-effect/">Write an effect</a></p>
         </div>
         <pre class="code" tabindex="0" role="region" aria-label="A synth in MAGPIE's language"><code>name   MY SYNTH
@@ -293,9 +241,40 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
     </div>
   </section>
 
-  <section id="a11y" class="sec dark" aria-labelledby="a11y-title">
+  <section id="labels" class="sec dark" aria-labelledby="labels-title">
     <div class="wrap">
-      <p class="num">08</p>
+      <p class="num">06</p>
+      <h2 id="labels-title">The printed label wins</h2>
+      <p class="intro">A button does what's printed on it, and SHIFT with a control does what's printed under it. If you know Akai's own OS, your hands already know most of this. The last column is for anyone coming from an S-4.</p>
+      <figure class="device-fig">
+        <img src="docs/img/magpie-device.png" width="1276" height="1442" loading="lazy" alt="Drawing of an MPC Sample-style top panel without logos: the screen at the top with B1 to B3 above it and K1 to K3 below, sixteen lit pads, and the buttons on either side.">
+        <figcaption>A drawing of the panel, without logos.</figcaption>
+      </figure>
+      <details class="padshift">
+        <summary id="list-title">Every button, and what it does</summary>
+      <div class="table-box" role="region" aria-labelledby="list-title" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">MPC label</th><th scope="col">SHIFT label</th><th scope="col">What it does</th><th scope="col">On an S-4</th></tr></thead>
+          <tbody id="label-rows"><tr><td colspan="4">The full list is in <a href="spec/02-hardware/">Hardware and labels</a>.</td></tr></tbody>
+        </table>
+      </div>
+      </details>
+      <details class="padshift">
+        <summary>SHIFT + pad: the labels printed under each pad</summary>
+        <div class="table-box" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Pad</th><th scope="col">Printed</th><th scope="col">What it does</th></tr></thead>
+            <tbody id="padshift-rows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="aside">There's a list of all of these on the unit as well. SHIFT and a push of the ENCODER opens the MENU, so nobody has to remember which pad a job lives under.</p>
+    </div>
+  </section>
+
+  <section id="a11y" class="sec" aria-labelledby="a11y-title">
+    <div class="wrap">
+      <p class="num">07</p>
       <h2 id="a11y-title">Usable on a 2.4-inch screen, or without it</h2>
       <p class="intro">The screen is soft white on black. Tracks are shapes, the settings you're turning are inverted, and the only colour is red, which only means recording. After that, nothing should depend on seeing it at all.</p>
       <ul class="swatches" aria-label="Screen palette">
@@ -325,6 +304,71 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
     </div>
   </section>
 
+  <section id="new" class="sec dark" aria-labelledby="new-title">
+    <div class="wrap">
+      <p class="num">08</p>
+      <h2 id="new-title">What's new, by version</h2>
+      <div class="release now">
+        <div class="rel-head"><h3>v0.5</h3><p>December 2026 <span class="latest">Latest</span></p></div>
+        <div class="rel-body">
+          <p class="rel-sum">The design became an instrument: a complete firmware that runs from the SD card, and in a browser.</p>
+          <h4>New</h4>
+          <dl>
+            <div><dt>Sequencer</dt><dd>Up to 8 bars a track, with a setting locked to any step, chance, ratchets, chords and 22 scales. GEN writes parts for you, and there's an arp on every track.</dd></div>
+            <div><dt>Pressure</dt><dd>TOUCH changes a note while it's held, 2ND brings in another sound beside it, and LEAN moves the effects. All of it can be sequenced.</dd></div>
+            <div><dt>Tape</dt><dd>Press what a track just played into a loop on that track, then use its engine for something else.</dd></div>
+            <div><dt>Scenes and SONG</dt><dd>A scene has its own sounds, effects, steps and loops. SONG plays scenes in order.</dd></div>
+            <div><dt>EQ and OTT</dt><dd>An EQ on every sound and every drum, drawn over the live signal. The whole mix has its own, with presets and OTT.</dd></div>
+            <div><dt>379 presets</dt><dd>200 sounds sorted into kits, basses, leads and pads, and 179 for the effects.</dd></div>
+            <div><dt>Envelopes</dt><dd>Eight kinds, in the same place on every synth, with the sound drawn behind them.</dd></div>
+            <div><dt>Your own files</dt><dd>Synths and effects written as <a href="spec/14-tutorial-synth/">text files</a>, plus Scala tunings and wavetables from the card.</dd></div>
+            <div><dt>Access</dt><dd>The screen <a href="listen/">read aloud</a> over USB, large text, a lighter pad touch, and a MENU of every shortcut.</dd></div>
+          </dl>
+          <h4>Changed</h4>
+          <ul>
+            <li>A new project starts with one drum beat and three empty tracks.</li>
+            <li>Settings come three at a time on K1–K3, with SHIFT for the next three.</li>
+            <li>Pads play and knobs turn settings. Getting around is on the buttons and the ENCODER.</li>
+            <li>Red only ever means recording.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="release">
+        <div class="rel-head"><h3>v0.4</h3><p>Design</p></div>
+        <div class="rel-body">
+          <p class="rel-sum">Tracks became lanes you can rearrange.</p>
+          <h4>New</h4>
+          <ul>
+            <li>Reorder a track's effects, and add up to two more from a library of 23.</li>
+            <li>WAVETABLE and SWARM synths, and STRETCH for loops at any speed.</li>
+            <li>A DSP cost on every device, with the total on the screen.</li>
+            <li>HELP: press any control and it explains itself.</li>
+          </ul>
+          <h4>Changed</h4>
+          <ul><li>COPY moved to SHIFT + ERASE, where it's printed.</li></ul>
+        </div>
+      </div>
+      <div class="release">
+        <div class="rel-head"><h3>v0.3</h3><p>Design</p></div>
+        <div class="rel-body">
+          <p class="rel-sum">Plain names. Every stage and device is called what it does: GRAINS, RESONATOR, DRIVE, ECHO.</p>
+        </div>
+      </div>
+      <div class="release">
+        <div class="rel-head"><h3>v0.2</h3><p>Design</p></div>
+        <div class="rel-body">
+          <p class="rel-sum">The first instruments, and a home on the MPC's own buttons.</p>
+          <h4>New</h4>
+          <ul>
+            <li>STRIKE, an eight-voice drum synth, and LATTICE, a synth with microtonal tunings.</li>
+            <li>APX, one knob that gives every key a character of its own.</li>
+            <li>The black and white screen.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="next" class="sec" aria-labelledby="next-title">
     <div class="wrap">
       <p class="num">09</p>
@@ -333,16 +377,16 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
       <ul class="news">
         <li><h3>It never writes to the unit</h3><p>Nothing is flashed. Take the card out, or hold SHIFT and STOP, and it's an ordinary MPC Sample again. If MAGPIE ever freezes, it closes itself.</p></li>
         <li><h3>It keeps your work</h3><p>Leaving saves what you were doing. Projects are folders on the card, and mostly plain text.</p></li>
-        <li><h3>What I'm still finding out</h3><p>How much of the processor each effect really uses, and whether the SYNC OUT jack and audio over USB can be reached. MAGPIE can measure and log all three on a unit.</p></li>
+        <li><h3>Still to find out</h3><p>How much of the processor each effect really uses, and whether the SYNC OUT jack and audio over USB can be reached. MAGPIE can measure and log all three on a unit.</p></li>
       </ul>
-      <p class="aside">The code and everything I've learned are on <a href="https://github.com/thoughtgrain/magpie">GitHub</a>, MIT licensed. The hardware research is built on the community's, above all <a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets</a>.</p>
+      <p class="aside">The code and the research are on <a href="https://github.com/thoughtgrain/magpie">GitHub</a>, MIT licensed. The hardware research is built on the community's, above all <a href="https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html">MPC Sample Secrets</a>.</p>
     </div>
   </section>
 </main>
 
 <footer class="foot">
   <div class="wrap">
-    <p>MAGPIE is an independent project, inspired with love for the Torso S-4. I own two, and if you like the device, please support <a href="https://torsoelectronics.com/">Torso Electronics</a>. This is just my take. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
+    <p>MAGPIE is an independent project, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. It isn't affiliated with or endorsed by Akai Professional or Torso Electronics. MPC is a trademark of inMusic Brands; S-4 is a product of Torso Electronics.</p>
     <p>Full spec: <a href="https://github.com/thoughtgrain/magpie/tree/main/docs">github.com/thoughtgrain/magpie</a></p>
     <h2 class="foot-h">Sources</h2>
     <ul class="src">

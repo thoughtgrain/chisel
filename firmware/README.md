@@ -8,7 +8,7 @@ This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as o
 
 ## Let GitHub build it
 
-I don't want you to need a compiler just to try this, so [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.5-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
+You don't need a compiler just to try this: [a workflow](../.github/workflows/build.yml) builds it on every push to `main` that touches the firmware. Open the repo's **Actions** tab, pick the latest **Build** run, and download `magpie-0.5-sd.zip` from **Artifacts** at the bottom. You need to be signed in to GitHub, and GitHub deletes artifacts after a while (90 days unless the repo says otherwise). To build again without changing anything, press **Run workflow**.
 
 The tests run beside the build, not before it, because they take much longer. That means a zip can be there while the tests are still going: wait for the green tick before you put it on a card.
 
@@ -22,7 +22,7 @@ On **firmware 1.4** it uses Akai's own Developer Mode and nothing else:
 2. Copy `autorun.sh`, `autorun/` and `MAGPIE/` to the top of the card.
 3. Switch on. The stock app starts and asks to run the autorun script; choose Yes, and MAGPIE starts a few seconds later.
 
-How that works: on 1.4 the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and runs it through systemd while it carries on starting. MAGPIE's `autorun.sh` hands over to `autorun/autorun.sh`, which copies MAGPIE to RAM and queues it as its own systemd unit. That unit waits for the stock app to finish starting, stops it, runs MAGPIE, and starts the stock app again when MAGPIE exits or crashes. I learned the 1.4 entry point from [EPICYCLE](https://github.com/tubedigga/EPICYCLE), which runs this way on 1.4; the launcher is MAGPIE's own.
+How that works: on 1.4 the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and runs it through systemd while it carries on starting. MAGPIE's `autorun.sh` hands over to `autorun/autorun.sh`, which copies MAGPIE to RAM and queues it as its own systemd unit. That unit waits for the stock app to finish starting, stops it, runs MAGPIE, and starts the stock app again when MAGPIE exits or crashes. The 1.4 entry point comes from [EPICYCLE](https://github.com/tubedigga/EPICYCLE), which runs this way on 1.4; the launcher is MAGPIE's own.
 
 On **1.3.0.12** the unit runs `autorun/autorun.sh` itself when `autorun/autorun.check` matches; the packager writes it. With [SampleBoot](https://github.com/pxcm/SampleBoot), the `autorun` folder goes into `autorun/mods/` renamed `MAGPIE`.
 
@@ -99,7 +99,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 
 ## Not in this version
 
-I built everything the views need. A few corners of the spec are simpler than it describes, or wait for the hardware:
+Everything the views need is built. A few corners of the spec are simpler than it describes, or wait for the hardware:
 
 - **RESONATOR** has 16 bands rather than 48, and **GRAINS** caps at 32 grains, until the CPU is measured.
 - **Not yet:** USB audio, using the other cores for DSP, and SYNC OUT on the analogue jack. The first and last depend on what the unit's Linux offers, which the launcher writes to `launch.log`.
