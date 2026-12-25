@@ -87,13 +87,85 @@ inline constexpr ParamSpec kParams_stretch[] = {
   {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
   {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
 };
-inline constexpr const char* kEnum7[] = {"1 BD", "2 SD", "3 TOM", "4 RIM", "5 HH C", "6 HH O", "7 CLAP", "8 PERC"};
-inline constexpr const char* kEnum8[] = {"ANALOG", "FM", "808", "SUB"};
-inline constexpr const char* kEnum9[] = {"OFF", "2", "3", "4"};
-inline constexpr const char* kEnum10[] = {"OFF", "HATS", "ALL"};
+inline constexpr const char* kEnum7[] = {"HITS", "4", "8", "16", "32", "64"};
+inline constexpr const char* kEnum8[] = {"SLICE", "HELD", "ON"};
+inline constexpr const char* kEnum9[] = {"OFF", "RING", "LOOP"};
+inline constexpr const char* kEnum10[] = {"ONE", "OFF"};
+inline constexpr ParamSpec kParams_slicer[] = {
+  {"SLICES", Unit::Enum, 0, 5, 0, kEnum7, 6, 0},
+  {"SENSE", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 1},
+  {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 2},
+  {"PLAY", Unit::Enum, 0, 2, 0, kEnum8, 3, 3},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 4},
+  {"FILL", Unit::Enum, 0, 2, 0, kEnum9, 3, 5},
+  {"ATTACK", Unit::Ms, 0.0f, 500.0f, 0.0f, nullptr, 0, 6},
+  {"FADE", Unit::Ms, 1.0f, 2000.0f, 20.0f, nullptr, 0, 7},
+  {"CHOKE", Unit::Enum, 0, 1, 0, kEnum10, 2, 8},
+  {"REVERSE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 9},
+  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 10},
+  {"MOVE", Unit::Bip, -30.0f, 30.0f, 0.0f, nullptr, 0, 11},
+  {"EQ LOW", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 90},
+  {"EQ MID", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 91},
+  {"EQ HIGH", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 92},
+  {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 20.0f, nullptr, 0, 93},
+  {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
+  {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
+};
+inline constexpr const char* kEnum11[] = {"8", "16", "32"};
+inline constexpr const char* kEnum12[] = {"AUTO", "1", "2", "4", "8"};
+inline constexpr const char* kEnum13[] = {"OFF", "BEAT 1", "BEATS", "1 + 3"};
+inline constexpr const char* kEnum14[] = {"1", "2", "4", "8", "NEVER"};
+inline constexpr ParamSpec kParams_shuffle[] = {
+  {"SWAP", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 0},
+  {"REPEAT", Unit::Pct, 0.0f, 100.0f, 15.0f, nullptr, 0, 1},
+  {"REVERSE", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 2},
+  {"SKIP", Unit::Pct, 0.0f, 100.0f, 5.0f, nullptr, 0, 3},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 4},
+  {"SEED", Unit::Int, 1.0f, 99.0f, 1.0f, nullptr, 0, 5},
+  {"PIECES", Unit::Enum, 0, 2, 1, kEnum11, 3, 6},
+  {"BARS", Unit::Enum, 0, 4, 0, kEnum12, 5, 7},
+  {"KEEP", Unit::Enum, 0, 3, 1, kEnum13, 4, 8},
+  {"EVERY", Unit::Enum, 0, 4, 2, kEnum14, 5, 9},
+  {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 10},
+  {"DROP", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 11},
+  {"FILL", Unit::Enum, 0, 2, 1, kEnum9, 3, 12},
+  {"FADE", Unit::Ms, 1.0f, 500.0f, 10.0f, nullptr, 0, 13},
+  {"EQ LOW", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 90},
+  {"EQ MID", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 91},
+  {"EQ HIGH", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 92},
+  {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 20.0f, nullptr, 0, 93},
+  {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
+  {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
+};
+inline constexpr const char* kEnum15[] = {"BRIGHT", "LOUD", "LONG", "PLACE"};
+inline constexpr ParamSpec kParams_mosaic[] = {
+  {"SORT", Unit::Enum, 0, 3, 0, kEnum15, 4, 0},
+  {"SPREAD", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 1},
+  {"RATE", Unit::Div, 0, 12, 3, kEnum1, 13, 2},
+  {"SIZE", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 3},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 4},
+  {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 5},
+  {"SCATTER", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 6},
+  {"REVERSE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 7},
+  {"SENSE", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 8},
+  {"WIDTH", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 9},
+  {"ATTACK", Unit::Ms, 0.0f, 2000.0f, 2.0f, nullptr, 0, 10},
+  {"FADE", Unit::Ms, 1.0f, 5000.0f, 60.0f, nullptr, 0, 11},
+  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 12},
+  {"EQ LOW", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 90},
+  {"EQ MID", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 91},
+  {"EQ HIGH", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 92},
+  {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 20.0f, nullptr, 0, 93},
+  {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
+  {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
+};
+inline constexpr const char* kEnum16[] = {"1 BD", "2 SD", "3 TOM", "4 RIM", "5 HH C", "6 HH O", "7 CLAP", "8 PERC"};
+inline constexpr const char* kEnum17[] = {"ANALOG", "FM", "808", "SUB"};
+inline constexpr const char* kEnum18[] = {"OFF", "2", "3", "4"};
+inline constexpr const char* kEnum19[] = {"OFF", "HATS", "ALL"};
 inline constexpr ParamSpec kParams_strike[] = {
-  {"VOICE", Unit::Enum, 0, 7, 0, kEnum7, 8, 0},
-  {"MODEL", Unit::Enum, 0, 3, 0, kEnum8, 4, 1},
+  {"VOICE", Unit::Enum, 0, 7, 0, kEnum16, 8, 0},
+  {"MODEL", Unit::Enum, 0, 3, 0, kEnum17, 4, 1},
   {"TUNE", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 2},
   {"DECAY", Unit::Ms, 10.0f, 4000.0f, 420.0f, nullptr, 0, 3},
   {"TONE", Unit::Pct, 0.0f, 100.0f, 38.0f, nullptr, 0, 6},
@@ -103,8 +175,8 @@ inline constexpr ParamSpec kParams_strike[] = {
   {"ACCENT", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 8},
   {"APX ALL", Unit::Bip, -50.0f, 50.0f, 0.0f, nullptr, 0, 9},
   {"SWING", Unit::Pct, 50.0f, 75.0f, 54.0f, nullptr, 0, 10},
-  {"RATCHET", Unit::Enum, 0, 3, 0, kEnum9, 4, 11},
-  {"CHOKE", Unit::Enum, 0, 2, 1, kEnum10, 3, 12},
+  {"RATCHET", Unit::Enum, 0, 3, 0, kEnum18, 4, 11},
+  {"CHOKE", Unit::Enum, 0, 2, 1, kEnum19, 3, 12},
   {"DRIVE", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 13},
   {"COMP", Unit::Pct, 0.0f, 100.0f, 25.0f, nullptr, 0, 14},
   {"KIT LVL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 15},
@@ -115,11 +187,11 @@ inline constexpr ParamSpec kParams_strike[] = {
   {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
   {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
 };
-inline constexpr const char* kEnum11[] = {"FM", "SOFT", "KEYS", "PLUCK"};
-inline constexpr const char* kEnum12[] = {"12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO", "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"};
-inline constexpr const char* kEnum13[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+inline constexpr const char* kEnum20[] = {"FM", "SOFT", "KEYS", "PLUCK"};
+inline constexpr const char* kEnum21[] = {"12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO", "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"};
+inline constexpr const char* kEnum22[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 inline constexpr ParamSpec kParams_lattice[] = {
-  {"MODEL", Unit::Enum, 0, 3, 0, kEnum11, 4, 0},
+  {"MODEL", Unit::Enum, 0, 3, 0, kEnum20, 4, 0},
   {"TIMBRE", Unit::Ratio, 0.5f, 8.0f, 2.0f, nullptr, 0, 1},
   {"COLOR", Unit::Pct, 0.0f, 100.0f, 45.0f, nullptr, 0, 2},
   {"MORPH", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 3},
@@ -127,8 +199,8 @@ inline constexpr ParamSpec kParams_lattice[] = {
   {"DECAY", Unit::Ms, 1.0f, 10000.0f, 600.0f, nullptr, 0, 102},
   {"RELEASE", Unit::Ms, 1.0f, 10000.0f, 900.0f, nullptr, 0, 104},
   {"APX", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 5},
-  {"TUNING", Unit::Enum, 0, 11, 0, kEnum12, 12, 9},
-  {"ROOT", Unit::Enum, 0, 11, 0, kEnum13, 12, 10},
+  {"TUNING", Unit::Enum, 0, 11, 0, kEnum21, 12, 9},
+  {"ROOT", Unit::Enum, 0, 11, 0, kEnum22, 12, 10},
   {"DRIFT", Unit::Pct, 0.0f, 100.0f, 12.0f, nullptr, 0, 11},
   {"DETUNE", Unit::Pct, 0.0f, 100.0f, 6.0f, nullptr, 0, 12},
   {"GLIDE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 13},
@@ -144,19 +216,19 @@ inline constexpr ParamSpec kParams_lattice[] = {
   {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
   {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
 };
-inline constexpr const char* kEnum14[] = {"GLASS", "VOCAL", "PULSE", "FORMNT", "BELL", "METAL", "ORGAN", "NOISE", "USER"};
-inline constexpr const char* kEnum15[] = {"SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"};
+inline constexpr const char* kEnum23[] = {"GLASS", "VOCAL", "PULSE", "FORMNT", "BELL", "METAL", "ORGAN", "NOISE", "USER"};
+inline constexpr const char* kEnum24[] = {"SCAN", "BOUNCE", "STEP", "DRIFT", "SPIRAL", "RANDOM", "WOBBLE", "SWEEP", "RISE", "FALL", "PULSE", "CHAOS"};
 inline constexpr ParamSpec kParams_wavetable[] = {
-  {"TABLE A", Unit::Enum, 0, 8, 0, kEnum14, 9, 0},
+  {"TABLE A", Unit::Enum, 0, 8, 0, kEnum23, 9, 0},
   {"POS A", Unit::Pct, 0.0f, 100.0f, 24.0f, nullptr, 0, 1},
-  {"TABLE B", Unit::Enum, 0, 8, 1, kEnum14, 9, 2},
+  {"TABLE B", Unit::Enum, 0, 8, 1, kEnum23, 9, 2},
   {"POS B", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 3},
   {"BLEND", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 6},
-  {"ANIMATE", Unit::Enum, 0, 11, 4, kEnum15, 12, 7},
+  {"ANIMATE", Unit::Enum, 0, 11, 4, kEnum24, 12, 7},
   {"A.RATE", Unit::Div, 0, 12, 7, kEnum1, 13, 8},
   {"APX", Unit::Pct, 0.0f, 100.0f, 15.0f, nullptr, 0, 5},
-  {"TUNING", Unit::Enum, 0, 11, 0, kEnum12, 12, 9},
-  {"ROOT", Unit::Enum, 0, 11, 0, kEnum13, 12, 10},
+  {"TUNING", Unit::Enum, 0, 11, 0, kEnum21, 12, 9},
+  {"ROOT", Unit::Enum, 0, 11, 0, kEnum22, 12, 10},
   {"DETUNE", Unit::Pct, 0.0f, 100.0f, 8.0f, nullptr, 0, 11},
   {"OCTAVE", Unit::Int, -3.0f, 3.0f, 0.0f, nullptr, 0, 12},
   {"ATTACK", Unit::Ms, 0.0f, 5000.0f, 20.0f, nullptr, 0, 101},
@@ -172,18 +244,18 @@ inline constexpr ParamSpec kParams_wavetable[] = {
   {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
   {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
 };
-inline constexpr const char* kEnum16[] = {"PULSE", "SAW", "GLASS", "VOCAL", "FORMNT", "METAL", "USER"};
+inline constexpr const char* kEnum25[] = {"PULSE", "SAW", "GLASS", "VOCAL", "FORMNT", "METAL", "USER"};
 inline constexpr ParamSpec kParams_swarm[] = {
-  {"TABLE", Unit::Enum, 0, 6, 0, kEnum16, 7, 0},
+  {"TABLE", Unit::Enum, 0, 6, 0, kEnum25, 7, 0},
   {"POS", Unit::Pct, 0.0f, 100.0f, 35.0f, nullptr, 0, 1},
-  {"ANIMATE", Unit::Enum, 0, 11, 3, kEnum15, 12, 6},
+  {"ANIMATE", Unit::Enum, 0, 11, 3, kEnum24, 12, 6},
   {"A.RATE", Unit::Div, 0, 12, 9, kEnum1, 13, 7},
   {"SWARM", Unit::Int, 1.0f, 16.0f, 9.0f, nullptr, 0, 2},
   {"DETUNE", Unit::Pct, 0.0f, 100.0f, 28.0f, nullptr, 0, 3},
   {"NOISE", Unit::Pct, 0.0f, 100.0f, 12.0f, nullptr, 0, 8},
   {"APX", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 5},
-  {"TUNING", Unit::Enum, 0, 11, 0, kEnum12, 12, 9},
-  {"ROOT", Unit::Enum, 0, 11, 0, kEnum13, 12, 10},
+  {"TUNING", Unit::Enum, 0, 11, 0, kEnum21, 12, 9},
+  {"ROOT", Unit::Enum, 0, 11, 0, kEnum22, 12, 10},
   {"OCTAVE", Unit::Int, -3.0f, 3.0f, -1.0f, nullptr, 0, 11},
   {"BLEND", Unit::Pct, 0.0f, 100.0f, 65.0f, nullptr, 0, 12},
   {"PHASE M", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 13},
@@ -203,13 +275,13 @@ inline constexpr ParamSpec kParams_swarm[] = {
 };
 inline constexpr ParamSpec kParams_empty[] = {
 };
-inline constexpr const char* kEnum17[] = {"STRTCH", "FREEZE", "SCAN", "RANDOM"};
+inline constexpr const char* kEnum26[] = {"STRTCH", "FREEZE", "SCAN", "RANDOM"};
 inline constexpr ParamSpec kParams_grains[] = {
   {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 0},
   {"RATE", Unit::Div, 0, 12, 3, kEnum1, 13, 1},
   {"SIZE", Unit::Pct, 0.0f, 100.0f, 42.0f, nullptr, 0, 2},
   {"CONTOUR", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 3},
-  {"SCAN", Unit::Enum, 0, 3, 0, kEnum17, 4, 4},
+  {"SCAN", Unit::Enum, 0, 3, 0, kEnum26, 4, 4},
   {"SPRAY", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 5},
   {"PATTERN", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 7},
@@ -220,7 +292,7 @@ inline constexpr ParamSpec kParams_grains[] = {
   {"R.REV", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 12},
   {"FEEDBACK", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 13},
 };
-inline constexpr const char* kEnum18[] = {"MINOR", "MAJOR", "CHROM", "PENTA", "FIFTHS", "OCTAVE", "WHOLE", "HARM", "LYDIAN", "DORIAN", "PHRYG", "MIXO", "LOCRIN", "MELOD", "BLUES"};
+inline constexpr const char* kEnum27[] = {"MINOR", "MAJOR", "CHROM", "PENTA", "FIFTHS", "OCTAVE", "WHOLE", "HARM", "LYDIAN", "DORIAN", "PHRYG", "MIXO", "LOCRIN", "MELOD", "BLUES"};
 inline constexpr ParamSpec kParams_resonator[] = {
   {"CUTOFF", Unit::Hz, 20.0f, 20000.0f, 2400.0f, nullptr, 0, 0},
   {"RESO", Unit::Pct, 0.0f, 100.0f, 61.0f, nullptr, 0, 1},
@@ -228,7 +300,7 @@ inline constexpr ParamSpec kParams_resonator[] = {
   {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 3},
   {"SLOPE", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 4},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 5},
-  {"SCALE", Unit::Enum, 0, 14, 0, kEnum18, 15, 6},
+  {"SCALE", Unit::Enum, 0, 14, 0, kEnum27, 15, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
   {"WAVES", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 8},
   {"NOISE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 9},
@@ -237,31 +309,31 @@ inline constexpr ParamSpec kParams_resonator[] = {
   {"WAVES R", Unit::Div, 0, 12, 7, kEnum1, 13, 12},
   {"NOISE R", Unit::Div, 0, 12, 5, kEnum1, 13, 13},
 };
-inline constexpr const char* kEnum19[] = {"LOW", "MID", "HIGH"};
+inline constexpr const char* kEnum28[] = {"LOW", "MID", "HIGH"};
 inline constexpr ParamSpec kParams_drive[] = {
   {"DRIVE", Unit::Pct, 0.0f, 100.0f, 35.0f, nullptr, 0, 0},
   {"COMPRESS", Unit::Pct, 0.0f, 100.0f, 20.0f, nullptr, 0, 1},
   {"CRUSH", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 2},
-  {"TILT", Unit::Enum, 0, 2, 1, kEnum19, 3, 3},
+  {"TILT", Unit::Enum, 0, 2, 1, kEnum28, 3, 3},
   {"NOISE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 4},
   {"N.DECAY", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 5},
   {"N.TONE", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum20[] = {"MONO", "PING", "WIDE"};
+inline constexpr const char* kEnum29[] = {"MONO", "PING", "WIDE"};
 inline constexpr ParamSpec kParams_echo[] = {
   {"DELAY", Unit::Pct, 0.0f, 100.0f, 25.0f, nullptr, 0, 0},
   {"TIME", Unit::Div, 0, 12, 6, kEnum1, 13, 1},
   {"REVERB", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 2},
   {"SIZE", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 3},
   {"FEEDBACK", Unit::Pct, 0.0f, 100.0f, 45.0f, nullptr, 0, 4},
-  {"SPREAD", Unit::Enum, 0, 2, 1, kEnum20, 3, 5},
+  {"SPREAD", Unit::Enum, 0, 2, 1, kEnum29, 3, 5},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 6},
   {"DECAY", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum21[] = {"LP", "BP", "HP", "NOTCH"};
+inline constexpr const char* kEnum30[] = {"LP", "BP", "HP", "NOTCH"};
 inline constexpr ParamSpec kParams_filter[] = {
-  {"TYPE", Unit::Enum, 0, 3, 0, kEnum21, 4, 0},
+  {"TYPE", Unit::Enum, 0, 3, 0, kEnum30, 4, 0},
   {"CUTOFF", Unit::Hz, 20.0f, 20000.0f, 1200.0f, nullptr, 0, 1},
   {"RESO", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 2},
   {"DRIVE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 3},
@@ -280,11 +352,11 @@ inline constexpr ParamSpec kParams_lowpass[] = {
   {"DECAY", Unit::Ms, 1.0f, 5000.0f, 200.0f, nullptr, 0, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum22[] = {"+", "-"};
+inline constexpr const char* kEnum31[] = {"+", "-"};
 inline constexpr ParamSpec kParams_comb[] = {
   {"FREQ", Unit::Hz, 20.0f, 20000.0f, 220.0f, nullptr, 0, 0},
   {"FDBK", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 1},
-  {"POLARITY", Unit::Enum, 0, 1, 0, kEnum22, 2, 2},
+  {"POLARITY", Unit::Enum, 0, 1, 0, kEnum31, 2, 2},
   {"DAMP", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 3},
   {"SPREAD", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 4},
   {"LFO AMT", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 5},
@@ -309,7 +381,7 @@ inline constexpr ParamSpec kParams_eq[] = {
   {"HI CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 5},
   {"GAIN", Unit::Db, -24.0f, 12.0f, 0.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum23[] = {"BELL", "SHELF", "CUT"};
+inline constexpr const char* kEnum32[] = {"BELL", "SHELF", "CUT"};
 inline constexpr ParamSpec kParams_paraeq[] = {
   {"FREQ 1", Unit::Hz, 20.0f, 20000.0f, 120.0f, nullptr, 0, 0},
   {"GAIN 1", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 1},
@@ -317,7 +389,7 @@ inline constexpr ParamSpec kParams_paraeq[] = {
   {"GAIN 2", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 3},
   {"Q 1", Unit::Dec1, 0.3f, 10.0f, 0.7f, nullptr, 0, 4},
   {"Q 2", Unit::Dec1, 0.3f, 10.0f, 0.7f, nullptr, 0, 5},
-  {"SHAPE 1", Unit::Enum, 0, 2, 0, kEnum23, 3, 6},
+  {"SHAPE 1", Unit::Enum, 0, 2, 0, kEnum32, 3, 6},
   {"GAIN", Unit::Db, -24.0f, 12.0f, 0.0f, nullptr, 0, 7},
 };
 inline constexpr ParamSpec kParams_chorus[] = {
@@ -330,12 +402,12 @@ inline constexpr ParamSpec kParams_chorus[] = {
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum24[] = {"UP", "DOWN"};
+inline constexpr const char* kEnum33[] = {"UP", "DOWN"};
 inline constexpr ParamSpec kParams_flanger[] = {
   {"RATE", Unit::Dec1, 0.05f, 10.0f, 0.2f, nullptr, 0, 0},
   {"DEPTH", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 1},
   {"FDBK", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 2},
-  {"DIR", Unit::Enum, 0, 1, 0, kEnum24, 2, 3},
+  {"DIR", Unit::Enum, 0, 1, 0, kEnum33, 2, 3},
   {"SPREAD", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 4},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 5},
   {"WET", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 7},
@@ -367,20 +439,20 @@ inline constexpr ParamSpec kParams_pitch[] = {
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 5},
   {"WET", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum25[] = {"OFF", "1/64", "1/32", "1/16T", "1/16", "1/8T", "1/8", "3/16", "1/4", "3/8", "1/2", "1/1", "2/1", "4/1"};
+inline constexpr const char* kEnum34[] = {"OFF", "1/64", "1/32", "1/16T", "1/16", "1/8T", "1/8", "3/16", "1/4", "3/8", "1/2", "1/1", "2/1", "4/1"};
 inline constexpr ParamSpec kParams_shifter[] = {
   {"SHIFT", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 0},
   {"SPREAD", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 1},
   {"FDBK", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 2},
-  {"RATE", Unit::Enum, 0, 13, 0, kEnum25, 14, 3},
+  {"RATE", Unit::Enum, 0, 13, 0, kEnum34, 14, 3},
   {"DEPTH", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 4},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 5},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum26[] = {"P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"};
+inline constexpr const char* kEnum35[] = {"P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"};
 inline constexpr ParamSpec kParams_gate[] = {
   {"RATE", Unit::Div, 0, 12, 3, kEnum1, 13, 0},
-  {"PATTERN", Unit::Enum, 0, 7, 0, kEnum26, 8, 1},
+  {"PATTERN", Unit::Enum, 0, 7, 0, kEnum35, 8, 1},
   {"DUTY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 2},
   {"DEPTH", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 3},
   {"SWING", Unit::Pct, 50.0f, 75.0f, 50.0f, nullptr, 0, 4},
@@ -393,16 +465,16 @@ inline constexpr ParamSpec kParams_transient[] = {
   {"SPEED", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 2},
   {"OUT", Unit::Db, -24.0f, 12.0f, 0.0f, nullptr, 0, 3},
 };
-inline constexpr const char* kEnum27[] = {"1.5:1", "2:1", "4:1", "8:1", "20:1"};
-inline constexpr const char* kEnum28[] = {"OFF", "TR1", "TR2", "TR3", "TR4"};
+inline constexpr const char* kEnum36[] = {"1.5:1", "2:1", "4:1", "8:1", "20:1"};
+inline constexpr const char* kEnum37[] = {"OFF", "TR1", "TR2", "TR3", "TR4"};
 inline constexpr ParamSpec kParams_comp[] = {
   {"THRESH", Unit::Db, -48.0f, 0.0f, -18.0f, nullptr, 0, 0},
-  {"RATIO", Unit::Enum, 0, 4, 2, kEnum27, 5, 1},
+  {"RATIO", Unit::Enum, 0, 4, 2, kEnum36, 5, 1},
   {"ATTACK", Unit::Ms, 0.0f, 200.0f, 10.0f, nullptr, 0, 2},
   {"RELEASE", Unit::Ms, 5.0f, 2000.0f, 120.0f, nullptr, 0, 3},
   {"KNEE", Unit::Pct, 0.0f, 100.0f, 6.0f, nullptr, 0, 4},
   {"MAKEUP", Unit::Db, 0.0f, 24.0f, 3.0f, nullptr, 0, 5},
-  {"SIDECH", Unit::Enum, 0, 4, 0, kEnum28, 5, 6},
+  {"SIDECH", Unit::Enum, 0, 4, 0, kEnum37, 5, 6},
   {"MIX", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
 inline constexpr ParamSpec kParams_crush[] = {
@@ -414,10 +486,10 @@ inline constexpr ParamSpec kParams_crush[] = {
   {"NOISE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 5},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum29[] = {"TANH", "CLIP", "FOLD", "SINE"};
+inline constexpr const char* kEnum38[] = {"TANH", "CLIP", "FOLD", "SINE"};
 inline constexpr ParamSpec kParams_shaper[] = {
   {"DRIVE", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 0},
-  {"SHAPE", Unit::Enum, 0, 3, 0, kEnum29, 4, 1},
+  {"SHAPE", Unit::Enum, 0, 3, 0, kEnum38, 4, 1},
   {"BIAS", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 2},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 3},
   {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 40.0f, nullptr, 0, 4},
@@ -427,7 +499,7 @@ inline constexpr ParamSpec kParams_shaper[] = {
 inline constexpr ParamSpec kParams_delay[] = {
   {"TIME", Unit::Div, 0, 12, 5, kEnum1, 13, 0},
   {"FDBK", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 1},
-  {"SPREAD", Unit::Enum, 0, 2, 1, kEnum20, 3, 2},
+  {"SPREAD", Unit::Enum, 0, 2, 1, kEnum29, 3, 2},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 3},
   {"MOD", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 4},
   {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 80.0f, nullptr, 0, 5},
@@ -487,6 +559,9 @@ inline constexpr DeviceSpec kDevices[] = {
   {"looper", "LOOPER", DeviceKind::Source, 2, 2, kParams_looper, 13, {"LOAD", "REVERSE", "MONITOR", "REC/OVDB"}, "reel"},
   {"sampler", "SAMPLER", DeviceKind::Source, 4, 4, kParams_sampler, 21, {"LOAD", "LOOPMODE", "\u2014", "TRIG"}, "wave"},
   {"stretch", "STRETCH", DeviceKind::Source, 4, 3, kParams_stretch, 20, {"LOAD", "FREEZE", "REVERSE", "TRIG"}, "wave"},
+  {"slicer", "SLICER", DeviceKind::Source, 3, 3, kParams_slicer, 18, {"LOAD", "REVERSE", "\u2014", "TRIG"}, "slices"},
+  {"shuffle", "SHUFFLE", DeviceKind::Source, 3, 3, kParams_shuffle, 20, {"LOAD", "NEW SEED", "AS IT WAS", "TRIG"}, "slices"},
+  {"mosaic", "MOSAIC", DeviceKind::Source, 4, 3, kParams_mosaic, 19, {"LOAD", "\u2014", "\u2014", "TRIG"}, "slices"},
   {"strike", "STRIKE", DeviceKind::Source, 4, 3, kParams_strike, 22, {"VOICE", "STEP", "FILL", "TRIG"}, "voices"},
   {"lattice", "LATTICE", DeviceKind::Source, 5, 4, kParams_lattice, 24, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
   {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 4, kParams_wavetable, 24, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
@@ -520,7 +595,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"reverb", "REVERB", DeviceKind::Insert, 3, 1, kParams_reverb, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"ambient", "AMBIENT", DeviceKind::Insert, 4, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
-inline constexpr int kDeviceCount = 36;
+inline constexpr int kDeviceCount = 39;
 inline constexpr const char* kDefaultLanes[4][7] = {
   {"strike", "grains", "resonator", "drive", "echo", "", ""},
   {"empty", "grains", "resonator", "drive", "echo", "", ""},

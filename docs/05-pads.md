@@ -27,6 +27,9 @@ The pads play the track.
 | LATTICE, WAVETABLE, SWARM, and synths from files | Degrees of the tuning, ROOT on pad 1. Every root is mid |
 | SAMPLER | A minor scale, or the one picked in 16 LEVELS; with CHOP, slices |
 | STRETCH | Slices, with CHOP |
+| SLICER | The pieces in order, every fourth one mid. A dark pad has no piece |
+| SHUFFLE | Hold one to stick on that piece, lean to stutter faster |
+| MOSAIC | Dark to bright, or however SORT says |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 | EMPTY | All white: any of them picks a sound |
 

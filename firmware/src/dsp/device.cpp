@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "dsp/effects.hpp"
+#include "dsp/slicers.hpp"
 #include "dsp/sources.hpp"
 
 namespace magpie::dsp {
@@ -71,6 +72,9 @@ std::unique_ptr<Device> make_device(std::string_view id) {
   if (id == "looper") return std::make_unique<Looper>();
   if (id == "sampler") return std::make_unique<Sampler>();
   if (id == "stretch") return std::make_unique<Stretch>();
+  if (id == "slicer") return std::make_unique<Slicer>();
+  if (id == "shuffle") return std::make_unique<Shuffle>();
+  if (id == "mosaic") return std::make_unique<Mosaic>();
   if (id == "strike") return std::make_unique<Strike>();
   if (id == "lattice") return std::make_unique<Lattice>();
   if (id == "wavetable") return std::make_unique<Wavetable>();

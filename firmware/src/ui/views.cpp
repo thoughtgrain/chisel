@@ -28,7 +28,7 @@ screen::Cell cell(std::string label, std::string value, float bar = -1) { return
 std::string db(float v) { char b[16]; if (v <= -59.5f) return "-INF"; std::snprintf(b, sizeof b, "%.1f", static_cast<double>(v)); return b; }
 std::string pct(float v) { return std::to_string(static_cast<int>(std::lround(v * 100))); }
 std::string bip(float v) { char b[16]; std::snprintf(b, sizeof b, "%+d", static_cast<int>(std::lround(v * 100))); return b; }
-bool is_tuned(const dsp::Device* s) { return s && s->tuning() >= 0; }
+bool is_tuned(const dsp::Device* s) { return s && s->tuning() >= 0 && !s->counts_pieces(); }
 bool runs_free(const dsp::Device* s) { return s && (s->id() == "stream" || s->id() == "looper"); }  // their pads are 16 slices
 }  // namespace
 
@@ -38,6 +38,7 @@ int App::keys_note(int p) const {
   const auto* s = e_.track(t_).source();
   if (!s) return 0;
   if (s->id() == "strike") return p <= 8 ? p - 1 : p - 9 + 8;
+  if (s->slices()) return p - 1 + 16 * keys_oct_;  // the pieces in order, and OCTAVE is the next sixteen
   const int scale = e_.track(t_).scale_now();
   if (is_tuned(s)) return dsp::scale_note(scale, s->tuning(), p - 1) + keys_oct_ * dsp::degrees_per_period(s->tuning());
   return 60 + keys_oct_ * 12 + dsp::scale_note(scale, -1, p - 1);
@@ -46,6 +47,7 @@ int App::keys_note(int p) const {
 std::string App::note_name(int note) const {
   const auto* s = e_.track(t_).source();
   if (!s) return "";
+  if (const int n = s->slices()) return s->id() == "mosaic" ? "PAD " + std::to_string(((note % 16) + 16) % 16 + 1) : "PIECE " + std::to_string(((note % n) + n) % n + 1);
   int midi = note;
   if (is_tuned(s)) {
     if (dsp::degrees_per_period(s->tuning()) != 12 || s->tuning() == 11) return (note > 0 ? "+" : "") + std::to_string(note);
@@ -319,6 +321,11 @@ screen::Model App::model() {
   m.rec = e_.seq_rec || e_.main_recording() || e_.main_armed;
   for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source(); s && s->recording()) m.rec = true;
   if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = slot_held_ >= 0 || writing() || list_.mode != ListState::Mode::None || (view_ == View::Sound && e_.track(t_).source() && e_.track(t_).source()->id() == "empty"); }
+  if (exporting_.joinable()) {  // the bar while the hands are still; the corner while they're busy
+    const float done = export_done_.load();
+    if (input_at_ <= export_from_ || now_ - input_at_ > 4000) { m.progress = done; m.progress_text = done >= 1 ? "FINISHING " + export_name_ : "EXPORTING " + export_name_; }
+    m.right = "EXPORT " + std::to_string(static_cast<int>(done * 100)) + "%";
+  }
   if (mod_held_ >= 0 && view_ == View::Effects && list_.mode == ListState::Mode::None) {  // mapping changes what the knobs do: say so
     m.view = std::string("MAP ") + kGlyph[mod_held_];
     m.acts_wide = "TURN A KNOB TO MAP " + std::string(kGlyph[mod_held_]) + " · LET GO: DONE";
@@ -383,7 +390,7 @@ void App::sound_model(screen::Model& m) {
   if (on_lean(d)) { m.view = "LEAN"; m.dv = dsp::Visual{}; lean_picture(m); }
   if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
-  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
+  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : d->counts_pieces() ? (d->id() == "mosaic" ? "SORTED, 1 TO 16 · HOLD ONE" : d->id() == "shuffle" ? "HOLD A PIECE · LEAN: FASTER" : std::to_string(d->slices()) + " PIECES" + (d->slices() > 16 ? " · OCTAVE: THE NEXT 16" : "")) : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
   m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
   if (map_latch_) m.acts_wide = "TURN WHAT IT SHOULD MOVE · ENCODER: WHICH";
@@ -411,17 +418,17 @@ void App::panel_model(screen::Model& m) {
   static constexpr const char* kTypes[] = {"16 LEVELS", "16 LEVELS · VEL", "16 LEVELS · TUNE"};
   m.view = kTypes[levels_type_];
   m.device = s ? s->spec().name : "";
-  const bool strike = s && s->id() == "strike", fits = s && !strike && dsp::takes_scales(s->tuning());
+  const bool strike = s && s->id() == "strike", fits = s && !strike && !s->counts_pieces() && dsp::takes_scales(s->tuning());
   const int sc = tr.scale_now();
   m.b = {"OCT −", "OCT +", shift() && fits ? "ALL TRACKS" : is_tuned(s) ? "TUNING" : "—"};
   m.vis = screen::Model::Vis::Text;
   m.visual_big = last_key_text_.empty() ? "PLAY THE PADS" : last_key_text_;
   m.visual_lines = {runs_free(s) ? std::string(levels_type_ == 1 ? "Pad 16 is as loud as it was." : "Pad 8 is as it was. Speed and pitch move together.") : is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "",
-                    runs_free(s) ? "The loop stays where the last pad put it." : "Pressure adds APX."};
+                    runs_free(s) ? "The loop stays where the last pad put it." : s && s->counts_pieces() ? "OCT + is the next sixteen pieces." : "Pressure adds APX."};
   if (fits && !(runs_free(s) && levels_type_ == 1)) m.visual_lines.insert(m.visual_lines.begin(), std::string(dsp::scale(sc).name) + ": " + dsp::scale_text(sc));
   std::erase(m.visual_lines, std::string());
   fill_six(m, {ri >= 0 ? cell("ROOT", s->text(ri), s->get(ri)) : screen::Cell{},
-               fits ? cell("SCALE", dsp::scale(sc).cell, static_cast<float>(sc) / (dsp::kScaleCount - 1)) : s && !strike ? cell("SCALE", "OWN", -1) : screen::Cell{},
+               fits ? cell("SCALE", dsp::scale(sc).cell, static_cast<float>(sc) / (dsp::kScaleCount - 1)) : s && !strike && !s->counts_pieces() ? cell("SCALE", "OWN", -1) : screen::Cell{},
                cell("OCTAVE", (keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), static_cast<float>(keys_oct_ + 2) / 6),
                cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f), vi >= 0 ? cell("LEVEL", s->text(vi), s->get(vi)) : screen::Cell{},  // where they are on SOUND
                ai >= 0 ? cell("APX", s->text(ai), s->get(ai)) : screen::Cell{}}, 0);
@@ -645,6 +652,12 @@ screen::Model App::view_model() {  // engine lock held
     if (list_.mode == ListState::Mode::Browser) { m.b = {"BACK", "TO: " + load_name(load_to_), "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
+    if (list_.mode == ListState::Mode::Export) {
+      m.view = "EXPORT"; m.device.clear(); m.page.clear();
+      m.b = {"BACK", "—", "CHOOSE"};
+      for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
+      m.acts_wide = "SILENT · CARRY ON PLAYING IF YOU LIKE";
+    }
     if (list_.mode == ListState::Mode::Power) {
       m.view = "SWITCH OFF?"; m.device.clear(); m.page.clear();
       m.b = {"BACK", "—", "CHOOSE"};
@@ -790,6 +803,7 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
         bool root = false;
         if (!runs_free(s) && !chopped) {
           if (s && s->id() == "strike") root = p <= 8;
+          else if (s && s->slices()) { if (s->id() != "mosaic" && keys_note(p) >= s->slices()) continue; root = (p - 1) % 4 == 0; }  // dark: no piece there
           else if (is_tuned(s)) { const int note = keys_note(p); root = ((note % per) + per) % per == 0; }
           else root = (p - 1) % 7 == 0;
         }

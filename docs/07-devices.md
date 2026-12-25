@@ -68,6 +68,50 @@ Time-stretch and pitch-shift for samples and loops: lock a loop to the tempo, or
 
 **Action pads:** △ LOAD · □ FREEZE · ⬡ REVERSE · ○ TRIG
 
+### SLICER
+
+Cuts a sample at its hits, or into equal pieces, and puts them on the pads in order. Each piece plays at its own speed, whatever the tempo, and FILL covers the gaps a slower song leaves.
+
+**Cost:** 3%
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | SLICES `HITS` | SENSE `70` | PITCH `+0` | PLAY `SLICE` | LEVEL `0.0` | FILL `OFF` |
+| 2 | ATTACK `0` | FADE `20` | CHOKE `ONE` | REVERSE `0` | VELOCITY `50` | MOVE `+0` |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
+
+**Action pads:** △ LOAD · □ REVERSE · ⬡ — · ○ TRIG
+
+### SHUFFLE
+
+Plays a loop in time and keeps rearranging it. Swaps, repeats, backwards pieces and gaps each have their own amount, and the same SEED always gives the same shuffle. Hold a pad to stick on that piece, and lean to make it stutter faster.
+
+**Cost:** 3%
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | SWAP `30` | REPEAT `15` | REVERSE `10` | SKIP `5` | LEVEL `0.0` | SEED `1` |
+| 2 | PIECES `16` | BARS `AUTO` | KEEP `BEAT 1` | EVERY `4` | PITCH `+0` | DROP `0` |
+| 3 | FILL `RING` | FADE `10` |  |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
+
+**Action pads:** △ LOAD · □ NEW SEED · ⬡ AS IT WAS · ○ TRIG
+
+### MOSAIC
+
+Cuts a sample into pieces and sorts them, so the pads run from the darkest piece to the brightest, or the quietest to the loudest. Hold one and it keeps finding others like it: a texture made out of any recording.
+
+**Cost:** 4%
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | SORT `BRIGHT` | SPREAD `20` | RATE `1/16` | SIZE `60` | LEVEL `0.0` | PITCH `+0` |
+| 2 | SCATTER `0` | REVERSE `0` | SENSE `70` | WIDTH `60` | ATTACK `2` | FADE `60` |
+| 3 | VELOCITY `50` |  |  |  |  |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
+
+**Action pads:** △ LOAD · □ — · ⬡ — · ○ TRIG
+
 ### STRIKE
 
 An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL and APX; the pages after it add TONE and SNAP, then the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.

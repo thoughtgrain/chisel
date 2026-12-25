@@ -12,9 +12,9 @@
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
-             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/main_view.cpp src/ui/splash.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/ui/keep_view.cpp src/ui/bounce_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp \
+             src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/main_view.cpp src/ui/splash.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/ui/keep_view.cpp src/ui/bounce_view.cpp src/ui/export_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp src/dsp/slicers.cpp \
              src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp \
-             src/engine/midi_router.cpp src/engine/tape.cpp src/engine/bounce.cpp src/hal/midi_ports.cpp src/modules/compile.cpp src/modules/run.cpp src/modules/library.cpp
+             src/engine/midi_router.cpp src/engine/tape.cpp src/engine/bounce.cpp src/engine/export.cpp src/hal/midi_ports.cpp src/modules/compile.cpp src/modules/run.cpp src/modules/library.cpp
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
@@ -70,6 +70,7 @@ journey: build/host/magpie-journey
 	rm -rf build/journey && ./build/host/magpie-journey build/journey
 	rm -rf build/files && ./build/host/magpie-journey build/files files
 	rm -rf build/kit && ./build/host/magpie-journey build/kit kit
+	rm -rf build/cut && ./build/host/magpie-journey build/cut slicers
 	python3 ../tools/journey_media.py build/journey build/files ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts

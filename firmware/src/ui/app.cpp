@@ -54,7 +54,8 @@ void App::shutdown() {
     }
   }
 #endif
-  bounce_stop_ = true;
+  bounce_stop_ = export_stop_ = true;
+  if (exporting_.joinable()) exporting_.join();
   if (bouncing_.joinable()) bouncing_.join();
   if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "magpie: last session not saved: %s\n", err.c_str());
   else autosave_done();  // if that didn't work, AUTOSAVE stays, and the next start offers it
@@ -280,7 +281,11 @@ void App::tick(int64_t now) {
     {
       auto g = e_.lock();
       old = e_.sweep();
-      if (e_.main_recording() && !e_.playing()) {  // a recording ends two seconds after the music, so echoes finish
+      if (e_.main_full()) {  // eight minutes: as long as it gets, and it's saved while the song plays on
+        main_stop_ = -1;
+        finish_main_record(g);
+        say("8 MINUTES IS THE MOST · " + overlay_ + " · MENU, EXPORT THE SONG HAS NO LIMIT", 4000);
+      } else if (e_.main_recording() && !e_.playing()) {  // a recording ends two seconds after the music, so echoes finish
         if (main_stop_ < 0) main_stop_ = now;
         if (now - main_stop_ > 2000) { main_stop_ = -1; finish_main_record(g); }
       } else main_stop_ = -1;
@@ -305,6 +310,7 @@ void App::tick(int64_t now) {
   housekeeping();
   bring_samples();
   bounce_tick();
+  export_tick();
   autosave_tick();
   measure_next();
   speak_next();
@@ -736,7 +742,7 @@ void App::toggle_panel(Panel p) {
   bool& on = p == Panel::Chop ? chop_ : levels_;
   list_ = ListState{};
   if (p == Panel::Levels && !levels_ && (!s || s->id() == "empty")) { say("16 LEVELS: PICK A SOUND FIRST"); return; }
-  if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say("CHOP: SAMPLER AND STRETCH"); return; }
+  if (p == Panel::Chop && !(s && (s->id() == "sampler" || s->id() == "stretch")) && !chop_) { say(s && s->slices() ? (s->id() == "slicer" ? "IT'S CUT ALREADY: SLICES AND SENSE SAY HOW" : "IT'S CUT ALREADY") : "CHOP: SAMPLER AND STRETCH", 1600); return; }
   if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }
   if (on && panel_ != p) { panel_ = p; for (auto& k : knob_) k = Pickup{}; return; }  // on already: show its settings
   on = !on;
@@ -796,7 +802,7 @@ void App::b_button(int i) {
         if (i < 2) { keys_oct_ = std::clamp(keys_oct_ + (i == 0 ? -1 : 1), -2, 4); say("OCTAVE " + std::string(keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), 700); }
         else if (shift()) {  // the same key everywhere
           const auto* s = e_.track(t_).source();
-          if (!s || s->id() == "strike" || !dsp::takes_scales(s->tuning())) { say("NO SCALE HERE TO SHARE"); break; }
+          if (!s || s->id() == "strike" || s->counts_pieces() || !dsp::takes_scales(s->tuning())) { say("NO SCALE HERE TO SHARE"); break; }
           const int ri = params::param_index(s->spec(), "ROOT"), sc = e_.track(t_).scale_now();
           for (int k = 0; k < engine::kTracks; ++k) {
             e_.track(k).scale = sc;
@@ -1167,7 +1173,7 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
       if (panel_ == Panel::Levels) {
         const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
         if (k == 0 && ri >= 0) return KnobTarget{s, ri, s->get(ri)};
-        if (k == 1) return s && s->id() != "strike" && dsp::takes_scales(s->tuning()) ? std::optional<KnobTarget>(KnobTarget{&tr.scale, 0, bin(tr.scale_now(), dsp::kScaleCount)}) : std::nullopt;
+        if (k == 1) return s && s->id() != "strike" && !s->counts_pieces() && dsp::takes_scales(s->tuning()) ? std::optional<KnobTarget>(KnobTarget{&tr.scale, 0, bin(tr.scale_now(), dsp::kScaleCount)}) : std::nullopt;
         if (k == 2) return KnobTarget{&keys_oct_, 0, bin(keys_oct_ + 2, 7)};
         if (k == 3) return KnobTarget{&full_level_, 0, full_level_ ? 1.0f : 0.0f};
         const int vi = s ? params::param_index(s->spec(), "LEVEL") : -1;
@@ -1306,7 +1312,7 @@ void App::absolute(surface::Control c, int value) {
       if (panel_ == Panel::Levels) {
         const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
         if (k == 0 && ri >= 0) s->set(ri, pos01);
-        if (k == 1 && s && s->id() != "strike") {
+        if (k == 1 && s && s->id() != "strike" && !s->counts_pieces()) {
           if (dsp::takes_scales(s->tuning())) set_scale(static_cast<int>(pos01 * (static_cast<float>(dsp::kScaleCount) - 0.01f)));
           else say(std::string(params::kTuningNames[s->tuning()]) + " IS A SCALE ALREADY", 1200);
         }
@@ -1691,7 +1697,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: case ListState::Mode::Export: break;
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
@@ -1727,6 +1733,7 @@ void App::list_select() {
     return;
   }
   if (list_.mode == ListState::Mode::Recover) { list_ = ListState{}; recover(id); return; }
+  if (list_.mode == ListState::Mode::Export) { list_ = ListState{}; g.unlock(); if (id == "stop") export_stop_ = true; else if (!id.empty()) start_export(id); return; }
   if (list_.mode == ListState::Mode::Power) { list_ = ListState{}; if (!id.empty()) off_ = quit_ = true; return; }
   if (list_.mode == ListState::Mode::Menu) { list_ = ListState{}; g.unlock(); menu_select(static_cast<int>(i)); return; }
   if (id == "STOCKFX") { say("AKAI'S PLUGINS RUN ONLY IN THE STOCK APP · SHIFT+STOP 1 S QUITS TO IT", 2600); return; }
@@ -1824,6 +1831,7 @@ void App::list_select() {
       const std::string name = id.substr(id.rfind('/') + 1);
       g.unlock();  // the card, and then a second or so of sums for a wavetable
       std::string err;
+      if (working()) return;
       const bool ok = scl ? files::load_tuning(e_, id, &err) : files::load_table(e_, id, &err);
       g.lock();
       if (!ok) { say(name + ": " + err, 4000); break; }
@@ -1848,6 +1856,7 @@ void App::list_select() {
         if (ok) project_ = name;
         say(ok ? "SAVED " + name : "SAVE FAILED: " + err, 2500);
       } else {
+        if (working()) return;
         bool ok = files::load_project(e_, id, &err);
         page_.clear(); pos_ = 0;
         undo_.clear(); redo_.clear(); edit_target_ = nullptr;
@@ -1856,7 +1865,7 @@ void App::list_select() {
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: case ListState::Mode::Export: break;
   }
 }
 

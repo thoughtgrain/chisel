@@ -30,6 +30,7 @@ int MidiRouter::map_note(int t, int note, bool* slice) const {
     return note - 36;
   }
   if (s->id() == "strike") return note >= 36 && note <= 51 ? note - 36 : -1;
+  if (s->slices()) return note >= 36 ? note - 36 : -1;  // pieces, counted from the note STRIKE's drums start at
   if (s->tuning() >= 0) return note - 60;
   return note;
 }

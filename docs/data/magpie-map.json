@@ -926,6 +926,435 @@
       ]
     },
     {
+      "id": "slicer",
+      "slot": "source",
+      "name": "SLICER",
+      "kind": "instrument",
+      "what": "Cuts a sample at its hits, or into equal pieces, and puts them on the pads in order. Each piece plays at its own speed, whatever the tempo, and FILL covers the gaps a slower song leaves.",
+      "visual": "slices",
+      "pages": [
+        [
+          [
+            [
+              "SLICES",
+              "HITS",
+              0
+            ],
+            [
+              "SENSE",
+              "70",
+              0.7
+            ],
+            [
+              "PITCH",
+              "+0",
+              0.5
+            ],
+            [
+              "PLAY",
+              "SLICE",
+              0
+            ]
+          ],
+          [
+            [
+              "LEVEL",
+              "0.0",
+              0.8
+            ],
+            [
+              "FILL",
+              "OFF",
+              0
+            ],
+            [
+              "ATTACK",
+              "0",
+              0
+            ],
+            [
+              "FADE",
+              "20",
+              0.2
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              "CHOKE",
+              "ONE",
+              0
+            ],
+            [
+              "REVERSE",
+              "0",
+              0
+            ],
+            [
+              "VELOCITY",
+              "50",
+              0.5
+            ],
+            [
+              "MOVE",
+              "+0",
+              0.5
+            ]
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        [
+          [
+            [
+              "EQ LOW",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ MID",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ HIGH",
+              "+0",
+              0.5
+            ],
+            [
+              "LOW CUT",
+              "20",
+              0
+            ]
+          ],
+          [
+            [
+              "MID HZ",
+              "1.0k",
+              0.5
+            ],
+            [
+              "HIGH CUT",
+              "20k",
+              1
+            ],
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "LOAD",
+        "REVERSE",
+        "—",
+        "TRIG"
+      ],
+      "cost": 3,
+      "order": [
+        "SLICES",
+        "SENSE",
+        "PITCH",
+        "PLAY",
+        "LEVEL",
+        "FILL"
+      ]
+    },
+    {
+      "id": "shuffle",
+      "slot": "source",
+      "name": "SHUFFLE",
+      "kind": "instrument",
+      "what": "Plays a loop in time and keeps rearranging it. Swaps, repeats, backwards pieces and gaps each have their own amount, and the same SEED always gives the same shuffle. Hold a pad to stick on that piece, and lean to make it stutter faster.",
+      "visual": "slices",
+      "pages": [
+        [
+          [
+            [
+              "SWAP",
+              "30",
+              0.3
+            ],
+            [
+              "REPEAT",
+              "15",
+              0.15
+            ],
+            [
+              "REVERSE",
+              "10",
+              0.1
+            ],
+            [
+              "SKIP",
+              "5",
+              0.05
+            ]
+          ],
+          [
+            [
+              "LEVEL",
+              "0.0",
+              0.8
+            ],
+            [
+              "SEED",
+              "1",
+              0
+            ],
+            [
+              "PIECES",
+              "16",
+              0.5
+            ],
+            [
+              "BARS",
+              "AUTO",
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              "KEEP",
+              "BEAT 1",
+              0.3
+            ],
+            [
+              "EVERY",
+              "4",
+              0.5
+            ],
+            [
+              "PITCH",
+              "+0",
+              0.5
+            ],
+            [
+              "DROP",
+              "0",
+              0
+            ]
+          ],
+          [
+            [
+              "FILL",
+              "RING",
+              0.3
+            ],
+            [
+              "FADE",
+              "10",
+              0.1
+            ],
+            null,
+            null
+          ]
+        ],
+        [
+          [
+            [
+              "EQ LOW",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ MID",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ HIGH",
+              "+0",
+              0.5
+            ],
+            [
+              "LOW CUT",
+              "20",
+              0
+            ]
+          ],
+          [
+            [
+              "MID HZ",
+              "1.0k",
+              0.5
+            ],
+            [
+              "HIGH CUT",
+              "20k",
+              1
+            ],
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "LOAD",
+        "NEW SEED",
+        "AS IT WAS",
+        "TRIG"
+      ],
+      "cost": 3,
+      "order": [
+        "SWAP",
+        "REPEAT",
+        "REVERSE",
+        "SKIP",
+        "LEVEL",
+        "SEED"
+      ]
+    },
+    {
+      "id": "mosaic",
+      "slot": "source",
+      "name": "MOSAIC",
+      "kind": "instrument",
+      "what": "Cuts a sample into pieces and sorts them, so the pads run from the darkest piece to the brightest, or the quietest to the loudest. Hold one and it keeps finding others like it: a texture made out of any recording.",
+      "visual": "slices",
+      "pages": [
+        [
+          [
+            [
+              "SORT",
+              "BRIGHT",
+              0
+            ],
+            [
+              "SPREAD",
+              "20",
+              0.2
+            ],
+            [
+              "RATE",
+              "1/16",
+              0.3
+            ],
+            [
+              "SIZE",
+              "60",
+              0.6
+            ]
+          ],
+          [
+            [
+              "LEVEL",
+              "0.0",
+              0.8
+            ],
+            [
+              "PITCH",
+              "+0",
+              0.5
+            ],
+            [
+              "SCATTER",
+              "0",
+              0
+            ],
+            [
+              "REVERSE",
+              "0",
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              "SENSE",
+              "70",
+              0.7
+            ],
+            [
+              "WIDTH",
+              "60",
+              0.6
+            ],
+            [
+              "ATTACK",
+              "2",
+              0
+            ],
+            [
+              "FADE",
+              "60",
+              0.4
+            ]
+          ],
+          [
+            [
+              "VELOCITY",
+              "50",
+              0.5
+            ],
+            null,
+            null,
+            null
+          ]
+        ],
+        [
+          [
+            [
+              "EQ LOW",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ MID",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ HIGH",
+              "+0",
+              0.5
+            ],
+            [
+              "LOW CUT",
+              "20",
+              0
+            ]
+          ],
+          [
+            [
+              "MID HZ",
+              "1.0k",
+              0.5
+            ],
+            [
+              "HIGH CUT",
+              "20k",
+              1
+            ],
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "LOAD",
+        "—",
+        "—",
+        "TRIG"
+      ],
+      "cost": 4,
+      "order": [
+        "SORT",
+        "SPREAD",
+        "RATE",
+        "SIZE",
+        "LEVEL",
+        "PITCH"
+      ]
+    },
+    {
       "id": "strike",
       "slot": "source",
       "name": "STRIKE",

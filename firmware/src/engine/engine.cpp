@@ -6,6 +6,7 @@
 #include <cstring>
 #include <thread>
 
+#include "dsp/slicers.hpp"
 #include "dsp/sources.hpp"
 #include "modules/module.hpp"
 
@@ -38,6 +39,8 @@ dsp::SamplePtr make_init_sample() {
   }
   return s;
 }
+
+dsp::SamplePtr start_sample(std::string_view id) { return dsp::cuts_samples(id) ? dsp::make_init_loop() : make_init_sample(); }
 
 void fill_slots(dsp::Device& d, const dsp::Device* was) {
   if (!d.slots()) return;
@@ -249,7 +252,7 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   fill_slots(*cur, tr.spare.back().d.get());
   if (pos > 0) cur->join = join;
   for (auto& j : tr.joining) j.on = false;
-  if (cur->uses_sample()) cur->set_sample(old_sample ? old_sample : make_init_sample());
+  if (cur->uses_sample()) cur->set_sample(old_sample && !(dsp::cuts_samples(cur->id()) && old_sample->path == "(init)") ? old_sample : start_sample(cur->id()));
   tr.bypass[static_cast<size_t>(pos)] = false;
   for (auto& m : tr.mods) for (auto& tg : m.targets) if (tg.pos == pos) tg = ModTarget{};
   tr.pattern.replaced_pos(pos);
@@ -328,7 +331,7 @@ namespace {
 // The same key on the second engine. Between tuned engines the tuning is shared, so a degree is
 // a degree; a drum holds the root; SAMPLER counts semitones from middle C.
 int joined_note(const dsp::Device& a, const dsp::Device& b, int note) {
-  const double octaves = a.id() == "strike" ? 0.0 : a.tuning() >= 0 ? static_cast<double>(note) / dsp::degrees_per_period(a.tuning()) : (note - 60) / 12.0;
+  const double octaves = a.id() == "strike" || a.counts_pieces() ? 0.0 : a.tuning() >= 0 ? static_cast<double>(note) / dsp::degrees_per_period(a.tuning()) : (note - 60) / 12.0;
   return b.tuning() >= 0 ? static_cast<int>(std::lround(octaves * dsp::degrees_per_period(b.tuning()))) : 60 + static_cast<int>(std::lround(octaves * 12));
 }
 }  // namespace
@@ -336,6 +339,7 @@ int joined_note(const dsp::Device& a, const dsp::Device& b, int note) {
 // The pitch of a track's note as a MIDI note, whatever its engine counts in.
 static float key_of(const dsp::Device& s, int note) {
   auto real = [&](const char* label) { const int i = params::param_index(s.spec(), label); return i < 0 ? 0.0f : params::to_real(s.spec().params[i], s.get(i)); };
+  if (s.counts_pieces()) return 60.0f;
   if (s.tuning() >= 0) return 69.0f + 12.0f * std::log2(dsp::tuning(s.tuning()).hz(note, 48.0f + std::round(real("ROOT"))) / 440.0f) + 12.0f * std::round(real("OCTAVE"));
   return s.id() == "sampler" ? static_cast<float>(note) : 60.0f;
 }
@@ -471,7 +475,7 @@ bool Engine::beside(const Pattern& pat, int step, GenStep& g) {
 
 void Engine::in_key(const Track& tr, GenStep& g) {
   const auto* s = tr.source();
-  if (tr.scale <= 0 || !s || s->id() == "strike") return;
+  if (tr.scale <= 0 || !s || s->id() == "strike" || s->counts_pieces()) return;
   int n = 0;
   for (int j = 0; j < g.nnotes; ++j) {  // two that land on the same note are one
     const int note = dsp::scale_snap(tr.scale, s->tuning(), g.notes[static_cast<size_t>(j)]);
@@ -484,6 +488,7 @@ int Engine::midi_note(int t, int note) const {
   const auto* s = track(t).source();
   if (!s) return note;
   if (s->id() == "strike") return 36 + std::clamp(note, 0, 15);
+  if (s->slices()) return std::clamp(36 + note, 0, 127);
   if (s->tuning() >= 0) return std::clamp(60 + note, 0, 127);
   return std::clamp(note, 0, 127);
 }
@@ -1253,12 +1258,6 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
       ml[static_cast<size_t>(s)] += l[s]; mr[static_cast<size_t>(s)] += r[s];
     }
     tr.meter = std::max(peak, tr.meter * 0.9f);
-    if (main_rec_ && stems[static_cast<size_t>(t)]) {
-      std::array<float, kBlock> a{}, b{};  // 6 dB down, all four alike: a loud track on its own can go over what a file holds
-      for (size_t s = 0; s < static_cast<size_t>(n); ++s) { a[s] = l[s] * 0.5f; b[s] = r[s] * 0.5f; }
-      stems[static_cast<size_t>(t)]->push(a.data(), b.data(), static_cast<size_t>(n));
-      stem_peak[static_cast<size_t>(t)] = std::max(stem_peak[static_cast<size_t>(t)], peak);
-    }
   }
   // ROUTE: sends arrive in the other lanes next period
   for (auto& tr : tracks_) { tr.route_l.fill(0); tr.route_r.fill(0); }
@@ -1279,10 +1278,12 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
       }
     }
   // main: OTT, EQ, bass, width and warmth, bus compressor (MIX, MAIN), level, MAIN VOLUME, a soft limiter
+  const bool stemming = make_stems || (main_rec_ && std::any_of(stems.begin(), stems.end(), [](const auto& s) { return s != nullptr; }));
+  dsp::MixTrace* tr_mix = stemming && stems_mixed ? &trace_ : nullptr;
   ott_.aim(main_tone);
-  ott_.run(ml.data(), mr.data(), n);
+  ott_.run(ml.data(), mr.data(), n, tr_mix);
   main_eq_.aim(main_tone);
-  main_eq_.run(ml.data(), mr.data(), n);
+  main_eq_.run(ml.data(), mr.data(), n, tr_mix);
   const float mg = params::db_to_gain(main_db) * main_volume * main_volume;
   float peak = 0;
   for (int s = 0; s < n; ++s) {
@@ -1290,10 +1291,25 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     float g2 = e > 0.3f ? 1.0f / (1.0f + main_comp * 4.0f * (e - 0.3f)) : 1.0f;
     out_l[s] = dsp::softclip(ml[static_cast<size_t>(s)] * g2 * mg);
     out_r[s] = dsp::softclip(mr[static_cast<size_t>(s)] * g2 * mg);
+    if (tr_mix) trace_.last[static_cast<size_t>(s)] = {dsp::MixTrace::times(out_l[s], ml[static_cast<size_t>(s)], g2 * mg), dsp::MixTrace::times(out_r[s], mr[static_cast<size_t>(s)], g2 * mg)};
     peak = std::max(peak, std::fabs(out_l[s]));
     main_scope_.add((out_l[s] + out_r[s]) * 0.5f);
   }
   main_meter_ = std::max(peak, main_meter_ * 0.9f);
+  if (stemming)
+    for (size_t t = 0; t < kTracks; ++t) {
+      auto &a = stem_l[t], &b = stem_r[t];
+      a = tracks_[t].out_l; b = tracks_[t].out_r;
+      if (stems_mixed) {
+        stem_ott_[t].follow(ott_, trace_, a.data(), b.data(), n);
+        stem_eq_[t].follow(main_eq_, trace_, a.data(), b.data(), n);
+        for (size_t s = 0; s < static_cast<size_t>(n); ++s) { a[s] *= trace_.last[s][0]; b[s] *= trace_.last[s][1]; }
+      }
+      float pk = 0;
+      for (size_t s = 0; s < static_cast<size_t>(n); ++s) pk = std::max(pk, std::max(std::fabs(a[s]), std::fabs(b[s])));
+      stem_peak[t] = std::max(stem_peak[t], pk);
+      if (main_rec_ && stems[t]) stems[t]->push(a.data(), b.data(), static_cast<size_t>(n));
+    }
   // FLEX BEAT: the main output, repeated, reversed, slowed, stopped or gated while held
   for (int s = 0; s < n; ++s) {
     flex_l_[flex_w_] = out_l[s]; flex_r_[flex_w_] = out_r[s];
@@ -1334,7 +1350,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     size_t k = std::min(room, static_cast<size_t>(n));
     rec_l_.insert(rec_l_.end(), out_l, out_l + k);
     rec_r_.insert(rec_r_.end(), out_r, out_r + k);
-    if (k < static_cast<size_t>(n)) main_rec_ = false;  // full: stop rather than reallocate on the audio thread
+    if (k < static_cast<size_t>(n)) { main_rec_ = false; main_full_ = true; }  // full: stop rather than reallocate on the audio thread
   }
   // METRONOME: a click on each beat, higher on the bar, while playing or counting in
   if (metronome && playing_) {
@@ -1897,11 +1913,12 @@ void Engine::recall_temp() {
 void Engine::start_main_record(size_t max_frames) {
   rec_l_.clear(); rec_r_.clear();
   rec_l_.reserve(max_frames); rec_r_.reserve(max_frames);
+  main_full_ = false;
   main_rec_ = true;
 }
 
 void Engine::stop_main_record(std::vector<float>& l, std::vector<float>& r) {
-  main_rec_ = false;
+  main_rec_ = main_full_ = false;
   l.swap(rec_l_); r.swap(rec_r_);
   rec_l_ = {}; rec_r_ = {};
 }

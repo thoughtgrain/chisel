@@ -41,7 +41,7 @@ class App {
  public:
   enum class Takeover { Catch, Scaled, Instant };
   App(engine::Engine& e, surface::Port& out);
-  ~App() { bounce_stop_ = true; for (auto* t : {&saving_, &bouncing_}) if (t->joinable()) t->join(); }
+  ~App() { bounce_stop_ = export_stop_ = true; for (auto* t : {&saving_, &bouncing_, &exporting_}) if (t->joinable()) t->join(); }
 
   void start();
   void shutdown();
@@ -55,6 +55,8 @@ class App {
   void trace(bool on) { trace_ = on; }
   void power_pressed();                     // POWER: asks, and again means yes
   bool switch_off() const { return off_; }  // quit_requested(), and then the unit goes off
+  void slices_to_steps_for_test() { slices_to_steps(); }
+  void open_export_for_test() { open_export(); }
   void autosave(bool on) { autosave_ = on; }  // the unit turns it on; tests and the simulator don't write unless they ask
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
   std::array<PadLook, 16> pad_lights() { return pad_looks(); }  // engine lock held
@@ -95,7 +97,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power } mode = Mode::None;
+    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -410,6 +412,12 @@ class App {
   void bounce_tick();
   void bring_samples();
   void tape_to_kit();
+  void slices_to_steps();
+  // export_view.cpp
+  void open_export();
+  void start_export(const std::string& what);
+  void export_tick();
+  bool working();  // something's being made on another thread that reads the files' list: says so
   void lift_tape();
   void load_to(const std::string& path);
   void tape_model(screen::Model& m);
@@ -418,10 +426,16 @@ class App {
   surface::Port& out_;
   bool off_ = false;
   int64_t asked_off_ = 0;
-  bool autosave_ = false, changed_ = false, save_told_ = false, stems_on_ = false;
+  bool autosave_ = false, changed_ = false, save_told_ = false;
+  int stems_on_ = 0;  // with the song recorded: 0 none, 1 finished, 2 plain
   int64_t autosave_at_ = 0;
   files::SavedAudio autosave_audio_;
-  std::thread saving_, bouncing_;
+  std::thread saving_, bouncing_, exporting_;
+  std::atomic<bool> export_stop_{false}, export_over_{false};
+  std::atomic<float> export_done_{0};
+  int export_stems_ = 0;
+  int64_t export_from_ = 0;
+  std::string export_name_, export_error_;
   std::atomic<bool> saved_{false}, bounce_over_{false}, bounce_stop_{false};
   std::atomic<int> bounce_done_{0};
   int bounce_told_ = -1;

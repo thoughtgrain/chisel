@@ -1,6 +1,6 @@
 # 08 · Instruments
 
-MAGPIE has four instruments in the source slot, alongside STREAM, LOOPER and SAMPLER:
+MAGPIE has four instruments in the source slot, and three [slicers](#slicer-shuffle-and-mosaic), alongside STREAM, LOOPER, SAMPLER and STRETCH:
 
 | Instrument | What it is | Built for |
 | --- | --- | --- |
@@ -8,10 +8,13 @@ MAGPIE has four instruments in the source slot, alongside STREAM, LOOPER and SAM
 | **LATTICE** | Multi-model synth on microtonal tuning tables | FM, soft pads, piano, plucks |
 | **WAVETABLE** | Two animated wavetable oscillators | Moving, morphing tones |
 | **SWARM** | A cluster of detuned wavetable oscillators | Thick, noisy, alive stacks |
+| **SLICER** | A sample cut at its hits, a piece on each pad | Playing a break your own way |
+| **SHUFFLE** | A loop that rearranges itself and stays in time | Breaks that never repeat, or do |
+| **MOSAIC** | The pieces sorted by how they sound | Textures out of any recording |
 
 Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
 
-Each also has 28 to 32 presets (SHIFT + B3, or [by kind](04-navigation.md#sound--sample) with B3), and the synths share an [ENVELOPE page](04-navigation.md#envelope). If none of them is the instrument you want, [write one](13-modules.md): a text file on the card joins this list.
+The first four also have 28 to 32 presets (SHIFT + B3, or [by kind](04-navigation.md#sound--sample) with B3), and the synths share an [ENVELOPE page](04-navigation.md#envelope). If none of them is the instrument you want, [write one](13-modules.md): a text file on the card joins this list.
 
 All four share one idea: **APX**, a single parameter that walks a sound from clean to broken. LATTICE, WAVETABLE and SWARM also share one tuning engine, so every melodic instrument can play in 19-EDO or a gamelan scale.
 
@@ -210,6 +213,82 @@ BLEND balances the main oscillator against the swarm. PHASE M is phase modulatio
 
 - **Pads and STEPS:** as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.
 - **Actions:** △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.
+
+## SLICER, SHUFFLE and MOSAIC
+
+Three ways to cut a sample up. They all start with a built-in drum loop, so there's something to play straight away. SAMPLE SELECT loads one of yours, and it stays when you change from one of the three to another.
+
+**How it finds the cuts.** A hit is a moment that's suddenly louder than what came just before it, and stays louder. The sample is listened to twice, once whole and once with only the top of it, because a hat over a ringing kick hardly changes how loud the whole thing is. Each hit is kept with how sure it is, and **SENSE** decides how sure is enough. That's why you can turn SENSE while it plays: the listening happened once, when the sample loaded. If nothing in a sample is struck, like a pad or a voice, you get sixteen equal pieces.
+
+### SLICER: the plain one
+
+![SLICER: the loop with a line at every cut, and the piece you're playing in white](img/cut-piece.png)
+
+The pieces are on the pads in order. Each plays at its own speed whatever the tempo is, so nothing is stretched. OCT + in 16 LEVELS is the next sixteen, up to 64.
+
+| | |
+| --- | --- |
+| SLICES | HITS cuts where it's struck. 4 to 64 cuts it into equal pieces |
+| SENSE | Up finds quieter hits. Down keeps the sure ones |
+| PITCH | Up or down two octaves. Speed goes with it, like tape |
+| PLAY | SLICE plays the piece to its end. HELD stops when you let go. ON carries on past the end, through the rest of the sample |
+| LEVEL | How loud |
+| FILL | What happens when a piece ends before the next one starts. OFF is silence, RING goes back and forth over its last moment as it dies away, LOOP goes round while you hold it |
+| ATTACK, FADE | How the ends of a piece are smoothed |
+| CHOKE | ONE: a new piece stops the last, like a real break. OFF: they overlap |
+| REVERSE | How often a piece plays backwards |
+| VELOCITY | How much softer a soft hit is |
+| MOVE | Every cut, earlier or later, up to 30 ms. For when they land a hair late |
+
+**MENU → SLICES TO STEPS** writes the loop as steps: a piece each, where it was hit, with its timing. PLAY sounds like the loop, but now the tempo is yours and every piece can be moved, swapped or taken out. Slower than the original there are gaps between the pieces, and that's what FILL is for. SHIFT + − undoes it.
+
+![The loop as steps: one for each hit, over two bars](img/cut-steps.png)
+
+[Listen: a break as steps](audio/cut-slicer.mp3)
+
+### SHUFFLE: the loop, rearranged
+
+![SHUFFLE: a block for each piece, in the order it's playing them. The loop as it was would be a straight climb](img/cut-shuffle.png)
+
+It plays by itself when the song does. Turn everything on the first page to 0 and it's the loop, at your tempo. Then turn up what you want to happen to it.
+
+The picture is what it's playing, left to right. How high a block is says how far into the sample that piece comes from, so the loop as it was is a straight climb. A hollow block is backwards, a split one repeats, and a gap is a skip.
+
+| | |
+| --- | --- |
+| SWAP | How often a piece is swapped for another. Mostly it's one from the same place in another beat, so a kick tends to land where a kick was |
+| REPEAT | How often a piece is a roll of two, three or four |
+| REVERSE, SKIP | How often it's backwards, or not there |
+| SEED | Which shuffle. The same number always gives the same one, so if you like it, it's yours to keep. **B2 NEW SEED** picks another |
+| PIECES | How many to a bar |
+| BARS | How long the loop is. AUTO guesses from its length and the tempo |
+| KEEP | What it never touches: the first beat, every beat, or beats 1 and 3. That's what stops it from falling apart |
+| EVERY | How many times round before the shuffle repeats. NEVER keeps going |
+| DROP | How often a piece is an octave down |
+| FILL, FADE, PITCH | As on SLICER |
+
+**Hold a pad** and it sticks on that piece. **Lean** and it stutters two, four, then eight times as fast. Let go and the loop is where it would have been.
+
+[Listen: the same break in SHUFFLE](audio/cut-shuffle.mp3)
+
+### MOSAIC: sorted by ear
+
+![MOSAIC: a column for each piece, dark to bright, with the ones it's playing lit](img/cut-texture.png)
+
+It forgets where the pieces were and puts them in order of what they sound like. Pad 1 is the darkest, pad 16 the brightest. Hold one and it keeps playing pieces near it, so a drum loop becomes a rustle and a voice becomes a crowd. Lean, and they come twice, then four times as often.
+
+| | |
+| --- | --- |
+| SORT | BRIGHT, LOUD, LONG, or PLACE, which is where they were |
+| SPREAD | How far from the pad's own piece it looks for others |
+| RATE | How often, in time with the song |
+| SIZE | How much of each piece you hear |
+| SCATTER | How far out of tune each one may land |
+| REVERSE, WIDTH | How often it's backwards, and how wide they're spread between left and right |
+| SENSE | As on SLICER. More pieces, finer sorting |
+| ATTACK, FADE | Long ones turn the pieces into a wash |
+
+[Listen: pads 1, 5, 9, 13 and 16, held one after another](audio/cut-mosaic.mp3)
 
 ## Cost
 

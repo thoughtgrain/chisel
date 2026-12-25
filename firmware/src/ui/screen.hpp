@@ -61,6 +61,8 @@ struct Model {
   std::string help_hit;              // Help: the control last pressed
   std::string overlay;       // a one-line message over the visual
   bool overlay_low = false;
+  float progress = -1;       // 0 to 1: a bar over the visual, with progress_text on it
+  std::string progress_text;
   std::array<std::array<Cell, 4>, 2> rows;
   bool large = false;        // LARGE: three settings at twice the size instead of the picture, and bigger lists
   int active_row = 0;        // inverted; K1-K3 + ENCODER edit it

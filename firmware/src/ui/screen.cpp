@@ -324,6 +324,45 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       polyline(c, env.data(), 32, x, y, w, h, P::kDim, 0, 1);
       break;
     }
+    case K::Slices: {
+      const int n = std::max(1, v.na);
+      auto xof = [&](float t) { return x + static_cast<int>(t * static_cast<float>(w)); };
+      if (v.flags == 0) {  // SLICER: the sample, a line at every cut, and what's playing in white
+        const float a = v.sel >= 0 ? v.a[static_cast<size_t>(v.sel)] : 2, b = v.sel >= 0 ? v.b[static_cast<size_t>(v.sel)] : 2;
+        for (int i = 0; i < w; ++i) {
+          const float t = static_cast<float>(i) / static_cast<float>(w);
+          const int hh = std::max(1, static_cast<int>(v.wave[std::min(v.wave.size() - 1, static_cast<size_t>(t * static_cast<float>(v.wave.size())))] * static_cast<float>(h - 22) / 2));
+          c.fill({x + i, y + 10 + (h - 12) / 2 - hh, 1, hh * 2}, t >= a && t < b ? P::kInk : P::kDim);
+        }
+        for (int k = 0; k < v.na; ++k) { const int at = std::min(x + w - 1, xof(v.a[static_cast<size_t>(k)])); c.fill({at, y + 8, 1, h - 8}, P::kBg); c.fill({at, y, 1, 6}, k == v.sel ? P::kInk : P::kDim); if (k == v.sel) c.fill({at, y, std::max(3, xof(b) - at - 1), 3}, P::kInk); }
+        for (int k = 0; k < v.nmark; ++k) c.fill({xof(v.mark[static_cast<size_t>(k)]), y + 8, 2, h - 8}, P::kInk);
+      } else if (v.flags == 1) {  // SHUFFLE: what comes when. The loop as it was would be a straight climb
+        const int bh = 7;
+        for (int k = 0; k < n; ++k) {
+          const int x0 = x + k * w / n, x1 = x + (k + 1) * w / n - (n > 32 ? 1 : 2), bw = std::max(2, x1 - x0);
+          const float a = v.a[static_cast<size_t>(k)];
+          const uint32_t col = k == v.sel ? P::kInk : P::kDim;
+          if (k == v.sel) c.fill({x0, y, bw, h}, P::kFaint);
+          c.fill({x0, y + h - 1, bw, 1}, P::kFaint);
+          if (a < 0) continue;  // a gap
+          const int how = static_cast<int>(v.b[static_cast<size_t>(k)]), times = how & 15, by = y + h - 4 - bh - static_cast<int>(a * static_cast<float>(h - bh - 8));
+          const Rect box{x0, by, bw, bh};
+          if (how & 16) rect_outline(c, box, col);  // backwards: hollow
+          else if (times > 1) for (int q = 0; q < times; ++q) { const int qx = x0 + q * bw / times; c.fill({qx, by, std::max(1, bw / times - 1), bh}, col); }
+          else c.fill(box, col);
+          if (how & 32) c.fill({x0, by + bh + 1, bw, 1}, col);  // an octave down
+        }
+      } else {  // MOSAIC: the pieces in order, lit where it's finding them
+        for (int k = 0; k < n; ++k) {
+          const int x0 = x + k * w / n, bw = std::max(1, (k + 1) * w / n - k * w / n - 1), hh = std::max(2, static_cast<int>(v.a[static_cast<size_t>(k)] * static_cast<float>(h - 6)));
+          const float on = v.b[static_cast<size_t>(k)];
+          c.fill({x0, y + h - hh, bw, hh}, P::kFaint);
+          if (on > 0.02f) { const int lit = std::max(2, static_cast<int>(static_cast<float>(hh) * std::min(1.0f, on))); c.fill({x0, y + h - lit, bw, lit}, P::kInk); }
+          else c.fill({x0, y + h - hh, bw, 2}, P::kDim);
+        }
+      }
+      break;
+    }
     case K::Stream: case K::Looper: case K::Sampler: case K::Stretch:
       pictures::sample(c, v, {x, y, w, h});
       break;
@@ -812,6 +851,15 @@ void render(Canvas& c, const Model& m) {
   if (goes_large(m)) {}
   else if (m.vis == Model::Vis::Help) help(c, m);
   else params(c, m);
+  if (m.progress >= 0 && m.overlay.empty()) {
+    const Rect b{30, kVisualY + 18, display::kWidth - 60, 48};
+    const std::string pc = std::to_string(static_cast<int>(m.progress * 100)) + "%";
+    c.fill(b, P::kInk);
+    text::draw(c, b.x + 10, b.y + 5, m.progress_text, P::kBg, Font::Label);
+    text::draw(c, b.x + b.w - 10 - text::width(Font::Label, pc), b.y + 5, pc, P::kBg, Font::Label);
+    rect_outline(c, {b.x + 10, b.y + 26, b.w - 20, 12}, P::kBg);
+    c.fill({b.x + 12, b.y + 28, static_cast<int>(static_cast<float>(b.w - 24) * std::min(1.0f, m.progress)), 8}, P::kBg);
+  }
   if (!m.overlay.empty()) {  // a message strip over the visual zone, or over its bottom edge
     // up to four lines, broken at a space, so the end of a long one is never lost
     std::vector<std::string> lines;

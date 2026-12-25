@@ -140,6 +140,20 @@ struct MainTone {
   bool operator==(const MainTone&) const = default;
   bool flat() const { for (float x : eq) if (std::fabs(x * amount) > 0.05f) return false; return bass < 0.005f; }
 };
+// What the mix's effects did to each sample of a block, so a stem can be given exactly the same.
+// A squash or a soft clip listens to everything at once, so a track put through one alone comes out
+// different, and four of those don't add up to the mix. Here each is written down as what it multiplied
+// by, and a stem gets its own filters and those same numbers. Every step is then only filtering and
+// multiplying, so the four stems add up to the mix, sample for sample.
+struct MixTrace {
+  bool ott = false, eq = false, wide = false, warm = false;
+  float dry = 0;
+  std::array<std::array<float, 3>, kBlock> band{};
+  std::array<float, kBlock> ott_mix{}, eq_mix{};
+  std::array<std::array<float, 2>, kBlock> ott_sat{}, warm_sat{}, last{};  // last: compressor, level and limiter together
+  static float times(float out, float in, float small) { return std::fabs(in) > 1e-7f ? out / in : small; }
+};
+inline void same_shape(Biquad& to, const Biquad& from) { to.b0 = from.b0; to.b1 = from.b1; to.b2 = from.b2; to.a1 = from.a1; to.a2 = from.a2; }
 inline constexpr float kMainHz[5] = {100, 300, 1000, 3000, 10000};
 struct MainEq : Bands<6> {
   MainTone now{};
@@ -159,18 +173,39 @@ struct MainEq : Bands<6> {
     if (busy()) design(now);
     low_l.set_hz(120);
   }
-  void run(float* l, float* r, int n) {
+  void follow(const MainEq& m, const MixTrace& tr, float* l, float* r, int n) {  // a stem, through the same
+    if (!tr.eq) for (auto& b : band) b.clear();
+    for (size_t k = 0; k < band.size(); ++k) same_shape(band[k], m.band[k]);
+    low_l.a = m.low_l.a;
+    for (int s = 0; s < n; ++s) {
+      const auto i = static_cast<size_t>(s);
+      float a = l[s], b = r[s];
+      if (tr.eq) { mix = tr.eq_mix[i]; a = tick(a, 0); b = tick(b, 1); if (mix <= 0) for (auto& q : band) q.clear(); }
+      if (tr.wide) {
+        const float mid = (a + b) * 0.5f, d = (a - b) * 0.5f, low = low_l.lp(d), w = low * std::min(m.now.width, 1.0f) + (d - low) * m.now.width;
+        a = mid + w; b = mid - w;
+      }
+      if (tr.warm) { a *= tr.warm_sat[i][0]; b *= tr.warm_sat[i][1]; }
+      l[s] = a; r[s] = b;
+    }
+  }
+  void run(float* l, float* r, int n, MixTrace* tr = nullptr) {
     const bool eq_on = busy(), wide = std::fabs(now.width - 1) > 0.002f, warm = now.warmth > 0.002f;
+    if (tr) { tr->eq = eq_on; tr->wide = wide; tr->warm = warm; }
     if (!eq_on && !wide && !warm) return;
     const float push = 1 + now.warmth * 3, back = std::pow(push, -0.75f);
     for (int s = 0; s < n; ++s) {
       float a = l[s], b = r[s];
-      if (eq_on) { step(); a = tick(a, 0); b = tick(b, 1); }
+      if (eq_on) { step(); a = tick(a, 0); b = tick(b, 1); if (tr) tr->eq_mix[static_cast<size_t>(s)] = mix; }
       if (wide) {  // the lowest octaves stay in the middle, where speakers and records want them
         const float m = (a + b) * 0.5f, d = (a - b) * 0.5f, low = low_l.lp(d), w = low * std::min(now.width, 1.0f) + (d - low) * now.width;
         a = m + w; b = m - w;
       }
-      if (warm) { a = softclip(a * push) * back; b = softclip(b * push) * back; }
+      if (warm) {
+        const float x = softclip(a * push) * back, y = softclip(b * push) * back;
+        if (tr) tr->warm_sat[static_cast<size_t>(s)] = {MixTrace::times(x, a, push * back), MixTrace::times(y, b, push * back)};
+        a = x; b = y;
+      }
       l[s] = a; r[s] = b;
     }
   }
@@ -219,9 +254,25 @@ struct Ott {
     if (in > -36) return 0;
     return std::min((-36 - in) * 0.75f, 18.0f) * clampf((in + 84) / 24, 0, 1);
   }
-  void run(float* l, float* r, int n) {
+  void follow(const Ott& m, const MixTrace& tr, float* l, float* r, int n) {  // a stem, through the same
+    if (!tr.ott) { for (auto* f : {&lp1, &hp1, &lp2, &hp2, &alp, &ahp}) for (auto& q : *f) q.clear(); return; }
+    for (size_t k = 0; k < 2; ++k) { same_shape(lp1[k], m.lp1[k]); same_shape(hp1[k], m.hp1[k]); same_shape(lp2[k], m.lp2[k]); same_shape(hp2[k], m.hp2[k]); same_shape(alp[k], m.alp[k]); same_shape(ahp[k], m.ahp[k]); }
+    for (int s = 0; s < n; ++s) {
+      const auto i = static_cast<size_t>(s);
+      for (size_t ch = 0; ch < 2; ++ch) {
+        float& x = ch ? r[s] : l[s];
+        const float low = two(lp1, x, ch), rest = two(hp1, x, ch);
+        const float b0 = two(alp, low, ch) + two(ahp, low, ch), b1 = two(lp2, rest, ch), b2 = two(hp2, rest, ch);
+        const float y = (b0 + b1 + b2) * tr.dry + (b0 * tr.band[i][0] + b1 * tr.band[i][1] + b2 * tr.band[i][2]) * tr.ott_sat[i][ch];
+        x += (y - x) * tr.ott_mix[i];
+      }
+    }
+  }
+  void run(float* l, float* r, int n, MixTrace* tr = nullptr) {
+    if (tr) tr->ott = wanted || mix > 0;
     if (!wanted && mix <= 0) return;
     const float wet = std::min(1.0f, amount * 2) * 1.4f, dry = std::min(1.0f, 2 - amount * 2);
+    if (tr) tr->dry = dry;
     for (int s = 0; s < n; ++s) {
       if (listen > 1) --listen;
       else mix = clampf(mix + (wanted ? 1.0f : -1.0f) / 512, 0, 1);
@@ -237,11 +288,13 @@ struct Ott {
         step[b] = (std::pow(10.0f, db[b] / 20) - gain[b]) / 16;
       }
       for (size_t b = 0; b < 3; ++b) gain[b] += step[b];
+      if (tr) { const auto i = static_cast<size_t>(s); tr->ott_mix[i] = mix; for (size_t b = 0; b < 3; ++b) tr->band[i][b] = gain[b] * trim[b]; }
       for (size_t ch = 0; ch < 2; ++ch) {
         float& x = ch ? r[s] : l[s];
         float d = 0, w = 0;
         for (size_t b = 0; b < 3; ++b) { d += band[b][ch]; w += band[b][ch] * gain[b] * trim[b]; }
-        const float y = d * dry + softclip(w * wet);
+        const float sat = softclip(w * wet), y = d * dry + sat;
+        if (tr) tr->ott_sat[static_cast<size_t>(s)][ch] = MixTrace::times(sat, w, wet);
         if (finite(y)) x += (y - x) * mix;
         else { const auto keep = *this; *this = Ott{}; listen = 6000; wanted = keep.wanted; up = keep.up; down = keep.down; return; }
       }

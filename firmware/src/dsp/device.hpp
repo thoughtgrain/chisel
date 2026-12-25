@@ -2,6 +2,7 @@
 // engine hands them each period.
 #pragma once
 #include <array>
+#include <atomic>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -15,9 +16,31 @@
 namespace magpie::dsp {
 
 // Audio loaded from the SD card or recorded. Stereo, 44.1 kHz, float.
+// Where a sample is struck, worked out once and kept with it (dsp/slicers.hpp).
+struct Cuts {
+  static constexpr size_t kGrain = 256;
+  std::vector<uint32_t> at;           // in samples
+  std::vector<float> sure;            // 0 to 1, for each
+  std::vector<float> energy, high;    // for every kGrain samples: all of it, and what's above 1.5 kHz
+};
+class CutsBox {  // filled by the app's thread, read by the audio thread, and only ever filled once
+ public:
+  CutsBox() = default;
+  CutsBox(const CutsBox&) {}  // a copy of a sample may be about to change
+  CutsBox& operator=(const CutsBox&) { return *this; }
+  bool ready() const { return ready_.load(std::memory_order_acquire); }
+  const Cuts* get() const { return ready() ? cuts_.get() : nullptr; }
+  void put(std::shared_ptr<const Cuts> c) const { if (!ready()) { cuts_ = std::move(c); ready_.store(true, std::memory_order_release); } }
+
+ private:
+  mutable std::shared_ptr<const Cuts> cuts_;
+  mutable std::atomic<bool> ready_{false};
+};
+
 struct Sample {
   std::vector<float> l, r;
   std::string path;  // where it came from, for saving projects
+  CutsBox cuts;
   size_t frames() const { return l.size(); }
 };
 using SamplePtr = std::shared_ptr<const Sample>;
@@ -94,7 +117,7 @@ struct Visual {
     std::array<float, 128> a{}, b{};  // heights 0-1 across the width; an outline has its lowest in b. Dot: a[0] across, b[0] up. Bar: a[0]
   };
   std::vector<Layer> layers;
-  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Eq, Module } kind = Kind::None;
+  enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Eq, Module, Slices } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)
   std::array<float, 150> under{};  // ENVELOPE: the lower half of the sound behind it (wave is the upper)
@@ -209,6 +232,9 @@ class Device {
   const Scope& scope() const { return scope_; }
   virtual ToneSet eq_shown() const { return eq_set([this](int i) { return v(i); }); }  // the one the screen draws
   virtual bool has_touch() const { return false; }
+  virtual int slices() const { return 0; }                       // it plays pieces of a sample: how many
+  bool counts_pieces() const { return slices() > 0; }            // so no scale and no key: note 5 is the sixth piece
+  virtual SamplePtr wants_cuts() const { return nullptr; }       // a sample nobody's listened to yet
   virtual float touch_get(int i) const { return touch[static_cast<size_t>(i)]; }
   virtual void touch_set(int i, float x) { touch[static_cast<size_t>(i)] = std::clamp(x, 0.0f, 1.0f); }
   virtual float* touch_more(int* n) { *n = 0; return nullptr; }  // settings beyond the six, to save (STRIKE's per-drum INTO)
