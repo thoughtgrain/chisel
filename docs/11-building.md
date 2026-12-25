@@ -1,8 +1,8 @@
 # 11 · Building it
 
-Up to v0.4 this spec was a design on paper. As of late 2026, the MPC Sample community has mapped the box well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. This chapter covers what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
+Up to v0.4 this spec was a design on paper. As of late 2026, the box is understood well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. This chapter covers what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
 
-Most of what follows comes from [MPC Sample Secrets](https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html) ([repo](https://github.com/c1t1zen1/MPC-Sample-Secrets)), a community guide that links every claim to the person who proved it, and from the projects it points to. Each fact is marked with how solid it is. "Verified" means tested on hardware by someone, usually on one or two units. Nothing here is official unless it says so.
+Each fact is marked with how solid it is. "Verified" means tested on hardware by someone, usually on one or two units. Nothing here is official unless it says so. The [sources](#sources) are at the end.
 
 > **Read this first.** Everything in this chapter is unofficial. The safe path never writes to flash, and a reboot returns the unit to stock, but a root shell can still damage the device and can void the warranty. Back up projects first, never flash firmware from strangers, and never redistribute Akai's binaries.
 
