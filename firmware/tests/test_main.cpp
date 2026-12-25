@@ -3636,6 +3636,12 @@ void test_file_pictures() {
     auto d = dsp::make_device("idle.syn"); auto a = drawn(*d)[0].a; CHECK(std::fabs(a[0] - 1) < 0.01f && std::fabs(a[32] - 0.5f) < 0.02f && a[70] < 0.01f);
     d->set(0, 1); a = drawn(*d)[0].a; CHECK(std::fabs(a[64] - 0.5f) < 0.02f);
   }
+  {  // a stack: nine, the far one first, and the lit one is where it is now
+    CHECK(lib.add("stack.syn", "ms = age * 1000\na = ramp(note)\nfade = limit(1 - ms / 1000, 0, 1)\nout = sin(a * 2 * pi) * fade\npicture stack a * fade across a through ms 0 to 1000 height 0 to 1").module);
+    auto d = dsp::make_device("stack.syn"); auto v = drawn(*d); CHECK(v.size() == 9 && v[0].back == 1 && v[8].back == 0 && !v[8].dim && v[0].dim && std::fabs(v[8].a[127] - 1) < 0.01f && std::fabs(v[4].a[127] - 0.5f) < 0.01f && v[0].a[127] < 0.01f);
+    d->note_on(0, 1); run(*d, 172); v = drawn(*d); int lit = -1, n = 0; for (int k = 0; k < 9; ++k) if (!v[static_cast<size_t>(k)].dim) { lit = k; ++n; } CHECK(n == 1 && lit == 4);  // half a second in
+    wrong("out = 1\npicture stack out across x", 2, "A STACK LOOKS LIKE"); wrong("a = ramp(note)\nout = a\npicture stack a across a through b", 3, "I DON'T KNOW B");
+  }
   {  // a trace is what happened: names of your own that are also words here still work
     CHECK(lib.add("trace.efx", "over = smooth(abs(in), 5)\nout = in\npicture over over 1 second height 0 to 1").module);
     auto d = dsp::make_device("trace.efx"); dsp::Ctx c;
@@ -3649,7 +3655,7 @@ void test_file_pictures() {
     const auto v = drawn(*e.track(0).source()); CHECK(v.size() == 1 && v[0].kind == L::Kind::Outline && v[0].a[30] > 0.85f && v[0].b[30] < 0.15f && std::fabs(v[0].a[100] - 0.5f) < 0.01f);
   }
   {  // rubbish never breaks it
-    const char* pieces[] = {"left", "right", "dim", "line", "dot", "bar", "sample", "trace", "x", "a", ",", "across", "over", "height", "0", "1", "to", "seconds", "sin(x)", "saw(a)", "-", "*", "(", ")", "out", "note", "ms"};
+    const char* pieces[] = {"left", "right", "dim", "line", "dot", "bar", "sample", "trace", "stack", "through", "x", "a", ",", "across", "over", "height", "0", "1", "to", "seconds", "sin(x)", "saw(a)", "-", "*", "(", ")", "out", "note", "ms"};
     dsp::Rng rng(9); int made = 0;
     for (int k = 0; k < 6000; ++k) { std::string t = "a = ramp(note)\nout = lowpass(a, 900)\npicture"; for (int n = 0; n < 1 + static_cast<int>(rng.next() % 7); ++n) t += std::string(" ") + pieces[rng.next() % std::size(pieces)]; magpie::modules::Problem p; auto m = magpie::modules::compile("fuzz.syn", t, &p); CHECK(m || !p.text.empty()); if (m && k % 7 == 0) { const auto& e = lib.add("fuzz.syn", t); if (e.module) { ++made; auto d = dsp::make_device("fuzz.syn"); (void)drawn(*d); d->note_on(0, 1); run(*d, 3); for (const auto& y : drawn(*d)) for (float z : y.a) CHECK(z >= 0 && z <= 1); } } }
     CHECK(made > 10);

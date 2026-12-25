@@ -324,7 +324,7 @@ class Compiler {
     const std::string kind = s.substr(0, sp), rest = sp == std::string::npos ? "" : trim(s.substr(sp));
     using K = Picture::Kind;
     if (!rest.empty() && !names_.count(kind)) {
-      if (kind == "line") p.kind = K::Line; else if (kind == "dot") p.kind = K::Dot; else if (kind == "bar") p.kind = K::Bar; else if (kind == "sample") p.kind = K::Sample;
+      if (kind == "line") p.kind = K::Line; else if (kind == "stack") p.kind = K::Stack; else if (kind == "dot") p.kind = K::Dot; else if (kind == "bar") p.kind = K::Bar; else if (kind == "sample") p.kind = K::Sample;
       if (p.kind != K::Trace || kind == "trace") s = rest;
     }
     if (p.kind == K::Sample) {
@@ -347,7 +347,15 @@ class Compiler {
       if (w.size() == 2 && w[1] == "ms") p.seconds /= 1000;
       if (p.seconds < 0.003f || p.seconds > 30) return fail("OVER GOES FROM 3 MS TO 30 SECONDS");
     }
-    if (p.kind == K::Line && tail(s, "across", w, [](const std::vector<std::string>& a) { float v; return (a.size() == 1 && is_name(a[0])) || (a.size() == 4 && is_name(a[0]) && a[2] == "to" && a_number(a[1], &v) && a_number(a[3], &v)); })) {
+    constexpr auto name_and_range = [](const std::vector<std::string>& a) { float v; return (a.size() == 1 && is_name(a[0])) || (a.size() == 4 && is_name(a[0]) && a[2] == "to" && a_number(a[1], &v) && a_number(a[3], &v)); };
+    if (p.kind == K::Stack) {
+      if (!tail(s, "through", w, name_and_range)) return fail("A STACK LOOKS LIKE: PICTURE STACK WAVE ACROSS A THROUGH MS 0 TO 900");
+      const auto it = names_.find(w[0]);
+      if (it == names_.end()) return fail("I DON'T KNOW " + upper(w[0]).substr(0, 14) + " TO GO THROUGH");
+      p.through = it->second;
+      if (w.size() == 4) { a_number(w[1], &p.front); a_number(w[3], &p.back); }
+    }
+    if ((p.kind == K::Line || p.kind == K::Stack) && tail(s, "across", w, name_and_range)) {
       over = w[0];
       if (w.size() == 4) { a_number(w[1], &p.from); a_number(w[3], &p.to); }
     }
@@ -377,15 +385,16 @@ class Compiler {
     // whatever comes from what we're going across, in the order the file does it
     std::vector<bool> moves(static_cast<size_t>(m_.slots), false), needs(static_cast<size_t>(m_.slots), false);
     moves[static_cast<size_t>(p.across)] = true;
-    for (const auto& n : m_.nodes) if (n.out != p.across) for (int i : n.in) if (moves[static_cast<size_t>(i)]) moves[static_cast<size_t>(n.out)] = true;
+    if (p.through >= 0) moves[static_cast<size_t>(p.through)] = true;
+    for (const auto& n : m_.nodes) if (n.out != p.across && n.out != p.through) for (int i : n.in) if (moves[static_cast<size_t>(i)]) moves[static_cast<size_t>(n.out)] = true;
     needs[static_cast<size_t>(p.value)] = true;
     if (p.up >= 0) needs[static_cast<size_t>(p.up)] = true;
     for (size_t k = m_.nodes.size(); k-- > 0;) {
       const auto& n = m_.nodes[k];
-      if (!needs[static_cast<size_t>(n.out)] || n.out == p.across || (k < sound && !moves[static_cast<size_t>(n.out)])) continue;
+      if (!needs[static_cast<size_t>(n.out)] || n.out == p.across || n.out == p.through || (k < sound && !moves[static_cast<size_t>(n.out)])) continue;
       if (n.state >= 0 || n.delay >= 0 || n.apx >= 0 || n.hall >= 0) {
         if (k >= sound) return fail("A PICTURE CAN'T HAVE ITS OWN SOUNDS OR FILTERS: DRAW A NAME, OR USE SIN(X)");
-        return fail("CAN'T GO ACROSS " + upper(over) + ": LINE " + std::to_string(n.line) + " REMEMBERS WHAT CAME BEFORE");
+        return fail((over.empty() || p.through >= 0 ? std::string("CAN'T DRAW THIS") : "CAN'T GO ACROSS " + upper(over)) + ": LINE " + std::to_string(n.line) + " REMEMBERS WHAT CAME BEFORE");
       }
       for (int i : n.in) needs[static_cast<size_t>(i)] = true;
       p.nodes.push_back(n);

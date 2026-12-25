@@ -53,9 +53,7 @@ pul_b  = min(b / quick, 1)
 bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
 two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
 
-# On the screen: how the sine is being read (or, for RESO, how it fades), and the wave that makes
-picture left dim line x  height 0 to 1
-picture left line if(wave == 3, 1 - a, bent_a) across a  height 0 to 1
-picture right line one * (1 - lift / 2) across a  height -1.1 to 1.1
+# On the screen: one wave after another, from the start of the note at the front to where it settles
+picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05 to 1.05
 
 out    = highpass(one + two * blend / 100, 15) * 0.5

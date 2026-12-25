@@ -162,6 +162,7 @@ picture loud over 2 seconds
 | `picture quiet over 3 seconds` | The same, slower. From 3 ms to 30 seconds. `ms` works too |
 | `picture line sin(x * 6.28)` | A curve. `x` goes from 0 to 1 across the screen |
 | `picture line shape across ms 0 to 2000` | A curve of something in your file, as something else in it goes from one number to another. Leave the numbers out for 0 to 1 |
+| `picture stack wave across a through ms 0 to 900` | The same curve nine times, one behind another, as a second thing changes. The front one is where `ms` is 0 and the back is 900. The lit one is where it is now |
 | `picture dot place, level` | A marker: how far across, then how far up |
 | `picture bar press` | An upright meter at the right, from 0 to 1 |
 | `picture sample body` | The shape of a sample |
@@ -174,9 +175,9 @@ And three things that go with any of them:
 | `dim` | Greyed, for what's only there to compare with: `picture dim line x` |
 | `height -2 to 2` | At the end: the lowest and highest it can show. Without it, dots and bars go from 0 to 1 and the rest from −1 to 1 |
 
-**`across` is the useful one.** Say your file has `ms = age * 1000`, and a few lines later a `shape` worked out from it. `picture line shape across ms 0 to 2000` runs `ms` from 0 to 2000, works out everything that depends on it again, and draws what `shape` comes to. You don't write any of the sums twice, so the picture can't disagree with the sound. That's how PHASE BEND draws its own wave:
+**`across` is the useful one.** Say your file has `ms = age * 1000`, and a few lines later a `shape` worked out from it. `picture line shape across ms 0 to 2000` runs `ms` from 0 to 2000, works out everything that depends on it again, and draws what `shape` comes to. You don't write any of the sums twice, so the picture can't disagree with the sound. **`stack` does that with two things at once**, and it's how PHASE BEND draws a whole note, from its bright start at the front to where it settles at the back:
 
-![PHASE BEND on PULSE: how the sine is read on the left, with a dim line for steady speed, and the wave it makes on the right](img/own-phase-pulse.png)
+![PHASE BEND on PULSE: a narrow spike at the front that widens into a low hill at the back](img/own-phase-pulse.png)
 
 What to know:
 

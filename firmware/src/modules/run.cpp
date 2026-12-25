@@ -266,6 +266,25 @@ class Base : public dsp::Device {
         auto& x = look_->slot[static_cast<size_t>(p.across)];
         const float was = x[0];
         for (int i = 0; i < kBlock; ++i) x[static_cast<size_t>(i)] = p.from + (p.to - p.from) * static_cast<float>(i) / static_cast<float>(kBlock - 1);
+        if (p.kind == Picture::Kind::Stack) {  // the far one first, so the near ones cover it
+          constexpr int kDeep = 9;
+          auto& z = look_->slot[static_cast<size_t>(p.through)];
+          const float now = z[0], along = std::clamp((now - p.front) / (std::fabs(p.back - p.front) < 1e-9f ? 1.0f : p.back - p.front), 0.0f, 1.0f);
+          const int lit = std::isfinite(along) ? static_cast<int>(std::lround(along * (kDeep - 1))) : 0;
+          for (int k = kDeep; k-- > 0;) {
+            const float t = static_cast<float>(k) / (kDeep - 1);
+            z.fill(p.front + (p.back - p.front) * t);
+            for (const auto& n : p.nodes) look_->run(n, nullptr, 0, kBlock, true);
+            const auto& y = look_->slot[static_cast<size_t>(p.value)];
+            to.back = t; to.dim = k != lit;
+            for (size_t i = 0; i < to.a.size(); ++i) to.a[i] = up(y[i * (kBlock - 1) / (to.a.size() - 1)]);
+            v.layers.push_back(to);
+          }
+          z.fill(now);
+          x.fill(was);
+          for (const auto& n : p.nodes) if (static_cast<size_t>(n.out) < seen_.size()) look_->slot[static_cast<size_t>(n.out)].fill(seen_[static_cast<size_t>(n.out)]);
+          continue;
+        }
         for (const auto& n : p.nodes) look_->run(n, nullptr, 0, kBlock, true);
         const auto& y = look_->slot[static_cast<size_t>(p.value)];
         if (p.kind == Picture::Kind::Line) { for (size_t i = 0; i < to.a.size(); ++i) to.a[i] = up(y[i * (kBlock - 1) / (to.a.size() - 1)]); }
