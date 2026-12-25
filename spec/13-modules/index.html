@@ -389,6 +389,10 @@
 <td>A curve of something in your file, as something else in it goes from one number to another. Leave the numbers out for 0 to 1</td>
 </tr>
 <tr>
+<td><code dir="auto">picture stack wave across a through ms 0 to 900</code></td>
+<td>The same curve nine times, one behind another, as a second thing changes. The front one is where <code dir="auto">ms</code> is 0 and the back is 900. The lit one is where it is now</td>
+</tr>
+<tr>
 <td><code dir="auto">picture dot place, level</code></td>
 <td>A marker: how far across, then how far up</td>
 </tr>
@@ -425,8 +429,8 @@
 </tr>
 </tbody>
 </table>
-<p><strong><code dir="auto">across</code> is the useful one.</strong> Say your file has <code dir="auto">ms = age * 1000</code>, and a few lines later a <code dir="auto">shape</code> worked out from it. <code dir="auto">picture line shape across ms 0 to 2000</code> runs <code dir="auto">ms</code> from 0 to 2000, works out everything that depends on it again, and draws what <code dir="auto">shape</code> comes to. You don’t write any of the sums twice, so the picture can’t disagree with the sound. That’s how PHASE BEND draws its own wave:</p>
-<p><img src="/magpie/spec/img/own-phase-pulse.png" alt="PHASE BEND on PULSE: how the sine is read on the left, with a dim line for steady speed, and the wave it makes on the right"></p>
+<p><strong><code dir="auto">across</code> is the useful one.</strong> Say your file has <code dir="auto">ms = age * 1000</code>, and a few lines later a <code dir="auto">shape</code> worked out from it. <code dir="auto">picture line shape across ms 0 to 2000</code> runs <code dir="auto">ms</code> from 0 to 2000, works out everything that depends on it again, and draws what <code dir="auto">shape</code> comes to. You don’t write any of the sums twice, so the picture can’t disagree with the sound. <strong><code dir="auto">stack</code> does that with two things at once</strong>, and it’s how PHASE BEND draws a whole note, from its bright start at the front to where it settles at the back:</p>
+<p><img src="/magpie/spec/img/own-phase-pulse.png" alt="PHASE BEND on PULSE: a narrow spike at the front that widens into a low hill at the back"></p>
 <p>What to know:</p>
 <ul>
 <li><strong>It moves with the knobs</strong>, modulators and locks. With nothing playing, a synth is drawn as if pad 1 had just been hit.</li>
