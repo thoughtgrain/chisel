@@ -166,7 +166,7 @@ aside p{color:var(--mute);margin:6px 0}
   </div>
 </div>
 
-<script src="wasi.js"></script>
+<script src="wasi.js?v=2accf1b190"></script>
 <script>
 {
 // Button ids follow the firmware's Button enum.
@@ -390,8 +390,8 @@ function frame() {
 
 (async () => {
   try {
-    const res = await fetch('magpie.wasm');
-    if (!res.ok) throw new Error('magpie.wasm: ' + res.status);
+    const res = await fetch('magpie.wasm?v=e1a83d7c08');
+    if (!res.ok) throw new Error('magpie.wasm?v=e1a83d7c08' + res.status);
     const bytes = await res.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: magpieWasi(() => mem) });
     x = instance.exports; mem = x.memory;
