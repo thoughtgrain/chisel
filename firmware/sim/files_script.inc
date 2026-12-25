@@ -30,3 +30,7 @@ track(3); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("LAYERS"); h.cal
 h.press(Button::SampleSelect); h.calm(); h.choose("THUMB.wav", false); h.wait(0.3); h.shot("layers-pick"); h.press(Button::EncoderPush); h.wait(0.3); h.shot("layers-next"); h.calm();
 h.press(Button::SampleSelect); h.calm(); h.choose("BOWED.wav"); h.calm(); h.press(Button::SampleSelect); h.calm(); h.choose("ROOM TONE.wav"); h.calm(); h.shot("layers-sound");
 h.take("5-layers", [&] { for (int p : {1, 5, 8, 12}) hold({p}, 0.9, 100, 0.1); for (int p : {1, 8, 13}) h.pad_on(p, 95); h.wait(0.8); for (int k = 0; k < 20; ++k) { for (int p : {1, 8, 13}) h.feed({0xA9, surface::kPadNotes[static_cast<size_t>(p - 1)], static_cast<uint8_t>(k * 6)}); h.wait(0.06); } h.wait(1.0); for (int p : {1, 8, 13}) h.pad_off(p); h.wait(1.2); });
+// the two the tutorials make
+track(4); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("FIRST SYNTH"); h.calm(); h.pad_on(5); h.wait(0.4); h.shot("first-syn"); h.pad_off(5); h.wait(0.3);
+h.press(Button::KnobFx); h.calm(); for (int k = 0; k < 12 && h.app.model().vis != screen::Model::Vis::List; ++k) { h.clicks(1); if (h.app.overlay().find("ADD") != std::string::npos) h.press(Button::EncoderPush); }
+h.calm(); h.choose("FIRST FX"); h.calm(); h.pad_on(5); h.wait(0.6); h.shot("first-efx"); h.pad_off(5); h.wait(0.3);
