@@ -142,8 +142,8 @@ drum 2
 set MODEL MODAL
 set TUNE 0
 set DECAY 210
-set TONE 55
-set SNAP 60
+set TONE 40
+set SNAP 50
 set LEVEL 0
 drum 3
 set MODEL MODAL
@@ -453,7 +453,7 @@ set MODEL MODAL
 set TUNE 3
 set DECAY 140
 set TONE 60
-set SNAP 65
+set SNAP 20
 set LEVEL -2
 drum 3
 set MODEL CONGA
@@ -750,7 +750,7 @@ set MODEL MODAL
 set TUNE 12
 set DECAY 90
 set TONE 70
-set SNAP 60
+set SNAP 25
 drum 3
 set MODEL FM
 set TUNE 14
@@ -864,7 +864,7 @@ set MODEL MODAL
 set TUNE 3
 set DECAY 300
 set TONE 80
-set SNAP 90
+set SNAP 40
 set LEVEL 0
 set APX 45
 drum 3
@@ -932,7 +932,7 @@ set MODEL MODAL
 set TUNE -5
 set DECAY 180
 set TONE 40
-set SNAP 45
+set SNAP 5
 drum 3
 set MODEL CONGA
 set TUNE 0

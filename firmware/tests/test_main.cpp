@@ -3540,6 +3540,21 @@ void test_renamed() {
   fs::remove(now / "from-chisel.txt"); fs::remove(now / "presets/MINE.preset");
 }
 
+// SEQ RECORD, stopped, on drums: how long I hold and how I lean are the step's, so it rolls when it plays.
+void test_write_held_drum() {
+  Rig r; r.app.start(); { auto g = r.e.lock(); r.e.track(0).pattern = engine::Pattern{}; }
+  r.send(tap(Button::Seq)); r.send(tap(Button::SeqRecord));
+  r.send({0x99, surface::kPadNotes[1], 80}); r.send({0xB0, 100, 1}); r.send({0xB0, 100, 1}); r.send({0xB0, 100, 1});
+  for (int k = 0; k < 10; ++k) r.send({0xA9, surface::kPadNotes[1], static_cast<uint8_t>(k * 12)}, 30);
+  r.send({0x89, surface::kPadNotes[1], 0});
+  { auto g = r.e.lock(); int n = 0; for (int s = 0; s < 16; ++s) { const auto& st = r.e.track(0).pattern.rows[1][static_cast<size_t>(s)]; if (st.on) { ++n; CHECK(st.steps() == 4.0f && st.lean == 100); } } CHECK(n == 1); }
+  r.send(tap(Button::SeqRecord));
+  // the arp's SLOWER is slower
+  { Rig a; a.app.start(); a.send(tap(Button::NoteRepeat)); auto rate = [&] { return a.app.model().rows[0][1].value; }; CHECK(rate() == "1/16"); a.send(tap(Button::B1)); a.send(tap(Button::B1)); CHECK(rate() == "1/8"); a.send(tap(Button::B2)); CHECK(rate() == "1/8T"); }
+  // from TOUCH, STEPS has the drum's sound on the knobs, not the last page it happens to have
+  r.send(tap(Button::Sample)); r.send(tap(Button::B1)); CHECK(r.app.model().view == "TOUCH"); r.send(tap(Button::Seq)); CHECK(r.app.model().rows[0][0].label == "VOICE");
+}
+
 // Presets for every effect: heard on the way past, on when they were off, and none of them silent or a jump scare.
 void test_fx_presets() {
   std::filesystem::remove_all(files::presets_dir()); auto& lib = magpie::modules::Library::get(); lib.scan_presets(files::presets_dir());
@@ -3992,7 +4007,7 @@ void test_default_project() {
 
 int main(int argc, char** argv) {
   if (argc > 1) {  // only these: magpie-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -4036,7 +4051,7 @@ int main(int argc, char** argv) {
   test_steps();
   test_erase();
   test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_fx_presets();
+  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_fx_presets();
   test_first_time();
   test_gen_engines();
   test_screens();

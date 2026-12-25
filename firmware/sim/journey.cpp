@@ -27,6 +27,7 @@ struct Hands {
   int shots = 0, presses = 0;
   std::array<int, 3> knob{64, 64, 64};
   std::vector<float> wl, wr;
+  std::array<std::vector<float>, 4> stem;  // with STEMS set, each track on its own, to see who's where
   std::array<double, 4> level{};  // each track's own, while recording
   bool rolling = false;
   std::string last_said;
@@ -40,7 +41,7 @@ struct Hands {
     int k = 0;
     while (samples < until) {
       e.render(l, r, nullptr, nullptr, dsp::kBlock);
-      if (rolling) for (int t = 0; t < 4; ++t) { auto& lv = level[static_cast<size_t>(t)]; for (size_t i = 0; i < e.track(t).out_l.size(); ++i) lv += static_cast<double>(e.track(t).out_l[i] * e.track(t).out_l[i]); }
+      if (rolling) for (int t = 0; t < 4; ++t) { auto& lv = level[static_cast<size_t>(t)]; if (std::getenv("STEMS")) { auto& st = stem[static_cast<size_t>(t)]; const auto &a = e.track(t).out_l, &b = e.track(t).out_r; for (size_t i = 0; i < a.size(); ++i) st.push_back((a[i] + b[i]) / 2); } for (size_t i = 0; i < e.track(t).out_l.size(); ++i) lv += static_cast<double>(e.track(t).out_l[i] * e.track(t).out_l[i]); }
       if (rolling) { wl.insert(wl.end(), l, l + dsp::kBlock); wr.insert(wr.end(), r, r + dsp::kBlock); }
       samples += dsp::kBlock; ms = samples * 1000 / 44100;
       if (k++ % 6 == 0) { app.tick(ms); hear(); }
@@ -105,7 +106,7 @@ struct Hands {
   }
   void calm() { wait(2.7); }
   void record(const std::string& name, double bars) {
-    wl.clear(); wr.clear(); level.fill(0); rolling = true;
+    wl.clear(); wr.clear(); level.fill(0); for (auto& st : stem) st.clear(); rolling = true;
     press(Button::Play); wait(bars * 240.0 / static_cast<double>(e.bpm()) - 0.4); press(Button::Stop); wait(1.6);
     rolling = false;
     const size_t fade = 44100;
@@ -114,6 +115,7 @@ struct Hands {
     for (size_t i = 0; i < wl.size(); ++i) { pk = std::max(pk, std::max(std::fabs(wl[i]), std::fabs(wr[i]))); sum += static_cast<double>(wl[i] * wl[i]); }
     std::string err;
     files::save_wav((out / (name + ".wav")).string(), wl, wr, &err);
+    if (std::getenv("STEMS")) for (int t = 0; t < 4; ++t) files::save_wav((out / (name + "-t" + std::to_string(t + 1) + ".wav")).string(), stem[static_cast<size_t>(t)], stem[static_cast<size_t>(t)], &err);
     std::printf("  <%s.wav  %.1f s, peak %.2f, rms %.1f dB, DSP %d%%>\n", name.c_str(), static_cast<double>(wl.size()) / 44100, static_cast<double>(pk), 10 * std::log10(sum / static_cast<double>(wl.size()) + 1e-12), e.project_cost());
     std::printf("  tracks:"); for (double v : level) std::printf(" %.1f", 10 * std::log10(v / static_cast<double>(wl.size()) + 1e-12)); std::printf(" dB\n");
   }

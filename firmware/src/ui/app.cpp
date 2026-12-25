@@ -724,8 +724,8 @@ void App::b_button(int i) {
     case View::Sound: {
       auto& a = e_.track(t_).arp;
       if (panel_ == Panel::Arp) {
-        if (i == 0) a.rate = std::max(0, a.rate - 1);
-        if (i == 1) a.rate = std::min(engine::kArpRateCount - 1, a.rate + 1);
+        if (i == 1) a.rate = std::max(0, a.rate - 1);
+        if (i == 0) a.rate = std::min(engine::kArpRateCount - 1, a.rate + 1);
         if (i == 2) { static constexpr int kSwap[engine::kArpRateCount] = {1, 0, 1, 4, 3, 6, 5, 7, 8}; a.rate = kSwap[a.rate]; }
         say(std::string("ARP RATE ") + engine::kArpRates[a.rate], 700);
         break;

@@ -318,7 +318,7 @@ screen::Model App::model() {
   screen::Model m = view_model();
   m.rec = e_.seq_rec || e_.main_recording() || e_.main_armed;
   for (int t = 0; t < engine::kTracks; ++t) if (auto* s = e_.track(t).source(); s && s->recording()) m.rec = true;
-  if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = slot_held_ >= 0 || list_.mode != ListState::Mode::None || (view_ == View::Sound && e_.track(t_).source() && e_.track(t_).source()->id() == "empty"); }
+  if (!overlay_.empty() && !help_) { m.overlay = overlay_; m.overlay_low = slot_held_ >= 0 || writing() || list_.mode != ListState::Mode::None || (view_ == View::Sound && e_.track(t_).source() && e_.track(t_).source()->id() == "empty"); }
   if (mod_held_ >= 0 && view_ == View::Effects && list_.mode == ListState::Mode::None) {  // mapping changes what the knobs do: say so
     m.view = std::string("MAP ") + kGlyph[mod_held_];
     m.acts_wide = "TURN A KNOB TO MAP " + std::string(kGlyph[mod_held_]) + " · LET GO: DONE";
@@ -564,7 +564,7 @@ screen::Model App::view_model() {  // engine lock held
       if (chain_ || (e_.song_on && !e_.song.empty())) {  // the song, from the part that's playing
         std::string line = "SONG ";
         const size_t from = e_.song_on && e_.playing() ? static_cast<size_t>(e_.song_pos()) : e_.song.size() > 6 ? e_.song.size() - 6 : 0;
-        for (size_t i = from; i < e_.song.size() && line.size() < 38; ++i) line += (i == from && e_.song_on && e_.playing() ? "> " : "· ") + std::to_string(e_.song[i].scene + 1) + "x" + std::to_string(e_.song[i].bars) + " ";
+        for (size_t i = from; i < e_.song.size(); ++i) if (i + 1 < e_.song.size() && line.size() > 38) { line += "+" + std::to_string(e_.song.size() - i); break; } else line += (i == from && e_.song_on && e_.playing() ? "> " : "· ") + std::to_string(e_.song[i].scene + 1) + "x" + std::to_string(e_.song[i].bars) + " ";
         m.acts_wide = e_.song.empty() ? "TAP SCENES IN ORDER · B1 DONE" : line;
       }
       if (chain_) { fill_six(m, {cell("BARS", std::to_string(song_bars_), (std::log2(static_cast<float>(song_bars_)) + 0.5f) / 6)}, 0); m.device = "SONG"; }
@@ -639,6 +639,7 @@ screen::Model App::view_model() {  // engine lock held
     m.vis = screen::Model::Vis::List;
     m.items = list_.items; m.notes = list_.notes; m.flags = list_.flags; m.index = list_.index;
     m.device = list_.title;
+    if (list_.mode == ListState::Mode::Source && (m.view == "EQ" || m.view == "TOUCH" || m.view == "2ND")) m.view = "SOUND";  // the list is the sound's, whichever of its pages it opened from
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
     m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC", "TO: 2ND"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
