@@ -305,7 +305,7 @@ Tap an empty pad to store, which starts the new scene as a copy of this one; tap
 
 ### STEPS · SEQ
 
-The track's pattern, a step to a pad, with its sound still under the knobs. On STRIKE it opens on the drum you hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and once more comes home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
+The track's pattern, a step to a pad, with its sound still under the knobs. On STRIKE it opens on the drum you hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and it goes back and forth between the two. SAMPLE brings you home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
 
 **What the lights say.** A dark pad is an empty step and a bright one plays. Empty steps don't glow dimly in the same color, because on real pads the two look alike.
 
