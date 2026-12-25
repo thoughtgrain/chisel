@@ -77,9 +77,9 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name release --dir release
           title="MAGPIE $GITHUB_REF_NAME"
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # started on GitHub, or this is a second run
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # started on GitHub, or this is a second run. Whether it's a pre-release stays as it is
             gh release upload "$GITHUB_REF_NAME" release/magpie-*-sd.zip --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release/notes.md --latest --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$GITHUB_REF_NAME" release/magpie-*-sd.zip --verify-tag --latest \
               --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"

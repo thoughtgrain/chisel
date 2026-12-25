@@ -8,7 +8,7 @@ This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as o
 
 ## Download it
 
-**[The latest release](https://github.com/thoughtgrain/magpie/releases/latest)** has the zip for the SD card. Every test passed before it was made.
+**[The newest release](https://github.com/thoughtgrain/magpie/releases)** has the zip for the SD card. Every test passed before it was made.
 
 ### The newest build
 
