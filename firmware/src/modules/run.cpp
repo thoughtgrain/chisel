@@ -230,6 +230,7 @@ class Base : public dsp::Device {
   }
   int slots() const override { return static_cast<int>(m_.samples.size()); }
   std::string slot_name(int k) const override { return m_.samples[static_cast<size_t>(k)]; }
+  std::string slot_from(int k) const override { return m_.samples_from[static_cast<size_t>(k)]; }
   dsp::BundlePtr bundle() const override { return held_; }
   void set_bundle(dsp::BundlePtr b) override { held_ = std::move(b); vm_.samples = held_.get(); }
 

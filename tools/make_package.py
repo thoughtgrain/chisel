@@ -52,6 +52,8 @@ def main() -> None:
         (root / "MAGPIE" / d).mkdir(parents=True)
     for f in sorted((pack.parent / "modules").glob("*.*")):  # a few to play, open and change
         shutil.copyfile(f, root / "MAGPIE" / "modules" / f.name)
+    for d in sorted((pack.parent / "projects").iterdir()):  # a whole song, to hear and take apart
+        shutil.copytree(d, root / "MAGPIE" / "projects" / d.name)
     (root / "MAGPIE" / "samples" / "put-wavs-here.txt").write_text("Put .wav files here (or in folders). MAGPIE lists them in Samples.\n")
     executable = {root / "autorun.sh", auto / "autorun.sh", auto / "magpie"}
     zpath = out / f"magpie-{version}-sd.zip"

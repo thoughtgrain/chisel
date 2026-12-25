@@ -30,6 +30,7 @@
 #include <thread>
 #include <vector>
 
+#include "hal/power.hpp"
 #include "engine/files.hpp"
 #include "ui/splash.hpp"
 #include "dsp/common.hpp"
@@ -152,6 +153,7 @@ int main() {
   magpie::engine::Engine engine;
   magpie::App app(engine, *port);
   app.trace(true);
+  app.autosave(true);
 
   std::unique_ptr<magpie::audio::Pcm> pcm_out, pcm_in;
   int card = magpie::audio::find_card(&err);
@@ -186,6 +188,9 @@ int main() {
       std::fprintf(stderr, "magpie:   after%s\n", all.c_str());
     }
   }, false);
+
+  magpie::power::Button power;
+  std::fprintf(stderr, "magpie: the POWER button %s\n", power.found() ? "is ours" : "wasn't found: MENU, SWITCH OFF still works");
 
   app.start();
   if (moved.failed > 0) app.note("SOME CHISEL FILES DIDN'T COPY · THE CARD MAY BE FULL");
@@ -240,6 +245,7 @@ int main() {
     if (panel_lost) { std::fprintf(stderr, "magpie: lost the control surface\n"); break; }
     int64_t t = now_ms();
     app.tick(t);
+    if (power.pressed()) app.power_pressed();
     if (t >= next_frame) {
       magpie::screen::render(back, app.model());
       auto dirty = magpie::display::diff(back, front);
@@ -254,9 +260,15 @@ int main() {
   if (audio.joinable()) audio.join();
   if (midi_io.joinable()) midi_io.join();
   alive.store(now_ms());  // saving the session has a minute too
+  if (app.switch_off()) { magpie::screen::splash(front, "SAVING, THEN SWITCHING OFF"); screen_out->present(front, {0, 0, magpie::display::kWidth, magpie::display::kHeight}); }
   app.shutdown();
   front.fill({0, 0, magpie::display::kWidth, magpie::display::kHeight}, 0);
   screen_out->present(front, {0, 0, magpie::display::kWidth, magpie::display::kHeight});
+  if (app.switch_off()) {
+    std::fprintf(stderr, "magpie: switching off\n");
+    if (magpie::power::switch_off()) return 42;  // the launcher sees this and doesn't start Akai's app for the last second
+    std::fprintf(stderr, "magpie: the system wouldn't switch off\n");
+  }
   std::fprintf(stderr, "magpie: bye\n");
   return 0;
 }

@@ -115,6 +115,18 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       break;
     }
     case K::Voices: {
+      if (v.nmark > 0) {  // the drum the knobs turn is a sample: its shape, over the eight drums
+        const int mid = y + (h - 16) / 2, tall = (h - 24) / 2;
+        for (int i = 0; i < w; ++i) {
+          const auto k = std::min(v.wave.size() - 1, static_cast<size_t>(i) * v.wave.size() / static_cast<size_t>(w));
+          const int hh = std::max(1, static_cast<int>(std::min(1.0f, v.wave[k]) * static_cast<float>(tall)));
+          c.fill({x + i, mid - hh, 1, 2 * hh}, v.mark[0] >= 0 && static_cast<float>(i) <= v.mark[0] * static_cast<float>(w) ? P::kInk : P::kDim);
+        }
+        const int dw = 12;
+        for (int i = 0; i < 8; ++i) { if (i == v.sel) c.fill({x + i * (dw + 4), y + h - 9, dw, 7}, P::kInk); else if (v.a[static_cast<size_t>(i)] > 0.5f) c.fill({x + i * (dw + 4), y + h - 9, dw, 7}, P::kDim); else rect_outline(c, {x + i * (dw + 4), y + h - 9, dw, 7}, P::kFaint); }
+        text::draw(c, x + 8 * (dw + 4) + 6, y + h - 13, fit(v.effect, 22), P::kDim, Font::Label);
+        break;
+      }
       int cw = w / 8;
       for (int i = 0; i < 8; ++i) {
         int hh = static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(h - 20));

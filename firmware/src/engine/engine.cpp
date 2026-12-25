@@ -42,6 +42,7 @@ dsp::SamplePtr make_init_sample() {
 void fill_slots(dsp::Device& d, const dsp::Device* was) {
   if (!d.slots()) return;
   static const dsp::SamplePtr start = make_init_sample();
+  if (d.id() == "strike") { if (was && was->id() == "strike") d.set_bundle(was->bundle()); return; }  // its drums are synths until a sample is chosen
   auto b = std::make_shared<dsp::Bundle>(static_cast<size_t>(d.slots()), start);
   if (const auto had = was ? was->bundle() : nullptr)
     for (int k = 0; k < d.slots(); ++k)
@@ -1252,6 +1253,12 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
       ml[static_cast<size_t>(s)] += l[s]; mr[static_cast<size_t>(s)] += r[s];
     }
     tr.meter = std::max(peak, tr.meter * 0.9f);
+    if (main_rec_ && stems[static_cast<size_t>(t)]) {
+      std::array<float, kBlock> a{}, b{};  // 6 dB down, all four alike: a loud track on its own can go over what a file holds
+      for (size_t s = 0; s < static_cast<size_t>(n); ++s) { a[s] = l[s] * 0.5f; b[s] = r[s] * 0.5f; }
+      stems[static_cast<size_t>(t)]->push(a.data(), b.data(), static_cast<size_t>(n));
+      stem_peak[static_cast<size_t>(t)] = std::max(stem_peak[static_cast<size_t>(t)], peak);
+    }
   }
   // ROUTE: sends arrive in the other lanes next period
   for (auto& tr : tracks_) { tr.route_l.fill(0); tr.route_r.fill(0); }

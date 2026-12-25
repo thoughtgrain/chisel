@@ -3,6 +3,7 @@
 //   LOOP, or B3 PRESS on RECORD   the last bars this track played go onto its tape
 //   B2 LIFT                       the last layer comes off, its steps go back
 //   ERASE + B2                    wipes the tape
+//   SHIFT + B3 TO KIT             cuts it at its hits, onto STRIKE's drums (bounce_view.cpp)
 //   BROWSE, B2 TO: TAPE / DISC    a file as the loop, or played from the card
 #include <algorithm>
 #include <cmath>
@@ -106,7 +107,7 @@ void App::tape_model(screen::Model& m) {
   auto* s = tr.source();
   m.view = "RECORD";
   m.device = "TRACK " + std::to_string(t_ + 1) + (s ? " · " + std::string(s->spec().name) : "");
-  m.b = {tr.mix.monitor ? "MONITOR ON" : "MONITOR", tp.empty() && !tp.was ? "—" : "LIFT", "PRESS"};
+  m.b = {tr.mix.monitor ? "MONITOR ON" : "MONITOR", tp.empty() && !tp.was ? "—" : "LIFT", shift() && !tp.empty() ? "TO KIT" : "PRESS"};
   m.b_on = tr.mix.monitor ? 0 : -1;
   const auto bars = bars_text(e_.press_beats(t_));
   if (tp.empty()) {

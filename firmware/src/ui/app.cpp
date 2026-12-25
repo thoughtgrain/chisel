@@ -33,7 +33,7 @@ void App::explain(const std::string& id, const std::string& title) {
   help_body_ = help_text(id, base);
 }
 
-void App::start() { scan_modules(); load_settings(); update_lights(); }
+void App::start() { scan_modules(); load_settings(); offer_recovery(); update_lights(); }
 
 void App::shutdown() {
   if (trace_) for (const auto& [what, n] : phantoms_) std::fprintf(stderr, "magpie: nobody did these, %d times: %s\n", n, what.c_str());
@@ -54,7 +54,11 @@ void App::shutdown() {
     }
   }
 #endif
+  bounce_stop_ = true;
+  if (bouncing_.joinable()) bouncing_.join();
   if (touched_ && !files::save_project(e_, "LAST-SESSION", &err)) std::fprintf(stderr, "magpie: last session not saved: %s\n", err.c_str());
+  else autosave_done();  // if that didn't work, AUTOSAVE stays, and the next start offers it
+  if (saving_.joinable()) saving_.join();
   g.lock();
   for (int t = 0; t < engine::kTracks; ++t) {
     auto* s = e_.track(t).source();
@@ -228,6 +232,7 @@ void App::handle(const Event& ev, int64_t now) {
   now_ = now;
   using T = Event::Type;
   input_at_ = now;
+  if (ev.type != T::ButtonUp && ev.type != T::PadUp) changed_ = true;
   if (ev.type == T::PadDown || ev.type == T::Absolute) touched_ = true;  // something worth keeping when MAGPIE closes
   const View was = view_;
   const auto was_list = list_.mode;
@@ -298,6 +303,9 @@ void App::tick(int64_t now) {
     }
   }
   housekeeping();
+  bring_samples();
+  bounce_tick();
+  autosave_tick();
   measure_next();
   speak_next();
   update_lights();
@@ -393,7 +401,10 @@ std::vector<int> App::load_places() const {  // engine lock held
   const auto& tr = e_.track(t_);
   const auto* s = tr.source();
   if (s && (s->uses_sample() || s->id() == "empty")) out.push_back(0);
-  for (size_t p = 0; p < tr.lane.size(); ++p) for (int k = 0; k < tr.lane[p]->slots(); ++k) out.push_back(kSlot + static_cast<int>(p) * 1000 + k);
+  for (size_t p = 0; p < tr.lane.size(); ++p) {
+    if (const auto* st = dynamic_cast<const dsp::Strike*>(tr.lane[p].get())) { out.push_back(kSlot + static_cast<int>(p) * 1000 + st->selected()); continue; }  // the pads pick which drum
+    for (int k = 0; k < tr.lane[p]->slots(); ++k) out.push_back(kSlot + static_cast<int>(p) * 1000 + k);
+  }
   out.push_back(1);
   out.push_back(2);
   if (tr.second() && tr.second()->uses_sample()) out.push_back(3);
@@ -418,6 +429,7 @@ bool App::fresh_slot(int place) const {
 
 int App::load_first() const {  // engine lock held
   const auto places = load_places();
+  if (const auto* st = dynamic_cast<const dsp::Strike*>(e_.track(t_).source()); st && (view_ != View::Effects || pos_ == 0)) return kSlot + st->selected();  // the drum last played
   const int here = kSlot + (view_ == View::Sound ? 0 : pos_) * 1000;
   for (int p : places) if (p >= here && p < here + 1000 && fresh_slot(p)) return p;
   for (int p : places) if (p >= here && p < here + 1000) return p;
@@ -695,10 +707,10 @@ void App::button(Button b, bool down, int64_t now) {
         break;
       }
       if (e_.main_recording()) { finish_main_record(g); break; }
-      if (e_.main_armed) { e_.main_armed = false; say("MAIN OUT: NOT RECORDING"); break; }
-      e_.start_main_record(static_cast<size_t>(dsp::kSr * 480));
-      if (e_.playing()) say("RECORDING MAIN OUT");
-      else { e_.stop_main_hold(); say("MAIN OUT ARMED · PLAY STARTS IT, STOP SAVES IT", 1800); }  // no silence at the front
+      if (e_.main_armed) { cancel_song_record(g); break; }
+      start_song_record();
+      if (e_.playing()) say(stems_on_ ? "RECORDING MAIN OUT AND STEMS" : "RECORDING MAIN OUT");
+      else { e_.stop_main_hold(); say(std::string("MAIN OUT") + (stems_on_ ? " AND STEMS" : "") + " ARMED · PLAY STARTS IT, STOP SAVES IT", 1800); }  // no silence at the front
       break;
     }
     case Button::Play: {
@@ -745,6 +757,7 @@ void App::b_button(int i) {
   }
   if (list_.mode != ListState::Mode::None) {
     if (i == 0 && list_.mode == ListState::Mode::Main) end_main(false);
+    if (i == 0 && list_.mode == ListState::Mode::Recover) say("IT'S IN PROJECT, AS RECOVERED", 2000);
     if (i == 0 && list_.mode == ListState::Mode::Presets && preset_was_) {  // back to the sound I had
       e_.restore(*preset_was_);
       e_.track(t_).mix.send = preset_sends_;
@@ -757,7 +770,7 @@ void App::b_button(int i) {
       const auto now = std::find(places.begin(), places.end(), load_to_);
       load_to_ = now == places.end() || now + 1 == places.end() ? places.front() : *(now + 1);
       static constexpr const char* kSays[] = {"INTO THE ENGINE", "ONTO THE TAPE, FITTED TO WHOLE BARS", "DISC: PLAYED FROM THE CARD (STREAM)", "THE SECOND SOUND: COMES IN WHEN HELD"};
-      say(load_to_ >= kSlot ? "INTO " + load_name(load_to_) + " · ONE OF " + std::string(e_.track(t_).lane[static_cast<size_t>((load_to_ - kSlot) / 1000)]->spec().name) + "'S SAMPLES" : kSays[load_to_], 1200);
+      say(load_to_ >= kSlot ? "INTO " + load_name(load_to_) + " · ONE OF " + std::string(e_.track(t_).lane[static_cast<size_t>((load_to_ - kSlot) / 1000)]->spec().name) + (e_.track(t_).lane[static_cast<size_t>((load_to_ - kSlot) / 1000)]->id() == "strike" ? "'S DRUMS" : "'S SAMPLES") : kSays[load_to_], 1200);
     }
     if (i == 2) { g.unlock(); list_select(); }
     return;
@@ -865,7 +878,7 @@ void App::b_button(int i) {
       if (i == 0) { auto& mx = e_.track(t_).mix; mx.monitor = !mx.monitor; say(std::string("MONITOR ") + (mx.monitor ? "ON" : "OFF")); }
       if (i == 1 && erase_) { if (e_.track(t_).tape.empty()) say("THE TAPE IS EMPTY"); else { e_.clear_tape(t_); say("TAPE WIPED · B2 BRINGS IT BACK", 1500); } break; }
       if (i == 1) { g.unlock(); lift_tape(); break; }
-      if (i == 2) { g.unlock(); press_tape(); break; }
+      if (i == 2) { const bool cut = shift(); g.unlock(); if (cut) tape_to_kit(); else press_tape(); break; }
       break;
     case View::Step: step_b(i); break;
     case View::Project: case View::Browser: break;
@@ -1500,16 +1513,6 @@ void App::play_note(int note, float vel) {  // engine lock held
   e_.record_note(t_, note, vel);
 }
 
-void App::finish_main_record(std::unique_lock<std::mutex>& g) {
-  std::vector<float> l, r;
-  e_.stop_main_record(l, r);
-  g.unlock();  // writing minutes of audio to a card takes seconds
-  std::string err, path = files::samples_dir() + "/" + files::free_name(files::samples_dir(), "SONG-", ".wav");
-  const bool ok = files::save_wav(path, l, r, &err);
-  g.lock();
-  say(ok ? "SAVED " + path.substr(path.rfind('/') + 1) : "SAVE FAILED: " + err, 2500);
-}
-
 void App::undo(bool redo) {
   auto g = e_.lock();
   auto& from = redo ? redo_ : undo_;
@@ -1688,7 +1691,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: break;
   }
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
@@ -1723,6 +1726,8 @@ void App::list_select() {
       if (en.file == id.substr(1)) say((en.problem.line ? "LINE " + std::to_string(en.problem.line) + ": " : "") + en.problem.text, 6000);
     return;
   }
+  if (list_.mode == ListState::Mode::Recover) { list_ = ListState{}; recover(id); return; }
+  if (list_.mode == ListState::Mode::Power) { list_ = ListState{}; if (!id.empty()) off_ = quit_ = true; return; }
   if (list_.mode == ListState::Mode::Menu) { list_ = ListState{}; g.unlock(); menu_select(static_cast<int>(i)); return; }
   if (id == "STOCKFX") { say("AKAI'S PLUGINS RUN ONLY IN THE STOCK APP · SHIFT+STOP 1 S QUITS TO IT", 2600); return; }
   if (id == "SD") { say("SD CARD ACCESS IS THE STOCK APP'S · QUIT WITH SHIFT+STOP 1 S, THEN MENU › SD CARD ACCESS", 3000); return; }
@@ -1774,7 +1779,16 @@ void App::list_select() {
         g.lock();
         if (where >= static_cast<int>(e_.track(t).lane.size()) || k >= e_.track(t).lane[static_cast<size_t>(where)]->slots()) break;  // it changed while the file was read
         if (!got.sample) { say("LOAD FAILED: " + got.error, 2500); break; }
-        e_.track(t).lane[static_cast<size_t>(where)]->put_slot(k, got.sample);
+        auto* into_it = e_.track(t).lane[static_cast<size_t>(where)].get();
+        auto* st = dynamic_cast<dsp::Strike*>(into_it);
+        const bool was_one = st && st->sampled(k);
+        into_it->put_slot(k, got.sample);
+        if (st) {  // a drum: its knobs stay as they are if it was a sample already
+          if (!was_one) st->fit(k);
+          st->select(k); strike_row_ = k;
+          say(id.substr(id.rfind('/') + 1) + " → " + into + (was_one ? "" : " · MODEL GOES BACK TO THE SYNTH"), 2200);
+          break;
+        }
         const int next = load_first();
         const bool more = next >= kSlot && next != load_to_ && fresh_slot(next);
         say(id.substr(id.rfind('/') + 1) + " → " + into + (more ? " · SAMPLE SELECT: " + load_name(next) + " NEXT" : ""), 2200);
@@ -1842,7 +1856,7 @@ void App::list_select() {
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: break;
   }
 }
 
@@ -1946,6 +1960,16 @@ void App::pad(int p, bool down, int value, int64_t now) {
     if (writing() && !e_.playing() && !any_note_held()) write_down();
     return;
   }  // played on another screen: it still ends here
+  if (view_ == View::Browser && list_.mode == ListState::Mode::Browser) {  // choosing a file for a drum: its pad says which, and plays it
+    auto* st = dynamic_cast<dsp::Strike*>(e_.track(t_).source());
+    if (!st || !down) return;
+    auto g = e_.lock();
+    st->select((p - 1) % 8); strike_row_ = (p - 1) % 8;
+    load_to_ = kSlot + strike_row_;
+    st->note_on(p - 1, vel); st->note_off(p - 1);
+    say("INTO " + load_name(load_to_), 900);
+    return;
+  }
   switch (view_) {
     case View::Sound:
       if (down && erase_ && e_.track(t_).source()->id() != "empty" && !runs_free_now()) { clear_note(p); break; }

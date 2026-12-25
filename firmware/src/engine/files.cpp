@@ -18,7 +18,6 @@
 #include <cstring>
 #include <cstdio>
 #include <map>
-#include <map>
 #include <set>
 #include <sstream>
 
@@ -52,10 +51,15 @@ static bool read_all(const std::string& path, std::vector<uint8_t>& out) {
   std::fclose(f);
   return true;
 }
-static bool write_all(const std::string& path, const void* data, size_t len) {
+static bool write_all(const std::string& path, const void* data, size_t len, bool now = false) {
   FILE* f = std::fopen(path.c_str(), "wb");
   if (!f) return false;
-  const bool ok = std::fwrite(data, 1, len, f) == len;
+  bool ok = std::fwrite(data, 1, len, f) == len;
+#ifndef __wasi__
+  if (now) ok = std::fflush(f) == 0 && ::fsync(::fileno(f)) == 0 && ok;  // on the card, not on its way there
+#else
+  (void)now;
+#endif
   return std::fclose(f) == 0 && ok;
 }
 
@@ -215,7 +219,21 @@ std::string moved(std::string path) {
   struct stat st {};
   return ::stat(now.c_str(), &st) == 0 ? now : path;
 }
+bool is_there(const std::string& path) { struct stat st {}; return ::stat(path.c_str(), &st) == 0; }
 bool in_projects(const std::string& path) { return path.find("/MAGPIE/projects/") != std::string::npos || path.find("/CHISEL/projects/") != std::string::npos; }
+// A project keeps full paths, and they stop being true when its folder is renamed, or the card is
+// mounted somewhere else or came from another unit. What it saved itself is in its own folder,
+// whatever that's called now, and anything else is in the same place under this card's MAGPIE.
+std::string found(const std::string& was_at, const std::string& project) {
+  const std::string path = moved(was_at);
+  if (in_projects(path))
+    if (const auto own = projects_dir() + "/" + project + path.substr(path.rfind('/')); is_there(own)) return own;
+  if (is_there(path)) return path;
+  const auto at = path.find("/MAGPIE/");
+  if (at != std::string::npos)
+    if (const auto here = sd_root() + path.substr(at); is_there(here)) return here;
+  return path;
+}
 }  // namespace
 
 #ifdef __wasi__
@@ -376,9 +394,10 @@ void write_more(std::ostream& o, const params::DeviceSpec& spec, const dsp::Sett
 }
 }  // namespace
 
-bool save_project(engine::Engine& e, const std::string& name, std::string* error) {
-  const std::string dir = projects_dir() + "/" + name;
-  if (!mkdirs(dir)) { if (error) *error = "can't create " + dir; return false; }
+Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
+  Packed p;
+  const std::string& dir = p.dir = projects_dir() + "/" + name;
+  p.tidy = once != nullptr;
   // Each piece is copied under the engine's lock and written without it, so the music never waits
   // for the card. Recordings that have just finished become samples first, the same way.
   for (;;) {
@@ -400,21 +419,24 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   // is written into this one. It's all in memory, so writing over the last save is safe.
   std::map<const dsp::Sample*, std::string> written;
   int n_tapes = 0, n_audio = 0;
-  std::vector<std::pair<dsp::SamplePtr, std::string>> to_write;
   auto place = [&](const dsp::SamplePtr& a, const char* kind, int& n) -> std::string {
     auto& path = written[a.get()];
     if (!path.empty()) return path;
     path = a->path;
-    if (path.empty() || in_projects(path)) {
+    if (once && (path.empty() || in_projects(path))) {  // under a name of its own that's never used again, so the save before stays whole
+      auto& had = once->at[a.get()];
+      if (had.first.lock() != a) { had = {a, dir + "/" + kind + "-" + std::to_string(++once->n) + ".wav"}; p.audio.push_back({a, had.second}); }
+      path = had.second;
+      p.keep.push_back(path.substr(path.rfind('/') + 1));
+    } else if (path.empty() || in_projects(path)) {
       path = dir + "/" + kind + std::to_string(++n) + ".wav";
-      to_write.push_back({a, path});
+      p.audio.push_back({a, path});
     }
     return path;
   };
   auto tape_line = [&](std::ostream& out, const engine::Tape& tp) {
     if (tp.empty()) return true;
     const std::string path = place(tp.audio, "tape", n_tapes);
-    if (path.empty()) return false;
     out << "tape " << tp.beats << " " << tp.on << " " << tp.level << " " << tp.layers << " " << path << "\n";
     return true;
   };
@@ -422,7 +444,6 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
     if (disk) { out << "sample " << disk->path() << "\n"; return true; }  // from the card: just where it is
     if (!smp || smp->frames() == 0) return true;
     const std::string path = place(smp, "audio", n_audio);
-    if (path.empty()) return false;
     out << "sample " << path << "\n";
     return true;
   };
@@ -431,7 +452,6 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       const auto& smp = (*b)[k];
       if (!smp || smp->frames() == 0) continue;
       const std::string path = place(smp, "audio", n_audio);
-      if (path.empty()) return false;
       out << "slot " << k << " " << path << "\n";
     }
     return true;
@@ -489,9 +509,9 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       for (int k = 0; k < d.spec->count; ++k) o << " " << d.knobs[static_cast<size_t>(k)];
       o << "\n";
       write_more(o, *d.spec, d.all, d.second);
-      if (!sample_line(o, d.held, d.disk) || !slot_lines(o, d.bundle)) return false;
+      sample_line(o, d.held, d.disk); slot_lines(o, d.bundle);
     }
-    if (!tape_line(o, tape)) return false;
+    tape_line(o, tape);
     write_steps(o, *steps);
     write_mods(o, mods);
     write_leans(o, leans);
@@ -535,7 +555,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
         for (float x : d.s.v) o << " " << x;
         o << " " << d.bypass << "\n";
         write_more(o, *spec, d.s, &d == &devices.front() + 1 && spec->kind == params::DeviceKind::Source);
-        if (!sample_line(o, d.sample, d.disk) || !slot_lines(o, d.bundle)) return false;
+        sample_line(o, d.sample, d.disk); slot_lines(o, d.bundle);
       }
       write_mods(o, mods);
       write_leans(o, leans);
@@ -544,7 +564,7 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
       for (float x : m.send) o << " " << x;
       o << "\n";
       write_gen(o, gen);
-      if (!tape_line(o, tape)) return false;
+      tape_line(o, tape);
       if (has) write_steps(o, *steps);
     }
   }
@@ -552,14 +572,26 @@ bool save_project(engine::Engine& e, const std::string& name, std::string* error
   if (e.key_root >= 0) o << "key " << e.key_root << "\n";  // only this thread changes it
   if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }  // only this thread changes the song
   // the synths and effects from files that it uses go with it, so it opens on another card
-  for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) save_text(dir + "/modules/" + m->file, m->text);
-  for (const auto& [a, path] : to_write) if (!save_wav(path, a->l, a->r, error)) return false;
-  for (const auto* u : {&g_tuning, &g_table})
-    if (!u->bytes.empty() && !write_all(dir + "/" + u->name, u->bytes.data(), u->bytes.size())) { if (error) *error = "can't write " + u->name; return false; }
-  const std::string text = o.str();
-  if (!write_all(dir + "/project.txt", text.data(), text.size())) { if (error) *error = "can't write the project"; return false; }
+  for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) p.modules.push_back({dir + "/modules/" + m->file, m->text});
+  for (const auto* u : {&g_tuning, &g_table}) if (!u->bytes.empty()) p.files.push_back({dir + "/" + u->name, u->bytes});
+  p.text = o.str();
+  if (once) std::erase_if(once->at, [](const auto& kv) { return kv.second.first.expired(); });
+  return p;
+}
+
+bool write(const Packed& p, std::string* error) {
+  if (!mkdirs(p.dir)) { if (error) *error = "can't create " + p.dir; return false; }
+  for (const auto& [path, text] : p.modules) save_text(path, text);
+  for (const auto& [a, path] : p.audio) if (!save_wav(path, a->l, a->r, error)) return false;
+  for (const auto& [path, bytes] : p.files) if (!write_all(path, bytes.data(), bytes.size())) { if (error) *error = "can't write " + path.substr(path.rfind('/') + 1); return false; }
+  const std::string to = p.dir + "/project.txt", half = p.dir + "/project.new";
+  if (!write_all(half, p.text.data(), p.text.size(), true) || std::rename(half.c_str(), to.c_str()) != 0) { if (error) *error = "can't write the project"; return false; }
+  if (p.tidy)
+    for (const auto& n : list_dir(p.dir)) if (n.back() != '/' && std::find(p.keep.begin(), p.keep.end(), n) == p.keep.end() && std::none_of(p.files.begin(), p.files.end(), [&](const auto& f) { return f.first == p.dir + "/" + n; })) std::remove((p.dir + "/" + n).c_str());
   return true;
 }
+
+bool save_project(engine::Engine& e, const std::string& name, std::string* error) { return write(pack(e, name), error); }
 
 bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
   std::vector<uint8_t> raw;
@@ -591,7 +623,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   struct Audio { dsp::SamplePtr sample; dsp::DiskPtr disk; };
   std::map<std::string, Audio> audio;
   auto fetch = [&](const std::string& was_at, std::string_view id, double max_s) -> Audio& {
-    const std::string path = moved(was_at);
+    const std::string path = found(was_at, name);
     auto& a = audio[path + (id == "stream" ? "|stream" : id == "looper" ? "|" + std::to_string(max_s) : "")];
     if (a.sample || a.disk) return a;
     if (path == "(init)") { a.sample = engine::make_init_sample(); return a; }
@@ -722,9 +754,10 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
         int k = -1; in >> k;
         std::string path;
         std::getline(in >> std::ws, path);
-        if (!m || k < 0 || k >= static_cast<int>(m->samples.size())) continue;
+        const size_t places = m ? m->samples.size() : d.id == "strike" ? 8 : 0;
+        if (k < 0 || k >= static_cast<int>(places)) continue;
         auto b = d.bundle ? std::make_shared<dsp::Bundle>(*d.bundle) : std::make_shared<dsp::Bundle>();
-        b->resize(m->samples.size());
+        b->resize(places);
         (*b)[static_cast<size_t>(k)] = fetch(path, d.id, 0).sample;
         d.bundle = std::move(b);
       } else {
@@ -754,6 +787,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       std::string path, terr;
       if (!(in >> beats >> on >> level >> layers) || beats < 1) continue;
       std::getline(in >> std::ws, path);
+      path = found(path, name);
       auto& smp = tapes[path];
       if (!smp) {
         const size_t used = memory_in_use(e);

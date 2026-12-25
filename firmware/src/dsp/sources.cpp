@@ -640,7 +640,7 @@ void Strike::set(int i, float n) {
   if (i == voice_) { Device::set(i, n); sel_ = vi(voice_); return; }
   if (per_voice(i)) {
     if (i == model_) {  // each voice has its own model list
-      int cnt = params::kStrikeVoices[sel_].count;
+      int cnt = models(sel_);
       int idx = std::clamp(static_cast<int>(std::lround(n * static_cast<float>(cnt - 1))), 0, cnt - 1);
       n = cnt > 1 ? static_cast<float>(idx) / static_cast<float>(cnt - 1) : 0.0f;
     }
@@ -652,8 +652,8 @@ void Strike::set(int i, float n) {
 std::string Strike::text(int i) const {
   if (i == model_) {
     const auto& vm = params::kStrikeVoices[sel_];
-    int idx = std::clamp(static_cast<int>(std::lround(per(sel_, i) * static_cast<float>(vm.count - 1))), 0, vm.count - 1);
-    return vm.models[idx];
+    const int n = models(sel_), idx = std::clamp(static_cast<int>(std::lround(per(sel_, i) * static_cast<float>(n - 1))), 0, n - 1);
+    return idx == vm.count ? "SAMPLE" : vm.models[idx];
   }
   if (per_voice(i)) return format(i, per(sel_, i));
   return Device::text(i);
@@ -674,9 +674,17 @@ void Strike::set_lock(int i, float n, int voice) {
 }
 
 int Strike::model_of(int vx) const {
-  int cnt = params::kStrikeVoices[vx].count;
+  int cnt = models(vx);
   const float b = (pv_mask_[static_cast<size_t>(vx)] >> model_ & 1u) ? pv_lock_[static_cast<size_t>(vx)][static_cast<size_t>(model_)] : per(vx, model_);
   return std::clamp(static_cast<int>(std::lround(b * static_cast<float>(cnt - 1))), 0, cnt - 1);
+}
+
+void Strike::fit(int vx) {
+  vx = std::clamp(vx, 0, 7);
+  per(vx, model_) = per(vx, decay_) = 1;       // SAMPLE, and all of it
+  per(vx, tone_) = per(vx, snap_) = 0.5f;      // the middle of both leaves it alone
+  per(vx, tune_) = params::to_norm(spec_.params[tune_], 0);
+  per(vx, apx_) = 0;
 }
 
 void Strike::note_on(int note, float vel) {
@@ -687,6 +695,7 @@ void Strike::note_on(int note, float vel) {
   vc.vel = std::min(1.0f, vel * (accent ? 1.0f + pct(accent_) : 1.0f));
   vc.ph1 = vc.ph2 = 0; vc.held = 0;
   vc.down = true; vc.down_t = 0; vc.grab = 0; vc.et = 0; vc.stroke = 1; vc.gap = 0; vc.next = 0; vc.press = 0; vc.p = 0;
+  vc.again = true; vc.stuck = -1;
   vc.apx.amount = clampf(pv(vx, apx_) + v(apx_all_) + vc.press * 100.0f, 0, 100);
   vc.apx.on_note(vx + (accent ? 8 : 0), 1, false, 2.5f, 0.35f);  // sixteen pads, sixteen tunings
   if (vi(choke_) == 1 && vx == 4) voices_[5].on = false;  // closed hat chokes open hat
@@ -741,8 +750,9 @@ void Strike::action(int i, bool down, float p) {
   if (i == 3) { if (down) note_on(sel_, 0.6f + 0.4f * p); else note_off(sel_); }
 }
 
-float Strike::voice_sample(int vx, Voice& vc) {
+float Strike::voice_sample(int vx, Voice& vc, float* side) {
   const int m = model_of(vx);
+  const Sample* smp = m == params::kStrikeVoices[vx].count ? sample_of(vx) : nullptr;
   // VEL: a harder hit is brighter, snappier and rings a little longer, not only louder
   const float hard = touch[kHit] * (vc.vel - 0.7f);
   const float dec = pv(vx, decay_) * 0.001f * (1.0f + hard * 0.6f);
@@ -777,6 +787,7 @@ float Strike::voice_sample(int vx, Voice& vc) {
       vc.next = vc.gap;
       vc.et = 0;
       vc.held = 0;
+      vc.again = true;
       if (kind == Held::Bounce) vc.stroke = std::max(vc.stroke, touch[kHold] * lean * 0.9f);
       if (vc.stroke < 0.02f) vc.down = false;
     }
@@ -786,10 +797,39 @@ float Strike::voice_sample(int vx, Voice& vc) {
   const float t = vc.et / kSr;
   const float stretch = kind == Held::Bend ? vc.grab * (1.0f + 6.0f * lean) : vc.grab * 0.7f;  // a leaned-on head is tighter: semitones
   const float f = kStrikeHz[vx] * semis(pv(vx, tune_) + 2 * bend + stretch) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
-  const float amp = std::exp(-t / std::max(0.005f, dec));
-  float y = 0;
+  float amp = std::exp(-t / std::max(0.005f, dec));
+  float y = 0, wide = 0;
+  bool round = false, over = false;  // a sample that's played to its end
   auto osc = [&](float& ph, float hz) { ph += hz / kSr; ph -= std::floor(ph); return std::sin(kTwoPi * ph); };
-  switch (vx) {
+  if (smp) {
+    // The recording, at TUNE's speed. A hand on it, a roll or a bounce does what it does to the synth's drums.
+    if (vc.again) { vc.at = 0; vc.env = 1; vc.seam_m = vc.was_m; vc.seam_s = vc.was_s; vc.again = false; vc.stuck = -1; }  // what was still sounding dies away under the new hit
+    if (kind == Held::Freeze && holding && touch[kHold] > 0.01f) { if (vc.stuck < 0) vc.stuck = std::max(0.0, vc.at - 0.06 * kSr); }
+    else vc.stuck = -1;
+    const auto end = static_cast<double>(smp->frames());
+    const float whole = clampf((pv(vx, decay_) - 3500.0f) / 400.0f, 0, 1);  // DECAY all the way up lets it play out
+    amp = lerp(amp, 1.0f, whole * (1.0f - clampf(vc.grab * 4.0f, 0, 1)));
+    amp = vc.env = std::min(vc.env, amp);  // letting go of a drum doesn't bring back what the hand stopped
+    auto heard = [&](const std::vector<float>& x, double at) {
+      const auto i = static_cast<size_t>(at);
+      if (i + 1 >= x.size()) return 0.0f;
+      const auto fr = static_cast<float>(at - static_cast<double>(i));
+      const float a = x[i ? i - 1 : 0], b = x[i], c = x[i + 1], d = x[std::min(i + 2, x.size() - 1)];
+      return b + 0.5f * fr * (c - a + fr * (2 * a - 5 * b + 4 * c - d + fr * (3 * (b - c) + d - a)));
+    };
+    if (vc.stuck >= 0 && vc.at >= vc.stuck + 0.06 * kSr) { vc.at -= 0.06 * kSr; round = true; }  // the last 60 ms, round and round
+    float ml = 0, sd = 0;
+    if (vc.at < end - 1) { const float a = heard(smp->l, vc.at), b = heard(smp->r, vc.at); ml = (a + b) * 0.5f; sd = (a - b) * 0.5f; }
+    else over = true;
+    vc.at += static_cast<double>(semis(pv(vx, tune_) + 2 * bend + stretch) * std::exp2(vc.apx.pitch_cents() / 1200.0f));
+    // TONE: down closes a lowpass, up lifts what's above 2 kHz. SNAP: down softens the start, up digs it out
+    if (tone < 0.49f) { vc.low_m.set_hz(300.0f * std::exp2(tone * 12.0f)); vc.low_s = {vc.low_s.z, vc.low_m.a}; ml = vc.low_m.lp(ml); sd = vc.low_s.lp(sd); }
+    else if (tone > 0.51f) { vc.low_m.set_hz(2000.0f); vc.low_s = {vc.low_s.z, vc.low_m.a}; const float up = (tone - 0.5f) * 3.0f; ml += (ml - vc.low_m.lp(ml)) * up; sd += (sd - vc.low_s.lp(sd)) * up; }
+    float edge = 1;
+    if (snap < 0.49f) edge = std::min(1.0f, static_cast<float>(vc.t + 1) / (1.0f + (0.5f - snap) * 0.16f * kSr));
+    else if (snap > 0.51f) edge = 1.0f + (snap - 0.5f) * 3.0f * std::exp(-t * 90.0f);
+    y = ml * edge * amp; wide = sd * edge * amp;
+  } else switch (vx) {
     case 0: {  // BD: ANALOG FM 808 SUB
       float sweep = std::exp(-t * (40.0f + 80.0f * snap));
       float hz = f * (1.0f + (m == 3 ? 0.5f : 3.0f) * snap * sweep);
@@ -860,25 +900,38 @@ float Strike::voice_sample(int vx, Voice& vc) {
   if (vc.grab > 0.001f) {  // a hand on it takes the top off as well as the ring
     vc.dull.set_hz(lerp(16000.0f, vx >= 4 ? 5200.0f : 1400.0f, clampf(vc.grab * 1.2f, 0, 1)));
     y = lerp(y, vc.dull.lp(y), clampf(vc.grab * 1.2f, 0, 1));
+    wide *= 1.0f - clampf(vc.grab, 0, 1);
   } else vc.dull.z = y;
-  if (kind != Held::Stir) y *= strokes;
+  if (kind != Held::Stir) { y *= strokes; wide *= strokes; }
   ++vc.t;
   const bool working = holding && kind != Held::Damp && kind != Held::Bend && touch[kHold] > 0;  // a roll isn't over while it's rolling
-  if (!working && t > 0.05f && amp < 0.0005f && vx != 0 && vx != 6) vc.on = false;
-  if (!working && t > 6.0f) vc.on = false;
-  return vc.apx.process(y * vc.vel * params::db_to_gain(pv(vx, level_)));
+  if (smp) {  // starting again never clicks: the difference dies away in 3 ms
+    if (round) { vc.seam_m = vc.was_m - y; vc.seam_s = vc.was_s - wide; }
+    y += vc.seam_m; wide += vc.seam_s;
+    vc.was_m = y; vc.was_s = wide;
+    vc.seam_m *= 0.98f; vc.seam_s *= 0.98f;
+  }
+  const float gain = vc.vel * params::db_to_gain(pv(vx, level_));
+  if (smp) {
+    if (!working && (over || (t > 0.05f && amp < 0.0005f)) && std::fabs(vc.was_m) + std::fabs(vc.was_s) < 1e-4f) { vc.on = false; vc.was_m = vc.was_s = 0; }
+    *side = wide * gain;
+  } else {
+    if (!working && t > 0.05f && amp < 0.0005f && vx != 0 && vx != 6) vc.on = false;
+    if (!working && t > 6.0f) vc.on = false;
+  }
+  return vc.apx.process(y * gain);
 }
 
 void Strike::process(float* l, float* r, int n, const Ctx&) {
   const float drive = 1.0f + pct(drive_) * 4.0f, kit = params::db_to_gain(v(kit_)), comp = pct(comp_);
   for (int vx = 0; vx < 8; ++vx) if (voices_[vx].on || eqs_[static_cast<size_t>(vx)].busy()) eqs_[static_cast<size_t>(vx)].aim(eq_set([&](int i) { return pv(vx, i); }));
   for (int s = 0; s < n; ++s) {
-    float y = 0, mine = 0;
+    float y = 0, mine = 0, wide = 0;
     for (int vx = 0; vx < 8; ++vx) {
-      float x = 0;
-      if (auto& eq = eqs_[static_cast<size_t>(vx)]; eq.busy()) { eq.step(); x = eq.tick(voices_[vx].on ? voice_sample(vx, voices_[vx]) : 0.0f, 0); }
-      else if (voices_[vx].on) x = voice_sample(vx, voices_[vx]);
-      y += x;
+      float x = 0, side = 0;
+      if (auto& eq = eqs_[static_cast<size_t>(vx)]; eq.busy()) { eq.step(); x = eq.tick(voices_[vx].on ? voice_sample(vx, voices_[vx], &side) : 0.0f, 0); side = eq.tick(side, 1); }
+      else if (voices_[vx].on) x = voice_sample(vx, voices_[vx], &side);
+      y += x; wide += side;
       if (vx == sel_) mine = x;
     }
     scope_.add(mine);  // the drum whose EQ I'm looking at
@@ -886,7 +939,8 @@ void Strike::process(float* l, float* r, int n, const Ctx&) {
     float e = comp_env_.tick(y);
     float g = e > 0.25f ? 1.0f / (1.0f + comp * 3.0f * (e - 0.25f)) : 1.0f;
     y *= g * kit;
-    l[s] += y; r[s] += y;
+    wide *= g * kit;  // only samples have any
+    l[s] += y + wide; r[s] += y - wide;
   }
 }
 
@@ -930,6 +984,22 @@ void Strike::visual(Visual& v) const {
   for (int k = 0; k < 8; ++k) v.a[static_cast<size_t>(k)] = voices_[k].on ? 1.0f : 0.2f;
   v.b[0] = pv(sel_, apx_) / 100.0f;
   v.nb = 1;
+  if (sampled(sel_)) {  // its shape, and where it's playing
+    const auto& s = *sample_of(sel_);
+    for (size_t i = 0; i < v.wave.size(); ++i) {
+      const size_t a = i * s.frames() / v.wave.size(), b = std::max(a + 1, (i + 1) * s.frames() / v.wave.size()), hop = std::max<size_t>(1, (b - a) / 32);
+      float pk = 0;
+      for (size_t k = a; k < b && k < s.frames(); k += hop) pk = std::max(pk, std::max(std::fabs(s.l[k]), std::fabs(s.r[k])));
+      v.wave[i] = pk;
+    }
+    const auto& vc = voices_[static_cast<size_t>(sel_)];
+    v.mark[0] = vc.on ? static_cast<float>(std::min(1.0, vc.at / static_cast<double>(s.frames()))) : -1.0f;
+    v.nmark = 1;
+    const auto at = s.path.rfind('/');
+    v.effect = at == std::string::npos ? s.path : s.path.substr(at + 1);
+    if (v.effect.empty()) v.effect = "RECORDED";
+    if (const auto dot = v.effect.rfind('.'); dot != std::string::npos && dot > 0) v.effect.resize(dot);
+  }
 }
 
 /* ---------------------------------------------------------------- shared synth voice helpers */

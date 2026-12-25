@@ -17,6 +17,7 @@
 #include "dsp/sources.hpp"
 #include "dsp/tuning.hpp"
 #include "dsp/scales.hpp"
+#include "engine/bounce.hpp"
 #include "engine/engine.hpp"
 #include "engine/files.hpp"
 #include "modules/module.hpp"
@@ -1937,7 +1938,9 @@ void test_tape() {
     const std::string wav = files::samples_dir() + "/0-loop.wav";
     CHECK(files::save_wav(wav, tone, tone, &err));
     rg.send(tap(Button::SampleSelect));
-    CHECK(rg.app.model().b[1] == "TO: TAPE");  // STRIKE takes no samples, so the tape does
+    CHECK(rg.app.model().b[1] == "TO: BD");  // the drum last played; its pad picks another
+    rg.send(pad(5)); CHECK(rg.app.model().b[1] == "TO: HH C");
+    rg.send(tap(Button::B2)); CHECK(rg.app.model().b[1] == "TO: TAPE");
     rg.send(tap(Button::EncoderPush));
     { auto g = rg.e.lock(); CHECK(!rg.e.track(0).tape.empty() && rg.e.track(0).tape.beats == 8); }
     rg.send(join({down(Button::PadBank), pad(2), up(Button::PadBank), tap(Button::SampleSelect)}));
@@ -1950,6 +1953,298 @@ void test_tape() {
 
 // Making a song: scenes that hold what they play, a song that plays and ends, everything
 // saved, and mistakes that can be taken back.
+// STRIKE's drums as samples, a tape cut onto them, a sound turned into a file, stems and autosave.
+struct CardFor {  // a card of its own, gone afterwards
+  std::string old; std::filesystem::path root;
+  explicit CardFor(const char* name) : old(std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : ""), root(std::filesystem::temp_directory_path() / name) {
+    std::filesystem::remove_all(root); std::filesystem::create_directories(root / "MAGPIE/samples"); std::filesystem::create_directories(root / "MAGPIE/projects"); std::filesystem::create_directories(root / "MAGPIE/modules");
+    setenv("MAGPIE_ROOT", root.c_str(), 1);
+  }
+  ~CardFor() { std::filesystem::remove_all(root); if (old.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old.c_str(), 1); }
+};
+std::shared_ptr<dsp::Sample> ring(float hz, float secs, float side) {
+  auto s = std::make_shared<dsp::Sample>();
+  for (int i = 0; i < static_cast<int>(secs * dsp::kSr); ++i) { const float t = static_cast<float>(i) / dsp::kSr, x = 0.4f * std::sin(dsp::kTwoPi * hz * t) * std::exp(-t * 2); s->l.push_back(x * (1 + side)); s->r.push_back(x * (1 - side)); }
+  return s;
+}
+void test_kit() {
+  dsp::Strike k;
+  auto play = [&](float secs, float hold, float lean = 0) {
+    std::vector<float> l, r;
+    k.kill();
+    k.note_on(0, 1.0f);
+    dsp::Ctx c;
+    for (int n = 0; n < static_cast<int>(secs * dsp::kSr); n += dsp::kBlock) {
+      if (static_cast<float>(n) / dsp::kSr >= hold) k.note_off(0); else k.pressure(0, lean);
+      std::array<float, dsp::kBlock> a{}, b{};
+      k.process(a.data(), b.data(), dsp::kBlock, c);
+      l.insert(l.end(), a.begin(), a.end()); r.insert(r.end(), b.begin(), b.end());
+    }
+    return std::pair(l, r);
+  };
+  auto loud = [](const std::vector<float>& v, float from, float to) { double e = 0; int n = 0; for (auto i = static_cast<size_t>(from * dsp::kSr); i < std::min(v.size(), static_cast<size_t>(to * dsp::kSr)); ++i, ++n) e += static_cast<double>(v[i] * v[i]); return std::sqrt(e / std::max(1, n)); };
+  CHECK(k.slots() == 8 && k.slot_name(1) == "SD");
+  CHECK(k.text(1) == "ANALOG");
+  const auto smp = ring(200, 1.0f, 0.3f);
+  k.put_slot(0, smp); k.fit(0);
+  CHECK(k.text(1) == "SAMPLE" && k.sampled(0) && !k.sampled(1));
+  for (const char* p : {"DRIVE", "COMP"}) k.set(params::param_index(k.spec(), p), 0);
+  const auto [l, r] = play(1.0f, 0.05f);
+  double xy = 0, xx = 0, yy = 0;  // it's the recording, and both its sides
+  for (size_t i = 0; i < 40000; ++i) { xy += static_cast<double>(l[i] * smp->l[i]); xx += static_cast<double>(l[i] * l[i]); yy += static_cast<double>(smp->l[i] * smp->l[i]); }
+  CHECK(xy / std::sqrt(xx * yy) > 0.99);
+  CHECK(loud(l, 0, 0.5f) > loud(r, 0, 0.5f) * 1.5);
+  CHECK(loud(l, 0.5f, 0.8f) > 0.05);
+  const auto held = play(1.0f, 1.0f, 1.0f).first;  // a hand on it, as on the synth's drum
+  CHECK(loud(held, 0.6f, 0.9f) < loud(l, 0.6f, 0.9f) * 0.1);
+  k.touch_set(dsp::kInto, dsp::pick_at(dsp::kDrumRoll, dsp::kDrumIntoCount));
+  const auto rolled = play(1.5f, 1.4f, 0.8f).first;
+  CHECK(loud(rolled, 1.1f, 1.4f) > loud(l, 0.7f, 0.9f));
+  float jump = 0;
+  for (size_t i = 1; i < rolled.size(); ++i) jump = std::max(jump, std::fabs(rolled[i] - rolled[i - 1]));
+  CHECK(jump < 0.12f);  // a roll starts the sample again without a click
+  k.touch_set(dsp::kInto, dsp::pick_at(dsp::kDrumFreeze, dsp::kDrumIntoCount));
+  const auto frozen = play(3.0f, 2.9f).first;
+  CHECK(loud(frozen, 2.5f, 2.8f) > 0.02);
+  k.set(2, params::to_norm(k.spec().params[2], 12));
+  CHECK(k.text(1) == "SAMPLE");
+  k.set(1, 0);
+  CHECK(k.text(1) == "ANALOG" && !k.sampled(0));
+
+  CardFor card("magpie-kit");  // saved, opened, and in another scene
+  engine::Engine e;
+  std::string err;
+  {
+    auto g = e.lock();
+    CHECK(e.replace(0, 0, "strike"));
+    auto* st = static_cast<dsp::Strike*>(e.track(0).source());
+    CHECK(!st->bundle());
+    st->put_slot(3, ring(900, 0.2f, 0)); st->fit(3);
+    e.store_scene(2);
+  }
+  CHECK(files::save_project(e, "KIT", &err));
+  engine::Engine e2;
+  CHECK(files::load_project(e2, "KIT", &err));
+  auto* st = static_cast<dsp::Strike*>(e2.track(0).source());
+  CHECK(st->sampled(3) && !st->sampled(0));
+  CHECK(e2.scene(2).devices[0][0].bundle && (*e2.scene(2).devices[0][0].bundle)[3]);
+
+  // a beat I know the steps of, rendered, cut, and written down again
+  engine::Engine e3;
+  std::vector<float> l3(dsp::kBlock), r3(dsp::kBlock);
+  auto loop = std::make_shared<dsp::Sample>();
+  std::set<std::pair<int, int>> want;
+  {
+    auto g = e3.lock();
+    CHECK(e3.replace(0, 0, "strike"));
+    auto* d = static_cast<dsp::Strike*>(e3.track(0).source());
+    for (int v = 0; v < 8; ++v) { d->select(v); d->set(7, 0); }
+    for (size_t x = 1; x < e3.track(0).bypass.size(); ++x) e3.track(0).bypass[x] = true;
+    for (int x = 1; x < 4; ++x) e3.track(x).mix.send.fill(0);
+    e3.set_bpm(120);
+    auto& pt = e3.track(0).pattern;
+    pt = engine::Pattern{};
+    auto put = [&](int row, int step) { auto& s = pt.rows[static_cast<size_t>(row)][static_cast<size_t>(step)]; s = engine::Step{}; s.on = true; s.note = row; want.insert({row, step}); };
+    for (int q : {0, 6, 8}) put(0, q);
+    for (int q : {4, 12}) put(1, q);
+    for (int q : {2, 5, 10, 13, 14}) put(4, q);
+    e3.play();
+  }
+  while (loop->l.size() < 88200) { e3.render(l3.data(), r3.data(), nullptr, nullptr, dsp::kBlock); auto& tr = e3.track(0); loop->l.insert(loop->l.end(), tr.tap_l.begin(), tr.tap_l.end()); loop->r.insert(loop->r.end(), tr.tap_r.begin(), tr.tap_r.end()); }
+  loop->l.resize(88200); loop->r.resize(88200);
+  const auto cut = engine::cut_loop(*loop);
+  if (std::getenv("KEEP")) files::save_wav(std::getenv("KEEP"), loop->l, loop->r, &err);
+  engine::Pattern p;
+  engine::write_hits(cut, 4, &p);
+  std::set<int> steps, meant;
+  for (int row = 0; row < 8; ++row) for (int q = 0; q < 16; ++q) if (p.rows[static_cast<size_t>(row)][static_cast<size_t>(q)].on) steps.insert(q);
+  for (auto& w : want) meant.insert(w.second);
+  std::printf("  (%d hits, %d pieces)\n", static_cast<int>(cut.hits.size()), cut.pieces);
+  CHECK(p.length == 16 && steps == meant);
+  CHECK(cut.pieces >= 3 && cut.pieces <= 6);
+  auto same = [&](std::initializer_list<int> ks) { std::set<int> rows; for (int q : ks) for (int row = 0; row < 8; ++row) if (p.rows[static_cast<size_t>(row)][static_cast<size_t>(q)].on) rows.insert(row); return rows; };
+  CHECK(same({4, 12}).size() == 1 && same({0, 8}).size() == 1);  // the snares are one drum, and the kicks
+  CHECK(same({0}) == std::set<int>{0} && same({2}).count(0) == 0);  // the kick is on BD
+  engine::Cut none = engine::cut_loop(*std::make_shared<dsp::Sample>());
+  CHECK(none.pieces == 0);
+}
+
+void test_bounce() {
+  CardFor card("magpie-bounce");
+  engine::Engine e;
+  engine::SceneSound s;
+  {
+    auto g = e.lock();
+    CHECK(e.replace(1, 0, "lattice"));
+    auto* d = e.track(1).source();
+    d->set(params::param_index(d->spec(), "ROOT"), 0.6f);  // whatever key it's in, the recording is in C
+    d->set(params::param_index(d->spec(), "DRIFT"), 0); d->set(params::param_index(d->spec(), "APX"), 0); d->set(params::param_index(d->spec(), "DETUNE"), 0);
+    s = e.sound_of(1);
+  }
+  engine::Bounced b;
+  std::atomic<int> done{0};
+  CHECK(engine::bounce(s, 120, &b, &done));
+  CHECK(done == engine::kBounceNotes && b.seconds > 0.3 && b.seconds < 6.5);
+  std::string err;
+  std::filesystem::create_directories(files::samples_dir() + "/SOUNDS");
+  CHECK(files::save_wav(files::samples_dir() + "/SOUNDS/L-1.wav", b.audio.l, b.audio.r, &err));
+  const std::string text = engine::bounced_file("L-1", "LATTICE", "SOUNDS/L-1.wav", b.seconds);
+  modules::Problem p;
+  const auto m = modules::compile("l-1.syn", text, &p);
+  if (!m) std::printf("  line %d: %s\n", p.line, p.text.c_str());
+  CHECK(m != nullptr);
+  if (!m) return;
+  std::printf("  (LATTICE recorded: %.1f s a note, %d%% DSP)\n", b.seconds, m->spec.cost);
+  CHECK(m->samples_from[0] == "SOUNDS/L-1.wav");
+  modules::Library::get().add("l-1.syn", text);
+  auto pitch = [](const std::vector<float>& v) {  // by autocorrelation, 0.1 s in
+    double best = 0; int at = 0;
+    for (int lag = 40; lag < 900; ++lag) { double c = 0, z = 0; for (size_t i = 6000; i < 12000; ++i) { c += static_cast<double>(v[i] * v[i + static_cast<size_t>(lag)]); z += static_cast<double>(v[i + static_cast<size_t>(lag)] * v[i + static_cast<size_t>(lag)]); } c /= std::sqrt(z + 1e-9); if (c > best * 1.03) { best = c; at = lag; } }
+    return dsp::kSr / static_cast<float>(at);
+  };
+  surface::LoopbackPort port;
+  engine::Engine e2;
+  App app(e2, port);
+  { auto g = e2.lock(); CHECK(e2.replace(0, 0, "l-1.syn")); }
+  app.tick(100); app.tick(200);  // it brings its own sample
+  { auto g = e2.lock(); const auto bu = e2.track(0).source()->bundle(); CHECK(bu && (*bu)[0] && (*bu)[0]->path.ends_with("L-1.wav")); }
+  for (int note : {0, 7, 14, -13}) {
+    std::vector<float> a, r(dsp::kBlock), l(dsp::kBlock);
+    { auto g = e2.lock(); e2.note_on(0, note, 0.8f); }
+    for (int k = 0; k < 120; ++k) { e2.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); a.insert(a.end(), e2.track(0).tap_l.begin(), e2.track(0).tap_l.end()); }
+    { auto g = e2.lock(); e2.note_off(0, note); e2.track(0).source()->kill(); }
+    const float want = 130.8128f * dsp::semis(static_cast<float>(note)), got = pitch(a), off = 12 * std::log2(got / want);
+    const float oct = off - 12 * std::round(off / 12);
+    if (std::fabs(oct) > 0.35f) std::printf("  note %d: %.1f hz, not %.1f\n", note, static_cast<double>(got), static_cast<double>(want));
+    CHECK(std::fabs(oct) < 0.35f);
+  }
+}
+
+void test_autosave() {
+  CardFor card("magpie-autosave");
+  namespace fs = std::filesystem;
+  const fs::path dir = card.root / "MAGPIE/projects";
+  auto settle = [] { std::this_thread::sleep_for(std::chrono::milliseconds(300)); };
+  {
+    surface::LoopbackPort port;
+    engine::Engine e;
+    App app(e, port);
+    app.autosave(true);
+    app.start();
+    int64_t now = 0;
+    for (; now < 130000; now += 500) app.tick(now);
+    CHECK(!fs::exists(dir / "AUTOSAVE"));  // nothing was touched, so nothing's written
+    { auto g = e.lock(); e.track(0).source(); auto s = ring(300, 2.0f, 0); e.load_tape(2, s, 1); e.set_bpm(97); }
+    surface::Event ev; ev.type = surface::Event::Type::PadDown; ev.pad = 1; ev.value = 90;
+    app.handle(ev, now); ev.type = surface::Event::Type::PadUp; app.handle(ev, now + 80);
+    app.tick(now + 500);
+    settle();
+    CHECK(!fs::exists(dir / "AUTOSAVE/project.txt"));  // the hand was there a moment ago
+    for (int k = 0; k < 70; ++k) app.tick(now + 2000 + k * 1000);
+    settle();
+    CHECK(fs::exists(dir / "AUTOSAVE/project.txt"));
+    int tapes = 0; for (auto& f : fs::directory_iterator(dir / "AUTOSAVE")) tapes += f.path().extension() == ".wav";
+    CHECK(tapes == 1);
+    now += 100000;
+    const auto when = fs::last_write_time(dir / "AUTOSAVE/tape-1.wav");
+    ev.type = surface::Event::Type::PadDown; app.handle(ev, now);
+    { auto g = e.lock(); e.set_bpm(98); }
+    for (int k = 0; k < 70; ++k) app.tick(now + 2000 + k * 1000);
+    settle();
+    CHECK(files::load_text((dir / "AUTOSAVE/project.txt").string()).find("bpm 98") != std::string::npos);
+    CHECK(fs::last_write_time(dir / "AUTOSAVE/tape-1.wav") == when);  // the tape went to the card once
+  }  // and the power goes
+  {
+    surface::LoopbackPort port;
+    engine::Engine e;
+    App app(e, port);
+    app.autosave(true);
+    app.start();
+    app.tick(10);
+    CHECK(app.model().view == "RECOVER");
+    CHECK(fs::exists(dir / "RECOVERED/project.txt") && !fs::exists(dir / "AUTOSAVE"));
+    surface::Event ev; ev.type = surface::Event::Type::ButtonDown; ev.button = surface::Button::B3;
+    app.handle(ev, 3000); ev.type = surface::Event::Type::ButtonUp; app.handle(ev, 3080);
+    app.tick(3200);
+    CHECK(static_cast<int>(std::lround(e.bpm())) == 98);
+    CHECK(!e.track(2).tape.empty());
+    app.shutdown();  // left properly: nothing to recover next time
+    CHECK(!fs::exists(dir / "AUTOSAVE") && fs::exists(dir / "LAST-SESSION/project.txt"));
+  }
+  {
+    surface::LoopbackPort port;
+    engine::Engine e;
+    App app(e, port);
+    app.autosave(true);
+    app.start();
+    app.tick(10);
+    CHECK(app.model().view != "RECOVER");
+  }
+}
+
+void test_power() {
+  surface::LoopbackPort port;
+  engine::Engine e;
+  App app(e, port);
+  app.start(); app.tick(1000);
+  app.power_pressed();
+  CHECK(app.model().view == "SWITCH OFF?" && !app.quit_requested());
+  app.tick(1100); app.power_pressed(); CHECK(!app.quit_requested());  // the button bounced
+  surface::Event ev; ev.type = surface::Event::Type::ButtonDown; ev.button = surface::Button::B1;
+  app.handle(ev, 2000); ev.type = surface::Event::Type::ButtonUp; app.handle(ev, 2080);
+  CHECK(app.model().view != "SWITCH OFF?" && !app.switch_off());
+  app.tick(3000); app.power_pressed(); app.tick(4000); app.power_pressed();
+  CHECK(app.quit_requested() && app.switch_off());
+}
+
+void test_stems() {
+  CardFor card("magpie-stems");
+  engine::Engine e;
+  std::string err;
+  std::array<std::shared_ptr<files::DiskRecorder>, engine::kTracks> rec;
+  { auto g = e.lock(); e.load_tape(0, ring(200, 2.0f, 0), 1); e.load_tape(1, ring(500, 2.0f, 0), 1); }
+  for (size_t t = 0; t < rec.size(); ++t) rec[t] = files::DiskRecorder::open(files::samples_dir() + "/T" + std::to_string(t) + ".wav", &err);
+  { auto g = e.lock(); for (size_t t = 0; t < rec.size(); ++t) e.stems[t] = rec[t]; e.start_main_record(44100 * 10); e.play(); }
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock), mixed;
+  for (int k = 0; k < 700; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (int s = 0; s < dsp::kBlock; ++s) { float x = 0; for (int t = 0; t < engine::kTracks; ++t) x += e.track(t).out_l[static_cast<size_t>(s)]; mixed.push_back(x); } }
+  { auto g = e.lock(); e.stems = {}; }
+  std::vector<float> sum(mixed.size());
+  for (auto& x : rec) { CHECK(x->finish(&err)); CHECK(x->dropped() == 0); const auto s = files::load_wav(x->path(), &err); CHECK(s && s->frames() == mixed.size()); if (s) for (size_t i = 0; i < std::min(sum.size(), s->frames()); ++i) sum[i] += 2 * s->l[i]; }
+  float worst = 0;
+  for (size_t i = 0; i < sum.size(); ++i) worst = std::max(worst, std::fabs(sum[i] - mixed[i]));
+  CHECK(worst < 0.0001f);  // put together, they're the mix
+}
+
+// The song that comes on the card opens from any card, under any name, with its tapes and its parts.
+void test_whole_track() {
+  namespace fs = std::filesystem;
+  const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
+  const fs::path root = fs::temp_directory_path() / "magpie-whole-track";
+  for (const char* name : {"WHOLE-TRACK", "RENAMED"}) {
+    fs::remove_all(root);
+    fs::create_directories(root / "MAGPIE/projects");
+    fs::copy("projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
+    setenv("MAGPIE_ROOT", root.c_str(), 1);
+    engine::Engine e;
+    std::string err;
+    CHECK(files::load_project(e, name, &err));
+    CHECK(err.empty());
+    CHECK(e.song_on && e.song.size() == 6);
+    int stored = 0, tapes = 0;
+    for (int k = 0; k < engine::kScenes; ++k) stored += e.scene(k).stored;
+    CHECK(stored == 5);
+    for (int k = 0; k < engine::kScenes; ++k) for (const auto& tp : e.scene(k).tape) tapes += !tp.empty();
+    for (int k = 0; k < engine::kTracks; ++k) tapes += !e.track(k).tape.empty();
+    CHECK(tapes >= 2);
+    e.play();
+    float l[dsp::kBlock], r[dsp::kBlock], loud = 0;
+    for (int k = 0; k < 44100 * 20 / dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, dsp::kBlock); for (float x : l) { loud = std::max(loud, std::fabs(x)); } }
+    CHECK(loud > 0.05f && loud <= 1.0f);
+  }
+  fs::remove_all(root);
+  if (old_root.empty()) unsetenv("MAGPIE_ROOT"); else setenv("MAGPIE_ROOT", old_root.c_str(), 1);
+}
+
 void test_song() {
   std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
   auto run = [&](engine::Engine& e, double beats) {
@@ -2747,7 +3042,7 @@ void test_settings_work() {
       for (int h = 1; h < 30; ++h) { double a = 0, b = 0; for (int i = 0; i < 17640; ++i) { const double w = 6.283185307 * 150.0 * h * i / 44100; a += static_cast<double>(x[static_cast<size_t>(i)]) * std::cos(w); b += static_cast<double>(x[static_cast<size_t>(i)]) * std::sin(w); } const double m = std::sqrt(a * a + b * b); num += m * h * 150; den += m; }
       centre[static_cast<size_t>(k)] = num / den;
       double best = 0; int at = 0;
-      for (int lag = 150; lag < 700; ++lag) { double s = 0; for (int i = 0; i < 8000; ++i) s += static_cast<double>(x[static_cast<size_t>(i)]) * static_cast<double>(x[static_cast<size_t>(i + lag)]); if (s > best * 1.02) { best = s; at = lag; } }
+      for (int lag = 150; lag < 900; ++lag) { double s = 0; for (int i = 0; i < 8000; ++i) s += static_cast<double>(x[static_cast<size_t>(i)]) * static_cast<double>(x[static_cast<size_t>(i + lag)]); if (s > best * 1.02) { best = s; at = lag; } }
       pitch[static_cast<size_t>(k)] = 44100.0 / at;
     }
     CHECK(centre[1] > centre[0] * 1.2); CHECK(centre[2] < centre[0] * 0.85);
@@ -4117,7 +4412,7 @@ void test_default_project() {
 
 int main(int argc, char** argv) {
   if (argc > 1) {  // only these: magpie-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -4141,6 +4436,12 @@ int main(int argc, char** argv) {
   test_touch();
   test_tape();
   test_song();
+  test_whole_track();
+  test_kit();
+  test_bounce();
+  test_autosave();
+  test_stems();
+  test_power();
   test_scene_sounds();
   test_second_sound();
   test_lean();

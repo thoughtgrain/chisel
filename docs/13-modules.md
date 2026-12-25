@@ -264,6 +264,18 @@ The screen then says what's in each.
 - **Effects can have them too**, for things like the crackle of a record: `out = in + play(dust, natural, 0, 1) * 0.2`.
 - **In the browser** there's no card to choose from, so every place plays the starting sound.
 
+### A synth that brings its own sample
+
+Say where a sample is, and the file has it from the start, with nothing to choose:
+
+```syn
+sample BODY from KEYS/PIANO.wav
+```
+
+It starts from `MAGPIE/samples`, so this is `MAGPIE/samples/KEYS/PIANO.wav`. You can still swap it with SAMPLE SELECT. To give a synth to someone else, give them both files.
+
+[SOUND TO FILE](04-navigation.md#sound-to-file) writes files like this. Open one: it's eleven notes end to end in one recording, and three lines work out which to play. `hold(..., 0)` is the useful trick in there. At 0 Hz it takes its value once, when the note begins, and keeps it.
+
 More ideas for a second sample: `mix(play(a, note), play(b, note), blend)` to fade between two, `play(a, note) * play(b, note)` for a ring of the two, or `if(hit > 0.7, play(hard, note), play(soft, note))` to switch on how hard you hit.
 
 ## A preset as a file
