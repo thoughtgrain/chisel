@@ -142,24 +142,25 @@
       <figure class="diagram">
         <svg viewBox="0 0 860 340" role="img" aria-labelledby="dia-t dia-d">
           <title id="dia-t">MAGPIE signal flow</title>
-          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come the core effects GRAINS, RESONATOR, DRIVE and ECHO, which can be reordered and bypassed, plus up to two more effects anywhere after the source. As examples, track 2 runs LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ; track 3 runs SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB; track 4 runs SWARM and the four core effects. All four tracks sum into the mix and the main output.</desc>
+          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, the slicers SLICER, SHUFFLE and MOSAIC, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come the core effects GRAINS, RESONATOR, DRIVE and ECHO, which can be reordered and bypassed, plus up to two more effects anywhere after the source. As examples, track 2 runs LATTICE, GRAINS, RESONATOR, DRIVE, ECHO, EQ; track 3 runs SAMPLER, EQ, GRAINS, RESONATOR, DRIVE, ECHO, REVERB; track 4 runs SWARM and the four core effects. All four tracks sum into the mix and the main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
           <rect x="16" y="16" width="640" height="186" rx="8" class="d-box"/>
           <text x="30" y="38" class="d-s">TRACK △1 · THE LANE</text>
           <g class="d-dev">
-            <rect x="30" y="50" width="104" height="138" rx="6"/>
+            <rect x="30" y="50" width="104" height="143" rx="6"/>
             <rect x="152" y="96" width="84" height="44" rx="6"/><rect x="250" y="96" width="92" height="44" rx="6"/><rect x="356" y="96" width="78" height="44" rx="6"/><rect x="448" y="96" width="78" height="44" rx="6"/>
           </g>
           <rect x="544" y="96" width="98" height="44" rx="6" class="d-box" stroke-dasharray="5 4"/>
           <text x="82" y="66" text-anchor="middle" class="d-s">SOURCE</text>
-          <text x="82" y="83" text-anchor="middle" class="d-t">STREAM</text>
-          <text x="82" y="97" text-anchor="middle" class="d-t">LOOPER</text>
-          <text x="82" y="111" text-anchor="middle" class="d-t">SAMPLER</text>
-          <text x="82" y="125" text-anchor="middle" class="d-t">STRETCH</text>
-          <text x="82" y="141" text-anchor="middle" class="d-t b">STRIKE</text>
-          <text x="82" y="155" text-anchor="middle" class="d-t b">LATTICE</text>
-          <text x="82" y="169" text-anchor="middle" class="d-t b">WAVETABLE</text>
-          <text x="82" y="183" text-anchor="middle" class="d-t b">SWARM</text>
+          <text x="82" y="80" text-anchor="middle" class="d-t">STREAM</text>
+          <text x="82" y="93" text-anchor="middle" class="d-t">LOOPER</text>
+          <text x="82" y="106" text-anchor="middle" class="d-t">SAMPLER</text>
+          <text x="82" y="119" text-anchor="middle" class="d-t">STRETCH</text>
+          <text x="82" y="132" text-anchor="middle" class="d-t b">3 SLICERS</text>
+          <text x="82" y="146" text-anchor="middle" class="d-t b">STRIKE</text>
+          <text x="82" y="159" text-anchor="middle" class="d-t b">LATTICE</text>
+          <text x="82" y="172" text-anchor="middle" class="d-t b">WAVETABLE</text>
+          <text x="82" y="185" text-anchor="middle" class="d-t b">SWARM</text>
           <text x="194" y="123" text-anchor="middle" class="d-t b">GRAINS</text>
           <text x="296" y="123" text-anchor="middle" class="d-t b">RESONATOR</text>
           <text x="395" y="123" text-anchor="middle" class="d-t b">DRIVE</text>
@@ -318,7 +319,9 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
             <div><dt>Samples on STRIKE</dt><dd>Any drum can be <a href="spec/08-instruments/#your-own-samples">a sample</a>. Holding, leaning, rolls, steps and everything else about the drum work the same.</dd></div>
             <div><dt>Tape to kit</dt><dd>Cut a loop <a href="spec/04-navigation/#tape-to-kit">at its hits</a> onto the drums, with steps that play it back, ready to change.</dd></div>
             <div><dt>Sound to file</dt><dd>Turn a synth and all its effects into <a href="spec/04-navigation/#sound-to-file">one light instrument</a>.</dd></div>
-            <div><dt>Stems</dt><dd>Record a song, and each track gets a file of its own too.</dd></div>
+            <div><dt>Three slicers</dt><dd><a href="spec/08-instruments/#slicer-shuffle-and-mosaic">SLICER</a> puts a loop's hits on the pads. SHUFFLE keeps it in time and rearranges it. MOSAIC sorts the pieces from dark to bright.</dd></div>
+            <div><dt>Export</dt><dd>Save the song <a href="spec/04-navigation/#exporting-without-the-sound">without playing it</a>, and watch a bar instead.</dd></div>
+            <div><dt>Stems</dt><dd>Each track in a file of its own, with the mix's EQ, OTT and compressor or without.</dd></div>
             <div><dt>Autosave</dt><dd>If the battery runs out, carry on where you were. POWER keeps your session, then switches off.</dd></div>
             <div><dt>A whole song</dt><dd><a href="spec/16-a-whole-track/">The one from the docs</a> is on the card, to play and take apart.</dd></div>
           </dl>

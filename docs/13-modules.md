@@ -268,7 +268,7 @@ The screen then says what's in each.
 
 Say where a sample is, and the file has it from the start, with nothing to choose:
 
-```syn
+```
 sample BODY from KEYS/PIANO.wav
 ```
 

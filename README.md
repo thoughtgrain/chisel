@@ -19,10 +19,16 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - **Your own samples on STRIKE:** any drum can be [a sample](docs/08-instruments.md#your-own-samples), and holding, leaning, rolling and everything else about it works the same.
 - **Tape to kit:** a loop [cut at its hits](docs/04-navigation.md#tape-to-kit) onto the drums, with steps that play it.
 - **Sound to file:** a synth and all its effects, [as one light instrument](docs/04-navigation.md#sound-to-file).
-- **Stems:** each track to [a file of its own](docs/04-navigation.md#recording-a-song-and-stems) when you record a song.
+- **Three slicers:** [SLICER](docs/08-instruments.md#slicer-shuffle-and-mosaic) puts a loop's hits on the pads, SHUFFLE rearranges it in time, and MOSAIC sorts it by sound.
+- **Export:** the song [as files, without playing it](docs/04-navigation.md#exporting-without-the-sound).
+- **Stems:** each track to [a file of its own](docs/04-navigation.md#recording-a-song-and-stems), with the mix's EQ, OTT and compressor or without.
 - **Autosave:** if the battery runs out, [carry on where you were](docs/04-navigation.md#keeping-your-work).
 - **POWER** switches the unit off, and keeps your session first.
 - **WHOLE-TRACK**, [the song from the docs](docs/16-a-whole-track.md), is on the card to play and take apart.
+
+**Fixed**
+
+- A recording that reaches eight minutes is saved, and the song plays on. Before, it could be lost.
 
 ### v0.5 · December 2026
 

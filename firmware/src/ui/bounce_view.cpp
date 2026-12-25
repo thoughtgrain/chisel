@@ -6,6 +6,7 @@
 //                           the pieces go on STRIKE's drums, and its steps play the loop with them
 #include <cstdio>
 
+#include "dsp/slicers.hpp"
 #include "dsp/sources.hpp"
 #include "engine/bounce.hpp"
 #include "engine/files.hpp"
@@ -18,11 +19,12 @@ void App::sound_to_file() {
   say("SOUND TO FILE NEEDS THE CARD: IT'S ON THE UNIT", 2000);
 #else
   if (bouncing_.joinable()) { bounce_stop_ = true; say("STOPPED", 900); return; }
+  if (working()) return;
   auto g = e_.lock();
   const auto* s = e_.track(t_).source();
   if (!s || s->id() == "empty") { say("NO SOUND HERE YET · B3 PICKS ONE"); return; }
   if (s->id() == "strike") { say("DRUMS: PRESS THEM TO TAPE, THEN TAPE TO KIT", 2200); return; }
-  if (!engine::Engine::sequenced(s) || s->id() == "stretch") { say(std::string(s->spec().name) + " IS A FILE ALREADY", 1600); return; }
+  if (!engine::Engine::sequenced(s) || s->id() == "stretch" || s->slices()) { say(std::string(s->spec().name) + " IS A FILE ALREADY", 1600); return; }
   bounce_from_ = s->spec().name;
   std::string stem(s->id());
   stem = stem.substr(0, std::min<size_t>(7, stem.find('.')));
@@ -65,6 +67,11 @@ void App::bounce_tick() {
 
 // A synth or effect that brings its own sample: the file's read here, a tick after it was chosen.
 void App::bring_samples() {
+  for (int t = 0; t < engine::kTracks; ++t) {  // an engine that cuts samples: this one's listened to here, away from the audio
+    dsp::SamplePtr s;
+    { auto g = e_.lock(); if (auto* d = e_.track(t).source()) s = d->wants_cuts(); }
+    if (s) { s->cuts.put(dsp::find_cuts(*s)); return; }
+  }
   for (int t = 0; t < engine::kTracks; ++t) {
     auto g = e_.lock();
     auto& lane = e_.track(t).lane;
@@ -118,6 +125,39 @@ void App::tape_to_kit() {
   for (auto& k : knob_) k = Pickup{};
   if (view_ != View::Sound) { g.unlock(); set_view(View::Sound); g.lock(); }  // where the pads play it
   say(std::to_string(cut.hits.size()) + " HITS, " + std::to_string(cut.pieces) + (cut.pieces == 1 ? " DRUM" : " DRUMS") + " · THE STEPS PLAY THEM · SHIFT + − UNDOES", 3200);
+}
+
+// MENU, SLICES TO STEPS: the loop as steps, a piece each, where it was hit. Then the song's tempo can
+// be anything, and every piece can be moved.
+void App::slices_to_steps() {
+  auto g = e_.lock();
+  auto& tr = e_.track(t_);
+  auto* s = dynamic_cast<dsp::Slicing*>(tr.source());
+  if (!s || s->id() != "slicer" || !s->sample()) { say("SLICES TO STEPS IS FOR SLICER", 1800); return; }
+  s->look();
+  const size_t frames = s->sample()->frames();
+  const int bars = dsp::loop_bars(frames, e_.bpm()), steps = std::min(engine::kSteps, bars * 16);
+  keep_track("SLICES TO STEPS");
+  let_go_of_step();
+  engine::Pattern p;
+  p.length = steps;
+  int n = 0;
+  for (int k = 0; k < s->slices(); ++k) {
+    const double at = s->piece(k).from / static_cast<double>(frames) * bars * 16;
+    const int q = static_cast<int>(std::lround(at)), off = std::clamp(static_cast<int>(std::lround((at - q) * 24)), -12, 12);
+    if (q >= steps) continue;
+    for (auto& row : p.rows) {  // two on one step: one above the other
+      auto& st = row[static_cast<size_t>(q)];
+      if (st.on) continue;
+      st = engine::Step{};
+      st.on = true; st.note = k; st.vel = 1; st.micro = std::abs(off) <= 1 ? 0 : off;
+      ++n;
+      break;
+    }
+  }
+  tr.pattern = p;
+  tr.gen = engine::Gen{};
+  say(std::to_string(n) + " PIECES IN " + std::to_string(bars) + (bars == 1 ? " BAR" : " BARS") + " · PLAY IS THE LOOP, AT ANY TEMPO · SHIFT + − UNDOES", 3200);
 }
 
 }  // namespace magpie

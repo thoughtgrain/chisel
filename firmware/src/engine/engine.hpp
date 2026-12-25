@@ -393,9 +393,13 @@ class Engine {
   void stop_main_record(std::vector<float>& l, std::vector<float>& r);
   void stop_main_hold() { main_rec_ = false; main_armed = true; }  // ready, waiting for PLAY
   bool main_recording() const { return main_rec_; }
+  bool main_full() const { return main_full_; }  // it ran out of room and stopped by itself: it still has to be saved
   // Each track into a file of its own beside it: after its fader, before MAIN, so together they're the mix.
   std::array<dsp::SinkPtr, kTracks> stems{};
   std::array<float, kTracks> stem_peak{};
+  // With the mix's own OTT, EQ, compressor and limiter on them too (dsp::MixTrace says how), or without.
+  bool stems_mixed = true, make_stems = false;  // make_stems: they're wanted in stem_l and stem_r with nothing recording (EXPORT)
+  std::array<std::array<float, dsp::kBlock>, kTracks> stem_l{}, stem_r{};
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
   float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
@@ -492,7 +496,7 @@ class Engine {
   bool temp_fading_ = false;
   float temp_t_ = 0;
   Scene capture();
-  bool main_rec_ = false;
+  bool main_rec_ = false, main_full_ = false;
   std::vector<float> rec_l_, rec_r_;
   std::array<Macro, kMacros> macros_{};
   int playing_scene_ = 0, cued_scene_ = -1;
@@ -524,6 +528,9 @@ class Engine {
   int ntaps_ = 0;
   dsp::Follower main_env_;
   dsp::MainEq main_eq_;
+  dsp::MixTrace trace_;
+  std::array<dsp::Ott, kTracks> stem_ott_;
+  std::array<dsp::MainEq, kTracks> stem_eq_;
   dsp::Ott ott_;
   dsp::Scope main_scope_;
   float main_meter_ = 0;
@@ -557,6 +564,7 @@ class Engine {
 
 // A short sample generated at start-up, so SAMPLER and STREAM make sound on a fresh unit.
 dsp::SamplePtr make_init_sample();
+dsp::SamplePtr start_sample(std::string_view id);  // what an engine that plays one has before you choose
 // A new synth or effect that plays samples starts with something to hear, or with what the last one had under the same names.
 void fill_slots(dsp::Device& d, const dsp::Device* was = nullptr);
 

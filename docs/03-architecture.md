@@ -6,7 +6,7 @@ Four parallel stereo tracks, summed through a mixer. Each track is a **lane**: a
 flowchart LR
   subgraph T1["Track △1 · default lane"]
     direction LR
-    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"] -.-> I["+ up to 2<br/>insert effects<br/>anywhere after<br/>the source"]
+    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"] -.-> I["+ up to 2<br/>insert effects<br/>anywhere after<br/>the source"]
   end
   T2["Track □2 · own lane"]
   T3["Track ⬡3 · own lane"]
@@ -43,7 +43,7 @@ Switching the source to a different device keeps the old device's settings, as o
 
 | Slot | Devices | Notes |
 | --- | --- | --- |
-| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last four are MAGPIE's instruments |
+| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **SLICER**, **SHUFFLE**, **MOSAIC**, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last seven are MAGPIE's own: three that cut samples up, and four instruments |
 | Core | GRAINS, RESONATOR, DRIVE, ECHO | Granular, resonant filter bank, distortion, delay + reverb |
 | Inserts | 23 effects in 7 groups, and any `.efx` files on the card | Filter, EQ, Modulation, Dynamics, Dirt, Delay, Reverb |
 
@@ -57,12 +57,15 @@ The source decides what a track is:
 | LOOPER | A loop up to 6 minutes: record, overdub, varispeed | SAMPLE RECORD, PLAY |
 | SAMPLER | 8-voice sampler | pads, STEPS, MIDI |
 | STRETCH | Time-stretch and pitch-shift for loops, synced or free | PLAY, pads (slices), MIDI |
+| **SLICER** | A sample cut at its hits | pads (pieces), STEPS, MIDI |
+| **SHUFFLE** | A loop that rearranges itself, in time | PLAY, pads (pieces), STEPS, MIDI |
+| **MOSAIC** | Pieces sorted by sound | pads, STEPS, MIDI |
 | **STRIKE** | 8-voice drum synth | pads (voices), STEPS, MIDI |
 | **LATTICE** | 8-voice multi-model synth with microtonal tuning | pads (tuning degrees), STEPS, MIDI |
 | **WAVETABLE** | 8-voice synth, two animated wavetable oscillators | pads (tuning degrees), STEPS, MIDI |
 | **SWARM** | Detuned wavetable stack with noise and phase modulation | pads (tuning degrees), STEPS, MIDI |
 
-See [Instruments](08-instruments.md) for the four instruments and APX.
+See [Instruments](08-instruments.md) for these seven and APX.
 
 ## Modulation
 

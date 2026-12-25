@@ -1,5 +1,6 @@
 #include "dsp/scales.hpp"
 #include "engine/files.hpp"
+#include "dsp/slicers.hpp"
 #include "modules/module.hpp"
 
 #include "engine/disk.hpp"
@@ -626,7 +627,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     const std::string path = found(was_at, name);
     auto& a = audio[path + (id == "stream" ? "|stream" : id == "looper" ? "|" + std::to_string(max_s) : "")];
     if (a.sample || a.disk) return a;
-    if (path == "(init)") { a.sample = engine::make_init_sample(); return a; }
+    if (path == "(init)" || path == "(loop)") { a.sample = path == "(loop)" ? dsp::make_init_loop() : engine::make_init_sample(); return a; }
     const size_t used = memory_in_use(e);
     auto got = prepare_sample(path, id == "stream", kMemoryBudget > used ? kMemoryBudget - used : 0, max_s);
     a.sample = got.sample; a.disk = got.disk;

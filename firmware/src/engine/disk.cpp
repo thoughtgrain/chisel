@@ -110,6 +110,7 @@ void DiskStream::run() {
       gen = jump_gen_.load();
       pos = static_cast<double>(start_.load()) * step;
       discard_to_ = write_.load();  // everything before this was read for the old position
+      jumped_ = gen;
     }
     // how far ahead of the audio thread the ring already is; leave room for a whole chunk
     const uint64_t ahead = write_.load() - std::min(write_.load(), std::max(discard_to_.load(), read_.load()));
@@ -140,6 +141,10 @@ void DiskStream::run() {
 }
 
 size_t DiskStream::pull(float* l, float* r, size_t n) {
+  for (int k = 0; patient_ && k < 2000; ++k) {  // two seconds at most: a card that's gone shouldn't hang it
+    if (jumped_.load() == jump_gen_.load() && write_.load() >= std::max(read_.load(), discard_to_.load()) + n) break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
   uint64_t rd = std::max(read_.load(std::memory_order_relaxed), discard_to_.load());
   const uint64_t avail = write_.load() - std::min(write_.load(), rd);
   const size_t got = static_cast<size_t>(std::min<uint64_t>(avail, n));
@@ -167,20 +172,22 @@ void DiskStream::set_region(int64_t start, int64_t end) {
 
 namespace {
 void le(uint8_t* p, uint32_t v, int n) { for (int i = 0; i < n; ++i) p[i] = static_cast<uint8_t>(v >> (8 * i)); }
-void header(uint8_t* h, uint32_t data_bytes) {  // 24-bit stereo PCM, 44.1 kHz
+void header(uint8_t* h, uint32_t data_bytes, bool floats) {  // stereo at 44.1 kHz: 24-bit PCM, or 32-bit float
+  const uint32_t frame = floats ? 8 : 6;
   std::memcpy(h, "RIFF", 4); le(h + 4, 36 + data_bytes, 4); std::memcpy(h + 8, "WAVEfmt ", 8);
-  le(h + 16, 16, 4); le(h + 20, 1, 2); le(h + 22, 2, 2); le(h + 24, 44100, 4); le(h + 28, 44100 * 6, 4); le(h + 32, 6, 2); le(h + 34, 24, 2);
+  le(h + 16, 16, 4); le(h + 20, floats ? 3 : 1, 2); le(h + 22, 2, 2); le(h + 24, 44100, 4); le(h + 28, 44100 * frame, 4); le(h + 32, frame, 2); le(h + 34, frame * 4, 2);
   std::memcpy(h + 36, "data", 4); le(h + 40, data_bytes, 4);
 }
 constexpr uint64_t kWavMax = 0xFFFFFFFFull - 64;  // a WAV can't describe more than 4 GB
 }  // namespace
 
-std::shared_ptr<DiskRecorder> DiskRecorder::open(const std::string& path, std::string* error) {
+std::shared_ptr<DiskRecorder> DiskRecorder::open(const std::string& path, std::string* error, bool floats) {
   std::shared_ptr<DiskRecorder> d(new DiskRecorder());
+  d->floats_ = floats;
   d->f_ = std::fopen(path.c_str(), "wb");
   if (!d->f_) { if (error) *error = "can't write " + path; return nullptr; }
   uint8_t h[44];
-  header(h, 0);
+  header(h, 0, floats);
   if (std::fwrite(h, 1, 44, d->f_) != 44) { std::fclose(d->f_); if (error) *error = "the card refused the file"; return nullptr; }
   d->path_ = path;
   d->ring_.assign(kRing * 2, 0.0f);
@@ -211,10 +218,16 @@ void DiskRecorder::drain() {
   std::vector<uint8_t> out;
   uint64_t rd = read_.load();
   const uint64_t w = write_.load();
-  out.reserve(static_cast<size_t>(w - rd) * 6);
+  out.reserve(static_cast<size_t>(w - rd) * 8);
   for (; rd < w; ++rd) {
     const size_t slot = static_cast<size_t>(rd % kRing) * 2;
     for (int c = 0; c < 2; ++c) {
+      if (floats_) {
+        uint8_t b[4];
+        std::memcpy(b, &ring_[slot + static_cast<size_t>(c)], 4);
+        out.insert(out.end(), b, b + 4);
+        continue;
+      }
       const float x = std::clamp(ring_[slot + static_cast<size_t>(c)], -1.0f, 1.0f);
       const auto v = static_cast<int32_t>(std::lround(static_cast<double>(x) * 8388607.0));
       out.push_back(static_cast<uint8_t>(v)); out.push_back(static_cast<uint8_t>(v >> 8)); out.push_back(static_cast<uint8_t>(v >> 16));
@@ -235,11 +248,12 @@ void DiskRecorder::run() {
 }
 
 bool DiskRecorder::finish(std::string* error) {
+  if (!f_) return false;  // finished already
   stop_ = true;
   if (thread_.joinable()) thread_.join();
   drain();  // what's left in the ring
   uint8_t h[44];
-  header(h, static_cast<uint32_t>(bytes_));
+  header(h, static_cast<uint32_t>(bytes_), floats_);
   bool ok = std::fseek(f_, 0, SEEK_SET) == 0 && std::fwrite(h, 1, 44, f_) == 44;
   ok = std::fclose(f_) == 0 && ok;
   f_ = nullptr;

@@ -142,7 +142,7 @@ All of these are built, and it runs on a real unit.
 | **M6 · Stock parity** | The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths | built |
 | **M7 · Hands and songs** | TOUCH (force, hold and pressure on STRIKE and the synths), TAPE, scenes that hold steps and tapes, SONG with bars and an end, scenes and song saved with the project, undo for takes, MTC and position-locked sync | built |
 | **M8 · Sections** | Engines, effects, modulators and samples per scene, 2ND (a second sound that comes in on a hold or a lean), pressure in steps, takes as long as they're played, 8-bar patterns | built |
-| **M9 · Kits and keeping** | Samples in STRIKE, tape to kit, sound to file, stems, autosave and recovery, the POWER button | built |
+| **M9 · Kits and keeping** | Samples in STRIKE, tape to kit, sound to file, SLICER, SHUFFLE and MOSAIC, stems, silent export, autosave and recovery, the POWER button | built |
 
 What's simplified or still to come is listed in [`firmware/README.md`](../firmware/README.md#not-in-this-version).
 

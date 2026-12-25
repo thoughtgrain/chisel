@@ -11,7 +11,7 @@ from PIL import Image
 
 song, files, docs = (Path(a) for a in sys.argv[1:4])
 (docs / "audio").mkdir(exist_ok=True)
-SETS = [("track", song, ["16-a-whole-track.md"]), ("own", files, ["13-modules.md", "17-phase-bend.md", "18-duck-echo.md"]), ("kit", files.parent / "kit", ["04-navigation.md", "08-instruments.md"])]
+SETS = [("track", song, ["16-a-whole-track.md"]), ("own", files, ["13-modules.md", "17-phase-bend.md", "18-duck-echo.md"]), ("kit", files.parent / "kit", ["04-navigation.md", "08-instruments.md"]), ("cut", files.parent / "cut", ["04-navigation.md", "08-instruments.md"])]
 for prefix, src, pages in SETS:
     if not src.exists():
         continue

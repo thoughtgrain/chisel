@@ -125,10 +125,11 @@ void App::power_pressed() {
 void App::start_song_record() {  // engine lock held
   song_file_ = files::free_name(files::samples_dir(), "SONG-", ".wav");
   if (stems_on_) {
+    e_.stems_mixed = stems_on_ == 1;
     const std::string base = files::samples_dir() + "/" + song_file_.substr(0, song_file_.rfind('.'));
     for (int t = 0; t < engine::kTracks; ++t) {
       std::string err;
-      e_.stems[static_cast<size_t>(t)] = files::DiskRecorder::open(base + "-TRACK" + std::to_string(t + 1) + ".wav", &err);
+      e_.stems[static_cast<size_t>(t)] = files::DiskRecorder::open(base + "-TRACK" + std::to_string(t + 1) + ".wav", &err, true);
       e_.stem_peak[static_cast<size_t>(t)] = 0;
       if (!e_.stems[static_cast<size_t>(t)]) say("NO STEMS: " + err, 2500);
     }

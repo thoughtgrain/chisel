@@ -105,6 +105,7 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 | LATTICE, WAVETABLE, SWARM | The scale from ROOT, or every degree of the tuning until you pick one |
 | SAMPLER | A minor scale (or the one picked in 16 LEVELS), or slices with CHOP |
 | STRETCH | Slices with CHOP |
+| SLICER, SHUFFLE, MOSAIC | [The sample, in pieces](08-instruments.md#slicer-shuffle-and-mosaic) |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
 Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever you were in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where you can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE); on an engine with nothing to loop it opens RECORD, where LOOP again presses to tape. SHIFT + SAMPLE is **INPUT CONFIG** (below).
@@ -544,6 +545,7 @@ The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port 
 | SAMPLER | The note as played; 60 is the sample's own pitch |
 | LATTICE, WAVETABLE, SWARM | 60 is the root; one degree of the tuning per semitone, so a normal keyboard plays 19-EDO with no setup |
 | STREAM, LOOPER | 36–51 are the 16 slices |
+| SLICER, SHUFFLE, MOSAIC | 36 up are the pieces, in the order they're on the pads |
 | SAMPLER, STRETCH with CHOP | 36 up are the slices |
 
 Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, works like leaning on the pad (TOUCH), and how long a key is held counts too.
@@ -575,6 +577,7 @@ One thing the stock firmware has that MAGPIE doesn't yet: the 5 V SYNC OUT pulse
 | Record the sequencer | SEQ RECORD |
 | Press a track to its tape | LOOP, or B3 on RECORD |
 | Record the main output | SHIFT + SEQ RECORD: starts at PLAY, saves two seconds after the music stops. MENU → STEMS writes [each track](#recording-a-song-and-stems) as well |
+| Save the song without playing it | MENU → [EXPORT THE SONG](#exporting-without-the-sound) |
 | Clear a track's steps | ERASE + SEQ |
 | Record into a track | SAMPLE RECORD |
 | The last 25 s of input | SHIFT + SAMPLE RECORD (RECALL) |
@@ -589,9 +592,32 @@ One thing the stock firmware has that MAGPIE doesn't yet: the 5 V SYNC OUT pulse
 
 ### Recording a song, and stems
 
-SHIFT + SEQ RECORD (or MENU → RECORD THE SONG) writes the main output to `MAGPIE/samples/SONG-1.wav`. With **STEMS** on, in the MENU or on the METRONOME page, it also writes `SONG-1-TRACK1.wav` to `-TRACK4.wav`: each track after its effects, pan and level, but before the mix's own EQ, OTT and compressor, so you can do those again on a computer. A track that made no sound gets no file.
+SHIFT + SEQ RECORD (or MENU → RECORD THE SONG) writes the main output to `MAGPIE/samples/SONG-1.wav` while you play. With **STEMS** on, in the MENU or on the METRONOME page, it also writes `SONG-1-TRACK1.wav` to `-TRACK4.wav`. A track that made no sound gets no file.
 
-The stems are 6 dB quieter than they are in the mix, all four alike, because one loud track can go over what a file can hold. They start on the same sample, so line them up at zero, turn the group up 6 dB, and you have the mix.
+There are two kinds of stem, because there are two things people do with them:
+
+| STEMS | What's in them | For |
+| --- | --- | --- |
+| **FINISHED** | Everything, including the mix's own EQ, OTT and compressor | Put all four at zero and you have the mix, exactly. Good for a remix, or for a set |
+| **PLAIN** | Each track after its effects, pan and level, and nothing from the mix | Mixing again on a computer, with your own compressor |
+
+FINISHED takes a little explaining. A compressor listens to the whole mix at once, so you can't run a copy of it on each track: each copy would hear something different, and the four wouldn't add up. So the mix does its work once, MAGPIE keeps note of exactly how much it turned things up and down at every moment, and does the same to each track.
+
+The stems are 32-bit float files. One loud track by itself can go over what a 24-bit file can hold even when the mix doesn't, and in a float file nothing is lost.
+
+A recording can be as long as eight minutes. When it gets there, it's saved and the song plays on. For anything longer, export it.
+
+### Exporting without the sound
+
+**MENU → EXPORT THE SONG** writes the same files without playing them. Choose **MIX AND FINISHED STEMS**, **MIX AND PLAIN STEMS** or **JUST THE MIX**. If there's no [SONG](#scenes--seq-seq), it exports the scene you're on, once round.
+
+![EXPORT: finished stems, plain stems, or just the mix](img/cut-export.png)
+
+![A bar across the screen as the song is written](img/cut-exporting.png)
+
+It works on a copy of the song, on an engine you don't hear, so you can carry on playing and even change things while it goes. What you change isn't in the file. When your hands are still you see the bar, and while you're playing it's just a number in the corner. Choose EXPORT THE SONG again to stop it.
+
+MAIN VOLUME isn't in the file, because that's for your headphones. There's no eight-minute limit either: it goes straight to the card.
 
 ### Sound to file
 

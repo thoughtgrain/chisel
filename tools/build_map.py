@@ -96,6 +96,29 @@ DEVICES = [
                page([("LENGTH", "1/1", .6), ("LOOP", "ON", 1), ("XFADE", "8", .1), ("RANDOM", "0", 0)],
                     [("TRANSNT", "KEEP", 1), ("STEREO", "100", 1), None, None])],
      "actions": ["LOAD", "FREEZE", "REVERSE", "TRIG"]},
+    {"id": "slicer", "slot": "source", "name": "SLICER", "kind": "instrument",
+     "what": "Cuts a sample at its hits, or into equal pieces, and puts them on the pads in order. Each piece plays at its own speed, whatever the tempo, and FILL covers the gaps a slower song leaves.",
+     "visual": "slices",
+     "pages": [page([("SLICES", "HITS", 0), ("SENSE", "70", .7), ("PITCH", "+0", .5), ("PLAY", "SLICE", 0)],
+                    [("LEVEL", "0.0", .8), ("FILL", "OFF", 0), ("ATTACK", "0", 0), ("FADE", "20", .2)]),
+               page([("CHOKE", "ONE", 0), ("REVERSE", "0", 0), ("VELOCITY", "50", .5), ("MOVE", "+0", .5)])],
+     "actions": ["LOAD", "REVERSE", "—", "TRIG"]},
+    {"id": "shuffle", "slot": "source", "name": "SHUFFLE", "kind": "instrument",
+     "what": "Plays a loop in time and keeps rearranging it. Swaps, repeats, backwards pieces and gaps each have their own amount, and the same SEED always gives the same shuffle. Hold a pad to stick on that piece, and lean to make it stutter faster.",
+     "visual": "slices",
+     "pages": [page([("SWAP", "30", .3), ("REPEAT", "15", .15), ("REVERSE", "10", .1), ("SKIP", "5", .05)],
+                    [("LEVEL", "0.0", .8), ("SEED", "1", 0), ("PIECES", "16", .5), ("BARS", "AUTO", 0)]),
+               page([("KEEP", "BEAT 1", .3), ("EVERY", "4", .5), ("PITCH", "+0", .5), ("DROP", "0", 0)],
+                    [("FILL", "RING", .3), ("FADE", "10", .1), None, None])],
+     "actions": ["LOAD", "NEW SEED", "AS IT WAS", "TRIG"]},
+    {"id": "mosaic", "slot": "source", "name": "MOSAIC", "kind": "instrument",
+     "what": "Cuts a sample into pieces and sorts them, so the pads run from the darkest piece to the brightest, or the quietest to the loudest. Hold one and it keeps finding others like it: a texture made out of any recording.",
+     "visual": "slices",
+     "pages": [page([("SORT", "BRIGHT", 0), ("SPREAD", "20", .2), ("RATE", "1/16", .3), ("SIZE", "60", .6)],
+                    [("LEVEL", "0.0", .8), ("PITCH", "+0", .5), ("SCATTER", "0", 0), ("REVERSE", "0", 0)]),
+               page([("SENSE", "70", .7), ("WIDTH", "60", .6), ("ATTACK", "2", 0), ("FADE", "60", .4)],
+                    [("VELOCITY", "50", .5), None, None, None])],
+     "actions": ["LOAD", "—", "—", "TRIG"]},
     {"id": "strike", "slot": "source", "name": "STRIKE", "kind": "instrument",
      "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL and APX; the pages after it add TONE and SNAP, then the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
      "visual": "voices",
@@ -291,7 +314,7 @@ EFFECTS = [
 
 # Estimated cost of each source and core device, in percent of the DSP
 # budget. Placeholders until profiled on hardware; a bypassed device costs 0.
-COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
+COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "slicer": 3, "shuffle": 3, "mosaic": 4, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
          "grains": 7, "resonator": 5, "drive": 2, "echo": 3}
 for d in DEVICES:
     d["cost"] = COSTS[d["id"]]
@@ -311,6 +334,9 @@ ORDER = {
     "looper": ["SPEED", "ROTATE", "LENGTH", "SOS", "LEVEL", "TAPE"],
     "sampler": ["PITCH", "START", "LENGTH", "LOOP", "LEVEL", "XFADE"],
     "stretch": ["TEMPO", "STRETCH", "PITCH", "FORMANT", "LEVEL", "GRAIN"],
+    "slicer": ["SLICES", "SENSE", "PITCH", "PLAY", "LEVEL", "FILL"],
+    "shuffle": ["SWAP", "REPEAT", "REVERSE", "SKIP", "LEVEL", "SEED"],
+    "mosaic": ["SORT", "SPREAD", "RATE", "SIZE", "LEVEL", "PITCH"],
     "strike": ["VOICE", "MODEL", "TUNE", "DECAY", "LEVEL", "APX", "TONE", "SNAP"],
     "lattice": ["MODEL", "TIMBRE", "COLOR", "MORPH", "LEVEL", "APX"],
     "wavetable": ["TABLE A", "POS A", "TABLE B", "POS B", "LEVEL", "APX", "BLEND"],

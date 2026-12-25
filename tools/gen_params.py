@@ -33,6 +33,9 @@ NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 # Enumerations by label (and device where it matters).
 ENUMS = {
     "TEMPO": ["SYNC", "FREE"],
+    "SLICES": ["HITS", "4", "8", "16", "32", "64"], "PLAY": ["SLICE", "HELD", "ON"], "FILL": ["OFF", "RING", "LOOP"],
+    "CHOKE:slicer": ["ONE", "OFF"], "PIECES": ["8", "16", "32"], "BARS": ["AUTO", "1", "2", "4", "8"],
+    "KEEP": ["OFF", "BEAT 1", "BEATS", "1 + 3"], "EVERY": ["1", "2", "4", "8", "NEVER"], "SORT": ["BRIGHT", "LOUD", "LONG", "PLACE"],
     "LOOP": ["OFF", "ON"],
     "FLT SHP": ["LP", "BP", "HP"],
     "TRANSNT": ["KEEP", "SMOOTH"],
@@ -84,6 +87,12 @@ LABEL_RULES = {
 }
 DEVICE_RULES = {
     ("sampler", "LENGTH"): ("pct", 0, 100),
+    ("slicer", "SENSE"): ("pct", 0, 100), ("slicer", "ATTACK"): ("ms", 0, 500), ("slicer", "FADE"): ("ms", 1, 2000), ("slicer", "REVERSE"): ("pct", 0, 100),
+    ("slicer", "MOVE"): ("bip", -30, 30), ("slicer", "VELOCITY"): ("pct", 0, 100),
+    ("shuffle", "SWAP"): ("pct", 0, 100), ("shuffle", "REPEAT"): ("pct", 0, 100), ("shuffle", "REVERSE"): ("pct", 0, 100), ("shuffle", "SKIP"): ("pct", 0, 100),
+    ("shuffle", "SEED"): ("int", 1, 99), ("shuffle", "DROP"): ("pct", 0, 100), ("shuffle", "FADE"): ("ms", 1, 500),
+    ("mosaic", "SPREAD"): ("pct", 0, 100), ("mosaic", "SIZE"): ("pct", 0, 100), ("mosaic", "SCATTER"): ("pct", 0, 100), ("mosaic", "REVERSE"): ("pct", 0, 100),
+    ("mosaic", "SENSE"): ("pct", 0, 100), ("mosaic", "WIDTH"): ("pct", 0, 100), ("mosaic", "ATTACK"): ("ms", 0, 2000), ("mosaic", "FADE"): ("ms", 1, 5000), ("mosaic", "VELOCITY"): ("pct", 0, 100),
     ("sampler", "ATTACK"): ("ms", 0, 5000), ("sampler", "CURVE"): ("bip", -100, 100),
     ("strike", "DECAY"): ("ms", 10, 4000), ("strike", "TONE"): ("pct", 0, 100), ("strike", "SWING"): ("pct", 50, 75),
     ("lattice", "VOICES"): ("int", 1, 8),
