@@ -6280,6 +6280,11 @@ pul_b  = min(b / quick, 1)
 bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
 two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
 
+# On the screen: how the sine is being read (or, for RESO, how it fades), and the wave that makes
+picture left dim line x  height 0 to 1
+picture left line if(wave == 3, 1 - a, bent_a) across a  height 0 to 1
+picture right line one * (1 - lift / 2) across a  height -1.1 to 1.1
+
 out    = highpass(one + two * blend / 100, 15) * 0.5
 )MODULE"},
   {"duckecho.efx", R"MODULE(# An echo that gets out of the way while you play, and comes up in the gaps.
@@ -6303,6 +6308,10 @@ again   = highpass(lowpass(echo, tone), thin) * repeats / 100
 forget = 0.001 ^ (1 / (return * 44.1))
 loud   = max(abs(in), loud * forget)
 quiet  = 1 - min(loud * 4, 1) * duck / 100
+
+# On the screen: how loud you are, dim, and how far up the echo is
+picture dim min(loud * 4, 1) over 3 seconds  height 0 to 1
+picture quiet over 3 seconds  height 0 to 1
 
 out    = in + echo * smooth(quiet, 8)
 )MODULE"},

@@ -84,6 +84,15 @@ inline constexpr const char* kJoinByNames[] = {"HOLD", "LEAN", "EITHER"};
 inline float join_seconds(float x) { return 0.15f * std::pow(20.0f, x); }  // 0.15 to 3 s
 
 struct Visual {
+  // A file's own picture: what each of its PICTURE lines draws, in order.
+  struct Layer {
+    enum class Kind { Line, Dot, Bar, Outline } kind = Kind::Line;
+    bool dim = false;
+    int half = 0;                  // 0 the whole width, 1 the left, 2 the right
+    int bar = 0, bars = 1;         // which bar of how many
+    std::array<float, 128> a{}, b{};  // heights 0-1 across the width; an outline has its lowest in b. Dot: a[0] across, b[0] up. Bar: a[0]
+  };
+  std::vector<Layer> layers;
   enum class Kind { None, Wave, Voices, Tuning, Table, Swarm, Grains, Bands, Curve, Taps, Effect, Stream, Looper, Sampler, Stretch, Touch, Envelope, Eq, Module } kind = Kind::None;
   std::array<float, 64> a{};   // waveform peaks, band levels, curve points...
   std::array<float, 64> b{};   // a second series (spray region, B oscillator...)

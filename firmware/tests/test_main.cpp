@@ -3612,6 +3612,50 @@ void test_file_samples() {
   CHECK(lib.find("phasebend.syn") && lib.find("duckecho.efx"));
 }
 
+// PICTURE lines: what a file draws of itself, and what they say when they can't.
+void test_file_pictures() {
+  auto& lib = magpie::modules::Library::get();
+  using L = dsp::Visual::Layer;
+  auto wrong = [&](const char* t, int line, const char* says) { const auto& e = lib.add("bad.syn", t); const bool ok = !e.module && e.problem.line == line && e.problem.text.find(says) != std::string::npos; if (!ok) std::printf("  %s: %d %s\n", t, e.problem.line, e.problem.text.c_str()); CHECK(ok); };
+  wrong("out = saw(note)\npicture", 2, "SOMETHING TO DRAW"); wrong("picture blub\nout = saw(note)", 1, "I DON'T KNOW BLUB"); wrong("out = saw(note)\npicture dot x", 2, "NEEDS TWO"); wrong("out = saw(note)\npicture line sine(x)", 2, "USE SIN(X)");
+  wrong("a = ramp(note)\nb = lowpass(a, 500)\nout = b\npicture line b across a", 4, "LINE 2 REMEMBERS"); wrong("out = 1\npicture line out across zed", 2, "I DON'T KNOW ZED"); wrong("out = 1\npicture sample zed", 2, "NO SAMPLE CALLED"); wrong("out = 1\npicture out height 5 to 2", 2, "BIGGER");
+  wrong("out = 1\npicture out over 90 seconds", 2, "30 SECONDS"); wrong("out = 1\npicture out, 5", 2, "JUST ONE"); wrong("out = 1\npicture line x, x", 2, "TOO MANY");
+  { std::string t = "out = 1\n"; for (int k = 0; k < 9; ++k) t += "picture out\n"; wrong(t.c_str(), 10, "8 PICTURE"); }
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto run = [&](dsp::Device& d, int blocks) { for (int k = 0; k < blocks; ++k) { std::fill(l.begin(), l.end(), 0.0f); r = l; dsp::Ctx c; d.process(l.data(), r.data(), dsp::kBlock, c); } };
+  auto drawn = [](const dsp::Device& d) { dsp::Visual v; d.visual(v); return v.layers; };
+  {  // none: as before. A picture doesn't change the sound, or what it costs to make
+    CHECK(lib.add("plain.syn", "a = ramp(note)\nout = sin(a * 2 * pi)").module && lib.add("drawn.syn", "picture left dim line x\npicture line sin(a * 2 * pi) across a\nknob BEND 0 to 100 start 30\npicture bar bend / 100\npicture right dot x, hit\na = ramp(note)\nout = sin(a * 2 * pi)").module);
+    auto p = dsp::make_device("plain.syn"), q = dsp::make_device("drawn.syn"); CHECK(drawn(*p).empty()); p->note_on(3, 1); q->note_on(3, 1);
+    bool same = true; for (int k = 0; k < 40; ++k) { run(*p, 1); auto a = l; run(*q, 1); (void)drawn(*q); for (size_t i = 0; i < a.size(); ++i) same &= std::fabs(a[i] - l[i]) < 1e-6f; } CHECK(same);
+    const auto v = drawn(*q); CHECK(v.size() == 4 && v[0].half == 1 && v[0].dim && v[1].kind == L::Kind::Line && v[2].kind == L::Kind::Bar && v[3].kind == L::Kind::Dot && v[3].half == 2);
+    CHECK(std::fabs(v[0].a[0] - 0.5f) < 0.01f && std::fabs(v[0].a[127] - 1) < 0.01f && std::fabs(v[1].a[32] - 1) < 0.02f && std::fabs(v[1].a[95] - 0) < 0.02f && std::fabs(v[2].a[0] - 0.3f) < 0.01f && std::fabs(v[3].b[0] - 1) < 0.01f);
+  }
+  {  // with nothing playing it still follows the knobs; ACROSS goes over anything, and only what comes from it moves
+    CHECK(lib.add("idle.syn", "knob FALL 100 to 2000 start 1000 ms\nms = age * 1000\nshape = limit(1 - ms / fall, 0, 1)\nout = saw(note) * shape\npicture line shape across ms 0 to 2000 height 0 to 1").module);
+    auto d = dsp::make_device("idle.syn"); auto a = drawn(*d)[0].a; CHECK(std::fabs(a[0] - 1) < 0.01f && std::fabs(a[32] - 0.5f) < 0.02f && a[70] < 0.01f);
+    d->set(0, 1); a = drawn(*d)[0].a; CHECK(std::fabs(a[64] - 0.5f) < 0.02f);
+  }
+  {  // a trace is what happened: names of your own that are also words here still work
+    CHECK(lib.add("trace.efx", "over = smooth(abs(in), 5)\nout = in\npicture over over 1 second height 0 to 1").module);
+    auto d = dsp::make_device("trace.efx"); dsp::Ctx c;
+    for (int k = 0; k < 172; ++k) { std::fill(l.begin(), l.end(), 0.5f); r = l; d->process(l.data(), r.data(), dsp::kBlock, c); }
+    for (int k = 0; k < 172; ++k) { std::fill(l.begin(), l.end(), 0.0f); r = l; d->process(l.data(), r.data(), dsp::kBlock, c); }
+    const auto a = drawn(*d)[0].a; CHECK(a[20] > 0.45f && a[110] < 0.05f);
+  }
+  {  // a sample's outline
+    CHECK(lib.add("look.syn", "sample ONE\nout = play(one, note)\npicture sample one").module); engine::Engine e; e.replace(0, 0, "look.syn");
+    auto s = std::make_shared<dsp::Sample>(); for (int i = 0; i < 44100; ++i) { s->l.push_back(i < 22050 ? 0.8f * std::sin(static_cast<float>(i) * 0.1f) : 0); } s->r = s->l; e.track(0).source()->put_slot(0, s);
+    const auto v = drawn(*e.track(0).source()); CHECK(v.size() == 1 && v[0].kind == L::Kind::Outline && v[0].a[30] > 0.85f && v[0].b[30] < 0.15f && std::fabs(v[0].a[100] - 0.5f) < 0.01f);
+  }
+  {  // rubbish never breaks it
+    const char* pieces[] = {"left", "right", "dim", "line", "dot", "bar", "sample", "trace", "x", "a", ",", "across", "over", "height", "0", "1", "to", "seconds", "sin(x)", "saw(a)", "-", "*", "(", ")", "out", "note", "ms"};
+    dsp::Rng rng(9); int made = 0;
+    for (int k = 0; k < 6000; ++k) { std::string t = "a = ramp(note)\nout = lowpass(a, 900)\npicture"; for (int n = 0; n < 1 + static_cast<int>(rng.next() % 7); ++n) t += std::string(" ") + pieces[rng.next() % std::size(pieces)]; magpie::modules::Problem p; auto m = magpie::modules::compile("fuzz.syn", t, &p); CHECK(m || !p.text.empty()); if (m && k % 7 == 0) { const auto& e = lib.add("fuzz.syn", t); if (e.module) { ++made; auto d = dsp::make_device("fuzz.syn"); (void)drawn(*d); d->note_on(0, 1); run(*d, 3); for (const auto& y : drawn(*d)) for (float z : y.a) CHECK(z >= 0 && z <= 1); } } }
+    CHECK(made > 10);
+  }
+}
+
 // Presets for every effect: heard on the way past, on when they were off, and none of them silent or a jump scare.
 void test_fx_presets() {
   std::filesystem::remove_all(files::presets_dir()); auto& lib = magpie::modules::Library::get(); lib.scan_presets(files::presets_dir());
@@ -4067,7 +4111,7 @@ void test_default_project() {
 
 int main(int argc, char** argv) {
   if (argc > 1) {  // only these: magpie-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -4111,7 +4155,7 @@ int main(int argc, char** argv) {
   test_steps();
   test_erase();
   test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_file_samples(); test_encoder_with_pad(); test_fx_presets();
+  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_file_samples(); test_file_pictures(); test_encoder_with_pad(); test_fx_presets();
   test_first_time();
   test_gen_engines();
   test_screens();

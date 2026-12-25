@@ -127,6 +127,33 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
     }
     case K::Module: {  // a synth or effect from a file: its sound, live, and what it says about itself
       const bool words = !v.effect.empty();
+      if (!v.layers.empty()) {  // the picture it asked for
+        const int top = y + 2, hh = (words ? h - 18 : h) - 4;
+        int bars = 0;
+        for (const auto& l : v.layers) if (l.kind == dsp::Visual::Layer::Kind::Bar) bars = l.bars;
+        const int room = w - bars * 14;  // the bars stand at the right
+        for (const auto& l : v.layers) {
+          const int gap = 8, lx = l.half == 2 ? x + room / 2 + gap / 2 : x, lw = l.half ? room / 2 - gap / 2 : room;
+          const auto ink = l.dim ? P::kDim : P::kInk;
+          auto at = [&](float a) { return top + hh - 1 - static_cast<int>(std::lround(a * static_cast<float>(hh - 1))); };
+          switch (l.kind) {
+            case dsp::Visual::Layer::Kind::Line: polyline(c, l.a.data(), static_cast<int>(l.a.size()), lx, top, lw, hh, ink, 0, 1); break;
+            case dsp::Visual::Layer::Kind::Outline:
+              for (int i = 0; i < lw; ++i) { const auto k = static_cast<size_t>(i) * l.a.size() / static_cast<size_t>(lw); const int hi = at(l.a[k]), lo = at(l.b[k]); c.fill({lx + i, hi, 1, std::max(1, lo - hi)}, ink); }
+              break;
+            case dsp::Visual::Layer::Kind::Dot: c.fill({lx + static_cast<int>(l.a[0] * static_cast<float>(lw - 1)) - 3, at(l.b[0]) - 3, 7, 7}, ink); break;
+            case dsp::Visual::Layer::Kind::Bar: {
+              const int bx = x + w - (l.bars - l.bar) * 14 + 3;
+              rect_outline(c, {bx, top, 11, hh}, P::kDim);
+              const int fh = static_cast<int>(std::lround(l.a[0] * static_cast<float>(hh - 4)));
+              c.fill({bx + 2, top + hh - 2 - fh, 7, fh}, ink);
+              break;
+            }
+          }
+        }
+        if (words) text::draw(c, x, y + h - 14, fit(v.effect, 42), P::kDim, Font::Label);
+        break;
+      }
       polyline(c, v.a.data(), v.na, x, y, w, words ? h - 18 : h, P::kInk);
       c.fill({x, y + (words ? h - 18 : h) / 2, w, 1}, P::kFaint);
       if (words) text::draw(c, x, y + h - 14, fit(v.effect, 42), P::kDim, Font::Label);

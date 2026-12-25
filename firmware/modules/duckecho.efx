@@ -20,4 +20,8 @@ forget = 0.001 ^ (1 / (return * 44.1))
 loud   = max(abs(in), loud * forget)
 quiet  = 1 - min(loud * 4, 1) * duck / 100
 
+# On the screen: how loud you are, dim, and how far up the echo is
+picture dim min(loud * 4, 1) over 3 seconds  height 0 to 1
+picture quiet over 3 seconds  height 0 to 1
+
 out    = in + echo * smooth(quiet, 8)

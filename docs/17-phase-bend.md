@@ -100,6 +100,24 @@ One wave on its own is a bit still. So the file does it all twice and adds them 
 
 `highpass(..., 15)` at the end takes out anything too low to hear. A lopsided wave can sit off-centre, and that wastes loudness.
 
+## Step 8: draw it
+
+The last lines are what's on the screen, and they're optional. This is the diagram at the top of this page, except that it's live:
+
+```syn
+picture left dim line x  height 0 to 1
+picture left line if(wave == 3, 1 - a, bent_a) across a  height 0 to 1
+picture right line one * (1 - lift / 2) across a  height -1.1 to 1.1
+```
+
+The first is the steady speed, dim, to compare with. The second goes `across a`: it takes the position from 0 to 1 and draws where the finger is at each point. The third does the same for the finished wave. Turn BEND and both move. Hold a note and you can watch it settle.
+
+![RESO: a line falling across the left, and a ringing wave that fades out on the right](img/own-phase-reso.png)
+
+RESO goes round so many times that its finger is only a blur, so on that one the left side shows how it fades instead.
+
+[The reference](13-modules.md#its-picture) has everything else a file can draw.
+
 ## The whole file
 
 ```syn
@@ -157,6 +175,11 @@ sq_b   = (half_b + min((b * 2 - half_b) / quick, 1)) / 2
 pul_b  = min(b / quick, 1)
 bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
 two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
+
+# On the screen: how the sine is being read (or, for RESO, how it fades), and the wave that makes
+picture left dim line x  height 0 to 1
+picture left line if(wave == 3, 1 - a, bent_a) across a  height 0 to 1
+picture right line one * (1 - lift / 2) across a  height -1.1 to 1.1
 
 out    = highpass(one + two * blend / 100, 15) * 0.5
 ```

@@ -7,7 +7,7 @@ track(2); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("PHASE BEND", fa
 hold({1}, 0.3); h.pad_on(1); h.wait(0.5); h.shot("phase-sound"); h.pad_off(1); h.wait(0.5);
 h.dial(0, 1, "100"); h.calm();
 h.take("1-phase-waves", [&] { for (const char* w : {"SAW", "SQUARE", "PULSE", "RESO"}) { h.dial(0, 0, w); hold({1}, 2.2, 110, 0.5); } });
-h.press(Button::B2); h.calm(); h.shot("phase-more"); h.press(Button::B1);
+h.press(Button::B2); h.calm(); h.shot("phase-more"); h.press(Button::B1); h.dial(0, 0, "PULSE"); h.dial(0, 1, "50"); h.calm(); h.shot("phase-pulse"); h.dial(0, 0, "RESO"); h.calm(); h.shot("phase-reso"); h.dial(0, 1, "100");
 h.with(Button::Shift, Button::B3); h.calm(); h.choose("CZ BASS", false); h.wait(0.3); h.shot("phase-presets"); h.press(Button::EncoderPush); h.calm();
 h.take("2-phase-presets", [&] {
   for (int k = 0; k < 2; ++k) { hold({1}, 0.5); hold({1}, 0.16); hold({8}, 0.3); hold({6}, 0.45, 90, 0.1); } h.wait(0.3);
@@ -22,7 +22,7 @@ for (int k = 0; k < 12 && h.app.model().vis != screen::Model::Vis::List; ++k) { 
 h.calm(); h.choose("DUCK ECHO", false); h.wait(0.3); h.shot("duck-list"); h.press(Button::EncoderPush); h.calm(); h.shot("duck-sound");
 auto phrase = [&] { for (int k = 0; k < 2; ++k) { for (int p : {13, 12, 8, 5, 8}) hold({p}, 0.2, 100, 0.05); h.wait(2.6); } };
 h.dial(0, 2, "0"); h.dial(1, 2, "60"); h.calm(); h.take("3-duck-off", phrase);
-h.dial(0, 2, "90"); h.calm(); h.take("4-duck-on", phrase);
+h.dial(0, 2, "90"); h.calm(); h.take("4-duck-on", phrase); hold({8}, 0.2); h.wait(0.5); for (int p : {13, 12, 8}) hold({p}, 0.2, 100, 0.05); h.wait(1.0); h.shot("duck-picture");
 // LAYERS: three samples
 track(3); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("LAYERS"); h.calm();
 h.press(Button::SampleSelect); h.calm(); h.choose("THUMB.wav", false); h.wait(0.3); h.shot("layers-pick"); h.press(Button::EncoderPush); h.wait(0.3); h.shot("layers-next"); h.calm();

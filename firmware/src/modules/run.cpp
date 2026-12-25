@@ -206,11 +206,17 @@ float safe(float x) { return std::isfinite(x) ? std::clamp(x, -4.0f, 4.0f) : 0.0
 // What both kinds share: the knobs, the clock and the picture.
 class Base : public dsp::Device {
  public:
-  explicit Base(const Module& m) : Device(m.spec), m_(m), vm_(m) {}
+  explicit Base(const Module& m) : Device(m.spec), m_(m), vm_(m) {
+    if (m.pictures.empty()) return;
+    seen_.assign(static_cast<size_t>(m.slots), 0.0f);
+    for (const auto& [i, x] : m.constants) seen_[static_cast<size_t>(i)] = x;
+    for (const auto& p : m.pictures) if (p.kind == Picture::Kind::Trace) { Trace t; t.slot = p.value; t.every = t.left = std::max(1, static_cast<int>(p.seconds * kSr / 128)); traces_.push_back(t); }
+  }
   void visual(dsp::Visual& v) const override {
     v.kind = dsp::Visual::Kind::Module;
     v.na = 64;
     for (size_t i = 0; i < 64; ++i) v.a[i] = scope_[(at_ + i) % 64];
+    draw(v);
     v.effect = m_.about;
     std::string has;  // or what's in it, once something is
     for (size_t k = 0; held_ && k < held_->size() && k < m_.samples.size(); ++k) {
@@ -227,7 +233,71 @@ class Base : public dsp::Device {
   dsp::BundlePtr bundle() const override { return held_; }
   void set_bundle(dsp::BundlePtr b) override { held_ = std::move(b); vm_.samples = held_.get(); }
 
+  // Its own picture, if it asks for one. The numbers are the ones its sound had last.
+  void draw(dsp::Visual& v) const {
+    if (m_.pictures.empty()) return;
+    if (!look_) look_ = std::make_unique<Machine>(m_);
+    look_->samples = held_.get();
+    rest(*look_);
+    int bars = 0, bar = 0;
+    for (const auto& p : m_.pictures) bars += p.kind == Picture::Kind::Bar;
+    using L = dsp::Visual::Layer;
+    size_t trace = 0;
+    for (const auto& p : m_.pictures) {
+      L to;
+      to.dim = p.dim; to.half = p.half;
+      auto up = [&](float x) { return std::isfinite(x) ? std::clamp((x - p.low) / (p.high - p.low), 0.0f, 1.0f) : 0.0f; };
+      if (p.kind == Picture::Kind::Trace) {
+        const auto& t = traces_[trace++];
+        for (size_t i = 0; i < t.v.size(); ++i) to.a[i] = up(t.v[(t.at + i) % t.v.size()]);
+      } else if (p.kind == Picture::Kind::Sample) {
+        to.kind = L::Kind::Outline;
+        to.a.fill(0.5f); to.b.fill(0.5f);
+        Node n; n.sample = p.sample;
+        if (const auto* s = look_->sample(n)) {
+          const size_t each = s->frames() / to.a.size() + 1, skip = std::max<size_t>(1, each / 48);
+          for (size_t i = 0; i < to.a.size(); ++i) {
+            float hi = 0, lo = 0;
+            for (size_t f = i * s->frames() / to.a.size(), e = std::min(f + each, s->frames()); f < e; f += skip) { const float x = (s->l[f] + s->r[f]) * 0.5f; hi = std::max(hi, x); lo = std::min(lo, x); }
+            to.a[i] = std::clamp(0.5f + hi * 0.5f, 0.0f, 1.0f); to.b[i] = std::clamp(0.5f + lo * 0.5f, 0.0f, 1.0f);
+          }
+        }
+      } else {
+        auto& x = look_->slot[static_cast<size_t>(p.across)];
+        const float was = x[0];
+        for (int i = 0; i < kBlock; ++i) x[static_cast<size_t>(i)] = p.from + (p.to - p.from) * static_cast<float>(i) / static_cast<float>(kBlock - 1);
+        for (const auto& n : p.nodes) look_->run(n, nullptr, 0, kBlock, true);
+        const auto& y = look_->slot[static_cast<size_t>(p.value)];
+        if (p.kind == Picture::Kind::Line) { for (size_t i = 0; i < to.a.size(); ++i) to.a[i] = up(y[i * (kBlock - 1) / (to.a.size() - 1)]); }
+        else if (p.kind == Picture::Kind::Bar) { to.kind = L::Kind::Bar; to.a[0] = up(y[0]); to.bar = bar++; to.bars = bars; }
+        else { to.kind = L::Kind::Dot; to.a[0] = std::isfinite(y[0]) ? std::clamp(y[0], 0.0f, 1.0f) : 0; to.b[0] = up(look_->slot[static_cast<size_t>(p.up)][0]); }
+        x.fill(was);
+        for (const auto& n : p.nodes) if (static_cast<size_t>(n.out) < seen_.size()) look_->slot[static_cast<size_t>(n.out)].fill(seen_[static_cast<size_t>(n.out)]);  // as it was, for the next line
+      }
+      v.layers.push_back(std::move(to));
+    }
+  }
+
  protected:
+  // Fills a machine with what everything was last.
+  virtual void rest(Machine& to) const { for (size_t i = 0; i < seen_.size(); ++i) to.slot[i].fill(seen_[i]); }
+  struct Trace { int slot = 0; int every = 1, left = 1; float most = 0; std::array<float, 128> v{}; size_t at = 0; };
+  mutable std::unique_ptr<Machine> look_;
+  mutable std::vector<float> seen_;
+  std::vector<Trace> traces_;
+  void remember(int n) {  // after the newest note, or an effect's left side
+    if (m_.pictures.empty()) return;
+    for (size_t i = 0; i < seen_.size(); ++i) seen_[i] = vm_.slot[i][static_cast<size_t>(n - 1)];
+    for (auto& t : traces_) {
+      const auto& x = vm_.slot[static_cast<size_t>(t.slot)];
+      for (int i = 0; i < n; ++i) follow(t, x[static_cast<size_t>(i)]);
+    }
+  }
+  static void follow(Trace& t, float x) {  // the furthest from nothing in each stretch, so a peak is never missed
+    if (std::fabs(x) >= std::fabs(t.most)) t.most = std::isfinite(x) ? x : 0;
+    if (--t.left > 0) return;
+    t.left = t.every; t.v[t.at] = t.most; t.at = (t.at + 1) % t.v.size(); t.most = 0;
+  }
   const Module& m_;
   Machine vm_;
   dsp::BundlePtr held_;
@@ -289,6 +359,10 @@ class ModuleSynth final : public Base {
     vm_.kind = m_.envelope >= 0 ? vi(m_.envelope) : 0;
     vm_.loud = -1;
     if (m_.shaped && ++looked_ % 32 == 0) { vm_.settle(n); settled = m_.given.hit < 0; }  // the picture follows the knobs with nothing playing
+    const Voice* newest = nullptr;
+    for (const auto& vc : voices_) if (vc.sounding && (!newest || vc.born > newest->born)) newest = &vc;
+    playing_ = newest != nullptr;
+    if (!newest) for (auto& t : traces_) for (int i = 0; i < n; ++i) follow(t, 0);
     for (auto& vc : voices_) {
       if (!vc.sounding) continue;
       vm_.cut = vc.cut;
@@ -303,6 +377,7 @@ class ModuleSynth final : public Base {
       vc.age += static_cast<float>(n) / kSr;
       if (!settled || m_.given.hit >= 0) { vm_.settle(n); settled = true; }
       vm_.play(vc.mem, n, vc.held);
+      if (&vc == newest) remember(n);
       const float* a = m_.left >= 0 ? vm_.slot[static_cast<size_t>(m_.left)].data() : vm_.slot[static_cast<size_t>(m_.out)].data();
       const float* b = m_.right >= 0 ? vm_.slot[static_cast<size_t>(m_.right)].data() : a;
       float peak = 0;
@@ -329,7 +404,25 @@ class ModuleSynth final : public Base {
     loud_ = vm_.loud;
   }
 
+  // Nothing playing: as if pad 1 had just been hit, so a picture still follows the knobs.
+  void rest(Machine& to) const override {
+    if (playing_) { Base::rest(to); return; }
+    if (!first_) { first_ = std::make_unique<Memory>(); first_->init(m_, 5); }
+    first_->note();
+    for (size_t k = 0; k < m_.knob_slot.size(); ++k) to.give(m_.knob_slot[k], v(static_cast<int>(k)));
+    const float root = 48.0f + (m_.root >= 0 ? static_cast<float>(vi(m_.root)) : 0.0f);
+    to.give(m_.given.note, dsp::tuning(tuning()).hz(0, root));
+    to.give(m_.given.hit, 1); to.give(m_.given.held, 1); to.give(m_.given.press, 0); to.give(m_.given.age, 0);
+    to.give(m_.given.tempo, 120); to.give(m_.given.beat, 0.5f); to.give(m_.given.time, 0);
+    for (const auto& [i, x] : m_.constants) to.give(i, x);
+    to.settle(kBlock);
+    to.play(*first_, 1, true);
+    for (size_t i = 0; i < seen_.size(); ++i) { seen_[i] = to.slot[i][0]; to.slot[i].fill(seen_[i]); }
+  }
+
  private:
+  mutable std::unique_ptr<Memory> first_;
+  bool playing_ = false;
   float loud_ = -1;
   uint32_t looked_ = 0;
   struct Voice { Memory mem; dsp::Env env; bool cut = false; int degree = 0; float vel = 0, press = 0, want = 0, age = 0, fade = 0; bool held = false, sounding = false; int quiet = 0; uint32_t born = 0; };
@@ -351,6 +444,7 @@ class ModuleEffect final : public Base {
       put(m_.given.left, [&](int i) { return l[i]; });
       put(m_.given.right, [&](int i) { return r[i]; });
       vm_.play(side_[0], n, true);
+      remember(n);
       out(l, m_.left >= 0 ? m_.left : m_.out);
       out(r, m_.right >= 0 ? m_.right : m_.out);
     } else {  // the same thing done to each side
@@ -358,6 +452,7 @@ class ModuleEffect final : public Base {
       for (float* x : {l, r}) {
         put(m_.given.in, [&](int i) { return x[i]; });
         vm_.play(side_[k++], n, true);
+        if (k == 1) remember(n);
         out(x, m_.out);
       }
     }

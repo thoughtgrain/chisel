@@ -49,6 +49,19 @@ struct Node {
   int line = 0;
 };
 
+// One PICTURE line. What it draws is worked out from what the sound last did, not by the sound itself.
+struct Picture {
+  enum class Kind { Trace, Line, Dot, Bar, Sample } kind = Kind::Trace;
+  bool dim = false;
+  int half = 0;                  // 1 left, 2 right
+  std::vector<Node> nodes;       // to run, across the screen: 128 places at once
+  int across = -1, value = -1, up = -1;  // the slot that goes from low to high across it; what's drawn; a dot's height
+  float from = 0, to = 1;        // what ACROSS goes between
+  float low = -1, high = 1;      // HEIGHT
+  float seconds = 0.04f;         // a trace: how long it shows
+  int sample = -1;
+};
+
 struct Module {
   params::DeviceSpec spec{};
   std::vector<params::ParamSpec> params;
@@ -65,6 +78,7 @@ struct Module {
   struct Given { int note = -1, hit = -1, press = -1, held = -1, age = -1, time = -1, tempo = -1, beat = -1, in = -1, left = -1, right = -1; } given;
   struct Loop { int read = 0, write = 0; };       // read: last sample's value of write
   std::vector<Loop> loops;
+  std::vector<Picture> pictures;                  // none: its sound, live
   std::vector<std::string> samples;               // the names it gives its samples, in order
   int out = -1, left = -1, right = -1;
   bool stereo = false, shaped = false;            // shaped: it calls envelope()
