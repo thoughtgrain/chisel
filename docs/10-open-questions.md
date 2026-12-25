@@ -21,9 +21,8 @@
 
 ## Next steps
 
-1. **MEASURE DSP on a unit**, with a whole song: open WHOLE-TRACK, which comes on the card, and compare. The two logs in `autorun` say what the MIDI ports are called.
-2. **Use the other cores**, if that says they're needed. All the sound is made on one now.
-3. **Watch five people use it**, at least one of them by ear alone: map a modulator, put three scenes in order, glitch the hats but not the kick.
+1. **Use the other cores**, if big songs need them. All the sound is made on one now.
+2. **Watch five people use it**, at least one of them by ear alone: map a modulator, put three scenes in order, glitch the hats but not the kick.
 
 ## How to contribute an answer
 

@@ -4,8 +4,6 @@
 
 Settings are shown six at a time, as on the screen: **K1–K3** turn the top three and **SHIFT + K1–K3** the bottom three. **B1/B2** or the **ENCODER** turn pages. Values are what a new one starts at. Engines that play notes have [LEAN, 2ND and TOUCH](04-navigation.md#sound--sample) after these.
 
-**Cost** is each device's estimated share of the DSP budget, in percent. They're estimates until they've been measured on a unit: **MEASURE DSP** in the MENU does that and writes the real ones to the card. A bypassed device costs nothing.
-
 Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. The core effects can be moved and bypassed, and up to two [insert effects](#effects-library) can go anywhere after the source. The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) are covered in depth in [Instruments](08-instruments.md).
 
 ## Source
@@ -13,8 +11,6 @@ Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. 
 ### STREAM
 
 Sample playback streamed from disk, with sync, stretch or free tempo.
-
-**Cost:** 3%
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -28,8 +24,6 @@ Sample playback streamed from disk, with sync, stretch or free tempo.
 
 A virtual tape loop: record, overdub, varispeed. TAPE sets the longest a loop can be, from a second to 6 minutes. LENGTH is in bars at the tempo, or FREE: press REC again to close the loop. A loaded file keeps its first TAPE seconds.
 
-**Cost:** 2%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SPEED `1.00` | ROTATE `0` | LENGTH `4/1` | SOS `+0` | LEVEL `0.0` | TAPE `30` |
@@ -41,8 +35,6 @@ A virtual tape loop: record, overdub, varispeed. TAPE sets the longest a loop ca
 ### SAMPLER
 
 An 8-voice sampler played from Keys or MIDI.
-
-**Cost:** 4%
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -57,8 +49,6 @@ An 8-voice sampler played from Keys or MIDI.
 
 Time-stretch and pitch-shift for samples and loops: lock a loop to the tempo, or stretch it free for sound design, smearing it into a pad.
 
-**Cost:** 4%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | TEMPO `SYNC` | STRETCH `1.00` | PITCH `+0` | FORMANT `+0` | LEVEL `0.0` | GRAIN `40` |
@@ -72,12 +62,10 @@ Time-stretch and pitch-shift for samples and loops: lock a loop to the tempo, or
 
 Cuts a sample at its hits, or into equal pieces, and puts them on the pads in order. Each piece plays at its own speed, whatever the tempo, and FILL covers the gaps a slower song leaves.
 
-**Cost:** 3%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SLICES `HITS` | SENSE `70` | PITCH `+0` | PLAY `SLICE` | LEVEL `0.0` | FILL `OFF` |
-| 2 | ATTACK `0` | FADE `20` | CHOKE `ONE` | REVERSE `0` | VELOCITY `50` | MOVE `+0` |
+| 2 | ATTACK `0` | SMOOTH `8` | CHOKE `ONE` | REVERSE `0` | VELOCITY `50` | MOVE `+0` |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
 **Action pads:** △ LOAD · □ REVERSE · ⬡ — · ○ TRIG
@@ -86,13 +74,11 @@ Cuts a sample at its hits, or into equal pieces, and puts them on the pads in or
 
 Plays a loop in time and keeps rearranging it. Swaps, repeats, backwards pieces and gaps each have their own amount, and the same SEED always gives the same shuffle. Hold a pad to stick on that piece, and lean to make it stutter faster.
 
-**Cost:** 3%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SWAP `30` | REPEAT `15` | REVERSE `10` | SKIP `5` | LEVEL `0.0` | SEED `1` |
-| 2 | PIECES `16` | BARS `AUTO` | KEEP `BEAT 1` | EVERY `4` | PITCH `+0` | DROP `0` |
-| 3 | FILL `RING` | FADE `10` |  |  |  |  |
+| 2 | PIECES `16` | BARS `AUTO` | KEEP `FIRST` | EVERY `4` | PITCH `+0` | DROP `0` |
+| 3 | FILL `RING` | SMOOTH `8` |  |  |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
 **Action pads:** △ LOAD · □ NEW SEED · ⬡ AS IT WAS · ○ TRIG
@@ -100,8 +86,6 @@ Plays a loop in time and keeps rearranging it. Swaps, repeats, backwards pieces 
 ### MOSAIC
 
 Cuts a sample into pieces and sorts them, so the pads run from the darkest piece to the brightest, or the quietest to the loudest. Hold one and it keeps finding others like it: a texture made out of any recording.
-
-**Cost:** 4%
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -112,11 +96,22 @@ Cuts a sample into pieces and sorts them, so the pads run from the darkest piece
 
 **Action pads:** △ LOAD · □ — · ⬡ — · ○ TRIG
 
+### CRUMBS
+
+A granular slicer: each pad is a piece, played as a stream of tiny grains, so how long it lasts and how high it sounds are separate. Slow a snare to a crawl, freeze it, run it backwards, or let the grains stray into the pieces beside it.
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | SPEED `+50` | GRAIN `80` | SPRAY `10` | PITCH `+0` | LEVEL `0.0` | SMOOTH `60` |
+| 2 | AT ONCE `4` | DRIFT `0` | SLICES `HITS` | SENSE `70` | PLAY `HELD` | REVERSE `0` |
+| 3 | WIDTH `30` | ATTACK `0` | FADE `120` | VELOCITY `50` | STRAY `0` |  |
+| EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
+
+**Action pads:** △ LOAD · □ FREEZE · ⬡ — · ○ TRIG
+
 ### STRIKE
 
 An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL and APX; the pages after it add TONE and SNAP, then the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.
-
-**Cost:** 4%
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -131,8 +126,6 @@ An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL 
 
 A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on microtonal tuning tables.
 
-**Cost:** 5%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | MODEL `FM` | TIMBRE `2.00` | COLOR `45` | MORPH `20` | LEVEL `0.0` | APX `30` |
@@ -145,8 +138,6 @@ A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on micro
 ### WAVETABLE
 
 An 8-voice synth with two wavetable oscillators. Each oscillator's position moves under one of 12 animations, and BLEND crossfades them. It uses LATTICE's tuning tables.
-
-**Cost:** 5%
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -162,8 +153,6 @@ An 8-voice synth with two wavetable oscillators. Each oscillator's position move
 
 A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. SWARM sets how many, DETUNE how far apart, NOISE adds breath, and the animated position keeps the stack moving.
 
-**Cost:** 7%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | TABLE `PULSE` | POS `35` | SWARM `9` | DETUNE `28` | LEVEL `0.0` | APX `20` |
@@ -178,8 +167,6 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 
 No sound yet. A new project has a sound on track 1 only; the other tracks start EMPTY, and tapping one of their pads, or B3 ENGINE on SOUND, picks a sound for it. Choosing EMPTY takes a track's sound away again.
 
-**Cost:** 0%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 
@@ -190,8 +177,6 @@ No sound yet. A new project has a sound on track 1 only; the other tracks start 
 ### GRAINS
 
 Granular processing with up to 32 grains over a 4-second buffer.
-
-**Cost:** 7%
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -207,8 +192,6 @@ Granular processing with up to 32 grains over a 4-second buffer.
 
 A 16-band resonant filterbank.
 
-**Cost:** 5%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | CUTOFF `2.4k` | RESO `61` | DECAY `40` | PITCH `+0` | SLOPE `50` | TONE `0` |
@@ -223,8 +206,6 @@ A 16-band resonant filterbank.
 
 Dual-band distortion with compression, crushing and noise.
 
-**Cost:** 2%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | DRIVE `35` | COMPRESS `20` | CRUSH `0` | TILT `MID` | NOISE `0` | N.DECAY `40` |
@@ -238,8 +219,6 @@ Dual-band distortion with compression, crushing and noise.
 
 Delay and reverb, with freeze.
 
-**Cost:** 3%
-
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | DELAY `25` | TIME `3/16` | REVERB `30` | SIZE `70` | FEEDBACK `45` | SPREAD `PING` |
@@ -251,31 +230,31 @@ Delay and reverb, with freeze.
 
 Up to two of these per track, anywhere after the source. Effects written as `.efx` files join the same list ([how](13-modules.md)).
 
-| Effect | Group | Cost | What it does |
-| --- | --- | --- | --- |
-| [FILTER](#filter) | Filter | 1% | Multimode filter with its own envelope. |
-| [LOWPASS](#lowpass) | Filter | 1% | Four-pole ladder lowpass, warm and resonant. |
-| [COMB](#comb) | Filter | 1% | Comb filter, plus or minus polarity, for metallic and flanged tones. |
-| [FOLD](#fold) | Filter | 2% | Folds the waveform before a multimode filter and a drive stage, for extra harmonics and grit. |
-| [EQ](#eq) | EQ | 1% | Three-band channel EQ with low and high cuts. |
-| [PARA EQ](#para-eq) | EQ | 1% | Two-band parametric EQ for surgical cuts and boosts. |
-| [CHORUS](#chorus) | Modulation | 1% | Wide stereo chorus. |
-| [FLANGER](#flanger) | Modulation | 1% | Flanger that can sweep endlessly up or down. |
-| [PHASER](#phaser) | Modulation | 1% | Classic multi-stage phaser. |
-| [WOW](#wow) | Modulation | 1% | Tape wow and flutter with saturation and age. |
-| [PITCH](#pitch) | Modulation | 2% | Granular pitch shifter with feedback for cascading octaves. |
-| [SHIFTER](#shifter) | Modulation | 2% | Frequency shifter for inharmonic, barber-pole sweeps. |
-| [GATE](#gate) | Dynamics | 1% | Rhythmic gate: chops the sound with a pattern you draw, synced to tempo. |
-| [TRANSIENT](#transient) | Dynamics | 1% | Transient shaper: more or less attack and sustain. |
-| [COMP](#comp) | Dynamics | 1% | Compressor with a sidechain from any track. |
-| [CRUSH](#crush) | Dirt | 1% | Bit and rate reduction, dropouts, and a freeze buffer. |
-| [SHAPER](#shaper) | Dirt | 1% | Waveshaping distortion with selectable curves. |
-| [DELAY](#delay) | Delay | 1% | Clean stereo delay. |
-| [TAPE DLY](#tape-dly) | Delay | 2% | Saturating tape delay that warbles as it repeats. |
-| [ROOM](#room) | Reverb | 2% | Small, dense room. |
-| [PLATE](#plate) | Reverb | 2% | Metallic plate after early digital and '90s units, from tight metal rooms to huge resonant spaces. |
-| [REVERB](#reverb) | Reverb | 3% | Smooth hall reverb. |
-| [AMBIENT](#ambient) | Reverb | 4% | Enormous reverb with shimmer and freeze, for washes that never end. |
+| Effect | Group | What it does |
+| --- | --- | --- |
+| [FILTER](#filter) | Filter | Multimode filter with its own envelope. |
+| [LOWPASS](#lowpass) | Filter | Four-pole ladder lowpass, warm and resonant. |
+| [COMB](#comb) | Filter | Comb filter, plus or minus polarity, for metallic and flanged tones. |
+| [FOLD](#fold) | Filter | Folds the waveform before a multimode filter and a drive stage, for extra harmonics and grit. |
+| [EQ](#eq) | EQ | Three-band channel EQ with low and high cuts. |
+| [PARA EQ](#para-eq) | EQ | Two-band parametric EQ for surgical cuts and boosts. |
+| [CHORUS](#chorus) | Modulation | Wide stereo chorus. |
+| [FLANGER](#flanger) | Modulation | Flanger that can sweep endlessly up or down. |
+| [PHASER](#phaser) | Modulation | Classic multi-stage phaser. |
+| [WOW](#wow) | Modulation | Tape wow and flutter with saturation and age. |
+| [PITCH](#pitch) | Modulation | Granular pitch shifter with feedback for cascading octaves. |
+| [SHIFTER](#shifter) | Modulation | Frequency shifter for inharmonic, barber-pole sweeps. |
+| [GATE](#gate) | Dynamics | Rhythmic gate: chops the sound with a pattern you draw, synced to tempo. |
+| [TRANSIENT](#transient) | Dynamics | Transient shaper: more or less attack and sustain. |
+| [COMP](#comp) | Dynamics | Compressor with a sidechain from any track. |
+| [CRUSH](#crush) | Dirt | Bit and rate reduction, dropouts, and a freeze buffer. |
+| [SHAPER](#shaper) | Dirt | Waveshaping distortion with selectable curves. |
+| [DELAY](#delay) | Delay | Clean stereo delay. |
+| [TAPE DLY](#tape-dly) | Delay | Saturating tape delay that warbles as it repeats. |
+| [ROOM](#room) | Reverb | Small, dense room. |
+| [PLATE](#plate) | Reverb | Metallic plate after early digital and '90s units, from tight metal rooms to huge resonant spaces. |
+| [REVERB](#reverb) | Reverb | Smooth hall reverb. |
+| [AMBIENT](#ambient) | Reverb | Enormous reverb with shimmer and freeze, for washes that never end. |
 
 ### Filter
 

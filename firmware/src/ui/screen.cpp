@@ -327,7 +327,7 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
     case K::Slices: {
       const int n = std::max(1, v.na);
       auto xof = [&](float t) { return x + static_cast<int>(t * static_cast<float>(w)); };
-      if (v.flags == 0) {  // SLICER: the sample, a line at every cut, and what's playing in white
+      if (v.flags == 0 || v.flags == 3) {  // SLICER, and CRUMBS: the sample, a line at every cut, and what's playing in white
         const float a = v.sel >= 0 ? v.a[static_cast<size_t>(v.sel)] : 2, b = v.sel >= 0 ? v.b[static_cast<size_t>(v.sel)] : 2;
         for (int i = 0; i < w; ++i) {
           const float t = static_cast<float>(i) / static_cast<float>(w);
@@ -335,7 +335,11 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
           c.fill({x + i, y + 10 + (h - 12) / 2 - hh, 1, hh * 2}, t >= a && t < b ? P::kInk : P::kDim);
         }
         for (int k = 0; k < v.na; ++k) { const int at = std::min(x + w - 1, xof(v.a[static_cast<size_t>(k)])); c.fill({at, y + 8, 1, h - 8}, P::kBg); c.fill({at, y, 1, 6}, k == v.sel ? P::kInk : P::kDim); if (k == v.sel) c.fill({at, y, std::max(3, xof(b) - at - 1), 3}, P::kInk); }
-        for (int k = 0; k < v.nmark; ++k) c.fill({xof(v.mark[static_cast<size_t>(k)]), y + 8, 2, h - 8}, P::kInk);
+        if (v.flags == 3) for (int k = 0; k + 1 < v.nmark; k += 2) {  // a grain: dark round it, so it shows over the piece too
+          const int gx = std::clamp(xof(v.mark[static_cast<size_t>(k)]), x, x + w - 3), gy = y + h - 4 - static_cast<int>(v.mark[static_cast<size_t>(k + 1)] * static_cast<float>(h - 16));
+          c.fill({gx - 1, gy - 1, 5, 5}, P::kBg); c.fill({gx, gy, 3, 3}, P::kInk);
+        }
+        else for (int k = 0; k < v.nmark; ++k) c.fill({xof(v.mark[static_cast<size_t>(k)]), y + 8, 2, h - 8}, P::kInk);
       } else if (v.flags == 1) {  // SHUFFLE: what comes when. The loop as it was would be a straight climb
         const int bh = 7;
         for (int k = 0; k < n; ++k) {

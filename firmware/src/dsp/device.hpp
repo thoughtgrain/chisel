@@ -123,7 +123,7 @@ struct Visual {
   std::array<float, 150> under{};  // ENVELOPE: the lower half of the sound behind it (wave is the upper)
   std::array<float, 150> wave{};  // the tape's peaks
   int na = 0, nb = 0;  // Eq: a is the curve in dB, b the sound behind it, 0-1
-  std::array<float, 8> mark{}; // positions 0-1: playhead, start, length, scan...
+  std::array<float, 48> mark{}; // positions 0-1: playhead, start, length, scan...
   int nmark = 0;
   int sel = -1;                // selected voice or degree
   std::string effect;          // the device id, for pictures drawn per device (inserts)

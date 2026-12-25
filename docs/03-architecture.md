@@ -6,7 +6,7 @@ Four parallel stereo tracks, summed through a mixer. Each track is a **lane**: a
 flowchart LR
   subgraph T1["Track △1 · default lane"]
     direction LR
-    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"] -.-> I["+ up to 2<br/>insert effects<br/>anywhere after<br/>the source"]
+    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC · CRUMBS<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> G["GRAINS"] --> F["RESONATOR"] --> C["DRIVE"] --> S["ECHO"] -.-> I["+ up to 2<br/>insert effects<br/>anywhere after<br/>the source"]
   end
   T2["Track □2 · own lane"]
   T3["Track ⬡3 · own lane"]
@@ -43,7 +43,7 @@ Switching the source to a different device keeps the old device's settings, as o
 
 | Slot | Devices | Notes |
 | --- | --- | --- |
-| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **SLICER**, **SHUFFLE**, **MOSAIC**, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last seven are MAGPIE's own: three that cut samples up, and four instruments |
+| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **SLICER**, **SHUFFLE**, **MOSAIC**, **CRUMBS**, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last eight are MAGPIE's own: four that cut samples up, and four instruments |
 | Core | GRAINS, RESONATOR, DRIVE, ECHO | Granular, resonant filter bank, distortion, delay + reverb |
 | Inserts | 23 effects in 7 groups, and any `.efx` files on the card | Filter, EQ, Modulation, Dynamics, Dirt, Delay, Reverb |
 
@@ -60,12 +60,13 @@ The source decides what a track is:
 | **SLICER** | A sample cut at its hits | pads (pieces), STEPS, MIDI |
 | **SHUFFLE** | A loop that rearranges itself, in time | PLAY, pads (pieces), STEPS, MIDI |
 | **MOSAIC** | Pieces sorted by sound | pads, STEPS, MIDI |
+| **CRUMBS** | A granular slicer | pads (pieces), STEPS, MIDI |
 | **STRIKE** | 8-voice drum synth | pads (voices), STEPS, MIDI |
 | **LATTICE** | 8-voice multi-model synth with microtonal tuning | pads (tuning degrees), STEPS, MIDI |
 | **WAVETABLE** | 8-voice synth, two animated wavetable oscillators | pads (tuning degrees), STEPS, MIDI |
 | **SWARM** | Detuned wavetable stack with noise and phase modulation | pads (tuning degrees), STEPS, MIDI |
 
-See [Instruments](08-instruments.md) for these seven and APX.
+See [Instruments](08-instruments.md) for these eight and APX.
 
 ## Modulation
 
@@ -85,11 +86,9 @@ That has to happen between two audio periods, and making an effect takes longer 
 
 The MPC Sample has 32 stereo voices and, from Akai's spec, four effect engines in its stock firmware. MAGPIE asks for a lot more than that, so it treats DSP as a **budget**:
 
-1. Every device has an estimated **cost**, as a percentage of the DSP. A bypassed device costs nothing. The costs are listed in [Devices](07-devices.md).
-2. The **status bar** shows the project's total. The device list shows each choice's cost and greys out anything that won't fit.
-3. The **default project** uses about 4%: one STRIKE, with every effect bypassed and three tracks empty. The whole budget is there to spend.
-
-The cost numbers are estimates until they've been measured. **MEASURE DSP** in the MENU does that on the unit and writes the real ones to the card. Battery operation makes this a real constraint: a project that drains the battery in an hour is a bug.
+1. The **status bar** shows how much the project is using.
+2. The lists grey out anything that wouldn't fit in what's left. A bypassed device uses nothing.
+3. The **default project** is one STRIKE, with every effect bypassed and three tracks empty. Nearly the whole budget is there to spend.
 
 ## The screen and the sound share one lock
 

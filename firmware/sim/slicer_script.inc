@@ -14,6 +14,11 @@ h.record("2-shuffle", 4);
 { auto g = h.e.lock(); h.e.track(2).mix.mute = true; }
 track(4); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("MOSAIC"); h.calm(); with_break(); h.shot("mosaic");
 h.take("3-mosaic", [&] { for (int p : {1, 5, 9, 13, 16}) { h.pad_on(p); h.wait(1.2); if (p == 9) h.shot("texture"); h.pad_off(p); h.wait(0.3); } });
+h.press(Button::B3); h.calm(); h.choose("CRUMBS"); h.calm(); preset("HALF SPEED");
+h.take("4-a", [&] { for (int p : {1, 2, 3}) { h.pad_on(p); h.wait(0.9); h.pad_off(p); h.wait(0.15); } h.wait(0.6); }); preset("FROZEN");
+h.take("4-b", [&] { h.pad_on(2); h.wait(1.0); h.shot("crumbs"); h.wait(1.0); h.pad_off(2); h.wait(1.4); }); preset("THE WHOLE STREET");
+h.take("4-c", [&] { h.pad_on(3); h.wait(2.6); h.pad_off(3); h.wait(1.6); });
+{ std::vector<float> l, r; std::string err; for (const char* n : {"4-a.wav", "4-b.wav", "4-c.wav"}) { auto w = files::load_wav((out / n).string(), &err); l.insert(l.end(), w->l.begin(), w->l.end()); r.insert(r.end(), w->r.begin(), w->r.end()); } files::save_wav((out / "4-crumbs.wav").string(), l, r, &err); }
 // the song as files, without hearing it
 { std::string err; std::filesystem::create_directories(out / "sd/MAGPIE/projects"); std::filesystem::copy("projects/WHOLE-TRACK", out / "sd/MAGPIE/projects/WHOLE-TRACK", std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing); auto g = h.e.lock(); if (!files::load_project(h.e, "WHOLE-TRACK", &err)) std::printf("  !! %s\n", err.c_str()); }
 h.press(Button::Sample); h.calm();

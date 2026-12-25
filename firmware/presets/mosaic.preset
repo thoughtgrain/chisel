@@ -1,0 +1,208 @@
+# MOSAIC: the pieces, sorted. Hold a pad, and try the far ones: pad 1 and pad 16 are opposites.
+from MOSAIC
+
+# Rhythms
+name SORTED HITS
+is BREAK
+set SORT BRIGHT
+set SPREAD 0
+set RATE 1/4
+set SIZE 100
+set FADE 30
+
+name SIXTEENTHS
+is BREAK
+set SORT BRIGHT
+set SPREAD 15
+set RATE 1/16
+set SIZE 50
+set FADE 20
+set WIDTH 40
+
+name HAT MACHINE
+is BREAK
+set SORT BRIGHT
+set SPREAD 10
+set RATE 1/16
+set SIZE 20
+set LOW CUT 1000
+set FADE 10
+set LEVEL 3
+
+name TRIPLETS
+is BREAK
+set SORT LOUD
+set SPREAD 25
+set RATE 1/8T
+set SIZE 60
+set FADE 30
+
+name SHAKER
+is BREAK
+set SORT LOUD
+set SPREAD 20
+set RATE 1/32
+set SIZE 12
+set ATTACK 6
+set FADE 15
+set LOW CUT 800
+set LEVEL 3
+
+name SOFT TO HARD
+is BREAK
+set SORT LOUD
+set SPREAD 5
+set RATE 1/8
+set SIZE 80
+set FADE 40
+
+name SHORT TO LONG
+is BREAK
+set SORT LONG
+set SPREAD 5
+set RATE 1/8
+set SIZE 100
+set FADE 60
+
+name IN ITS OWN ORDER
+is BREAK
+set SORT PLACE
+set SPREAD 0
+set RATE 1/8
+set SIZE 100
+set FADE 20
+
+# Textures
+name RUSTLE
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 40
+set RATE 1/32
+set SIZE 40
+set ATTACK 15
+set FADE 80
+set WIDTH 100
+set LEVEL -2
+
+name CROWD
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 60
+set RATE 1/32
+set SIZE 100
+set ATTACK 30
+set FADE 300
+set WIDTH 100
+set SCATTER 15
+set LEVEL -5
+
+name WASH
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 30
+set RATE 1/16
+set SIZE 100
+set ATTACK 200
+set FADE 1200
+set WIDTH 80
+set LEVEL -4
+
+name LOW RUMBLE
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 20
+set RATE 1/16
+set SIZE 100
+set PITCH -12
+set ATTACK 40
+set FADE 500
+set HIGH CUT 1200
+set LEVEL 0
+
+name RAIN
+is TEXTURE
+set SORT LONG
+set SPREAD 50
+set RATE 1/32
+set SIZE 10
+set SCATTER 60
+set PITCH 7
+set WIDTH 100
+set LOW CUT 500
+set FADE 25
+set LEVEL 3
+
+name BACKWARDS SEA
+is TEXTURE
+set SORT LOUD
+set SPREAD 50
+set RATE 1/16
+set SIZE 100
+set REVERSE 100
+set ATTACK 60
+set FADE 700
+set WIDTH 90
+set LEVEL -3
+
+name SCATTERED COINS
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 30
+set RATE 1/16
+set SIZE 30
+set SCATTER 100
+set PITCH 12
+set LOW CUT 300
+set FADE 60
+set WIDTH 80
+set LEVEL 2
+
+# Slower
+name ONE EVERY BEAT
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 25
+set RATE 1/4
+set SIZE 100
+set FADE 600
+set ATTACK 5
+set WIDTH 70
+
+name SLOW DROPS
+is TEXTURE
+set SORT LOUD
+set SPREAD 40
+set RATE 1/2
+set SIZE 100
+set FADE 900
+set PITCH -5
+set WIDTH 100
+
+name HALF BACKWARDS
+is TEXTURE
+set SORT BRIGHT
+set SPREAD 20
+set RATE 1/8
+set SIZE 80
+set REVERSE 50
+set FADE 120
+set WIDTH 60
+
+name OUT OF TUNE KIT
+is BREAK
+set SORT BRIGHT
+set SPREAD 10
+set RATE 1/8
+set SIZE 70
+set SCATTER 35
+set FADE 50
+
+name BUZZ
+is TEXTURE
+set SORT LOUD
+set SPREAD 0
+set RATE 1/64
+set SIZE 5
+set FADE 10
+set WIDTH 20
+set HIGH CUT 7000

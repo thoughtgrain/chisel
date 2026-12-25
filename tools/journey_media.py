@@ -11,7 +11,7 @@ from PIL import Image
 
 song, files, docs = (Path(a) for a in sys.argv[1:4])
 (docs / "audio").mkdir(exist_ok=True)
-SETS = [("track", song, ["16-a-whole-track.md"]), ("own", files, ["13-modules.md", "17-phase-bend.md", "18-duck-echo.md"]), ("kit", files.parent / "kit", ["04-navigation.md", "08-instruments.md"]), ("cut", files.parent / "cut", ["04-navigation.md", "08-instruments.md"])]
+SETS = [("track", song, ["16-a-whole-track.md"]), ("own", files, ["13-modules.md", "17-phase-bend.md", "18-duck-echo.md"]), ("kit", files.parent / "kit", ["04-navigation.md", "08-instruments.md"]), ("rave", files.parent / "techno", ["19-break-in.md"]), ("cut", files.parent / "cut", ["04-navigation.md", "08-instruments.md"])]
 for prefix, src, pages in SETS:
     if not src.exists():
         continue
@@ -27,7 +27,7 @@ for prefix, src, pages in SETS:
         im = Image.open(shot).convert("RGB")
         im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(docs / "img" / f"{prefix}-{name}.png")
     for name in sorted(set(re.findall(rf"audio/{prefix}-([\w-]+)\.mp3", page))):
-        [wav] = src.glob(f"[0-9]*-{name}.wav")
+        [wav] = [w for w in src.glob("*.wav") if re.fullmatch(rf"\d+-{name}", w.stem)]
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "192k", docs / "audio" / f"{prefix}-{name}.mp3"], check=True)
 waves = [files / f for n in ("saw", "square", "pulse", "reso") for f in sorted(p.name for p in files.glob(f"own-[0-9][0-9]-phase-{n}.png"))]
 if len(waves) == 4:  # PHASE BEND's four, only the pictures, two by two

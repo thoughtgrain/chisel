@@ -973,8 +973,8 @@
               0
             ],
             [
-              "FADE",
-              "20",
+              "SMOOTH",
+              "8",
               0.2
             ]
           ]
@@ -1122,7 +1122,7 @@
           [
             [
               "KEEP",
-              "BEAT 1",
+              "FIRST",
               0.3
             ],
             [
@@ -1148,8 +1148,8 @@
               0.3
             ],
             [
-              "FADE",
-              "10",
+              "SMOOTH",
+              "8",
               0.1
             ],
             null,
@@ -1352,6 +1352,179 @@
         "SIZE",
         "LEVEL",
         "PITCH"
+      ]
+    },
+    {
+      "id": "crumbs",
+      "slot": "source",
+      "name": "CRUMBS",
+      "kind": "instrument",
+      "what": "A granular slicer: each pad is a piece, played as a stream of tiny grains, so how long it lasts and how high it sounds are separate. Slow a snare to a crawl, freeze it, run it backwards, or let the grains stray into the pieces beside it.",
+      "visual": "slices",
+      "pages": [
+        [
+          [
+            [
+              "SPEED",
+              "+50",
+              0.625
+            ],
+            [
+              "GRAIN",
+              "80",
+              0.2
+            ],
+            [
+              "SPRAY",
+              "10",
+              0.1
+            ],
+            [
+              "PITCH",
+              "+0",
+              0.5
+            ]
+          ],
+          [
+            [
+              "LEVEL",
+              "0.0",
+              0.8
+            ],
+            [
+              "SMOOTH",
+              "60",
+              0.6
+            ],
+            [
+              "AT ONCE",
+              "4",
+              0.4
+            ],
+            [
+              "DRIFT",
+              "0",
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              "SLICES",
+              "HITS",
+              0
+            ],
+            [
+              "SENSE",
+              "70",
+              0.7
+            ],
+            [
+              "PLAY",
+              "HELD",
+              0.5
+            ],
+            [
+              "REVERSE",
+              "0",
+              0
+            ]
+          ],
+          [
+            [
+              "WIDTH",
+              "30",
+              0.3
+            ],
+            [
+              "ATTACK",
+              "0",
+              0
+            ],
+            [
+              "FADE",
+              "120",
+              0.3
+            ],
+            [
+              "VELOCITY",
+              "50",
+              0.5
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              "STRAY",
+              "0",
+              0
+            ],
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        [
+          [
+            [
+              "EQ LOW",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ MID",
+              "+0",
+              0.5
+            ],
+            [
+              "EQ HIGH",
+              "+0",
+              0.5
+            ],
+            [
+              "LOW CUT",
+              "20",
+              0
+            ]
+          ],
+          [
+            [
+              "MID HZ",
+              "1.0k",
+              0.5
+            ],
+            [
+              "HIGH CUT",
+              "20k",
+              1
+            ],
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "LOAD",
+        "FREEZE",
+        "—",
+        "TRIG"
+      ],
+      "cost": 5,
+      "order": [
+        "SPEED",
+        "GRAIN",
+        "SPRAY",
+        "PITCH",
+        "LEVEL",
+        "SMOOTH"
       ]
     },
     {

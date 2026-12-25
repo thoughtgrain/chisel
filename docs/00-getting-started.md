@@ -63,7 +63,7 @@ PAD BANK is the track button: A–D are the four tracks. Track 2 (□) is empty,
 
 ![SOUNDS AND ENGINES: KITS, BASSES (highlighted), LEADS, PADS and KEYS, with how many sounds each has](img/start-07-engine-list.png)
 
-The first lines are sounds by what they're for: kits, basses, leads, pads. Pick one of those and turning plays them. Below are the engines that make them, each with what it costs out of the DSP budget, and anything that wouldn't fit is greyed out. We'll start with an engine here, to see what one is.
+The first lines are sounds by what they're for: kits, basses, leads, pads. Pick one of those and turning plays them. Below are the engines that make them, and anything that wouldn't fit is greyed out. We'll start with an engine here, to see what one is.
 
 **Turn the ENCODER to LATTICE.**
 
@@ -115,7 +115,7 @@ This page is **ENVELOPE**, a note's loudness from start to finish. K1 picks what
 
 ![EFFECTS: the chain along the top, LATTICE on and the rest off, with GRAINS picked; B3 says TURN ON](img/start-15-effects.png)
 
-**EFFECTS** is the track's chain: the engine first, then GRAINS, RESONATOR, DRIVE and ECHO. The chain is along the top: a filled square is on, a hollow one off. They all start off. A track should sound like its engine until you decide otherwise, and switched-off effects cost nothing.
+**EFFECTS** is the track's chain: the engine first, then GRAINS, RESONATOR, DRIVE and ECHO. The chain is along the top: a filled square is on, a hollow one off. They all start off. A track should sound like its engine until you decide otherwise.
 
 **Turn the ENCODER to ECHO and press B3.**
 
@@ -283,7 +283,7 @@ The project, with its steps, scenes, tapes, song, effects and modulators, is sav
 
 ## Where next
 
-- [A whole track](16-a-whole-track.md) is a song from an empty project to the finished recording, with audio at each stage.
+- [A whole track](16-a-whole-track.md) is a song from an empty project to the finished recording, with audio at each stage. [BREAK-IN](19-break-in.md) is a loud one, built on the slicers.
 - [Navigation](04-navigation.md) has every screen in full: the arp, GEN, Flex Beat, recording, MIDI and the settings pages.
 - [Hardware and labels](02-hardware.md) maps every printed label, SHIFT jobs included.
 - [Write a synth](14-tutorial-synth.md) or [an effect](15-tutorial-effect.md) of your own. No experience needed.

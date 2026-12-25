@@ -30,6 +30,7 @@ The pads play the track.
 | SLICER | The pieces in order, every fourth one mid. A dark pad has no piece |
 | SHUFFLE | Hold one to stick on that piece, lean to stutter faster |
 | MOSAIC | Dark to bright, or however SORT says |
+| CRUMBS | The pieces in order. Hold one, and lean to scatter it |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 | EMPTY | All white: any of them picks a sound |
 

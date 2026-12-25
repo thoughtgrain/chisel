@@ -49,6 +49,17 @@ struct Rng {
   float bi() { return uni() * 2.0f - 1.0f; }                                       // [-1,1)
 };
 
+// Wandering about slowly: it picks somewhere to go, eases over there, and picks again. A random step
+// at every sample does wander too, but all those little jumps are noise, and they end up on the note.
+struct Wander {
+  float every = 0.5f;  // seconds, more or less
+  float from = 0, to = 0, at = 1, rate = 0;
+  float tick(Rng& rng) {
+    if ((at += rate) >= 1) { at = 0; from = to; to = rng.bi(); rate = 1.0f / (kSr * every * (0.6f + 0.8f * rng.uni())); }
+    return from + (to - from) * at * at * (3 - 2 * at);
+  }
+};
+
 struct OnePole {  // lowpass; hp() is input minus lowpass
   float z = 0, a = 0;
   void set_hz(float hz) { a = std::exp(-kTwoPi * clampf(hz, 1.0f, 20000.0f) / kSr); }

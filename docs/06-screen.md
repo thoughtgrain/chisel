@@ -64,7 +64,7 @@ ENVELOPE's picture has the sound itself behind the line: faint is the whole of i
 
 ## The chain
 
-Hold a slot in EFFECTS and the picture becomes the chain, as a row of boxes with this one inverted, so a move can be aimed. The list of effects shows what each costs on the right, and greys out anything that won't fit in what's left.
+Hold a slot in EFFECTS and the picture becomes the chain, as a row of boxes with this one inverted, so a move can be aimed. The list of effects greys out anything that won't fit in what's left.
 
 ## The help screen
 

@@ -303,6 +303,5 @@ second GLITCH
 | Samples | No fixed number: as many as fit in memory |
 | `delay` | 8 |
 | `glitch`, `reverb` | 2 of each |
-| Cost | Worked out from the file and shown in the list, like every other device. Fewer `voices` is the quickest way to bring it down |
 
 The code that reads these files is in [`firmware/src/modules`](../firmware/src/modules): `compile.cpp` turns text into operations, and `run.cpp` plays them.

@@ -99,7 +99,7 @@ inline constexpr ParamSpec kParams_slicer[] = {
   {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 4},
   {"FILL", Unit::Enum, 0, 2, 0, kEnum9, 3, 5},
   {"ATTACK", Unit::Ms, 0.0f, 500.0f, 0.0f, nullptr, 0, 6},
-  {"FADE", Unit::Ms, 1.0f, 2000.0f, 20.0f, nullptr, 0, 7},
+  {"SMOOTH", Unit::Ms, 1.0f, 2000.0f, 8.0f, nullptr, 0, 7},
   {"CHOKE", Unit::Enum, 0, 1, 0, kEnum10, 2, 8},
   {"REVERSE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 9},
   {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 10},
@@ -113,7 +113,7 @@ inline constexpr ParamSpec kParams_slicer[] = {
 };
 inline constexpr const char* kEnum11[] = {"8", "16", "32"};
 inline constexpr const char* kEnum12[] = {"AUTO", "1", "2", "4", "8"};
-inline constexpr const char* kEnum13[] = {"OFF", "BEAT 1", "BEATS", "1 + 3"};
+inline constexpr const char* kEnum13[] = {"OFF", "FIRST", "BEATS", "1+3"};
 inline constexpr const char* kEnum14[] = {"1", "2", "4", "8", "NEVER"};
 inline constexpr ParamSpec kParams_shuffle[] = {
   {"SWAP", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 0},
@@ -129,7 +129,7 @@ inline constexpr ParamSpec kParams_shuffle[] = {
   {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 10},
   {"DROP", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 11},
   {"FILL", Unit::Enum, 0, 2, 1, kEnum9, 3, 12},
-  {"FADE", Unit::Ms, 1.0f, 500.0f, 10.0f, nullptr, 0, 13},
+  {"SMOOTH", Unit::Ms, 1.0f, 500.0f, 8.0f, nullptr, 0, 13},
   {"EQ LOW", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 90},
   {"EQ MID", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 91},
   {"EQ HIGH", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 92},
@@ -152,6 +152,31 @@ inline constexpr ParamSpec kParams_mosaic[] = {
   {"ATTACK", Unit::Ms, 0.0f, 2000.0f, 2.0f, nullptr, 0, 10},
   {"FADE", Unit::Ms, 1.0f, 5000.0f, 60.0f, nullptr, 0, 11},
   {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 12},
+  {"EQ LOW", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 90},
+  {"EQ MID", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 91},
+  {"EQ HIGH", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 92},
+  {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 20.0f, nullptr, 0, 93},
+  {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
+  {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
+};
+inline constexpr ParamSpec kParams_crumbs[] = {
+  {"SPEED", Unit::Bip, -200.0f, 200.0f, 50.0f, nullptr, 0, 0},
+  {"GRAIN", Unit::Ms, 5.0f, 500.0f, 80.0f, nullptr, 0, 1},
+  {"SPRAY", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 2},
+  {"PITCH", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 3},
+  {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 4},
+  {"SMOOTH", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 5},
+  {"AT ONCE", Unit::Int, 1.0f, 8.0f, 4.0f, nullptr, 0, 6},
+  {"DRIFT", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 7},
+  {"SLICES", Unit::Enum, 0, 5, 0, kEnum7, 6, 8},
+  {"SENSE", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 9},
+  {"PLAY", Unit::Enum, 0, 2, 1, kEnum8, 3, 10},
+  {"REVERSE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 11},
+  {"WIDTH", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 12},
+  {"ATTACK", Unit::Ms, 0.0f, 2000.0f, 0.0f, nullptr, 0, 13},
+  {"FADE", Unit::Ms, 1.0f, 5000.0f, 120.0f, nullptr, 0, 14},
+  {"VELOCITY", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 15},
+  {"STRAY", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 16},
   {"EQ LOW", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 90},
   {"EQ MID", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 91},
   {"EQ HIGH", Unit::Db, -12.0f, 12.0f, 0.0f, nullptr, 0, 92},
@@ -562,6 +587,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"slicer", "SLICER", DeviceKind::Source, 3, 3, kParams_slicer, 18, {"LOAD", "REVERSE", "\u2014", "TRIG"}, "slices"},
   {"shuffle", "SHUFFLE", DeviceKind::Source, 3, 3, kParams_shuffle, 20, {"LOAD", "NEW SEED", "AS IT WAS", "TRIG"}, "slices"},
   {"mosaic", "MOSAIC", DeviceKind::Source, 4, 3, kParams_mosaic, 19, {"LOAD", "\u2014", "\u2014", "TRIG"}, "slices"},
+  {"crumbs", "CRUMBS", DeviceKind::Source, 5, 4, kParams_crumbs, 23, {"LOAD", "FREEZE", "\u2014", "TRIG"}, "slices"},
   {"strike", "STRIKE", DeviceKind::Source, 4, 3, kParams_strike, 22, {"VOICE", "STEP", "FILL", "TRIG"}, "voices"},
   {"lattice", "LATTICE", DeviceKind::Source, 5, 4, kParams_lattice, 24, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
   {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 4, kParams_wavetable, 24, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
@@ -595,7 +621,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"reverb", "REVERB", DeviceKind::Insert, 3, 1, kParams_reverb, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"ambient", "AMBIENT", DeviceKind::Insert, 4, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
-inline constexpr int kDeviceCount = 39;
+inline constexpr int kDeviceCount = 40;
 inline constexpr const char* kDefaultLanes[4][7] = {
   {"strike", "grains", "resonator", "drive", "echo", "", ""},
   {"empty", "grains", "resonator", "drive", "echo", "", ""},

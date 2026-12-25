@@ -4,6 +4,8 @@
 
 I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song. Every press is here, in order, and every screen is what I saw.
 
+There's [a techno one](19-break-in.md) too, if you'd rather have it loud.
+
 This is the second song I've made this way. The first had something happening on every step, and I could hear each feature but not much music. This one is slow and has room in it: the bass leads, the drums are played with held and leaned-on pads, and everything else stays out of their way.
 
 [Listen: the whole song, 1:53](audio/track-whole-song.mp3)
@@ -107,11 +109,11 @@ I placed the short ones by looking at the drum pattern. Kick and bass land toget
 
 ### How to make a bass stand out
 
-Turning it up is the obvious way, and it mostly makes everything else sound small. What I hear as "the bass" on small speakers is its middle, not its bottom. So on its **EQ** I raised 800 Hz by 4 dB.
+Turning it up is the obvious way, and it mostly makes everything else sound small. What I hear as "the bass" on small speakers is its middle, not its bottom. So on its **EQ** I raised 800 Hz by 2 dB, and cut everything above 2 kHz, where a bass is only fizz.
 
 ![The bass's EQ, raised around 800 Hz](img/track-bass-eq.png)
 
-Then **KNOB FX**, over to DRIVE, and **SHIFT + B3** for its presets. BASS GRIT adds harmonics above the note and keeps some of the clean bass underneath. There's no echo or reverb on it. The keys and strings will have both, and being dry next to them puts it right at the front.
+Then **KNOB FX**, over to DRIVE, and **SHIFT + B3** for its presets. BASS GRIT adds harmonics above the note and keeps some of the clean bass underneath. It comes with DRIVE at 40, and I turned it down to 12. A little grit helps you hear the note. A lot is all you hear. There's no echo or reverb on it. The keys and strings will have both, and being dry next to them puts it right at the front.
 
 ![The presets for DRIVE, with BASS GRIT highlighted](img/track-drive-presets.png)
 
@@ -272,7 +274,7 @@ In SCENES, **B1 is SONG**. K1 is how many bars, and I tap the scenes in order: 3
 
 [Listen: the whole song again](audio/track-whole-song.mp3)
 
-It took 312 presses, which includes every note.
+It took 314 presses, which includes every note.
 
 ## What I found on the way
 

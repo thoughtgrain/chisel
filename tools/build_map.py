@@ -100,7 +100,7 @@ DEVICES = [
      "what": "Cuts a sample at its hits, or into equal pieces, and puts them on the pads in order. Each piece plays at its own speed, whatever the tempo, and FILL covers the gaps a slower song leaves.",
      "visual": "slices",
      "pages": [page([("SLICES", "HITS", 0), ("SENSE", "70", .7), ("PITCH", "+0", .5), ("PLAY", "SLICE", 0)],
-                    [("LEVEL", "0.0", .8), ("FILL", "OFF", 0), ("ATTACK", "0", 0), ("FADE", "20", .2)]),
+                    [("LEVEL", "0.0", .8), ("FILL", "OFF", 0), ("ATTACK", "0", 0), ("SMOOTH", "8", .2)]),
                page([("CHOKE", "ONE", 0), ("REVERSE", "0", 0), ("VELOCITY", "50", .5), ("MOVE", "+0", .5)])],
      "actions": ["LOAD", "REVERSE", "—", "TRIG"]},
     {"id": "shuffle", "slot": "source", "name": "SHUFFLE", "kind": "instrument",
@@ -108,8 +108,8 @@ DEVICES = [
      "visual": "slices",
      "pages": [page([("SWAP", "30", .3), ("REPEAT", "15", .15), ("REVERSE", "10", .1), ("SKIP", "5", .05)],
                     [("LEVEL", "0.0", .8), ("SEED", "1", 0), ("PIECES", "16", .5), ("BARS", "AUTO", 0)]),
-               page([("KEEP", "BEAT 1", .3), ("EVERY", "4", .5), ("PITCH", "+0", .5), ("DROP", "0", 0)],
-                    [("FILL", "RING", .3), ("FADE", "10", .1), None, None])],
+               page([("KEEP", "FIRST", .3), ("EVERY", "4", .5), ("PITCH", "+0", .5), ("DROP", "0", 0)],
+                    [("FILL", "RING", .3), ("SMOOTH", "8", .1), None, None])],
      "actions": ["LOAD", "NEW SEED", "AS IT WAS", "TRIG"]},
     {"id": "mosaic", "slot": "source", "name": "MOSAIC", "kind": "instrument",
      "what": "Cuts a sample into pieces and sorts them, so the pads run from the darkest piece to the brightest, or the quietest to the loudest. Hold one and it keeps finding others like it: a texture made out of any recording.",
@@ -119,6 +119,15 @@ DEVICES = [
                page([("SENSE", "70", .7), ("WIDTH", "60", .6), ("ATTACK", "2", 0), ("FADE", "60", .4)],
                     [("VELOCITY", "50", .5), None, None, None])],
      "actions": ["LOAD", "—", "—", "TRIG"]},
+    {"id": "crumbs", "slot": "source", "name": "CRUMBS", "kind": "instrument",
+     "what": "A granular slicer: each pad is a piece, played as a stream of tiny grains, so how long it lasts and how high it sounds are separate. Slow a snare to a crawl, freeze it, run it backwards, or let the grains stray into the pieces beside it.",
+     "visual": "slices",
+     "pages": [page([("SPEED", "+50", .625), ("GRAIN", "80", .2), ("SPRAY", "10", .1), ("PITCH", "+0", .5)],
+                    [("LEVEL", "0.0", .8), ("SMOOTH", "60", .6), ("AT ONCE", "4", .4), ("DRIFT", "0", 0)]),
+               page([("SLICES", "HITS", 0), ("SENSE", "70", .7), ("PLAY", "HELD", .5), ("REVERSE", "0", 0)],
+                    [("WIDTH", "30", .3), ("ATTACK", "0", 0), ("FADE", "120", .3), ("VELOCITY", "50", .5)]),
+               page([("STRAY", "0", 0), None, None, None], [None, None, None, None])],
+     "actions": ["LOAD", "FREEZE", "—", "TRIG"]},
     {"id": "strike", "slot": "source", "name": "STRIKE", "kind": "instrument",
      "what": "An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL and APX; the pages after it add TONE and SNAP, then the whole kit, where APX ALL offsets every voice at once. Program it from the pads in Keys or Step edit.",
      "visual": "voices",
@@ -314,7 +323,7 @@ EFFECTS = [
 
 # Estimated cost of each source and core device, in percent of the DSP
 # budget. Placeholders until profiled on hardware; a bypassed device costs 0.
-COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "slicer": 3, "shuffle": 3, "mosaic": 4, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
+COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "slicer": 3, "shuffle": 3, "mosaic": 4, "crumbs": 5, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
          "grains": 7, "resonator": 5, "drive": 2, "echo": 3}
 for d in DEVICES:
     d["cost"] = COSTS[d["id"]]
@@ -337,6 +346,7 @@ ORDER = {
     "slicer": ["SLICES", "SENSE", "PITCH", "PLAY", "LEVEL", "FILL"],
     "shuffle": ["SWAP", "REPEAT", "REVERSE", "SKIP", "LEVEL", "SEED"],
     "mosaic": ["SORT", "SPREAD", "RATE", "SIZE", "LEVEL", "PITCH"],
+    "crumbs": ["SPEED", "GRAIN", "SPRAY", "PITCH", "LEVEL", "SMOOTH"],
     "strike": ["VOICE", "MODEL", "TUNE", "DECAY", "LEVEL", "APX", "TONE", "SNAP"],
     "lattice": ["MODEL", "TIMBRE", "COLOR", "MORPH", "LEVEL", "APX"],
     "wavetable": ["TABLE A", "POS A", "TABLE B", "POS B", "LEVEL", "APX", "BLEND"],
@@ -550,8 +560,6 @@ def devices_chapter():
            "Settings are shown six at a time, as on the screen: **K1–K3** turn the top three and **SHIFT + K1–K3** the bottom three. "
            "**B1/B2** or the **ENCODER** turn pages. Values are what a new one starts at. Engines that play notes have "
            "[LEAN, 2ND and TOUCH](04-navigation.md#sound--sample) after these.", "",
-           "**Cost** is each device's estimated share of the DSP budget, in percent. They're estimates until they've been measured on a unit: "
-           "**MEASURE DSP** in the MENU does that and writes the real ones to the card. A bypassed device costs nothing.", "",
            "Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. The core effects can be moved and bypassed, and up to two "
            "[insert effects](#effects-library) can go anywhere after the source. The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) "
            "are covered in depth in [Instruments](08-instruments.md).", ""]
@@ -560,15 +568,15 @@ def devices_chapter():
         if d["slot"] != cur:
             cur = d["slot"]
             out += [f"## {SLOT_NAMES[cur]}", ""]
-        out += [f"### {d['name']}", "", d["what"], "", f"**Cost:** {d['cost']}%", ""]
+        out += [f"### {d['name']}", "", d["what"], ""]
         out += _page_rows(d)
         acts = " · ".join(f"{g} {a}" for g, a in zip(ACTION_GLYPHS, d["actions"]))
         out += ["", f"**Action pads:** {acts}", ""]
     out += ["## Effects library", "",
             "Up to two of these per track, anywhere after the source. Effects written as `.efx` files join the same list ([how](13-modules.md)).", "",
-            "| Effect | Group | Cost | What it does |", "| --- | --- | --- | --- |"]
+            "| Effect | Group | What it does |", "| --- | --- | --- |"]
     for e in EFFECTS:
-        out.append(f"| [{e['name']}](#{e['name'].lower().replace(' ', '-')}) | {e['group']} | {e['cost']}% | {e['what']} |")
+        out.append(f"| [{e['name']}](#{e['name'].lower().replace(' ', '-')}) | {e['group']} | {e['what']} |")
     out.append("")
     group = None
     for e in EFFECTS:

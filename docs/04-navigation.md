@@ -105,7 +105,7 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 | LATTICE, WAVETABLE, SWARM | The scale from ROOT, or every degree of the tuning until you pick one |
 | SAMPLER | A minor scale (or the one picked in 16 LEVELS), or slices with CHOP |
 | STRETCH | Slices with CHOP |
-| SLICER, SHUFFLE, MOSAIC | [The sample, in pieces](08-instruments.md#slicer-shuffle-and-mosaic) |
+| SLICER, SHUFFLE, MOSAIC, CRUMBS | [The sample, in pieces](08-instruments.md#slicer-shuffle-mosaic-and-crumbs) |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
 Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever you were in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where you can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE); on an engine with nothing to loop it opens RECORD, where LOOP again presses to tape. SHIFT + SAMPLE is **INPUT CONFIG** (below).
@@ -122,7 +122,7 @@ It's part of the sound, so it goes onto the tape with a press, and it's saved in
 
 **Your own tunings and wavetables.** MENU → YOUR TUNINGS and YOUR WAVETABLES load a file from the card into USER, for the synths ([how](08-instruments.md#tuning-tables)).
 
-**Finding a sound.** B3 on SOUND starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS and MALLETS, from every engine at once, with the engine's name on the right. The engines themselves are under those. It's this way round because you know you want a bass long before you know what should make it. Turning plays each one, a push keeps it (and its engine), and B1 goes back to what you had.
+**Finding a sound.** B3 on SOUND starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS, MALLETS, BREAKS and TEXTURES, from every engine at once, with the engine's name on the right. The engines themselves are under those. It's this way round because you know you want a bass long before you know what should make it. Turning plays each one, a push keeps it (and its engine), and B1 goes back to what you had.
 
 **Presets.** SHIFT + B3 lists only this engine's sounds: 28 to 32 built in, the everyday ones first, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound you had. The first line, SAVE THIS SOUND, writes a small text file to `MAGPIE/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
 
@@ -264,7 +264,7 @@ The track's chain. The pads keep playing the sound, so you hear what you turn. *
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until you switch on what you want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
+B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until you switch on what you want. The list greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
 
 Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
 
@@ -448,6 +448,7 @@ Every track has a **tape**: a loop that plays beside its engine, before the effe
 | **B2 LIFT**, or SHIFT + − | The last layer comes off, and its steps go back |
 | **ERASE + B2** | Wipes the tape (B2 brings it back) |
 | **SHIFT + B3 TO KIT** | [Cuts the loop](#tape-to-kit) at its hits, onto STRIKE's drums |
+| **SAMPLE, B3** and a slicer | Moves the loop into [SLICER, SHUFFLE, MOSAIC or CRUMBS](08-instruments.md#slicer-shuffle-mosaic-and-crumbs) |
 | K2 BARS | AUTO, 1, 2, 4 or 8 |
 | K3 TAPE | Its level, down to OFF |
 
@@ -545,7 +546,7 @@ The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port 
 | SAMPLER | The note as played; 60 is the sample's own pitch |
 | LATTICE, WAVETABLE, SWARM | 60 is the root; one degree of the tuning per semitone, so a normal keyboard plays 19-EDO with no setup |
 | STREAM, LOOPER | 36–51 are the 16 slices |
-| SLICER, SHUFFLE, MOSAIC | 36 up are the pieces, in the order they're on the pads |
+| SLICER, SHUFFLE, MOSAIC, CRUMBS | 36 up are the pieces, in the order they're on the pads |
 | SAMPLER, STRETCH with CHOP | 36 up are the slices |
 
 Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, works like leaning on the pad (TOUCH), and how long a key is held counts too.
@@ -621,7 +622,7 @@ MAIN VOLUME isn't in the file, because that's for your headphones. There's no ei
 
 ### Sound to file
 
-**MENU → SOUND TO FILE** turns a track's synth, with its effects, into one sampled instrument. A sound with a heavy chain might cost a third of the DSP. As a file it's about 7%, so you can use it again without paying for the chain.
+**MENU → SOUND TO FILE** turns a track's synth, with its effects, into one sampled instrument. A sound with a heavy chain can take up a third of the DSP. As a file it's far lighter, so you can use it again and still have room.
 
 It plays the sound at eleven pitches on a second engine you don't hear, while everything else goes on, then writes two files: a recording in `MAGPIE/samples/SOUNDS`, and a short [text file](13-modules.md#a-synth-that-brings-its-own-sample) in `MAGPIE/modules` that plays it. It's called LATTICE-1 or whatever comes next, and it's at the end of the list of engines. The track you made it from isn't touched.
 

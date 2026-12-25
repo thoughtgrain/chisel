@@ -1,0 +1,157 @@
+# SLICER: a break on the pads. Your sample stays: these are only how it's cut and played.
+from SLICER
+
+# Ready to play
+name CLEAN BREAK
+is BREAK
+set PLAY SLICE
+set SENSE 70
+set SMOOTH 20
+set VELOCITY 50
+
+name TIGHT AND DRY
+is BREAK
+set PLAY SLICE
+set ATTACK 0
+set SMOOTH 5
+set HIGH CUT 9000
+set LOW CUT 60
+set EQ MID 2
+set SLICES 16
+
+name HELD CHOPS
+is BREAK
+set SLICES 16
+set PLAY HELD
+set SMOOTH 60
+set VELOCITY 70
+
+name BIG CHOPS
+is BREAK
+set SLICES 4
+set PLAY SLICE
+set SMOOTH 40
+
+name HALF BEATS
+is BREAK
+set SLICES 8
+set PLAY HELD
+set SMOOTH 30
+
+name THIRTY-SECONDS
+is BREAK
+set SLICES 32
+set PLAY SLICE
+set SMOOTH 8
+set VELOCITY 80
+
+name ONLY THE LOUD ONES
+is BREAK
+set SLICES HITS
+set SENSE 35
+set PLAY SLICE
+set SMOOTH 60
+
+# For when the song is slower than the loop
+name SLOWED, WITH TAILS
+is BREAK
+set FILL RING
+set PLAY SLICE
+set SMOOTH 150
+set PITCH -2
+
+name FROM HERE ON
+is BREAK
+set PLAY ON
+set SMOOTH 80
+
+# Pitched
+name DOWN A FIFTH
+is BREAK
+set PITCH -7
+set FILL RING
+set SMOOTH 120
+set EQ LOW 2
+
+name HALF SPEED DUST
+is BREAK
+set PITCH -12
+set FILL RING
+set SMOOTH 200
+set HIGH CUT 5000
+set EQ LOW 3
+
+name JUNGLE
+is BREAK
+set PITCH 5
+set SENSE 80
+set SMOOTH 10
+set EQ HIGH 2
+set LOW CUT 90
+
+name TOY DRUMS
+is BREAK
+set PITCH 12
+set SMOOTH 12
+set LOW CUT 200
+
+# Colour
+name OLD SAMPLER
+is BREAK
+set PITCH -3
+set HIGH CUT 4500
+set EQ MID 3
+set MID HZ 900
+set SMOOTH 25
+
+name LOW END ONLY
+is BREAK
+set HIGH CUT 1000
+set EQ LOW 5
+set LEVEL 2
+set SMOOTH 80
+
+name AIR AND HATS
+is BREAK
+set LOW CUT 1000
+set EQ HIGH 5
+set LEVEL 3
+set SMOOTH 15
+
+# Odd
+name INSIDE OUT
+is BREAK
+set REVERSE 100
+set ATTACK 5
+set SMOOTH 40
+
+name SOMETIMES BACKWARDS
+is BREAK
+set REVERSE 30
+set SENSE 80
+set SMOOTH 30
+
+name ALL AT ONCE
+is BREAK
+set CHOKE OFF
+set FILL RING
+set SMOOTH 400
+set LEVEL -4
+
+name HELD TONES
+is TEXTURE
+set PLAY HELD
+set FILL LOOP
+set SLICES 64
+set ATTACK 20
+set SMOOTH 300
+set LEVEL -2
+
+name SWELLS
+is TEXTURE
+set PLAY SLICE
+set ATTACK 120
+set FILL RING
+set SMOOTH 300
+set REVERSE 50
+set SLICES 8
