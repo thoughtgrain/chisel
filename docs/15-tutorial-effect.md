@@ -6,7 +6,7 @@ You'll meet some ideas that are in every programming language too, and I'll give
 
 ## Setup
 
-1. Open the [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) in a web browser.
+1. Open the [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) in a web browser.
 2. Press **Start sound**, at the top right, then the **PLAY** button on the instrument. A beat starts. That's what we'll be changing.
 3. Scroll down to **Write your own**.
 4. Clear the box, and set the file name to `mine.efx`. (`.efx` is short for effects.)

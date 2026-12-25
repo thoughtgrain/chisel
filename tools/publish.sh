@@ -13,9 +13,7 @@ cp -r site/dist spec
 mkdir play listen
 cp firmware/build/web/index.html firmware/build/web/magpie.wasm firmware/build/web/wasi.js play/
 cp firmware/web/listen/index.html listen/
-# A browser that kept a page from before the new name still asks for these.
-sed 's/"magpie":/"chisel":/; s/"shiftMagpie":/"shiftChisel":/' docs/data/magpie-map.json > docs/data/chisel-map.json
-cp play/magpie.wasm play/chisel.wasm
+rm -f docs/data/chisel-map.json  # from before the new name
 chmod 644 play/* listen/*
 # A new address for the script, the styles and the magpie whenever they change, so a saved copy is
 # never used with a newer page.

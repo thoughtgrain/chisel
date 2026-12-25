@@ -32,7 +32,7 @@ To leave, hold SHIFT + STOP for a second, or pick BACK TO AKAI'S OS in the MENU.
 
 ## Hear the screen
 
-MAGPIE says what's on its screen over USB MIDI. Open [this page](https://thoughtgrain.github.io/chisel/listen/) in Chrome, Edge or Firefox, connect the unit, and press Connect. The page is `web/listen/`, and [Accessibility](../docs/09-accessibility.md#hearing-the-screen) has the details.
+MAGPIE says what's on its screen over USB MIDI. Open [this page](https://thoughtgrain.github.io/magpie/listen/) in Chrome, Edge or Firefox, connect the unit, and press Connect. The page is `web/listen/`, and [Accessibility](../docs/09-accessibility.md#hearing-the-screen) has the details.
 
 ## Build
 

@@ -52,7 +52,7 @@ The monochrome screen helps here: with no color on screen, nothing can depend on
 The MPC Sample has no screen reader, so MAGPIE says what's on its screen itself.
 
 1. Connect the unit to a computer with a USB cable.
-2. Open [Hear MAGPIE's screen](https://thoughtgrain.github.io/chisel/listen/) in Chrome, Edge or Firefox, press Connect, and allow MIDI.
+2. Open [Hear MAGPIE's screen](https://thoughtgrain.github.io/magpie/listen/) in Chrome, Edge or Firefox, press Connect, and allow MIDI.
 3. Turn a knob. You'll hear its name and value.
 
 Pressing Connect is what turns it on, and MAGPIE remembers it. That matters: a setting you can only find on the screen is no use to someone who can't see the screen. (It's also in MENU → TEXT AND TOUCH, as SCREEN READER.)
@@ -63,7 +63,7 @@ Pressing Connect is what turns it on, and MAGPIE remembers it. That matters: a s
 
 **How it travels.** The words go as MIDI SysEx, `F0 7D 43 48 01 text F7`, so any program that can receive MIDI could use them, and nothing goes over the internet. The code is in `src/ui/speak.cpp`.
 
-The [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) does the same without a unit. I've tested it there and against a stand-in for the unit; it hasn't been tried on a real one, or by enough people who'd rely on it. If that's you, I'd like to know what it gets wrong.
+The [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) does the same without a unit. I've tested it there and against a stand-in for the unit; it hasn't been tried on a real one, or by enough people who'd rely on it. If that's you, I'd like to know what it gets wrong.
 
 ## Photosensitivity
 
