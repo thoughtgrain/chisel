@@ -805,7 +805,7 @@ float Strike::voice_sample(int vx, Voice& vc) {
       float body = osc(vc.ph1, f * (1.0f + 0.5f * snap * std::exp(-t * 60.0f))) + 0.5f * osc(vc.ph2, f * (m == 1 ? 1.59f : 1.47f));
       vc.svf.set(lerp(1500.0f, 7000.0f, tone), 0.8f);
       vc.svf.tick(vc.rng.bi());
-      float noise = (vx == 1 && m != 1) ? (m == 2 ? vc.svf.hp : vc.svf.bp) : 0.0f;
+      float noise = vx != 1 ? 0.0f : m == 2 ? vc.svf.hp : m == 1 ? (vc.svf.bp + 0.25f * vc.svf.hp) * std::min(1.0f, t * 700.0f) : vc.svf.bp;  // MODAL: the head, then the wires under it
       if (vx == 2 && m == 2) body = osc(vc.ph1, f * 2.0f * (1.0f + std::exp(-t * 30.0f)));  // CONGA
       float brush = (vx == 1 && m == 3) ? std::min(1.0f, t * 40.0f) : 1.0f;
       y = (body * (1.0f - tone * 0.6f) * std::exp(-t / std::max(0.005f, dec * 0.6f)) + noise * snap * 1.2f * amp) * brush;

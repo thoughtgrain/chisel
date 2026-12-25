@@ -82,6 +82,7 @@ void App::open_steps(bool edit) {
     pos_ = from == View::Effects && !mod_edit_ ? std::clamp(was_pos, 0, static_cast<int>(e_.track(t_).lane.size()) - 1) : 0;
   }
   if (auto* st = dynamic_cast<dsp::Strike*>(e_.track(t_).source())) strike_row_ = st->selected();  // the drum I was just playing
+  if (auto* d = dev(); d && page(d) >= dev_pages(d)) page_[page_key(d)] = 0;  // from TOUCH, 2ND or LEAN, which aren't here: the sound's first page
   step_sel_ = std::clamp(step_sel_, 0, std::max(0, e_.track(t_).pattern.length - 1));
   step_page_ = step_sel_ / engine::kPageSteps;
   for (auto& k : knob_) k = Pickup{};
@@ -171,6 +172,7 @@ void App::write_down() {  // engine lock held
       auto& st = pat.rows[static_cast<size_t>(note % 8)][static_cast<size_t>(idx)];
       put(st, write_hits_[static_cast<size_t>(note)]);
       st.accent = note >= 8;
+      if (len > 1) st.span = len;  // held: a roll, a choke, a bend
       ++n;
     }
     if (n > 1) what = std::to_string(n) + " DRUMS";

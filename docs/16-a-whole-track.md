@@ -1,250 +1,268 @@
 # 16 · A whole track, start to finish
 
-I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song: drums, bass, lead and pads, one per track, with sequencing, modulation, EQ, tape, grains, scenes, GEN and the arp. Every press is here, in order, and every screen is what I saw.
+I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song. Every press is here, in order, and every screen is what I saw.
 
-Here's where it ends up. The beat for four bars, a breakdown for four, the beat again with more on top, and a short ending:
+This is the second song I've made this way. The first had something happening on every step, and I could hear each feature but not much music. This one is slow and has room in it: the bass leads, the drums are played with held and leaned-on pads, and everything else stays out of their way.
 
-[Listen: the whole song, 38 seconds](audio/track-whole-song.mp3)
-
-It also turned up a lot of things that were wrong. They're fixed, and [listed at the end](#what-i-found-on-the-way).
+[Listen: the whole song, 1:53](audio/track-whole-song.mp3)
 
 > **How this was made.** I played it in the simulator, which runs the same code as the unit, with real press lengths and knobs that move a click at a time. The sound is the firmware's own output with nothing added. `make journey` plays it all again and remakes these pictures and recordings, so if I break the path from a sound to a song, I find out.
 
-The shape of it is the same on every track: **SOUND** to pick and shape it, **STEPS** to write it, **EFFECTS** to place it. That's SAMPLE, SEQ and KNOB FX. After that it's **tape** to keep it and free the track, and **scenes** to make it a song.
+## The plan
+
+F sharp minor, 78 bpm, four bars to a phrase. I decided three things before I touched a pad, because they're what keep it open:
+
+- **The bass carries the harmony.** It goes F♯, D, B, E. The keys play the same four notes the whole way through, and sound different each time because the bass has moved under them.
+- **Every sound gets its own place.** Some of that is EQ, some is left and right, and most of it is *when*. If two things want the same beat, one of them moves or goes.
+- **The song changes by adding and taking away.** I make the fullest section first, then copy it and remove things. That way I only have to get one mix right.
+
+| Part | Bars | What's playing | Scene |
+|---|---|---|---|
+| Intro | 4 | Keys alone | 3 |
+| Verse | 8 | Keys, bass, drums | 2 |
+| Chorus | 8 | All of it, with strings | 1 |
+| Break | 4 | Grains on the keys, and one bass note a bar | 4 |
+| Peak | 8 | All of it, plus hand drums and an arp | 5 |
+| Outro | 4 | Keys alone | 3 |
+
+The way round MAGPIE is the same on every track: **SOUND** to pick and shape it, **STEPS** to write it, **EFFECTS** to place it. That's SAMPLE, SEQ and KNOB FX.
 
 ## 1. A clean project
 
-**Hold ERASE and press SEQ** to clear the starting beat. Then **hold TAP TEMPO and turn the ENCODER** to 96.
+**Hold ERASE and press SEQ** to clear the starting beat. Then **hold TAP TEMPO and turn the ENCODER** to 78.
 
 ![SOUND on track 1, STRIKE, with a message saying track 1's steps were cleared and SHIFT and minus undoes it](img/track-clean.png)
 
-I start with a drum synth on track 1 and three empty tracks. Empty tracks cost nothing, so I add sounds as I need them.
+## 2. Drums, played with my hands
 
-## 2. Drums, on STRIKE
+**B3, then KITS,** and ACOUSTIC KIT. Turning the ENCODER plays each kit, and pushing it keeps the one I'm on.
 
-**B3, then KITS.** The list begins with what a sound is *for*, because I know I want drums before I know which engine makes them. Turning plays each one, and pushing the ENCODER keeps it. I took HIP HOP KIT.
+![The list of kits with ACOUSTIC KIT highlighted](img/track-kits.png)
 
-![The list of kits with HIP HOP KIT highlighted](img/track-kits.png)
+What I want from the drums here isn't many hits, it's hits that do something. On STRIKE a tap and a hold are two different sounds, as they would be on a real drum. **B1** goes to the TOUCH page, which says what each drum does when I hold it:
 
-**Hit pad 1** for the kick, then **SEQ**. Now the pads are sixteen steps, and a tap adds the drum I hit last. Kick on 1, 8 and 11.
+- **Kick:** the foot stays on it, so it stops short.
+- **Snare:** a press roll. Leaning makes it louder, letting off makes it fade.
+- **Tom:** my hand leans on the skin, and the pitch bends up.
 
-To change drum I don't leave the page: **hold SAMPLE and hit another**. Snare on 5 and 13. Closed hat on every odd step.
+![TOUCH for the snare while I'm holding it](img/track-snare-touch.png)
 
-![STEPS with a row for each drum: three kicks, two snares and eight hats](img/track-hats.png)
+### Write the hold, not only the hit
 
-The six knobs are still the drum's own sound. That's on purpose: I shape it while it's in the pattern, and don't have to keep going back.
+**SEQ**, then **+ twice** for 32 steps, then **SEQ RECORD** with the sequencer stopped. Now whatever I play goes into the current step when I let go. **Holding the pad and turning the ENCODER** sets how long it lasts, and how I lean while I'm holding is recorded with it.
 
-### Make it breathe
+The kick on step 12 is held for three steps. It's a short, stopped note between two open ones.
 
-Eight hats at the same volume sound like a sewing machine. **B3 twice** gives VALUES, one setting drawn across all the steps. It opens on velocity. I tapped every second hat and turned K2 down.
+![The kick held in STEPS while recording, with the message LASTS 3 STEPS](img/track-kick-held.png)
 
-![VALUES for velocity: eight bars, every second one much shorter](img/track-hat-velocity.png)
+Six steps into bar two there's a tom, three steps long, and I lean in as it rings. The pitch climbs, and that's the fill.
 
-### One step that's different
+![The tom held in STEPS, with the message LASTS 3 STEPS](img/track-tom-leaned.png)
 
-**Hold step 11 and turn K3.** Only that kick drops, by five semitones. The title says STEP 11, the setting gets a star, and a line under the grid shows the tuning on every step, so I can see where the odd one is later.
+The last four steps are the snare, held and pushed: a roll that swells into the next bar. One pad, one step.
 
-![Step 11 held, with TUNE at minus 5 and a line below the grid that dips on step 11](img/track-one-kick.png)
+![The snare held in STEPS, with the message LASTS 4 STEPS](img/track-roll.png)
+
+That's ten hits in two bars. The snare is on the third beat only, which makes 78 bpm feel like half of it, and leaves gaps long enough for the bass to talk in. The lines on the grid are the held ones.
+
+![The first bar in STEPS: a few hits, and a line after the held kick showing how long it lasts](img/track-drums.png)
 
 ### An EQ for each drum
 
-**SAMPLE**, then **B2** until it says EQ. Every sound has this page, and on STRIKE it's the drum I hit last that I'm changing.
+**SAMPLE**, then **B2** until it says EQ. It belongs to the drum I hit last. The kick gets 2 dB at the bottom and loses 4 around 440 Hz, where it sounded like a cardboard box.
 
-The kick gets 3 dB more at the bottom and loses 6 around 440 Hz, which is where it sounded like a cardboard box.
+![The kick's EQ: raised a little at the bottom, with a dip around 440 Hz](img/track-kick-eq.png)
 
-![The kick's EQ: raised at the bottom, with a dip around 440 Hz](img/track-kick-eq.png)
+I hit the hat and the same knobs are the hat's. LOW CUT up to 500 Hz, because a hat has no business down there, and the top up 4 dB. There are only three hats in the pattern, so they have to be heard.
 
-Then I hit the hat, and the same knobs are the hat's. LOW CUT up to about 400 Hz takes out the thump it doesn't need, so the kick has that space to itself.
-
-![The hat's EQ, with everything below 400 Hz cut](img/track-hat-eq.png)
-
-These are settings like any other, so they can be different on one step, or move with a modulator.
+![The hat's EQ: everything below 500 Hz cut, and the top raised](img/track-hat-eq.png)
 
 [Listen: the drums](audio/track-drums.mp3)
 
-### Press it to tape, and play over it
+## 3. The bass, which is the song
 
-This is what makes four tracks enough. **PLAY**, let it go round, and press **LOOP twice**. The bar I heard goes onto the track's tape. It keeps playing, and the steps come off the engine, so the engine's free again.
-
-![The tape on track 1: one bar, one layer, with the drums drawn along it](img/track-pressed.png)
-
-I didn't have to arm anything first. MAGPIE always keeps the last 32 seconds, so I press when I've heard something I like.
-
-Now the same track can be another sound. **B3, KITS,** HAND DRUMS, and a few congas and a shaker in the steps, with the first beat playing underneath.
-
-![STEPS with only the hand drums in it: four toms and three percussion hits](img/track-layer.png)
-
-**LOOP, LOOP** again, and that's layer 2. Two drum kits, one track. If I don't like it, **B2 LIFT** takes the last layer off and gives me its steps back.
-
-![The tape with two layers](img/track-tape.png)
-
-[Listen: two kits on one tape](audio/track-tape.mp3)
-
-## 3. Bass, on WAVETABLE
-
-**PAD BANK** goes to track 2. It's empty and says so. **SAMPLE**, tap any pad, **BASSES**, and I took SYNTH BASS.
+**PAD BANK + pad 2** for track 2. It's empty, so **SAMPLE** and any pad opens the list. **BASSES**, SYNTH BASS.
 
 ![The list of basses with SYNTH BASS highlighted, and the engine that makes each one on the right](img/track-basses.png)
 
-### Pick a key, once
+**16 LEVELS** makes the pads a scale. K1 to F♯, K2 to MINOR. Then **SHIFT + B3**, ALL TRACKS, so every synth I add later is in the same key and I can't hit a wrong note. **B1** takes it down an octave.
 
-**16 LEVELS** makes the pads a scale. K1 to F, K2 to LYDIAN: a major scale with its fourth raised, which is the note that makes it float.
+![16 LEVELS with ROOT at F sharp, SCALE at MINOR and the octave at minus 1](img/track-bass-octave.png)
 
-![16 LEVELS with ROOT at F and SCALE at LYDIAN, spelled out as 1 2 3 sharp 4 5 6 7](img/track-lydian.png)
+### Long note, short answer
 
-Then **SHIFT + B3**, ALL TRACKS. Every synth is in F Lydian now, and so is every synth I add later. I can't hit a wrong note on the next two tracks, which is most of why this went quickly.
+**SEQ**, **+** until there are 64 steps (four bars), and **SEQ RECORD**. Each bar has the same shape: a long low note on the first beat, held for five steps, then nothing, then two short ones that lead to the next bar. The nothing is where the snare is.
 
-### Write it a note at a time
+![Four rows of steps, a bar to a row: a long note at the start of each, and shorter ones after it](img/track-bass-written.png)
 
-**SEQ, then SEQ RECORD** with the sequencer stopped. The pads play notes, and each one goes into the current step when I let go. Turning the ENCODER while I hold a note makes it longer. Turning it with nothing held leaves a gap.
+I placed the short ones by looking at the drum pattern. Kick and bass land together on the first beat, and after that they take turns: the bass answers the snare, then stops for the held kick in one bar and for the roll in the next. Neither has to be loud to be heard.
 
-![Seven bass notes in the steps, with lines showing how long each one lasts](img/track-bass-written.png)
+### Movement, slowly
 
-Slow and stopped is how I write a bass line. If you'd rather play it in, press PLAY first and it records in time.
+**SHIFT + B2** is MAP. While it's on, turning a knob says how far a modulator should move it. I turned POS A, which is where in the wavetable the sound comes from, then **B3** to set the RATE to 2/1. It takes two bars to go round, so each long note has a slightly different colour, and I never hear it wobble.
 
-### Make it move
+![The modulator: a sine wave at a rate of 2/1, moving POS A by 50](img/track-bass-mod.png)
 
-**SAMPLE** to go back to the sound, then **SHIFT + B2** for MAP. While MAP is on, turning a knob doesn't set it, it says how far the modulator should move it. I turned K2, POS A, which is where in the wavetable the sound comes from. **B3** opens the modulator, and I set RATE to 1/2 so it takes half a bar to go round.
+### How to make a bass stand out
 
-![The modulator: a sine wave at a rate of one half, with SOUND POS A plus 87 as the thing it moves](img/track-set-up.png)
+Turning it up is the obvious way, and it mostly makes everything else sound small. What I hear as "the bass" on small speakers is its middle, not its bottom. So on its **EQ** I raised 800 Hz by 4 dB.
 
-Back on SOUND there's a small triangle on POS A. That's how I know something's moving it when I come back tomorrow.
+![The bass's EQ, raised around 800 Hz](img/track-bass-eq.png)
 
-### Dirt
-
-**KNOB FX.** The strip across the top is the chain, in order. The ENCODER picks an effect and **B3 turns it on**. I went one further: on DRIVE, **SHIFT + B3** lists its presets, and turning plays each one, off or on. BASS GRIT drives the low end and leaves some of the clean bass in.
+Then **KNOB FX**, over to DRIVE, and **SHIFT + B3** for its presets. BASS GRIT adds harmonics above the note and keeps some of the clean bass underneath. There's no echo or reverb on it. The keys and strings will have both, and being dry next to them puts it right at the front.
 
 ![The presets for DRIVE, with BASS GRIT highlighted](img/track-drive-presets.png)
 
-![EFFECTS with DRIVE selected and on, and its curve drawn below the chain](img/track-drive-on.png)
-
 [Listen: drums and bass](audio/track-bass.mp3)
 
-## 4. Lead, on WAVETABLE
+## 4. Keys that don't line up
 
-Track 3, **LEADS**, SQUARE LEAD. It's already in F Lydian.
+Track 3, **KEYS**, ELECTRIC PIANO. It's already in F♯ minor.
 
-I wanted a longer phrase than one bar, so in STEPS I pressed **+** (it asks), and **+** again for 32 steps. The second row is bar two.
+![The list of keys with ELECTRIC PIANO highlighted](img/track-keys.png)
 
-![Two rows of sixteen steps, starting at 1 and 17, with the lead's notes in them](img/track-lead-steps.png)
+I wrote four notes going down: C♯, A, G♯, E. Then I made the pattern **20 steps long**. That's **B3** for the step's own settings, **B2** for the second page, and **SHIFT + K1**.
+
+![The keys' settings with STEPS at 20: four notes, then dots where the pattern has ended](img/track-keys-twenty.png)
+
+Twenty steps is five beats, and everything else counts in fours. So the figure starts one beat later in every bar and only meets the first beat again after five bars. Four notes, and it doesn't sound like a loop.
 
 ### Sequence the sound, not only the notes
 
-This is the part I use MAGPIE for. In **VALUES**, B1 and B2 (or K1) go through everything a step can hold: every setting of the sound and of each effect. On POS A I gave four notes their own value, and the rest follow K3. The tone changes note by note, like a line of filter moves drawn by hand.
+**B3** again is VALUES. K1 goes through everything a step can hold, and I stopped at TIMBRE. The first and third notes are brighter and the other two darker, so it has a lean to it even though the notes are even.
 
-![VALUES for POS A: four bars of different heights, and a thin line where steps follow the rest](img/track-lead-drawn.png)
+![VALUES for TIMBRE: a bar on each of the four notes, two high and two low](img/track-keys-drawn.png)
+
+### Get it off the bass
+
+LOW CUT at 270 Hz on its **EQ**. The bass lives below that.
+
+![The keys' EQ, with everything below about 270 Hz cut](img/track-keys-eq.png)
 
 ### An echo on one note
 
-**KNOB FX**, to ECHO, and its DOTTED PING preset: repeats that bounce left and right between the beats. Then back to STEPS, **hold step 12 and hold SHIFT with K2**: FEEDBACK goes to 80 for that note only. It repeats into the gap before bar two, and the others stay dry enough to hear.
+**KNOB FX**, ECHO, DOTTED PING. The repeats bounce left and right, between the beats. Then in STEPS, **hold step 14, and SHIFT with K2**: FEEDBACK goes to 75 for that note only. It's the last note before the rest, so its echoes fill the space, and the other three stay clean.
 
-![Step 12 held, with FEEDBACK at 80 and a line below the grid that jumps up on step 12](img/track-echo-one-step.png)
+![Step 14 held, with FEEDBACK at 75 and a line below the grid that jumps up on that step](img/track-echo-one-step.png)
 
-[Listen: with the lead](audio/track-lead.mp3)
+[Listen: with the keys](audio/track-keys.mp3)
 
-## 5. Pads, on SWARM
+## 5. Strings, leaned on
 
-Track 4, **PADS**, STRING SECTION, and 32 steps again. With SEQ RECORD on I hold a whole chord, turn the ENCODER until it says LASTS 8 STEPS, and let go. Four chords, half a bar each.
+Track 4, **PADS**, SOFT STRINGS. One chord a bar. I hold it, turn the ENCODER to LASTS 12 STEPS, and lean in slowly before I let go. Twelve, not sixteen: the last beat of each bar has no strings, so every chord has to breathe in again.
 
-![STEPS while a chord is held, with the message LASTS 8 STEPS](img/track-chord-held.png)
+![STEPS while a chord is held, with the message LASTS 12 STEPS](img/track-chord-held.png)
 
-I leaned on the pads as I held each one, and that's recorded too. It's not velocity: velocity is how hard I hit, once, and pressure is what I do after. **B3, then B1** shows it as a curve over the length of the step.
+Leaning isn't velocity. Velocity is how hard I hit, once, and pressure is what I do after. **B3, then B1** shows what I did.
 
-![The pressure recorded in step 1, flat at first and then rising across its eight steps](img/track-pads-pressure.png)
+![The pressure recorded in step 49, rising across its ten steps](img/track-strings-pressure.png)
 
-Pads and bass both want the bottom of the mix, and the bass needs it more. So on the pads' **EQ** page I turned LOW CUT up to about 270 Hz. On their own they sound a bit thin. With the bass, they sound clearer.
+Their **EQ** is the other half of the bass's. LOW CUT at 350 Hz, and 5 dB *out* at 800, exactly where the bass went up. The strings on their own sound a little hollow. With the bass, I hear both.
 
-![The pads' EQ, with everything below about 270 Hz cut](img/track-pads-eq.png)
+![The strings' EQ: the lows cut, and a dip around 800 Hz](img/track-strings-eq.png)
 
-Then ECHO, with the HALL preset, which is all reverb and no repeats.
+Then ECHO with the HALL preset, which puts them at the back of the room.
 
-[Listen: all four tracks](audio/track-pads.mp3)
+[Listen: all four](audio/track-strings.mp3)
 
-## 6. Mix, and the whole mix
+## 6. Mix
 
-**MUTE** opens MIX, and the ENCODER picks the track. The pads were far too loud, as pads always are when you've just made them, so they came down 5 dB. So did the drums. The bass went up 3, and the lead went up 5 and to the right.
+**MUTE** opens MIX, and PAD BANK + a pad picks the track.
 
-![MIX, with a level meter for each of the four tracks](img/track-mix.png)
+- **Bass:** up 2 dB, in the middle. It's the loudest thing.
+- **Drums:** down 3, in the middle.
+- **Keys:** 30 to the left.
+- **Strings:** down 4, and 20 to the right.
 
-**B2** is the next page, MAIN, which is everything at once, and **B3** is its PRESETS. Turning plays each one over the song. I kept PUNCH: more low end, less at 300 Hz where things get muddy, and a bit of bite.
+![MIX with a level meter for each track, the bass the highest](img/track-mix.png)
 
-![MAIN PRESETS with PUNCH highlighted, described as DRUMS UP](img/track-main-presets.png)
+**B2** is MAIN, the whole mix at once, and **B3** its presets. Turning plays each one over the song. I kept WARM.
 
-A preset is only a place to start. **B2 again is the EQ**, five bands, and I wanted a little more air, so I turned 10 KHZ up. The name gets a star, PUNCH*, which means I've changed it. The first line of the list would save it as my own.
+![MAIN PRESETS with WARM highlighted](img/track-main-presets.png)
 
-![EQ, page 3 of MIX: the curve of the PUNCH preset with the top lifted, and PUNCH with a star at the top right](img/track-main-eq.png)
+Then I turned COMP and WARMTH *down*, to about 10%. Both make a mix feel bigger by closing the gaps between loud and quiet, and the gaps are what I like here. **B2** again is the EQ, with the song itself in grey behind the curve.
 
-The grey shape behind the curve is the song itself, live, from its lowest sounds on the left to its highest on the right. The EQ on each sound has the same picture, with only that sound in it, so I can see where something is before I turn a knob.
+![EQ, page 3 of MIX: the WARM curve over the live sound of the song](img/track-main-eq.png)
 
-**B2 once more is OTT**, which pushes down what's loud and pulls up what's quiet, in the lows, mids and highs separately. A lot of it is a sound of its own. I used 25%, which brings the tails and the dust forward and leaves the drums hitting.
+**B2 once more is OTT**, for the same reason only at 8 to 10%. That's enough to lift the ends of the echoes.
 
-![OTT, page 4 of MIX, at 25 percent: the song's sound in grey, and a line showing how far each of the three bands is being turned down](img/track-main-ott.png)
+![OTT, page 4 of MIX, at 10 percent](img/track-main-ott.png)
 
 [Listen: mixed](audio/track-mixed.mp3)
 
-## 7. Scene 2: a breakdown
+## 7. Scenes: copy it, and take things away
 
-**SEQ again** from STEPS is SCENES. A scene is one section of the song: every track's notes, sound, effects, tape and mix. I'm always in one, and what I change belongs to it.
+What I have now is the chorus. **SEQ** from STEPS is SCENES, and **tapping an empty pad** stores a copy and goes there. What I change next belongs to the copy.
 
-**Tap an empty pad** and it stores what I have as scene 2, and goes there. Now I can wreck it, because scene 1 keeps what it had.
+**Scene 2, the verse.** MUTE, track 4, **B3**. No strings. I also took the bass and drums down 2 dB, so the chorus arrives without being turned up.
 
-![SCENES with scene 1 stored and scene 2 current](img/track-scene-2.png)
+![MIX with track 4 muted](img/track-verse.png)
 
-The drums are on tape, so that's what I take away: **SAMPLE RECORD, then ERASE + B2** on track 1. The tape in scene 1 is still there.
+**Scene 3, the intro and the ending.** Tracks 1 and 2 muted too. Keys alone.
 
-### A beat I didn't write
+![MIX with tracks 1, 2 and 4 muted](img/track-intro.png)
 
-I loaded another kit, DUSTY BREAK, and let GEN have a go. **SHIFT + B3** from STEPS. It opens switched off, with a preview of what it would do, and **turning any knob starts it**.
+**Scene 4, the break.** I went back to scene 1 before storing this one, so it's a copy of the chorus and not of the intro. Drums and strings muted. Then on the bass I tapped away every short note, and only the four long ones are left.
 
-![GEN on STRIKE, off, with the bottom line saying to turn any knob and it starts](img/track-gen-off.png)
+![The bass's steps with one long note at the start of each bar](img/track-bass-less.png)
 
-On drums it writes a beat, and the knobs are about that: HOW BUSY adds or removes hits, and SHIFT + K1 is STYLE: HOUSE, BEAT, BREAK, TRAP or LATIN. I took BREAK and turned it up to 12. **B3, NEW,** gives another in the same style.
-
-![GEN on, in the BREAK style, with a busy beat across eight drums](img/track-gen-beat.png)
-
-[Listen: GEN's beat in the breakdown](audio/track-gen.mp3)
-
-When I like one, **SHIFT + B3** prints it: it becomes plain steps, GEN goes off, and I can edit it like anything else.
-
-![The printed beat as ordinary steps in STEPS](img/track-gen-printed.png)
-
-### Grains on the pads
-
-Same chords, but they shouldn't feel like the same section. On track 4, **KNOB FX**, the ENCODER to GRAINS, and **SHIFT + B3** for its presets. Every effect has them. They play as I turn, even if the effect was off.
+It has the same keys, but they shouldn't feel like the same section. **KNOB FX**, GRAINS, **SHIFT + B3**, SHIMMER DUST. It cuts the piano into small pieces and plays them an octave up.
 
 ![The presets for GRAINS, with SHIMMER DUST highlighted](img/track-grain-presets.png)
 
-SHIMMER DUST cuts the pads into small pieces, plays them an octave up, and scatters them a little. The chords are still underneath, and the dust sits over them.
-
 ![GRAINS on, with the pieces of sound drawn as they're played](img/track-grains.png)
 
-[Listen: the breakdown with grains](audio/track-grains.mp3)
+[Listen: the break](audio/track-break.mp3)
 
-## 8. Scene 3: play the arp, keep it
+## 8. The peak: two sounds on one track
 
-For the last section I wanted scene 1 back, but bigger. **Tap scene 1, then an empty pad**, and that's scene 3, a copy of it.
+Scene 5 is another copy of scene 1. I'm out of tracks, and I want more drums and an arp. This is what tape is for.
 
-On track 3, **SAMPLE, then NOTE REPEAT** for the arp. I start the song, hold three notes, and it plays them one after another, up through two octaves. **LATCH** keeps it going when I let go.
+### Press the drums, play over them
 
-![ARP on the lead, going up through two octaves of three held notes](img/track-arp.png)
+**PLAY** on track 1, let it go round, and press **LOOP twice**. The two bars I heard are on tape, with the rolls and the bent tom in them. They keep playing, and the engine is free. I didn't have to arm anything, because MAGPIE always keeps the last 32 seconds. **B2 LIFT** takes it off again and gives the steps back.
 
-An arp isn't written in the steps, so it would be gone when I stopped. **LOOP, LOOP presses it**, with the lead line that was playing under it, two bars onto the tape. It's part of the song now.
+![The tape on track 1: two bars, one layer, with the drums drawn along it](img/track-pressed.png)
 
-![The tape on track 3: two bars, one layer, with the arp and the lead in it](img/track-arp-pressed.png)
+Now the same track can be HAND DRUMS as well. Before I wrote anything with them I turned their low drum down to -15, and the whole kit down 5. There's already a kick, and a second one would sit right on the bass.
 
-Tape goes in before the effects, so they still work on it. I put GRAINS on the tape with the REVERSE PIECES preset, and the arp starts answering itself backwards.
+![SOUND for the low hand drum with LEVEL at about minus 15](img/track-hand-kick-down.png)
 
-![GRAINS on the lead's tape, with the REVERSE PIECES settings](img/track-lead-grains.png)
+### A beat I didn't write
 
-[Listen: scene 3](audio/track-lift.mp3)
+**SHIFT + B3** from STEPS is GEN. It opens switched off with a preview, and turning any knob starts it.
 
-Synths start the arp on UP. Drums start on CHORD, everything held on every 1/16, because on drums that's a roll.
+![GEN on STRIKE, off, with the bottom line saying to turn any knob and it starts](img/track-gen-off.png)
+
+SHIFT + K1 is STYLE, and I took LATIN. Then HOW BUSY all the way down to 2. That's a few taps around the drums I already have, not a second set of them. **SHIFT + B3** prints it as ordinary steps.
+
+![GEN on, in the LATIN style with HOW BUSY at 2: a few hits across the drums](img/track-gen-beat.png)
+
+[Listen: GEN's hand drums over the tape](audio/track-gen.mp3)
+
+### An arp, kept
+
+On track 3, **SAMPLE, then NOTE REPEAT**. **B1 twice** makes it slower, down to 1/8, over two octaves with LATCH on. I start the song, hold G♯, C♯ and E, and let go.
+
+![ARP on the keys at 1/8, going up through two octaves](img/track-arp.png)
+
+An arp isn't in the steps, so it would be gone when I stopped. **LOOP, LOOP** presses it onto the tape together with the piano under it, eight bars of both.
+
+![The tape on track 3: eight bars, one layer](img/track-arp-pressed.png)
+
+Tape goes in before the effects, so they still work on it. GRAINS with REVERSE PIECES makes the arp answer itself backwards.
+
+![GRAINS on the keys' tape, with the REVERSE PIECES settings](img/track-keys-grains.png)
+
+[Listen: the peak](audio/track-peak.mp3)
+
+The peak has twice as many parts as the verse, and it's only about 1 dB louder. It sounds bigger because of what's in it.
 
 ## 9. The song, and save
 
-In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in order: 1, 2 and 3 for four bars each, then 2 again for two, to end on the dust. B1 again when I'm done, and PLAY starts from the top.
+In SCENES, **B1 is SONG**. K1 is how many bars, and I tap the scenes in order: 3 for four bars, 2 and 1 for eight each, 4 for four, 5 for eight, and 3 again for four. B1 when I'm done, and PLAY starts from the top.
 
-![Writing a song: scenes 1, 2, 3 and 2 again, and the BARS knob](img/track-song.png)
+![Writing a song: six parts along the bottom line, and the BARS knob](img/track-song.png)
 
 **SHIFT + ENCODER** is the menu. PROJECT, then push, saves it to the card.
 
@@ -252,11 +270,22 @@ In SCENES, **B1 is SONG**. K1 is how many bars, and then I tap the scenes in ord
 
 [Listen: the whole song again](audio/track-whole-song.mp3)
 
-It took 234 presses, which includes every note.
+It took 312 presses, which includes every note.
 
 ## What I found on the way
 
-Playing one song through found more than the thousands of small tests had, because each of those starts on the right page. All of these are fixed, or built:
+Playing songs through found more than the thousands of small tests had, because each of those starts on the right page. All of these are fixed, or built.
+
+**This time round**
+
+- A held drum looked the same as a tap on the steps grid. It has a line now, as long as it lasts.
+- The snare in ACOUSTIC KIT wasn't one. The MODAL snare had a drum and no wires under it, so it sounded like a tom, and SNAP did next to nothing. It has wires now, and SNAP is how much of them I hear.
+- The arp's SLOWER made it faster, and FASTER made it slower.
+- STEPS opened on the drum's EQ if I came from TOUCH. It opens on the drum's sound.
+- The LASTS message covered the grid I was writing on. It sits lower now.
+- A song with more than five parts lost the end of its line. It fits six, and counts the rest.
+
+**And from the first song:**
 
 **The sound of it**
 

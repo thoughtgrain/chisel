@@ -1,109 +1,108 @@
-// 1. a clean start
-h.with(Button::Erase, Button::Seq); h.shot("clean");
-h.calm();
-h.down(Button::TapTempo); h.clicks(static_cast<int>(std::lround(96 - h.e.bpm()))); h.up(Button::TapTempo); h.calm();
-// 2. drums
-h.press(Button::B3); h.wait(0.3); h.shot("sounds"); h.choose("KITS"); h.calm(); h.choose("HIP HOP KIT", false); h.wait(0.2); h.shot("kits"); h.press(Button::EncoderPush); h.calm();
-h.pad(1); h.shot("strike");
-h.press(Button::Seq); h.calm();
-for (int p : {1, 8, 11}) h.pad(p);
-h.shot("kick");
-auto drum = [&](int d) { h.down(Button::Sample); h.wait(0.08); h.pad(d); h.up(Button::Sample); h.wait(0.3); h.now("SAMPLE held, a drum"); };
-drum(2); for (int p : {5, 13}) h.pad(p);
-drum(5); for (int p : {1, 3, 5, 7, 9, 11, 13, 15}) h.pad(p);
-h.calm(); h.shot("hats");
-h.press(Button::B3); h.press(Button::B3); h.shot("values-first");
-for (int p : {3, 7, 11, 15}) { h.pad(p); h.dial(0, 1, "38"); }
-h.calm(); h.shot("hat-velocity");
-h.press(Button::B3);
-drum(1);
-h.pad_on(11); h.wait(0.4); h.dial(0, 2, "-5"); h.shot("one-kick"); h.pad_off(11); h.wait(0.3);
-// its EQ, a drum at a time
+// the song: F sharp minor at 78, four bars to a phrase
 auto to_page = [&](const char* view) { for (int k = 0; k < 8 && h.app.model().view != view; ++k) h.press(Button::B2); if (h.app.model().view != view) std::printf("  !! NO %s PAGE\n", view); };
-h.press(Button::Sample); h.pad(1); to_page("EQ"); h.dial(0, 0, "3"); h.dial(0, 1, "-5"); h.dial(1, 1, "350"); h.calm(); h.pad(1); h.wait(0.05); h.shot("kick-eq");
-h.pad(5); h.dial(1, 0, "400"); h.calm(); h.pad_on(5); h.wait(0.03); h.shot("hat-eq"); h.pad_off(5); h.wait(0.2);
-h.record("1-drums", 4);
-// onto the tape, and hand drums over the top
-h.press(Button::Play); h.wait(4.2); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("pressed"); h.press(Button::Stop);
-h.press(Button::Sample); h.press(Button::B3); h.choose("KITS"); h.calm(); h.choose("HAND DRUMS"); h.calm(); h.pad(3); h.press(Button::Seq);
-for (int p : {4, 7, 12, 15}) h.pad(p);
-drum(8); for (int p : {3, 10, 14}) h.pad(p);
-h.calm(); h.shot("layer");
-h.press(Button::Play); h.wait(4.2); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("tape"); h.press(Button::Stop);
-h.record("2-tape", 4); h.press(Button::Sample);
-// 3. bass
-h.press(Button::PadBank); h.press(Button::Sample); h.now("track 2"); h.shot("track-2");
-h.pad(1); h.choose("BASSES"); h.calm(); h.choose("SYNTH BASS", false); h.wait(0.2); h.shot("basses"); h.press(Button::EncoderPush); h.calm();
-h.press(Button::Levels16); h.dial(0, 0, "F"); h.dial(0, 1, "LYDIAN"); h.calm(); h.shot("lydian");
-h.with(Button::Shift, Button::B3); h.shot("all-tracks"); h.calm();
-h.press(Button::Seq); h.press(Button::SeqRecord); h.calm(); h.shot("bass-write");
-int lasts = 1;
-auto note = [&](int p, int len) { h.pad_on(p); h.wait(0.2); if (len != lasts) { h.clicks(len - lasts); lasts = len; } h.wait(0.1); h.pad_off(p); h.wait(0.25); };
-note(1, 3); note(1, 2); h.clicks(2); note(5, 1); note(4, 2); note(1, 2); h.clicks(2); note(7, 2);
-h.calm(); h.shot("bass-written");
-h.press(Button::SeqRecord); h.calm();
-h.press(Button::Sample); h.calm(); h.shot("bass-sound");
-h.with(Button::Shift, Button::B2); h.calm(); h.turn(1, 64); h.turn(1, 84); h.calm(); h.shot("map");
-h.press(Button::B3); h.dial(0, 1, "1/2"); h.calm(); h.shot("set-up");
-h.press(Button::Sample); h.calm(); h.shot("bass-marked");
-h.press(Button::KnobFx); h.calm(); h.clicks(2); h.wait(0.3); h.shot("chain"); h.with(Button::Shift, Button::B3); h.calm(); h.choose("BASS GRIT", false); h.wait(0.3); h.shot("drive-presets"); h.press(Button::EncoderPush); h.calm(); h.shot("drive-on");
-h.record("3-bass", 4);
-// 4. lead
-h.press(Button::Sample); h.press(Button::PadBank); h.pad(1); h.choose("LEADS"); h.calm(); h.choose("SQUARE LEAD"); h.calm(); h.pad(8); h.shot("lead"); h.dial(1, 1, "1");
-h.press(Button::Levels16); h.now("in key?"); h.calm(); h.shot("lead-key"); h.press(Button::B2); h.press(Button::Levels16);
-lasts = 1;
-h.press(Button::Seq); h.press(Button::Plus); h.press(Button::Plus); h.press(Button::Minus); h.press(Button::SeqRecord);
-h.clicks(2); note(8, 1); note(7, 1); h.clicks(2); note(5, 2); h.clicks(3); note(4, 1); note(5, 1); h.clicks(1); h.now("bar 2"); h.clicks(2); note(9, 2); note(8, 1); h.clicks(3); note(7, 3);
-h.calm(); h.shot("lead-steps");
-h.press(Button::SeqRecord); h.press(Button::Minus); h.calm();
-h.dial(0, 1, "40"); h.press(Button::B3); h.press(Button::B3); h.shot("lead-values");
-for (auto [p, v] : {std::pair{3, "20"}, {4, "60"}, {7, "85"}, {12, "5"}}) { h.pad(p); h.dial(0, 1, v); }
-h.calm(); h.shot("lead-drawn"); h.press(Button::B3);
-h.press(Button::KnobFx); h.clicks(3); h.with(Button::Shift, Button::B3); h.calm(); h.choose("DOTTED PING"); h.calm(); h.shot("lead-echo");
-h.press(Button::Seq); h.calm(); h.pad_on(12); h.wait(0.4); h.dial(1, 1, "80"); h.shot("echo-one-step"); h.pad_off(12); h.wait(0.3);
-h.record("4-lead", 4);
-// 5. pads
-h.press(Button::Sample); h.press(Button::PadBank); h.pad(1); h.choose("PADS"); h.calm(); h.choose("STRING SECTION"); h.calm();
-h.press(Button::Seq); for (int k = 0; k < 2; ++k) h.press(Button::Plus); h.press(Button::Minus); h.press(Button::SeqRecord);
-lasts = 1;
-auto chord = [&](std::vector<int> ps, int len) { for (int p : ps) h.pad_on(p); h.wait(0.3); if (len != lasts) { h.clicks(len - lasts); lasts = len; }
-  for (int k = 0; k <= 12; ++k) { h.feed({0xA9, surface::kPadNotes[static_cast<size_t>(ps[0] - 1)], static_cast<uint8_t>(k * 7)}); h.wait(0.05); } if (ps[0] == 1) h.shot("chord-held"); for (int p : ps) h.pad_off(p); h.wait(0.3); };
-chord({1, 3, 5, 7}, 8); chord({2, 4, 6, 8}, 8); chord({3, 5, 7, 9}, 8); chord({2, 5, 6, 9}, 8);
-h.calm(); h.shot("pads-steps"); h.press(Button::SeqRecord); h.calm();
-h.press(Button::B3); h.press(Button::B1); h.calm(); h.shot("pads-pressure"); h.press(Button::B3); h.press(Button::B3);
-h.press(Button::Sample); h.calm(); to_page("EQ"); h.dial(1, 0, "250"); h.calm(); h.pad_on(1); h.pad_on(3); h.pad_on(5); h.wait(1.0); h.shot("pads-eq"); h.pad_off(1); h.pad_off(3); h.pad_off(5); h.wait(0.2);
-h.press(Button::KnobFx); h.clicks(3); h.with(Button::Shift, Button::B3); h.calm(); h.choose("HALL"); h.calm(); h.shot("pads-reverb");
-h.record("5-pads", 4);
-// 6. mix, scenes, save
-h.press(Button::Mute); h.calm(); h.dial(0, 0, "-5");
+auto to_effect = [&](const char* id) { for (int k = 0; k < 12 && h.app.model().device.find(id) == std::string::npos; ++k) h.clicks(k < 6 ? 1 : -1); if (h.app.model().device.find(id) == std::string::npos) std::printf("  !! NO %s\n", id); };
+auto preset = [&](const char* name, const char* shot = nullptr) { h.with(Button::Shift, Button::B3); h.calm(); h.choose(name, false); h.wait(0.3); if (shot) h.shot(shot); h.press(Button::EncoderPush); h.calm(); };
+auto sound = [&](const char* kind, const char* name, const char* shot = nullptr) { h.choose(kind); h.calm(); h.choose(name, false); h.wait(0.3); if (shot) h.shot(shot); h.press(Button::EncoderPush); h.calm(); };
 auto track = [&](int t) { h.down(Button::PadBank); h.wait(0.1); h.pad(t); h.up(Button::PadBank); h.wait(0.3); };
-track(3); h.dial(0, 0, "+5"); h.dial(0, 1, "25"); track(2); h.dial(0, 0, "1"); track(1); h.dial(0, 0, "-5"); track(2);
+// SEQ RECORD, stopped: play what goes in a step, holding it as long as it should last and leaning as I go.
+// lean: 0 a plain hit, 1 leaning in, -1 letting go
+struct Hit { int step; std::vector<int> pads; int len; int vel; int lean; const char* shot; };
+int lasts = 1, at = 1;
+auto write = [&](std::vector<Hit> hits, int steps) {
+  lasts = 1; at = 1;
+  for (const auto& n : hits) {
+    if (n.step != at) h.clicks(n.step - at);
+    for (int p : n.pads) h.pad_on(p, n.vel);
+    ++h.presses;
+    h.wait(0.2);
+    if (n.len != lasts) { h.clicks(n.len - lasts); lasts = n.len; }
+    if (n.lean) for (int k = 0; k <= 16; ++k) { const int v = n.lean > 0 ? k * 127 / 16 : 127 - k * 7; for (int p : n.pads) h.feed({0xA9, surface::kPadNotes[static_cast<size_t>(p - 1)], static_cast<uint8_t>(v)}); h.wait(0.04); }
+    if (n.shot) h.shot(n.shot);
+    for (int p : n.pads) h.pad_off(p);
+    h.wait(0.3);
+    at = (n.step - 1 + n.len) % steps + 1;
+  }
+};
+// 1. a clean start
+h.with(Button::Erase, Button::Seq); h.shot("clean"); h.calm();
+h.down(Button::TapTempo); h.clicks(static_cast<int>(std::lround(78 - h.e.bpm()))); h.up(Button::TapTempo); h.calm();
+// 2. drums, with hands
+h.press(Button::B3); h.wait(0.3); sound("KITS", "ACOUSTIC KIT", "kits");
+h.press(Button::B1); h.pad(2); h.calm(); h.shot("snare-touch-tap"); h.pad_on(2); h.wait(0.5); for (int k = 0; k < 12; ++k) { h.feed({0xA9, surface::kPadNotes[1], static_cast<uint8_t>(k * 10)}); h.wait(0.05); } h.shot("snare-touch"); h.pad_off(2); h.calm();
+h.press(Button::Seq); h.press(Button::Plus); h.press(Button::Plus); h.press(Button::Minus); h.press(Button::SeqRecord); h.calm();
+write({{1, {1}, 1, 112, 0, nullptr}, {5, {5}, 1, 92, 0, nullptr}, {9, {2}, 1, 105, 0, nullptr}, {12, {1}, 3, 84, 0, "kick-held"}, {15, {5}, 1, 66, 0, nullptr},
+       {17, {1}, 1, 108, 0, nullptr}, {21, {5}, 1, 88, 0, nullptr}, {22, {3}, 3, 78, 1, "tom-leaned"}, {25, {2}, 1, 102, 0, nullptr}, {29, {2}, 4, 60, 1, "roll"}}, 32);
+h.press(Button::SeqRecord); h.calm(); h.shot("drums");
+h.record("1-drums", 4);
+// its EQ, a drum at a time, and quieter hats
+h.press(Button::Sample); h.pad(1); to_page("EQ"); h.dial(0, 0, "2"); h.dial(0, 1, "-4"); h.dial(1, 1, "400"); h.calm(); h.pad(1); h.wait(0.05); h.shot("kick-eq");
+h.pad(5); h.dial(1, 0, "500"); h.dial(0, 2, "4"); h.calm(); h.pad(5); h.wait(0.05); h.shot("hat-eq");
+// 3. the bass
+track(2); h.press(Button::Sample); h.pad(1); sound("BASSES", "SYNTH BASS", "basses");
+h.press(Button::Levels16); h.dial(0, 0, "F#"); h.dial(0, 1, "MINOR"); h.calm(); h.shot("minor"); h.with(Button::Shift, Button::B3); h.calm();
+h.press(Button::B1); h.calm(); h.shot("bass-octave");
+h.press(Button::Seq); for (int k = 0; k < 6; ++k) h.press(Button::Plus); for (int k = 0; k < 3; ++k) h.press(Button::Minus); h.press(Button::SeqRecord); h.calm();
+write({{1, {1}, 5, 110, 0, nullptr}, {10, {5}, 2, 90, 0, nullptr}, {15, {8}, 2, 100, 0, "bass-write"},
+       {17, {6}, 5, 108, 0, nullptr}, {26, {5}, 1, 86, 0, nullptr}, {27, {3}, 2, 98, 0, nullptr},
+       {33, {4}, 5, 108, 0, nullptr}, {42, {8}, 2, 98, 0, nullptr}, {47, {7}, 2, 92, 0, nullptr},
+       {49, {7}, 5, 110, 0, nullptr}, {58, {5}, 1, 90, 0, nullptr}, {59, {2}, 2, 92, 0, nullptr}}, 64);
+h.press(Button::SeqRecord); h.calm(); h.shot("bass-written");
+h.press(Button::Sample); h.calm(); h.with(Button::Shift, Button::B2); h.calm(); h.turn(1, 64); h.turn(1, 80); h.calm(); h.press(Button::B3); h.dial(0, 1, "2/1"); h.calm(); h.shot("bass-mod"); h.press(Button::Sample);
+to_page("EQ"); h.dial(0, 1, "4"); h.dial(1, 1, "800"); h.calm(); h.pad_on(1); h.wait(0.5); h.shot("bass-eq"); h.pad_off(1); h.wait(0.3);
+h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); preset("BASS GRIT", "drive-presets");
+h.record("2-bass", 4);
+// 4. keys: five beats against four
+track(3); h.press(Button::Sample); h.pad(1); sound("KEYS", "ELECTRIC PIANO", "keys");
+h.press(Button::Levels16); h.calm(); h.shot("keys-key"); h.press(Button::Levels16); if (h.app.model().view != "SOUND") h.press(Button::Sample);
+h.press(Button::Seq); h.press(Button::Plus); h.press(Button::Plus); h.press(Button::Minus); h.press(Button::SeqRecord); h.calm();
+write({{1, {12}, 3, 74, 0, nullptr}, {4, {10}, 3, 62, 0, nullptr}, {7, {9}, 4, 68, 0, nullptr}, {14, {7}, 4, 56, 0, nullptr}}, 32);
+h.press(Button::SeqRecord); h.calm(); h.shot("keys-steps");
+h.press(Button::B3); h.press(Button::B2); h.dial(1, 0, "20"); h.calm(); h.shot("keys-twenty"); h.press(Button::B3); h.press(Button::Minus); h.calm();
+h.dial(0, 0, "TIMBRE"); for (auto [p, v] : {std::pair{1, "1.4"}, {4, "0.6"}, {7, "1.9"}, {14, "0.5"}}) { h.pad(p); h.dial(0, 1, v); } h.calm(); h.shot("keys-drawn"); h.press(Button::B3);
+h.press(Button::Sample); h.calm(); to_page("EQ"); h.dial(1, 0, "250"); h.calm(); h.pad_on(9); h.wait(0.4); h.shot("keys-eq"); h.pad_off(9); h.wait(0.3);
+h.press(Button::KnobFx); h.calm(); to_effect("ECHO"); preset("DOTTED PING", "echo-presets");
+h.press(Button::Seq); h.calm(); if (h.app.model().view != "STEP") h.press(Button::Seq); h.pad_on(14); h.wait(0.4); h.dial(1, 1, "75"); h.shot("echo-one-step"); h.pad_off(14); h.wait(0.3);
+h.record("3-keys", 4);
+// 5. strings, leaned on
+track(4); h.press(Button::Sample); h.pad(1); sound("PADS", "SOFT STRINGS", "strings");
+h.press(Button::Seq); for (int k = 0; k < 6; ++k) h.press(Button::Plus); for (int k = 0; k < 3; ++k) h.press(Button::Minus); h.press(Button::SeqRecord); h.calm();
+write({{1, {10, 12, 16}, 12, 70, 1, "chord-held"}, {17, {10, 12, 15}, 12, 66, 1, nullptr}, {33, {11, 13, 15}, 12, 70, 1, nullptr}, {49, {9, 12, 14}, 10, 66, 1, nullptr}}, 64);
+h.press(Button::SeqRecord); h.calm(); h.clicks(-10); h.press(Button::B3); h.press(Button::B1); h.calm(); h.shot("strings-pressure"); h.press(Button::B3); h.press(Button::B3);
+h.press(Button::Sample); h.calm(); to_page("EQ"); h.dial(1, 0, "350"); h.dial(1, 1, "800"); h.dial(0, 1, "-5"); h.calm(); for (int p : {10, 12, 16}) h.pad_on(p); h.wait(1.0); h.shot("strings-eq"); for (int p : {10, 12, 16}) h.pad_off(p); h.wait(0.2);
+h.press(Button::KnobFx); h.calm(); to_effect("ECHO"); preset("HALL");
+h.record("4-strings", 4);
+// 6. the mix: bass in front
+h.press(Button::Mute); h.calm(); h.now("mix"); track(1); h.dial(0, 0, "-3"); track(2); h.dial(0, 0, "2"); track(3); h.dial(0, 0, "3"); h.dial(0, 1, "-30"); track(4); h.dial(0, 0, "-4"); h.dial(0, 1, "20"); track(2);
 h.press(Button::Play); h.wait(3); h.shot("mix"); h.press(Button::Stop);
-// the whole mix
-h.press(Button::B2); h.press(Button::B3); h.calm(); h.choose("PUNCH", false); h.wait(0.2); h.shot("main-presets"); h.press(Button::EncoderPush); h.calm();
-h.press(Button::B2); h.dial(1, 1, "2.5"); h.calm(); h.press(Button::Play); h.wait(3.3); h.shot("main-eq"); h.press(Button::B2); h.dial(0, 0, "20"); h.wait(2.6); h.shot("main-ott"); h.press(Button::Stop);
-h.record("6-mixed", 4);
-// 7. scene 2: a breakdown, with GEN's drums and a cloud of the pads
-h.press(Button::Seq); h.press(Button::Seq); h.calm(); h.shot("scenes"); h.pad(2); h.calm(); h.shot("scene-2");
-h.press(Button::SampleRecord); track(1); h.with(Button::Erase, Button::B2); h.shot("tape-wiped"); h.calm();
-h.press(Button::Sample); h.press(Button::B3); h.choose("KITS"); h.calm(); h.choose("DUSTY BREAK"); h.calm();
+h.press(Button::B2); h.press(Button::B3); h.calm(); h.choose("WARM", false); h.wait(0.2); h.shot("main-presets"); h.press(Button::EncoderPush); h.calm();
+h.dial(0, 0, "1"); h.dial(0, 1, "10"); h.dial(0, 2, "12"); h.press(Button::B2); h.press(Button::Play); h.wait(3.3); h.shot("main-eq"); h.press(Button::B2); h.dial(0, 0, "8"); h.wait(2.6); h.shot("main-ott"); h.press(Button::Stop);
+h.record("5-mixed", 4);
+// 7. scenes: copy the full one and take things away
+auto scenes = [&] { for (int k = 0; k < 3 && h.app.model().view != "SCENES"; ++k) h.press(Button::Seq); h.calm(); };
+auto mute = [&](std::vector<int> ts) { h.press(Button::Mute); for (int k = 0; k < 4 && h.app.model().view != "MIX"; ++k) h.press(Button::B1); h.calm(); for (int t : ts) { track(t); h.press(Button::B3); h.calm(); } };
+scenes(); h.pad(2); h.calm(); mute({4}); h.shot("verse"); track(2); h.dial(0, 0, "0"); track(1); h.dial(0, 0, "-5");
+scenes(); h.pad(3); h.calm(); mute({1, 2}); h.shot("intro");
+scenes(); h.pad(1); h.calm(); h.pad(4); h.calm(); h.shot("scene-4"); mute({1, 4});
+track(2); h.press(Button::Seq); h.calm(); if (h.app.model().view == "SCENES") h.press(Button::Seq);
+for (int k = 0; k < 3; ++k) h.press(Button::Minus);
+for (auto ps : {std::vector<int>{10, 15}, {10, 11}, {10, 15}, {10, 11}}) { for (int p : ps) h.pad(p); h.press(Button::Plus); } h.calm(); h.shot("bass-less");
+track(3); h.press(Button::KnobFx); h.calm(); to_effect("GRAINS"); preset("SHIMMER DUST", "grain-presets"); h.shot("grains");
+h.record("6-break", 4);
+// 8. scene 5: press the drums to tape, GEN over them, an arp on the keys
+scenes(); h.pad(1); h.calm(); h.pad(5); h.calm(); h.press(Button::Sample);
+track(1); h.press(Button::Play); h.wait(13); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("pressed"); h.press(Button::Stop);
+h.press(Button::Sample); h.press(Button::B3); h.wait(0.3); sound("KITS", "HAND DRUMS"); for (int k = 0; k < 8 && h.app.model().rows[1][1].label != "LEVEL"; ++k) h.press(Button::B1); h.pad(1); h.dial(1, 1, "-14"); h.calm(); h.shot("hand-kick-down"); h.press(Button::B2); h.press(Button::B2); h.dial(1, 0, "-5"); h.calm(); h.press(Button::B1); h.press(Button::B1);
 h.press(Button::Seq); h.with(Button::Shift, Button::B3); h.shot("gen-off");
-h.turn(2, h.knob[2] < 90 ? h.knob[2] + 12 : h.knob[2] - 12); h.calm(); h.dial(1, 0, "BREAK"); h.calm(); h.shot("gen-beat"); h.record("7-gen", 4);
+h.turn(2, h.knob[2] < 90 ? h.knob[2] + 12 : h.knob[2] - 12); h.calm(); h.dial(1, 0, "LATIN"); h.dial(0, 2, "2"); h.calm(); h.shot("gen-beat");
+h.record("7-gen", 4);
 h.with(Button::Shift, Button::B3); h.calm(); h.shot("gen-printed");
-track(4); h.press(Button::KnobFx); h.calm();
-for (int k = 0; k < 8 && h.app.model().device.find("GRAINS") == std::string::npos; ++k) h.clicks(h.app.pos() > 1 ? -1 : 1);
-h.with(Button::Shift, Button::B3); h.calm(); h.choose("SHIMMER DUST", false); h.wait(0.3); h.shot("grain-presets"); h.press(Button::EncoderPush); h.calm(); h.shot("grains");
-h.record("8-grains", 4);
-// 8. scene 3: the first one again, with an arp pressed over the lead
-h.press(Button::Seq); h.press(Button::Seq); h.calm(); h.pad(1); h.calm(); h.pad(3); h.calm();
-h.press(Button::Sample); track(3); h.press(Button::NoteRepeat); h.calm(); h.dial(0, 2, "2"); h.dial(1, 0, "ON");
-h.press(Button::Play); h.wait(0.6); for (int p : {1, 3, 5}) h.pad_on(p, 70); h.wait(0.5); for (int p : {1, 3, 5}) h.pad_off(p); h.wait(2.0); h.shot("arp"); h.wait(9);
+track(3); h.press(Button::Sample); h.press(Button::NoteRepeat); h.calm(); h.dial(0, 2, "2"); h.press(Button::B1); h.press(Button::B1); h.dial(1, 0, "ON");
+h.press(Button::Play); h.wait(0.6); for (int p : {9, 12, 14}) h.pad_on(p, 60); h.wait(0.5); for (int p : {9, 12, 14}) h.pad_off(p); h.wait(2.0); h.shot("arp"); h.wait(22);
 h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("arp-pressed"); h.press(Button::NoteRepeat); if (h.app.model().view == "ARP") h.press(Button::NoteRepeat); h.calm(); h.press(Button::Stop);
-h.press(Button::KnobFx); h.calm();
-for (int k = 0; k < 8 && h.app.model().device.find("GRAINS") == std::string::npos; ++k) h.clicks(h.app.pos() > 1 ? -1 : 1);
-h.with(Button::Shift, Button::B3); h.calm(); h.choose("REVERSE PIECES"); h.calm(); h.shot("lead-grains");
-h.record("9-lift", 4);
+h.press(Button::KnobFx); h.calm(); to_effect("GRAINS"); preset("REVERSE PIECES"); h.shot("keys-grains"); h.press(Button::Mute); for (int k = 0; k < 4 && h.app.model().view != "MIX"; ++k) h.press(Button::B1); h.dial(0, 0, "6"); h.calm();
+h.record("8-peak", 4);
 // 9. the song
-h.press(Button::Seq); h.press(Button::Seq); h.press(Button::B1); h.dial(0, 0, "4"); h.pad(1); h.pad(2); h.pad(3); h.dial(0, 0, "2"); h.pad(2); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
-h.record("10-whole-song", 14.4);
+scenes(); h.press(Button::B1); auto bars = [&](const char* n) { for (int k = 0; k < 4 && h.app.model().rows[0][0].value != n; ++k) h.dial(0, 0, n); };
+bars("4"); h.pad(3); bars("8"); h.pad(2); h.pad(1); bars("4"); h.pad(4); bars("8"); h.pad(5); bars("4"); h.pad(3); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
+h.record("9-whole-song", 36.6);
 h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.shot("saved");
