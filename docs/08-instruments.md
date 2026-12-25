@@ -25,7 +25,7 @@ APX runs 0–100 through three stages. Each stays in above its own range, so at 
 | 50–75 | **SLIPS** | Now and then a moment of the note repeats | Now and then a hit repeats itself |
 | 75–100 | **GLITCH** | Quicker repeats, backwards pieces, half speed and dropouts | Bursts, backwards tails, half speed and dropouts |
 
-**Random, but constant.** TONE picks each key's offset at random, once. Middle C might always be 25 cents flat and a little dark, and the D above it always 8 cents sharp. So a line keeps its strange tuning every time it's played, in every session, and I can learn it and write for it, as with an old piano or a hand-made scale. The offsets come from a hash of the key, so there's nothing to save. They reach a third of a semitone at 30 and up to 70 cents at 50 (175 on drums, which can take it). Each engine has its own set.
+**Random, but constant.** TONE picks each key's offset at random, once. Middle C might always be 25 cents flat and a little dark, and the D above it always 8 cents sharp. So a line keeps its strange tuning every time it's played, in every session, and you can learn it and write for it, as with an old piano or a hand-made scale. The offsets come from a hash of the key, so there's nothing to save. They reach a third of a semitone at 30 and up to 70 cents at 50 (175 on drums, which can take it). Each engine has its own set.
 
 ```
 offset(key)     = hash(key, engine) in -1..1        # the same every time
@@ -33,13 +33,13 @@ cents           = offset * 70 * s * sqrt(s)         # s = APX / 50, up to 1; dru
 brightness      = above 1.4 kHz: -70% to +35% * s
 ```
 
-**Glitches, not noise, and safe for ears.** An earlier version put hiss under the sound in the middle of the knob. It's gone. A glitch only ever replays the note that's sounding, so silence stays silent. I also kept to a few limits, because random edits at full level can hurt:
+**Glitches, not noise, and safe for ears.** An earlier version put hiss under the sound in the middle of the knob. It's gone. A glitch only ever replays the note that's sounding, so silence stays silent. It also keeps to a few limits, because random edits at full level can hurt:
 
 - never louder than the note itself was, and each repeat 20% quieter than the last
 - dulled above 5 kHz
 - every edge faded over 5 ms, so there are no clicks
 - no piece shorter than 30 ms, so a fast repeat stays a stutter and never becomes a buzz
-- the start of a note is always clean, so the timing of what I play survives
+- the start of a note is always clean, so the timing of what you play survives
 
 They're tests too, so they can't slip.
 
@@ -68,7 +68,7 @@ An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX.
 | 7 | CLAP | BURST, ROOM, SNAP |
 | 8 | PERC | ZAP, COWBEL (cowbell), BELL, GLITCH |
 
-Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice I play becomes the selected one, so I can hit a pad and immediately tweak it. A pattern or MIDI playing never changes it, so a knob always edits the drum I chose. Page 1 has everything one drum needs, its own LEVEL and APX included.
+Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice you play becomes the selected one, so you can hit a pad and immediately tweak it. A pattern or MIDI playing never changes it, so a knob always edits the drum you chose. Page 1 has everything one drum needs, its own LEVEL and APX included.
 
 ### Pages
 
@@ -83,7 +83,7 @@ TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep an
 ### Playing it
 
 - **Pads:** 1–8 play the voices, and 9–16 play the same voices accented. NOTE REPEAT works.
-- **Steps (SEQ):** 16 steps for the drum I hit last. Hold SAMPLE and hit another to change drum, SHIFT + B3 opens GEN, and SHIFT + PAD 2 / 3 halve or double the length. SHIFT + SEQ is STEP EDIT, one step in detail.
+- **Steps (SEQ):** 16 steps for the drum you hit last. Hold SAMPLE and hit another to change drum, SHIFT + B3 opens GEN, and SHIFT + PAD 2 / 3 halve or double the length. SHIFT + SEQ is STEP EDIT, one step in detail.
 - **Actions:** △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
 - **MIDI:** notes 36–43 on the track's channel play voices 1–8, and 44–51 play them accented.
 
@@ -127,14 +127,14 @@ Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers 
 
 The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad.
 
-**Your own tunings.** Put Scala files (`.scl`) in `MAGPIE/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track I'm on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
+**Your own tunings.** Put Scala files (`.scl`) in `MAGPIE/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track you're on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
 
 **DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. APX's first stage is the opposite: it never moves. **DETUNE** spreads unison voices.
 
 ### Playing it
 
-- **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1, until I pick a [scale](04-navigation.md#scales) in 16 LEVELS. In 19-EDO that's most of an octave; in 12-TET, which is where it starts, it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
-- **Steps (SEQ):** 16 note triggers; a step gets the note or chord I last played, and B3 puts its degree on K1.
+- **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1, until you pick a [scale](04-navigation.md#scales) in 16 LEVELS. In 19-EDO that's most of an octave; in 12-TET, which is where it starts, it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
+- **Steps (SEQ):** 16 note triggers; a step gets the note or chord you last played, and B3 puts its degree on K1.
 - **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
 - **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.
 
@@ -191,4 +191,4 @@ BLEND balances the main oscillator against the swarm. PHASE M is phase modulatio
 
 ## Cost
 
-The figures in the lists and in [Devices](07-devices.md) are estimates. **MEASURE DSP**, in the MENU, plays each device on the unit itself, times it, and writes `MAGPIE/dsp-costs.txt` with the real figure beside the listed one. Once I have that file from a real unit, the lists will use it.
+The figures in the lists and in [Devices](07-devices.md) are estimates. **MEASURE DSP**, in the MENU, plays each device on the unit itself, times it, and writes `MAGPIE/dsp-costs.txt` with the real figure beside the listed one. Once there's a file from a real unit, the lists will use it.

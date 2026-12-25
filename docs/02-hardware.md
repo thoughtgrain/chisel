@@ -1,6 +1,6 @@
 # 02 · Hardware and labels
 
-The rule here is simple: **a button does what's printed on it, and SHIFT + a control does what's printed under it.** I took the labels from Akai's MPC Sample guide for firmware 1.4, shift functions included, and checked each one against what the stock firmware does with it. Where MAGPIE's job matches stock, muscle memory transfers. Where it can't (stock has things MAGPIE doesn't), the screen says so instead of doing something else under the same name.
+The rule here is simple: **a button does what's printed on it, and SHIFT + a control does what's printed under it.** The labels come from Akai's MPC Sample guide for firmware 1.4, shift functions included, and each one is checked against what the stock firmware does with it. Where MAGPIE's job matches stock, muscle memory transfers. Where it can't (stock has things MAGPIE doesn't), the screen says so instead of doing something else under the same name.
 
 ## Control inventory
 
@@ -15,28 +15,28 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | Pads | 16 RGB, velocity + poly aftertouch | Play, and shortcuts for what the ENCODER also reaches |
 | Fader | One | One job everywhere, picked with SHIFT + pad 9 |
 
-## Every label, mapped
+## Every label
 
-| MPC label | SHIFT label | MAGPIE | Matches stock |
-| --- | --- | --- | --- |
-| **SAMPLE** | INPUT CONFIG | **SOUND**: the pads play the track, the knobs shape its engine. SHIFT: input, gain and monitoring | yes |
-| **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. SHIFT: **STEP EDIT**, one step in detail | yes |
-| **PAD FX** | FLEX BEAT | **PERFORM**: 12 pressure macros and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate | yes |
-| **KNOB FX** | FX SELECT | **EFFECTS**: the chain and four modulators. SHIFT: what's in the selected slot | close (Akai's plugins only run in stock) |
-| **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends, and the whole mix's EQ and OTT | yes |
-| **16 LEVELS** | TYPE | The pads as a scale. SHIFT: SCALE, VELOCITY or TUNE | yes |
-| **CHOP** | NOTE ON | Slices on the pads. SHIFT: slices held or played out | yes |
-| **LOOP** | REVERSE | Loops the sample on SAMPLER and STRETCH; on every other engine, opens RECORD, and again presses what the track just played onto its tape. SHIFT reverses | yes, and more |
-| **NOTE REPEAT** | (triplet) | The track's arp, plain note repeat by default; SHIFT swaps straight and triplet | yes, and more |
-| **PAD BANK** | (previous) | The track, A–D; scene banks in SCENES | different (stock: pad banks) |
-| **ERASE** | COPY | Clear or reset; SHIFT copies, again on the target pastes | yes |
-| **SAMPLE SELECT** | SAVE SAMPLE | **BROWSE** the card's WAVs; SHIFT saves the track's sample | yes |
-| **TAP TEMPO** | METRONOME | Tap tempo, hold + ENCODER sets it. SHIFT: click, level, count-in, rec quantize | yes |
-| **SAMPLE RECORD** | RECALL | **RECORD** into a track. SHIFT: the last 25 s of input | yes |
-| **SEQ RECORD** | (main) | Record the sequencer; SHIFT records the main output to a file | yes |
-| **PLAY** | CONTINUE | Play from the top (with COUNT-IN when armed); SHIFT plays from where it stopped | yes |
-| **STOP** | | Stop. Held with SHIFT for a second: quit to the stock app | yes |
-| **B1 B2 B3** | | This screen's buttons; their jobs print above them | yes |
+| MPC label | SHIFT label | MAGPIE |
+| --- | --- | --- |
+| **SAMPLE** | INPUT CONFIG | **SOUND**: the pads play the track, the knobs shape its engine. SHIFT: input, gain and monitoring |
+| **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. SHIFT: **STEP EDIT**, one step in detail |
+| **PAD FX** | FLEX BEAT | **PERFORM**: 12 pressure macros and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate |
+| **KNOB FX** | FX SELECT | **EFFECTS**: the chain and four modulators. SHIFT: what's in the selected slot. Akai's own plugins only run in the stock app |
+| **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends, and the whole mix's EQ and OTT |
+| **16 LEVELS** | TYPE | The pads as a scale. SHIFT: SCALE, VELOCITY or TUNE |
+| **CHOP** | NOTE ON | Slices on the pads. SHIFT: slices held or played out |
+| **LOOP** | REVERSE | Loops the sample on SAMPLER and STRETCH; on every other engine, opens RECORD, and again presses what the track just played onto its tape. SHIFT reverses |
+| **NOTE REPEAT** | (triplet) | The track's arp, plain note repeat by default; SHIFT swaps straight and triplet |
+| **PAD BANK** | (previous) | The track, A–D; scene banks in SCENES (on stock, it changes the bank of pads) |
+| **ERASE** | COPY | Clear or reset; SHIFT copies, again on the target pastes |
+| **SAMPLE SELECT** | SAVE SAMPLE | **BROWSE** the card's WAVs; SHIFT saves the track's sample |
+| **TAP TEMPO** | METRONOME | Tap tempo, hold + ENCODER sets it. SHIFT: click, level, count-in, rec quantize |
+| **SAMPLE RECORD** | RECALL | **RECORD** into a track. SHIFT: the last 25 s of input |
+| **SEQ RECORD** | (main) | Record the sequencer; SHIFT records the main output to a file |
+| **PLAY** | CONTINUE | Play from the top (with COUNT-IN when armed); SHIFT plays from where it stopped |
+| **STOP** |  | Stop. Held with SHIFT for a second: quit to the stock app |
+| **B1 B2 B3** |  | This screen's buttons; their jobs print above them |
 
 ## SHIFT + pad, as printed
 
@@ -63,13 +63,13 @@ Every one of these is also in the **MENU** (SHIFT + ENCODER PUSH) by name, with 
 
 ## Without the pads
 
-MAGPIE may move to other hardware one day, so I don't want anything that only the pads can reach. The ENCODER, its push, B1–B3 and SHIFT get everywhere: PAD BANK held + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
+MAGPIE may move to other hardware one day, so nothing is reachable only by the pads. The ENCODER, its push, B1–B3 and SHIFT get everywhere: PAD BANK held + turn picks the track; on EFFECTS a turn past the chain is + ADD and a held push moves an effect; on SCENES and STEPS the ENCODER is a cursor and a push stores, cues or toggles; on MIX and RECORD it picks the track; the MENU names every SHIFT job. The [Navigation](04-navigation.md) chapter has each screen's details. What's specific to this panel (note numbers, CCs, LEDs) lives in one file, `src/hal/surface.cpp`.
 
 ## What MAGPIE doesn't do that stock does
 
 - **Akai's Knob FX plugins.** They're loaded by the stock app, which MAGPIE replaces. The effects list names them so it's clear.
 - **SD CARD ACCESS** over USB is the stock app's. PROJECT says how to get there: hold SHIFT + STOP to quit, then use stock's.
-- **The 5 V SYNC OUT pulse.** I haven't found it from Linux yet. MIDI clock and MTC both work, in and out.
+- **The 5 V SYNC OUT pulse.** It hasn't been found from Linux yet. MIDI clock and MTC both work, in and out.
 - **Usage Monitor.** MIX's MAIN page shows MAGPIE's own DSP load instead.
 
 ## The control surface
@@ -80,7 +80,7 @@ Under the panel, the pads, buttons, knobs, fader and LEDs are one microcontrolle
 
 ![MAGPIE on an MPC Sample-style top panel, drawn without logos](img/magpie-device.png)
 
-This is my own drawing of the panel, traced from a product photo, with no logos. The screen in it is an early STRIKE page at true 320 × 240 pixels.
+An original drawing of the panel, traced from a product photo, with no logos. The screen in it is an early STRIKE page at true 320 × 240 pixels.
 
 What the real panel shows:
 

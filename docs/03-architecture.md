@@ -35,7 +35,7 @@ Track △1  STRIKE → GRAINS (off) → RESONATOR (off) → DRIVE (off) → ECHO
 Track □2  EMPTY  → GRAINS (off) → RESONATOR (off) → DRIVE (off) → ECHO (off)
 ```
 
-I started with a sound, three effects and a pattern on every track, and on the unit that was a wall of sound the moment you pressed PLAY. Now PLAY gives one drum beat. On an empty track, tapping any pad (or B3 ENGINE on SOUND) opens the list of sounds, and you add them one at a time. Switching an effect on is how you hear what it does. Two lanes I'd build from there: SAMPLER → EQ → GRAINS → DRIVE → REVERB, with an EQ before the granular stage and a hall REVERB in place of ECHO; or LATTICE → GRAINS → RESONATOR → ECHO → EQ, with an EQ at the very end.
+An earlier version had a sound, three effects and a pattern on every track, and that was a wall of sound the moment you pressed PLAY. Now PLAY gives one drum beat. On an empty track, tapping any pad (or B3 ENGINE on SOUND) opens the list of sounds, and you add them one at a time. Switching an effect on is how you hear what it does. Two lanes to try from there: SAMPLER → EQ → GRAINS → DRIVE → REVERB, with an EQ before the granular stage and a hall REVERB in place of ECHO; or LATTICE → GRAINS → RESONATOR → ECHO → EQ, with an EQ at the very end.
 
 Switching the source to a different device keeps the old device's settings, as on the S-4, so you can flip between LOOPER and STRIKE and come back to where you were.
 

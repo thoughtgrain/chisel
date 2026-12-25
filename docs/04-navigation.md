@@ -26,17 +26,17 @@ flowchart LR
 6. **The fader has one job everywhere**, picked with SHIFT + pad 9 (FADER), as on stock.
 7. **Nothing jumps.** Knobs and the fader use the takeover you choose in MIDI CONFIG: SCALED for the knobs by default, CATCH for the fader.
 8. **Red is only for recording.**
-9. **Pads and knobs never change the screen.** Buttons take me places; pads play or pick what the screen says they do, and knobs change the setting above them. The two exceptions ask first or say so: an EMPTY track's pads open the list of sounds, and SHIFT + a pad does the job printed under it. Turn a knob with SHIFT held and the pads go back to playing until I let go, so I can hear the bottom row as I set it.
+9. **Pads and knobs never change the screen.** Buttons take you places; pads play or pick what the screen says they do, and knobs change the setting above them. The two exceptions ask first or say so: an EMPTY track's pads open the list of sounds, and SHIFT + a pad does the job printed under it. Turn a knob with SHIFT held and the pads go back to playing until you let go, so you can hear the bottom row as you set it.
 10. **SHIFT only means the bottom row, or the printed label.** Turning the ENCODER with SHIFT held does nothing.
 11. **An accident does nothing.** Hands are bigger than buttons, so:
     - While K1–K3 are turning, no button or ENCODER click can turn the page or change the screen. The wait lasts as long as the turn is slow: 0.3 seconds after quick clicks, up to 1.5 after slow ones. SHIFT, ERASE, PLAY, STOP, TAP and SEQ RECORD still work, because those belong with a turning knob. The screen says what it ignored: `IGNORED B1 · A KNOB WAS TURNING`.
-    - **Buttons that take me somewhere act when I let go**, and not at all if I turned a knob or used something else meanwhile. A finger resting on PAGE − while I turn K1 used to take K1's setting away. (NOTE REPEAT acts at once, because holding it is one of its uses.)
-    - For a quarter of a second after a hit, the ENCODER and −/+ are off, because they sit right beside the pads and a hard hit brushes them. While I keep holding the pad, one ENCODER click on its own is still taken as a brush, but a second one the same way counts, so I can hold a sound and turn through its effects. −/+ and the ENCODER's push wait until I let go. If a pad goes quiet without ever saying it was let go, it stops holding anything back after about half a second. In STEPS all of them stay on: holding a step and turning picks what to lock.
+    - **Buttons that take you somewhere act when you let go**, and not at all if you turned a knob or used something else meanwhile. A finger resting on PAGE − while you turn K1 used to take K1's setting away. (NOTE REPEAT acts at once, because holding it is one of its uses.)
+    - For a quarter of a second after a hit, the ENCODER and −/+ are off, because they sit right beside the pads and a hard hit brushes them. While you keep holding the pad, one ENCODER click on its own is still taken as a brush, but a second one the same way counts, so you can hold a sound and turn through its effects. −/+ and the ENCODER's push wait until you let go. If a pad goes quiet without ever saying it was let go, it stops holding anything back after about half a second. In STEPS all of them stay on: holding a step and turning picks what to lock.
     - **A press has to be a whole press.** Down and then up, held at least 12 ms: shorter than that is no finger. A release with no press before it is nothing. Pads count from a velocity of 10, or 50 while a knob is turning, because a turning hand shakes the pads (PAD TOUCH on LIGHT makes those 5 and 25).
-    - **SHIFT + a pad does its printed job when I let the pad go**, and not if a knob turned meanwhile.
+    - **SHIFT + a pad does its printed job when you let the pad go**, and not if a knob turned meanwhile.
     - **A hold has to be real before it changes what the pads do.** KNOB FX + pad only picks a slot once EFFECTS is open, and KNOB FX, PAD BANK and B2 stop counting as held after 4 seconds without being used.
-    - **One wild reading isn't a turn.** If a knob suddenly says it's far from where it was, I wait for a second reading that agrees.
-    - **A turn stays with the setting it began on.** If a scene brings another engine in the middle of one, the knob waits for me to stop, rather than carry on with whatever is there now.
+    - **One wild reading isn't a turn.** If a knob suddenly says it's far from where it was, MAGPIE waits for a second reading that agrees.
+    - **A turn stays with the setting it began on.** If a scene brings another engine in the middle of one, the knob waits for you to stop, rather than carry on with whatever is there now.
 
 Rules 9 to 11 are tests: every pad pressed hard and every knob turned, on every engine and screen, and the screen has to stay where it was. So is what the screen says: a named knob has to change its own setting, and a blank one nothing. `make walk` goes further: long random sessions on every engine, where each move of the screen needs a reason. One kind of session shakes the panel on purpose, and [chapter 11](11-building.md#the-panel-sends-things-nobody-did) says why.
 
@@ -50,7 +50,7 @@ K1–K3 and the fader are absolute pots, so after a page or view change they're 
 | **SCALED** (the knobs' default, as on stock) | The value moves toward the knob in proportion to the travel left on each side, until they meet |
 | **INSTANT** | The value jumps to the knob |
 
-The knobs default to SCALED because every turn should do something. I started with CATCH, and it made a knob feel dead: each press of SHIFT gives K1–K3 new settings, so each one asked me to go and find the value first. With SCALED the value starts moving at once, from where it is, and the knob and the value meet by the end of the turn. The fader stays on CATCH, because it's mostly a level and I want it to follow my finger exactly.
+The knobs default to SCALED because every turn should do something. CATCH was the first default, and it made a knob feel dead: each press of SHIFT gives K1–K3 new settings, so each one meant going to find the value first. With SCALED the value starts moving at once, from where it is, and the knob and the value meet by the end of the turn. The fader stays on CATCH, because it's mostly a level, and a level should follow the finger exactly.
 
 While they haven't met, a hollow marker on that value's bar shows where the knob physically is. On CATCH the screen also says which way to go: `K1 · TURN DOWN TO CATCH`.
 
@@ -70,7 +70,7 @@ One job everywhere, as on stock, picked with **SHIFT + pad 9**: TRACK LEVEL (the
 
 One path runs through MAGPIE, and the same few rules hold all the way along it: **pick a sound, shape it, sequence it, change single steps, add effects, print it.**
 
-| I want to | I press | What's under my hands |
+| To | Press | Under your hands |
 | --- | --- | --- |
 | Pick a sound | SAMPLE, then B3; or SAMPLE SELECT for a file | The pads play it |
 | Shape it | K1–K3, B1/B2 for more | The same |
@@ -80,11 +80,11 @@ One path runs through MAGPIE, and the same few rules hold all the way along it: 
 | Sequence an effect | SEQ, from there | That effect's knobs, step by step |
 | Print it | SAMPLE RECORD, then B3 | The track's tape |
 
-Before this, each screen had ideas of its own. In STEPS a knob set a note until I held a step, when it silently became a different knob. That's why locks felt broken: the screen said VEL and TIMBRE moved. So now:
+Earlier, each screen had ideas of its own. In STEPS a knob set a note until you held a step, when it silently became a different knob. That's why locks felt broken: the screen said VEL and TIMBRE moved. So now:
 
-- **A knob does what's written above it**, whether or not I'm holding something. Holding a step narrows *what* it changes, never *which* setting.
-- **What I was shaping comes with me.** SEQ from SOUND or EFFECTS opens on that same page.
-- **What I last played is what a step writes**, chords and all.
+- **A knob does what's written above it**, whether or not you're holding something. Holding a step narrows *what* it changes, never *which* setting.
+- **What you were shaping comes with you.** SEQ from SOUND or EFFECTS opens on that same page.
+- **What you last played is what a step writes**, chords and all.
 - **B1 and B2 are always the page before and after**, and B3 is this screen's own button.
 
 ## HELP and the MENU
@@ -101,13 +101,13 @@ Home. The pads play the focused track, the knobs shape its engine six at a time,
 
 | Engine | The pads |
 | --- | --- |
-| STRIKE | Voices 1–8, accented on 9–16. The one I hit is the one the knobs edit; a pattern playing never changes that |
-| LATTICE, WAVETABLE, SWARM | The scale from ROOT, or every degree of the tuning until I pick one |
+| STRIKE | Voices 1–8, accented on 9–16. The one you hit is the one the knobs edit; a pattern playing never changes that |
+| LATTICE, WAVETABLE, SWARM | The scale from ROOT, or every degree of the tuning until you pick one |
 | SAMPLER | A minor scale (or the one picked in 16 LEVELS), or slices with CHOP |
 | STRETCH | Slices with CHOP |
 | STREAM, LOOPER | 16 slices, each a jump of the playhead |
 
-Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever I was in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where I can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE); on an engine with nothing to loop it opens RECORD, where LOOP again presses to tape. SHIFT + SAMPLE is **INPUT CONFIG** (below).
+Pressure does what TOUCH says (below). **SAMPLE again** goes to the sound's first page, from wherever you were in it. On a sample engine ENCODER PUSH **zooms** the picture: x2, x4, x8, x16, then the whole sample again. On the others it does nothing: the list that swaps the engine is only on B3, where you can't open it by leaning on something. LOOP toggles looping (SHIFT: REVERSE); on an engine with nothing to loop it opens RECORD, where LOOP again presses to tape. SHIFT + SAMPLE is **INPUT CONFIG** (below).
 
 The last pages are the same on every synth, so they're always the same number of presses back from the first: **B1 once is TOUCH, twice 2ND, three times LEAN, four times ENVELOPE, five times EQ**. STRIKE has TOUCH and LEAN, because its drums don't take a second sound and each has its own DECAY. (SAMPLER and synths made from files have no TOUCH, so there each is one press closer.) The MENU opens each by name too.
 
@@ -117,13 +117,13 @@ Every sound has an EQ, on a page of its own: **EQ LOW** (a shelf at 120 Hz), **E
 
 **On STRIKE each drum has its own**, and the title says whose it is. Hit another drum and the page is that one's.
 
-It's part of the sound, so it goes onto the tape with a press, and it's saved in a preset. The six are settings like the rest: a step can have its own, VALUES can draw them, and a modulator can move them. The EQ and PARA EQ effects are still there for when I want it after the drive, or more than one.
+It's part of the sound, so it goes onto the tape with a press, and it's saved in a preset. The six are settings like the rest: a step can have its own, VALUES can draw them, and a modulator can move them. The EQ and PARA EQ effects are still there for when you want it after the drive, or more than one.
 
 **Your own tunings and wavetables.** MENU → YOUR TUNINGS and YOUR WAVETABLES load a file from the card into USER, for the synths ([how](08-instruments.md#tuning-tables)).
 
-**Finding a sound.** B3 on SOUND starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS and MALLETS, from every engine at once, with the engine's name on the right. The engines themselves are under those. I put it this way round because I know I want a bass long before I know what should make it. Turning plays each one, a push keeps it (and its engine), and B1 goes back to what I had.
+**Finding a sound.** B3 on SOUND starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS and MALLETS, from every engine at once, with the engine's name on the right. The engines themselves are under those. It's this way round because you know you want a bass long before you know what should make it. Turning plays each one, a push keeps it (and its engine), and B1 goes back to what you had.
 
-**Presets.** SHIFT + B3 lists only this engine's sounds: 28 to 32 of mine, the everyday ones first, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound I had. The first line, SAVE THIS SOUND, writes a small text file to `MAGPIE/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
+**Presets.** SHIFT + B3 lists only this engine's sounds: 28 to 32 built in, the everyday ones first, then yours. Turning plays each one, a push or B3 keeps it, and B1 brings back the sound you had. The first line, SAVE THIS SOUND, writes a small text file to `MAGPIE/presets/`. TUNING and ROOT stay as they are unless a preset is about its tuning, so trying sounds doesn't put the track out of tune with the song. On an engine's slot in EFFECTS it works for the second sound as well.
 
 Three buttons light up and change what the pads play; press the lit one again to turn it off. They're under Pad modes, after TOUCH.
 
@@ -141,7 +141,7 @@ ENVELOPE picks the kind, and the rest set it:
 | Kind | What it does | Doesn't use |
 | --- | --- | --- |
 | ADSR | Rises, settles to the sustain, stays there while it's held | |
-| ASR | Rises and stays at full while it's held. Organs, and samples I want left alone | DECAY, SUSTAIN |
+| ASR | Rises and stays at full while it's held. Organs, and samples you want left alone | DECAY, SUSTAIN |
 | SWELL | ADSR that rises slowly at first, like a bow | |
 | LOOP | Rises and falls again and again while it's held | |
 | PLUCK | Dies away, held or not. Letting go cuts it short | SUSTAIN |
@@ -149,9 +149,9 @@ ENVELOPE picks the kind, and the rest set it:
 | BELL | A strike that dies in DECAY over a ring that dies in RELEASE. SUSTAIN is how much is ring | |
 | 1 SHOT | A tap plays the whole shape, however short | |
 
-A setting the kind doesn't use shows a dash, so I'm never turning a knob that does nothing. STRIKE isn't here because each drum has its own DECAY, and STREAM, LOOPER and STRETCH play all the time. On SAMPLER the sixth knob is CURVE: left, the attack jumps up and eases in; right, it creeps up.
+A setting the kind doesn't use shows a dash, so you're never turning a knob that does nothing. STRIKE isn't here because each drum has its own DECAY, and STREAM, LOOPER and STRETCH play all the time. On SAMPLER the sixth knob is CURVE: left, the attack jumps up and eases in; right, it creeps up.
 
-**The sound is behind the line.** Faint is the sound with no envelope, bright is what the envelope leaves of it, and the dotted line is where I let go. On SAMPLER it's the sample from START on the envelope's own clock, so I can see exactly which hit a decay cuts off. A synth's waves are far too quick to draw at that scale, so that one is close up: the shape is real, and it changes with the engine's settings, but its width isn't time. The bar on the right is how loud the note is now.
+**The sound is behind the line.** Faint is the sound with no envelope, bright is what the envelope leaves of it, and the dotted line is where you let go. On SAMPLER it's the sample from START on the envelope's own clock, so you can see exactly which hit a decay cuts off. A synth's waves are far too quick to draw at that scale, so that one is close up: the shape is real, and it changes with the engine's settings, but its width isn't time. The bar on the right is how loud the note is now.
 
 #### LEAN
 
@@ -162,7 +162,7 @@ Leaning on the pads moves other things on the track.
 | | FILTER | ECHO | REVERB |
 | SHIFT | DRIVE | GRAINS | TO the next track |
 
-Each goes both ways from the middle. **Right**, it's only there while I lean: the filter is shut and opens, the echo is silent and lets the note in. **Left**, it's there already and leaning takes it away. Turning one up switches its effect on, and back to the middle switches it off again. The echo is fed, not faded, so a note I lean on keeps repeating after I let go, like a send on a mixer.
+Each goes both ways from the middle. **Right**, it's only there while you lean: the filter is shut and opens, the echo is silent and lets the note in. **Left**, it's there already and leaning takes it away. Turning one up switches its effect on, and back to the middle switches it off again. The echo is fed, not faded, so a note you lean on keeps repeating after you let go, like a send on a mixer.
 
 For anything else, pressure is also a fifth modulator, **LEAN**, after △ □ ⬡ ○. Hold **B2** in EFFECTS or MIX, turn the ENCODER to LEAN, and turn the knob it should move. Its page in MODS has BY (PRESS, HOLD or EITHER), TIME, AMOUNT, CURVE and SMOOTH, so HOLD makes it work from how long a pad is down, for anyone who can't or would rather not press hard. It works from the pads, from MIDI aftertouch, and from pressure recorded in steps.
 
@@ -175,7 +175,7 @@ SOUND's last page on STRIKE, LATTICE, WAVETABLE and SWARM: press B1 from the fir
 | | INTO | HOLD | TIME (STRIKE: RATE) |
 | SHIFT | HIT | PRESS | TAIL (STRIKE: AFTER) |
 
-The first press and its force decide how a note starts: **HIT** is how much a harder hit is brighter and snappier, not only louder. What happens next is a path from there to somewhere else, and **INTO** is where. **HOLD** is how far time alone takes it, over **TIME**; **PRESS** is how far leaning takes it, straight away. **TAIL** makes a tap stop short and a long hold ring on. I kept those apart on purpose, so a pluck that grows into a pad is one setting of it and not the only thing it can do.
+The first press and its force decide how a note starts: **HIT** is how much a harder hit is brighter and snappier, not only louder. What happens next is a path from there to somewhere else, and **INTO** is where. **HOLD** is how far time alone takes it, over **TIME**; **PRESS** is how far leaning takes it, straight away. **TAIL** makes a tap stop short and a long hold ring on. They're separate on purpose, so a pluck that grows into a pad is one setting of it and not the only thing it can do.
 
 | INTO | Where a held or leaned-on note goes |
 | --- | --- |
@@ -187,14 +187,14 @@ The first press and its force decide how a note starts: **HIT** is how much a ha
 | OCTAVE | An octave above fades in |
 | BREAK | It moves up through APX |
 
-A drum I'm holding goes on being held through the beat: the pattern can hit it again, but it can't lift it.
+A drum you're holding goes on being held through the beat: the pattern can hit it again, but it can't lift it.
 
 On STRIKE, INTO is chosen **per drum**, and **NATURL** does what the player's stick, mallet or hand would do there:
 
 | Drum | Held |
 | --- | --- |
 | BD | The beater stays on the head: shorter and drier |
-| SD | A press roll that dies away unless I lean on it, and swells as I do; BRUSH stirs the head |
+| SD | A press roll that dies away unless you lean on it, and swells as you do; BRUSH stirs the head |
 | TOM | A hand leans on the head: shorter, and higher the harder it leans |
 | RIM | The stick bounces, sooner and softer each time |
 | Hats | The foot or a hand closes them |
@@ -207,18 +207,18 @@ The picture draws the note: dim for a tap, bright for a hold, a marker for the n
 
 #### 2ND: a second sound that comes in
 
-The page before TOUCH, on the synths and SAMPLER (B1 twice from the first page). Not on STRIKE: a held drum does what a held drum does, and a synth under it was never what I wanted. TOUCH changes the note under the finger; 2ND keeps that note as it is and **can** bring another one in beside it, when it's held or leaned on. A tap never does. So a kalimba stays a kalimba, and a glitchy pad arrives under the notes I stay on.
+The page before TOUCH, on the synths and SAMPLER (B1 twice from the first page). Not on STRIKE: a held drum does what a held drum does, and a synth under it only gets in the way. TOUCH changes the note under the finger; 2ND keeps that note as it is and **can** bring another one in beside it, when it's held or leaned on. A tap never does. So a kalimba stays a kalimba, and a glitchy pad arrives under the notes you stay on.
 
 | | K1 | K2 | K3 |
 | --- | --- | --- | --- |
 | | 2ND | BY | AFTER |
 | SHIFT | LEVEL | FIRST | GLITCH |
 
-**2ND** is OFF, PAD, GLITCH, GLASS, DRONE or SAMPLE. **BY** is what brings it in: HOLD, LEAN or EITHER. **AFTER** is how long a hold has to be (0.15 to 3 s). When leaning brings it in, how hard I lean is how loud it gets. **FIRST** is how much of the first sound stays: STAYS is all of it, and lower lets the second take over. **GLITCH** is its APX.
+**2ND** is OFF, PAD, GLITCH, GLASS, DRONE or SAMPLE. **BY** is what brings it in: HOLD, LEAN or EITHER. **AFTER** is how long a hold has to be (0.15 to 3 s). When leaning brings it in, how hard you lean is how loud it gets. **FIRST** is how much of the first sound stays: STAYS is all of it, and lower lets the second take over. **GLITCH** is its APX.
 
 It's decided note by note, so one held note in a run of taps is the only one that gets it. The second sound follows the first's TUNING and ROOT.
 
-The five choices are only starting points. The second sound is a whole engine, in slot 2 of EFFECTS, so every setting, TOUCH page, lock and modulator works on it, and a push there swaps it for LATTICE, WAVETABLE, SWARM or SAMPLER. For SAMPLE, SAMPLE SELECT loads into it when I'm on this page (B2 says **TO: 2ND**). Both sounds go through the track's effects and onto its tape, and it doesn't use up an effect slot.
+The five choices are only starting points. The second sound is a whole engine, in slot 2 of EFFECTS, so every setting, TOUCH page, lock and modulator works on it, and a push there swaps it for LATTICE, WAVETABLE, SWARM or SAMPLER. For SAMPLE, SAMPLE SELECT loads into it when you're on this page (B2 says **TO: 2ND**). Both sounds go through the track's effects and onto its tape, and it doesn't use up an effect slot.
 
 Picking one turns TOUCH's HOLD and PRESS down on the first sound, because the point is that it stays what it is. Turn them back up to have both.
 
@@ -227,7 +227,7 @@ In the sequencer it follows the step: a short one is a tap, and a long or leaned
 #### Pad modes
 
 - **16 LEVELS** on **LOOPER and STREAM** moves the loop, because it's already playing: **SCALE** and **TUNE** put it at sixteen pitches (speed and pitch together, like tape) with pad 8 as it was, and **VELOCITY** at sixteen levels with pad 16 as it was. It stays where the last pad put it, and turning 16 LEVELS off puts it back.
-- **16 LEVELS** on everything else lays the pads out as a scale: ROOT, SCALE and OCTAVE on the knobs, VELOCITY, LEVEL and APX under them, B1/B2 or the ENCODER for octaves and B3 for the next tuning. There are [22 scales](#scales). **SHIFT + B3 is ALL TRACKS**: this root and scale on every synth, and on any I add later. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
+- **16 LEVELS** on everything else lays the pads out as a scale: ROOT, SCALE and OCTAVE on the knobs, VELOCITY, LEVEL and APX under them, B1/B2 or the ENCODER for octaves and B3 for the next tuning. There are [22 scales](#scales). **SHIFT + B3 is ALL TRACKS**: this root and scale on every synth, and on any you add later. **SHIFT + 16 LEVELS is TYPE**, as on stock: **SCALE**, **VELOCITY** (the last note played, at sixteen strengths from soft on pad 1 to full on pad 16) or **TUNE** (the last note, −8 to +7 from it).
 - **CHOP** puts 4, 8 or 16 slices of a SAMPLER or STRETCH sample on the pads (B1–B3 pick how many; K2/K3 are START and LENGTH). **SHIFT + CHOP is NOTE ON**: slices play while held, or play out to their end.
 - **NOTE REPEAT** is the focused track's arp. Press it to latch the arp, or hold it to play it only while held.
 
@@ -239,7 +239,7 @@ In the sequencer it follows the step: a short one is a tap, and a long or leaned
 | 2 | REPEAT | HUMAN | HITS | STEPS | ROTATE | MUTATE |
 | 3 | PROB | RANDOM | JUMP | LOOP | | |
 
-A synth starts on UP, one held note after another. Drums start on CHORD, everything held on every 1/16, because on drums that's a roll, and it's what the button says. A tap always plays once, however short, and with the sequencer stopped it plays at once instead of waiting for a beat. HITS, STEPS and ROTATE are a Euclidean rhythm that MUTATE lets drift; PROB, RANDOM and JUMP add chance, and LOOP replays the same random choices every N steps so a phrase I like comes back. B1/B2 make the rate slower or faster, B3 and SHIFT + NOTE REPEAT swap straight and triplet. The arp takes whatever the track holds: pads, MIDI notes, and the sequencer's notes.
+A synth starts on UP, one held note after another. Drums start on CHORD, everything held on every 1/16, because on drums that's a roll, and it's what the button says. A tap always plays once, however short, and with the sequencer stopped it plays at once instead of waiting for a beat. HITS, STEPS and ROTATE are a Euclidean rhythm that MUTATE lets drift; PROB, RANDOM and JUMP add chance, and LOOP replays the same random choices every N steps so a phrase you like comes back. B1/B2 make the rate slower or faster, B3 and SHIFT + NOTE REPEAT swap straight and triplet. The arp takes whatever the track holds: pads, MIDI notes, and the sequencer's notes.
 
 ### Scales
 
@@ -249,9 +249,9 @@ Turning K2 on 16 LEVELS says what's in each one, so LYDIAN is `1 2 3 #4 5 6 7`. 
 
 ### EFFECTS · KNOB FX
 
-The track's chain. The pads keep playing the sound, so I hear what I turn. **Hold KNOB FX** and they're the chain: 1–12 the slots (pad 1 is the engine), 13–16 the four modulators (△ □ ⬡ ○).
+The track's chain. The pads keep playing the sound, so you hear what you turn. **Hold KNOB FX** and they're the chain: 1–12 the slots (pad 1 is the engine), 13–16 the four modulators (△ □ ⬡ ○).
 
-**Presets for every effect.** SHIFT + B3 lists them for the one I'm on, 5 to 10 each, and they work like a sound's: turning plays each one, a push keeps it, B1 goes back, and the first line saves mine. If the effect was off, the list turns it on so I can hear it, and off again if I go back.
+**Presets for every effect.** SHIFT + B3 lists them for the one you're on, 5 to 10 each, and they work like a sound's: turning plays each one, a push keeps it, B1 goes back, and the first line saves yours. If the effect was off, the list turns it on so you can hear it, and off again if you go back.
 
 | To | With the ENCODER | With KNOB FX held |
 | --- | --- | --- |
@@ -263,11 +263,11 @@ The track's chain. The pads keep playing the sound, so I hear what I turn. **Hol
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until I switch on what I want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
+B1 turns the slot's page, B3 turns it on or off. Core effects (GRAINS, RESONATOR, DRIVE, ECHO) start bypassed, so a new track is quiet until you switch on what you want. The list shows each choice's DSP cost and greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
 
 Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
 
-**What's on.** The chain runs along the top, left to right as the sound goes through it. A filled square is on, a hollow one off, and the one I'm on is inverted. Turning a knob of an effect that's off says so.
+**What's on.** The chain runs along the top, left to right as the sound goes through it. A filled square is on, a hollow one off, and the one you're on is inverted. Turning a knob of an effect that's off says so.
 
 **From SOUND: SHIFT + B2, MAP.** The knobs then choose what a modulator moves, on the sound itself, and the ENCODER picks which modulator. B3 SET UP opens its settings and B2 ends it. A setting that's being moved wears the modulator's shape beside its name.
 
@@ -305,9 +305,9 @@ Tap an empty pad to store, which starts the new scene as a copy of this one; tap
 
 ### STEPS · SEQ
 
-The track's pattern, a step to a pad, with its sound still under the knobs. On STRIKE it opens on the drum I hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and once more comes home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
+The track's pattern, a step to a pad, with its sound still under the knobs. On STRIKE it opens on the drum you hit last, so it's hit the snare, SEQ, and write the snare. SEQ again is SCENES, and once more comes home. Every sequenced track (STRIKE, SAMPLER, STRETCH, LATTICE, WAVETABLE, SWARM) has a pattern of up to 128 steps (8 bars) with its own LENGTH, SPEED and SWING, so polymeter falls out of it. STREAM and LOOPER run on their own clock and take no steps; an EMPTY track has none.
 
-**What the lights say.** A dark pad is an empty step and a bright one plays. I had empty steps glowing dimly in the same color, and on real pads the two looked alike.
+**What the lights say.** A dark pad is an empty step and a bright one plays. Empty steps don't glow dimly in the same color, because on real pads the two look alike.
 
 | Pad | The step |
 | --- | --- |
@@ -315,17 +315,17 @@ The track's pattern, a step to a pad, with its sound still under the knobs. On S
 | Track color, full | Plays |
 | Track color, low | A longer note is still sounding |
 | White, low | Another drum plays here, or only a setting changes |
-| White, full | The one I'm holding, or the one playing |
+| White, full | The one you're holding, or the one playing |
 
 **Writing steps, three ways.**
 
-1. **Tap.** An empty step gets what I last played: a note, or a chord of up to four. The bottom line says what (`TAP ADDS 0 +2 +4`). Tap again to take it away. To pick another note or drum without leaving, **hold SAMPLE** and the pads are the instrument until I let go. With SAMPLE held the ENCODER does it too.
+1. **Tap.** An empty step gets what you last played: a note, or a chord of up to four. The bottom line says what (`TAP ADDS 0 +2 +4`). Tap again to take it away. To pick another note or drum without leaving, **hold SAMPLE** and the pads are the instrument until you let go. With SAMPLE held the ENCODER does it too.
 2. **Start and end.** Hold the step where a note starts and tap the one where it ends. The same end again makes it one step. The end can be on another page: keep holding, press +, tap.
-3. **Chord after chord.** Press **SEQ RECORD** with the sequencer stopped. The pads become the instrument, and whatever I play goes into the current step when I let go, then the cursor moves on. Holding the chord and turning the ENCODER sets how many steps it lasts, and that stays for the next one. Turning it with nothing held leaves a gap. Drums hit together land together. Leaning on the pads is written too. SEQ RECORD again, and the pads are steps.
+3. **Chord after chord.** Press **SEQ RECORD** with the sequencer stopped. The pads become the instrument, and whatever you play goes into the current step when you let go, then the cursor moves on. Holding the chord and turning the ENCODER sets how many steps it lasts, and that stays for the next one. Turning it with nothing held leaves a gap. Drums hit together land together. Leaning on the pads is written too. SEQ RECORD again, and the pads are steps.
 
 **Past sixteen.** − and + go to the 16 steps before or after, and the ENCODER crosses over by itself. **+ on the last ones asks, and + again adds 16 more.** ERASE + − takes the last 16 off.
 
-**One step.** Hold it and turn a knob. The screen says `STEP 5`, the labels stay as they were, and the value I turn gets a `*`. While the sequencer's stopped the step also sounds for as long as I hold it, with its own settings, so I hear what I'm turning. Up to 8 settings a step, on any device: the ENCODER, with a step held, goes from the sound to its effects. A step with a setting and no note changes the sound without playing. ERASE and a knob puts one back, and with no step held, ERASE and a knob makes that setting the same on every step.
+**One step.** Hold it and turn a knob. The screen says `STEP 5`, the labels stay as they were, and the value you turn gets a `*`. While the sequencer's stopped the step also sounds for as long as you hold it, with its own settings, so you hear what you're turning. Up to 8 settings a step, on any device: the ENCODER, with a step held, goes from the sound to its effects. A step with a setting and no note changes the sound without playing. ERASE and a knob puts one back, and with no step held, ERASE and a knob makes that setting the same on every step.
 
 A step's own setting lasts until the next step that plays, so a long note keeps it all the way.
 
@@ -339,9 +339,9 @@ A step's own setting lasts until the next step that plays, so a long note keeps 
 | NOTE 3, PRESSURE | PRESS | SHAPE | LENGTH | | | |
 | VALUES | Which setting | This step's | The rest's | | | |
 
-**VALUES is one setting across all sixteen steps**, as bars. It's how I sequence a filter the way I'd sequence notes. K1 (or B1/B2) goes through everything a step can have: VEL, LENGTH, CHANCE, RATCHET, NUDGE and PRESS, then every setting of the sound and of each effect. It opens on the one I turned last. A solid bar is a step with a value of its own, and a thin line is a step that follows the rest. The pads and the ENCODER pick a step without adding or removing any, K2 sets it, and K3 moves all the ones that follow. ERASE + a pad puts a step back with the rest; ERASE + K2 does all of them.
+**VALUES is one setting across all sixteen steps**, as bars. It's how you sequence a filter the way you'd sequence notes. K1 (or B1/B2) goes through everything a step can have: VEL, LENGTH, CHANCE, RATCHET, NUDGE and PRESS, then every setting of the sound and of each effect. It opens on the one you turned last. A solid bar is a step with a value of its own, and a thin line is a step that follows the rest. The pads and the ENCODER pick a step without adding or removing any, K2 sets it, and K3 moves all the ones that follow. ERASE + a pad puts a step back with the rest; ERASE + K2 does all of them.
 
-Under the grid on the other pages is a small version of the same: the setting I turned last, step by step.
+Under the grid on the other pages is a small version of the same: the setting you turned last, step by step.
 
 **Four ways to make a setting move**, since they overlap:
 
@@ -356,11 +356,11 @@ COND plays a step only on some passes: FILL, !FILL, FIRST, !FIRST, or A:B (pass 
 
 **Velocity and pressure** are two things. VEL is how hard the note is hit, one number. PRESS is how it's leaned on while it lasts, a curve, and the PRESSURE page draws it. SEQ RECORD writes it as PLAYED. Without pressure pads, PRESS sets how hard and SHAPE is RISE, FALL, SWELL or WAVES. A step that has any gets a line along its floor on the grid. What leaning does is up to TOUCH, 2ND and LEAN. A drum step has to be longer than 1, because a tap can't lean.
 
-**STEP EDIT · SHIFT + SEQ** is the same screen with a step held for me, so it needs one hand. A pad or the ENCODER **picks** a step (a pad plays it too, when the sequencer's stopped), the knobs change only that one, and a push turns it on or off. SEQ goes back.
+**STEP EDIT · SHIFT + SEQ** is the same screen with a step held for you, so it needs one hand. A pad or the ENCODER **picks** a step (a pad plays it too, when the sequencer's stopped), the knobs change only that one, and a push turns it on or off. SEQ goes back.
 
 **Live recording.** SEQ RECORD arms it. **REC LENGTH** (in METRONOME) decides how long a first take is:
 
-- **AUTO**: drums go round at the pattern's length, so I can add hits each time. Anything else runs on until I press SEQ RECORD again or STOP, up to 8 bars, and ends at 1, 2, 4 or 8. If I've set STEPS to something other than 16 myself, that's kept.
+- **AUTO**: drums go round at the pattern's length, so you can add hits each time. Anything else runs on until you press SEQ RECORD again or STOP, up to 8 bars, and ends at 1, 2, 4 or 8. If you've set STEPS to something other than 16 yourself, that's kept.
 - **PATTERN**: always goes round.
 - **AS PLAYED**: always runs on, drums too.
 
@@ -368,7 +368,7 @@ A take lines up with the longest loop already playing, so PLAY starts them toget
 
 **Taking it back.** SHIFT + − undoes a recorded take (a pause of four seconds starts a new one), a toggled or cleared step, a paste, a press to tape, and anything [ERASE](#erase) cleared.
 
-**GEN.** SHIFT + B3 opens GEN, and SEQ goes back to the steps. It opens **off**, so looking at it changes nothing, and **turning any knob or pressing B3 NEW starts it**. The top right says ON or OFF. It's the track's algorithmic sequencer: instead of placing steps, I set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1/B2, the ENCODER or −/+ turn them):
+**GEN.** SHIFT + B3 opens GEN, and SEQ goes back to the steps. It opens **off**, so looking at it changes nothing, and **turning any knob or pressing B3 NEW starts it**. The top right says ON or OFF. It's the track's algorithmic sequencer: instead of placing steps, you set rules, and every step asks the rules whether it plays and what. Its 24 settings sit on four pages of six (B1/B2, the ENCODER or −/+ turn them):
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -381,28 +381,28 @@ PULSES spread as evenly as they go over STEPS (a Euclidean rhythm, up to 32), tu
 
 It's deterministic: every choice is a hash of the step and the seed, so the same settings always give the same sequence. **B3 NEW** picks a new seed.
 
-**MODE** combines GEN with the steps I placed by hand, as a boolean, one step at a time. K1 on GEN's first page sets it, and the step grid draws GEN's pulses faintly behind my steps when they'd add notes:
+**MODE** combines GEN with the steps you placed by hand, as a boolean, one step at a time. K1 on GEN's first page sets it, and the step grid draws GEN's pulses faintly behind your steps when they'd add notes:
 
 | MODE | What plays |
 | --- | --- |
-| OFF | My steps only |
-| JOIN | Either; where both would play, my step wins |
+| OFF | Your steps only |
+| JOIN | Either; where both would play, your step wins |
 | REPLACE | GEN only |
-| AND | My steps, but only on GEN's pulses |
+| AND | Your steps, but only on GEN's pulses |
 | XOR | Either, never both: a pulse silences a step and a step silences a pulse |
-| MASK | My steps, except on GEN's pulses |
+| MASK | Your steps, except on GEN's pulses |
 
-AND and MASK don't add notes. They use GEN's rhythm as a gate on mine, which is a quick way to thin out a busy pattern or carve holes in it.
+AND and MASK don't add notes. They use GEN's rhythm as a gate on yours, which is a quick way to thin out a busy pattern or carve holes in it.
 
 **GEN locks.** Hold a step on the GEN page and turn a knob: that GEN setting is locked on that step like any other lock.
 
-GEN plays on SAMPLER around middle C and on the synths in degrees of their tuning. If I've picked a scale, its notes stay in it.
+GEN plays on SAMPLER around middle C and on the synths in degrees of their tuning. If you've picked a scale, its notes stay in it.
 
-**On STRIKE it writes a beat.** A line of notes spread over a drum kit isn't one, so drums have their own rules: each drum has the places it usually goes in a style, and STYLE (SHIFT + K1) picks HOUSE, BEAT, BREAK, TRAP or LATIN. PULSES is called **HOW BUSY**, and goes from a kick and a snare to a hit on nearly everything. The settings about chords and melody are gone, which leaves 15 on three pages, and the picture is the beat, a row for each drum. JOIN works drum by drum, so I can write the kick and let GEN add hats. GEN feeds the arp like the sequencer does, and its settings are saved with the project.
+**On STRIKE it writes a beat.** A line of notes spread over a drum kit isn't one, so drums have their own rules: each drum has the places it usually goes in a style, and STYLE (SHIFT + K1) picks HOUSE, BEAT, BREAK, TRAP or LATIN. PULSES is called **HOW BUSY**, and goes from a kick and a snare to a hit on nearly everything. The settings about chords and melody are gone, which leaves 15 on three pages, and the picture is the beat, a row for each drum. JOIN works drum by drum, so you can write the kick and let GEN add hats. GEN feeds the arp like the sequencer does, and its settings are saved with the project.
 
-**PRINT.** SHIFT + B3 on the GEN page (the label says PRINT while SHIFT is held) writes what GEN and my steps play together into plain steps, and turns GEN off. It prints the pass that's playing, or the first pass when stopped, so what I hear is what I keep. Each step is worked out the way the sequencer does it: its GEN locks first, then MODE. Steps MODE silenced are cleared, and their locks go with them unless GEN plays there. GEN's notes become the step's note and chord (up to four notes, kept exactly, even off the chord list), or STRIKE voices with their accents, along with its velocity, gate and TIMING as micro-timing. Repeats that all fit inside the step become a ratchet; longer ones are written onto the later steps they land on, with their OFFSET, as long as those steps are free. The GEN locks are folded in and removed.
+**PRINT.** SHIFT + B3 on the GEN page (the label says PRINT while SHIFT is held) writes what GEN and your steps play together into plain steps, and turns GEN off. It prints the pass that's playing, or the first pass when stopped, so what you hear is what you keep. Each step is worked out the way the sequencer does it: its GEN locks first, then MODE. Steps MODE silenced are cleared, and their locks go with them unless GEN plays there. GEN's notes become the step's note and chord (up to four notes, kept exactly, even off the chord list), or STRIKE voices with their accents, along with its velocity, gate and TIMING as micro-timing. Repeats that all fit inside the step become a ratchet; longer ones are written onto the later steps they land on, with their OFFSET, as long as those steps are free. The GEN locks are folded in and removed.
 
-Because GEN changes from cycle to cycle and a print keeps one pass, I set LENGTH first if I want more of it: a 128-step pattern catches eight cycles of a 16-step GEN, and its harmony moving. SHIFT + − undoes a print, and SHIFT + + redoes it.
+Because GEN changes from cycle to cycle and a print keeps one pass, you set LENGTH first if you want more of it: a 128-step pattern catches eight cycles of a 16-step GEN, and its harmony moving. SHIFT + − undoes a print, and SHIFT + + redoes it.
 
 ### MIX · MUTE
 
@@ -422,7 +422,7 @@ The pads are shortcuts on all four pages: 1–4 mute, 5–8 solo, 9–12 monitor
 
 BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 200, and leaves the lowest notes in the middle. WARMTH is a soft overdrive. AMOUNT turns the whole EQ down without losing its shape.
 
-**The grey shape behind the EQ** is the whole mix as I hear it, from 20 Hz to 20 kHz. On a sound's own EQ page it's only that sound, after its EQ, and on STRIKE only the drum I'm changing. It jumps up at once and falls slowly, so I can read it.
+**The grey shape behind the EQ** is the whole mix as you hear it, from 20 Hz to 20 kHz. On a sound's own EQ page it's only that sound, after its EQ, and on STRIKE only the drum you're changing. It jumps up at once and falls slowly, so you can read it.
 
 **OTT** splits the mix into lows, mids and highs, and in each one turns down what's loud and turns up what's quiet. Its three knobs are laid out like the Dirtywave M8's:
 
@@ -430,15 +430,15 @@ BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 20
 - **TIME** is how fast it reacts, from 10% to 1000%. Short is dense and gritty, long is smoother.
 - **COLOR** leans it to the lows (LOW) or the highs (HIGH).
 
-The line in the picture is how far each band is being moved right now. OTT comes **first, before the EQ**, which is where the M8 has it too. If the EQ came first, OTT would hear the boost as too loud and turn it back down. This way I squash first and shape after, and the order of everything is OTT, EQ and BASS, WIDTH, WARMTH, COMP, LEVEL, limiter.
+The line in the picture is how far each band is being moved right now. OTT comes **first, before the EQ**, which is where the M8 has it too. If the EQ came first, OTT would hear the boost as too loud and turn it back down. So it's squash first and shape after, and the order of everything is OTT, EQ and BASS, WIDTH, WARMTH, COMP, LEVEL, limiter.
 
-**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so I can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. What I wanted on top was to change one where I am: turn any knob, the name gets a star, and the first line of the list saves it to the card as `MAGPIE/presets/MAIN-1.main`, a small text file.
+**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so you can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. The addition here is changing one in place: turn any knob, the name gets a star, and the first line of the list saves it to the card as `MAGPIE/presets/MAIN-1.main`, a small text file.
 
 It belongs to the project, not to a scene, because it's the sound of the record.
 
 ### RECORD and TAPE · SAMPLE RECORD
 
-Every track has a **tape**: a loop that plays beside its engine, before the effects. The idea is to loop on something quickly. I pick drums, play or sequence a beat, and press it. The beat goes on, and the engine is free for a layer over the top, or for another sound altogether on the same track.
+Every track has a **tape**: a loop that plays beside its engine, before the effects. The idea is to loop on something quickly. You pick drums, play or sequence a beat, and press it. The beat goes on, and the engine is free for a layer over the top, or for another sound altogether on the same track.
 
 | | |
 | --- | --- |
@@ -464,11 +464,11 @@ The tape runs with the song, and like tape, changing the tempo changes its pitch
 
 **Recording from outside.** The ENCODER picks the track, and a push starts or stops a take (pads 1–4 do the same). K1 picks where it records from: the input, another track (after its effects, before its fader) or MAIN. A track that isn't a LOOPER or STREAM becomes a LOOPER for the take; if it has a sound already it says so first, and a second tap goes ahead. **B1 MONITOR** hears the input through the track. A track can't record itself.
 
-**SHIFT + SAMPLE RECORD is RECALL**, as on stock. MAGPIE always keeps the last 25 seconds of input, so a take I didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
+**SHIFT + SAMPLE RECORD is RECALL**, as on stock. MAGPIE always keeps the last 25 seconds of input, so a take you didn't arm is still there: RECALL puts it, with the silence before it trimmed, on the focused track (as a SAMPLER if its engine takes no sample) and saves it to the card as `RECALL-T1-….wav`.
 
 ### BROWSE · SAMPLE SELECT
 
-SAMPLE SELECT lists the WAVs in `MAGPIE/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one I pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps my place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
+SAMPLE SELECT lists the WAVs in `MAGPIE/samples/` on the card (16, 24 or 32-bit, or float; mono or stereo; any sample rate) and loads the one you pick. **B2** says where it goes: **TO: ENGINE** (a STREAM, LOOPER, SAMPLER or STRETCH), **TO: TAPE**, as the track's loop, fitted to the nearest 1, 2, 4, 8… bars (which changes its pitch if its tempo differs; STRETCH is the engine that doesn't), or **TO: DISC**, played straight from the card by STREAM however long it is. On an engine that takes no samples it starts at TAPE. PAD BANK changes the track it's for and keeps your place in the list. SHIFT + SAMPLE SELECT saves the track's sample.
 
 **Memory, not the card.** Samples are read into memory once and played from there. An SD card can stall for tens of milliseconds, which is an audible dropout in a 2.9 ms audio period, and everything MAGPIE does jumps around a sample (STRETCH's grains, LOOPER's ROTATE, SAMPLER voices starting anywhere, reverse). Sound keeps playing while a file is read; only the final hand-over waits for the audio thread.
 
@@ -512,11 +512,11 @@ Three pages hold the stock firmware's settings, and one is MAGPIE's own. Each is
 | **METRONOME** | SHIFT + TAP TEMPO | CLICK, LEVEL, COUNT-IN, REC QUANTIZE |
 | **TEXT AND TOUCH** | The MENU | TEXT SIZE (LARGE), PAD TOUCH (LIGHT, NORMAL, FIRM), SCREEN READER ([Accessibility](09-accessibility.md)) |
 
-The click plays while the transport runs, with a higher tick on the bar. SD CARD ACCESS is in PROJECT, and says what it is: the stock app's job. I quit MAGPIE with SHIFT + STOP held for a second and use stock's.
+The click plays while the transport runs, with a higher tick on the bar. SD CARD ACCESS is in PROJECT, and says what it is: the stock app's job. You quit MAGPIE with SHIFT + STOP held for a second and use stock's.
 
 ## MIDI
 
-The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port on USB-C. PORT picks the TRS jacks, USB, both, or any one port by its own name. The first two go by a guess from the name (Akai doesn't document which is which), so if TRS JACKS turns out to be the wrong one, I pick the right name from the same list. Ports can be plugged in and pulled out at any time; MAGPIE notices within two seconds.
+The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port on USB-C. PORT picks the TRS jacks, USB, both, or any one port by its own name. The first two go by a guess from the name (Akai doesn't document which is which), so if TRS JACKS turns out to be the wrong one, you pick the right name from the same list. Ports can be plugged in and pulled out at any time; MAGPIE notices within two seconds.
 
 **Channels.** Tracks 1–4 listen on channels 1–4 by default, each changeable. With MIDI IN set to ALL → FOCUS, any channel plays the focused track, like stock's "All".
 
@@ -532,16 +532,16 @@ The MPC Sample has MIDI IN and OUT on 3.5 mm TRS jacks (type A) and a MIDI port 
 
 Notes in are recorded by SEQ RECORD like pads. **Pressure**, poly or channel, works like leaning on the pad (TOUCH), and how long a key is held counts too.
 
-**Controllers.** The pitch wheel bends the whole track, 2 semitones each way, or 2 degrees of the tuning on LATTICE, WAVETABLE and SWARM. CC 1 (the mod wheel) rides the selected macro. **MIDI LEARN** ties any other controller to any setting: choose MIDI LEARN, turn the knob I want, then move the controller. FORGET LEARNED clears every tie. **Program change** cues scenes 1–128 when PROGRAM CHANGE is on.
+**Controllers.** The pitch wheel bends the whole track, 2 semitones each way, or 2 degrees of the tuning on LATTICE, WAVETABLE and SWARM. CC 1 (the mod wheel) rides the selected macro. **MIDI LEARN** ties any other controller to any setting: choose MIDI LEARN, turn the knob you want, then move the controller. FORGET LEARNED clears every tie. **Program change** cues scenes 1–128 when PROGRAM CHANGE is on.
 
-**Notes out.** NOTES OUT sends what plays on each track's channel, mapped the same way as notes in, so a MAGPIE track can drive an outside synth or be recorded by a DAW. PLAYED sends what I play on the pads; ALL adds the sequencer, the arp and GEN. Notes that came in over MIDI aren't sent back out (that's what THRU is for), because a DAW would play them twice. Whatever went out is always let go: on STOP, or if I change the engine, the channel or NOTES OUT while a note is held.
+**Notes out.** NOTES OUT sends what plays on each track's channel, mapped the same way as notes in, so a MAGPIE track can drive an outside synth or be recorded by a DAW. PLAYED sends what you play on the pads; ALL adds the sequencer, the arp and GEN. Notes that came in over MIDI aren't sent back out (that's what THRU is for), because a DAW would play them twice. Whatever went out is always let go: on STOP, or if you change the engine, the channel or NOTES OUT while a note is held.
 
 **Sync.** SYNC IN and SYNC OUT are each OFF, MIDI CLOCK or MTC, as on stock.
 
 | | Sends or follows |
 | --- | --- |
 | MIDI CLOCK | Tempo (24 ticks a beat), START, STOP, CONTINUE and song position |
-| MTC | Transport and position. MTC carries no tempo, so I set the same BPM on both ends. Out is 30 fps; in follows 24, 25, 29.97 drop-frame and 30 |
+| MTC | Transport and position. MTC carries no tempo, so you set the same BPM on both ends. Out is 30 fps; in follows 24, 25, 29.97 drop-frame and 30 |
 
 Following isn't only matching the tempo: a tempo that's 0.1% off is a sixteenth late after a few minutes. So MAGPIE also compares positions, and closes a small gap by running up to 2% fast or slow, which never skips a step. If the source jumps, the song jumps with it. STOP on MAGPIE always wins, until the source starts again. With MTC the hour is ignored, because many DAWs start their songs at 01:00:00:00.
 
@@ -570,6 +570,6 @@ One thing the stock firmware has that MAGPIE doesn't yet: the 5 V SYNC OUT pulse
 | All sound off | STOP when it's already stopped |
 | Quit to the stock app | Hold SHIFT + STOP for a second, or MENU → BACK TO AKAI'S OS |
 
-**Saving never stops the music.** Each part of a project is copied in a moment and written to the card afterwards, so I can save in the middle of a song.
+**Saving never stops the music.** Each part of a project is copied in a moment and written to the card afterwards, so you can save in the middle of a song.
 
-**Leaving never loses anything.** Holding SHIFT + STOP says what's about to happen, and MAGPIE keeps what I was doing as **LAST-SESSION** in PROJECT (and the time before that as LAST-SESSION-2) before Akai's app starts again. If I only looked around, it leaves those as they were. A tap of SHIFT + STOP does nothing. If MAGPIE ever stops answering for a minute, it leaves by itself, so the unit is never stuck. Nothing about the stock app is changed: its own buttons, settings and projects are as I left them.
+**Leaving never loses anything.** Holding SHIFT + STOP says what's about to happen, and MAGPIE keeps what you were doing as **LAST-SESSION** in PROJECT (and the time before that as LAST-SESSION-2) before Akai's app starts again. If you only looked around, it leaves those as they were. A tap of SHIFT + STOP does nothing. If MAGPIE ever stops answering for a minute, it leaves by itself, so the unit is never stuck. Nothing about the stock app is changed: its own buttons, settings and projects are as you left them.

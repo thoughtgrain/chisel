@@ -1,12 +1,12 @@
 # 13 · Your own synths and effects
 
-A synth or an effect in MAGPIE can be a text file. I drop `something.syn` or `something.efx` into **MAGPIE/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
+A synth or an effect in MAGPIE can be a text file. Drop `something.syn` or `something.efx` into **MAGPIE/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
 ## Why text files
 
-A plug-in for hardware like this is normally a compiled program. That means a toolchain on your computer, a build for the right processor, and a crash that takes the whole instrument down when something's wrong. I wanted something you can write on a phone.
+A plug-in for hardware like this is normally a compiled program. That means a toolchain on your computer, a build for the right processor, and a crash that takes the whole instrument down when something's wrong. This is something you can write on a phone.
 
 So MAGPIE reads the text and turns it into a short list of audio operations. Nothing in a file can loop forever, reach the card or touch memory it shouldn't, because the language has no way to say it. The worst a file can do is sound bad.
 

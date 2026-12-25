@@ -8,28 +8,47 @@ A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love
 
 I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a lane that starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, laid out by the MPC's own printed buttons.
 
-The firmware is written and runs in the browser and a simulator, but hasn't been proven on a real unit yet. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is where I'm working out what I'd build on it.
+The firmware is written and runs in the browser and a simulator, but hasn't been proven on a real unit yet. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is a working answer to what that could be.
 
 ## What's new
 
-- **It's MAGPIE now (Dec 2026).** This was called CHISEL. A magpie collects what catches its eye and carries it home, which is what a sampler does. [Cards and projects from CHISEL carry over](docs/11-building.md#from-chisel).
-- **OTT, and EQ you can see (Dec 2026).** [OTT on the whole mix](docs/04-navigation.md#mix--mute), and every EQ shows the live sound behind its curve.
-- **EQ and effect presets (Dec 2026).** The whole mix has [an EQ with presets](docs/04-navigation.md#mix--mute) to start from and change. Every sound has an EQ page, one for each of STRIKE's drums, and every effect has presets: 179 of them.
-- **A whole track (Dec 2026).** [A song from an empty project](docs/16-a-whole-track.md), press by press, with a recording at each stage: slow, open, and led by the bass, with drums that are held and leaned on. Making it is also where 22 scales, sounds sorted by kind, 40 more presets and drum beats from GEN came from.
-- **Hear the screen (Dec 2026).** MAGPIE describes its own screen in words, over USB, for [a page that reads them aloud](https://thoughtgrain.github.io/magpie/listen/). There's also large text and an adjustable pad touch.
-- **Write your own (Dec 2026).** A synth or an effect can be a text file on the SD card. There's [a tutorial for each](docs/14-tutorial-synth.md) that assumes no coding or maths, [a reference](docs/13-modules.md), and a [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) in the browser to try them in.
-- **Envelopes, presets and LEAN (Dec 2026).** Every synth has the same ENVELOPE page, with eight kinds to pick from and the sound drawn behind it. There are 200 presets. Leaning on a pad can open a filter, feed an echo, or bring in a second sound beside the first.
-- **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
-- **Sequencer (Dec 2026):** 64-step patterns per track with probability, conditions, micro-timing, ratchets, chords and parameter locks on any device, live and motion recording, a SEQ modulator, and TEMP FADE. Every insert and sample engine also draws its own picture.
-- **The firmware (Dec 2026):** all of MAGPIE is built in [`firmware/`](firmware/): every view, device, effect, APX, scenes, modulators, projects, and a SampleBoot package. It builds for the device and passes 1,322 checks, but hasn't run on a unit yet. MIT licensed.
-- **Building it (Dec 2026):** a new chapter, [11 · Building it](docs/11-building.md), turns the community's research (via [MPC Sample Secrets](https://github.com/c1t1zen1/MPC-Sample-Secrets)) into a plan: the real hardware, how MAGPIE runs from RAM without flashing, SampleBoot for players, and a build order.
-- **v0.3: plain names.** Every stage and device is named for what it does: SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, with STREAM, LOOPER, SAMPLER, STRIKE and LATTICE in the source slot.
-- **v0.2: S-4 navigation, instruments and APX.**
-  - **S-4 navigation.** Track, Scene, Perform, Mod and Mix work like the S-4's views, and each sits on the MPC button whose label fits: SAMPLE, SEQ, PAD FX, KNOB FX, MUTE.
-  - **8-parameter pages on four controls.** K1, K2, K3 and the ENCODER edit one row of an S-4 page; −/+ switch rows.
-  - **STRIKE**, an 8-voice drum synth, and **LATTICE**, a multi-model synth (FM, SOFT, KEYS, PLUCK) on microtonal tuning tables, as instruments in the source slot.
-  - **APX** on both: one parameter that gives every key a fixed, random tone of its own, then adds glitches. It's per voice on STRIKE.
-  - **Monochrome screen**, soft white on black, like an Elektron box.
+### v0.5 · December 2026
+
+The design became an instrument: a complete firmware that runs from the SD card, and in a browser.
+
+**New**
+
+- **Sequencer:** up to 8 bars a track, [locks on any setting](docs/04-navigation.md), chance, conditions, ratchets, chords and 22 scales. GEN writes parts, and every track has an arp.
+- **Pressure:** TOUCH changes a held note, 2ND brings in another sound, and LEAN moves the effects.
+- **Tape, scenes and SONG:** loop what a track just played, give each section its own sounds, and put the sections in order.
+- **EQ and OTT:** on every sound and drum, and [on the whole mix](docs/04-navigation.md#mix--mute) with presets.
+- **Presets:** 200 sounds sorted by kind, and 179 for the effects.
+- **Envelopes:** eight kinds, with the sound drawn behind them.
+- **Your own files:** synths and effects as [text files](docs/13-modules.md), with [a tutorial for each](docs/14-tutorial-synth.md), plus Scala tunings and wavetables.
+- **Access:** the screen [read aloud over USB](https://thoughtgrain.github.io/magpie/listen/), large text, a lighter pad touch, and a MENU of every shortcut.
+- **[A whole track](docs/16-a-whole-track.md):** a song from an empty project, press by press, with recordings.
+
+**Changed**
+
+- A new project starts with one drum beat and three empty tracks.
+- Settings come three at a time on K1–K3, with SHIFT for the next three.
+- Pads play and knobs turn settings. Getting around is on the buttons and the ENCODER.
+- Red only means recording.
+- It used to be called CHISEL. [Cards and projects carry over](docs/11-building.md#from-chisel).
+
+### v0.4 · design
+
+- **New:** reorderable lanes with up to 2 added effects from a library of 23, the WAVETABLE and SWARM synths, the STRETCH source, a DSP cost on every device, and HELP.
+- **Changed:** COPY moved to SHIFT + ERASE, where it's printed.
+
+### v0.3 · design
+
+- **Changed:** plain names. Every stage and device is called what it does.
+
+### v0.2 · design
+
+- **New:** the STRIKE drum synth, the LATTICE microtonal synth, APX on both, and the monochrome screen.
+- **Changed:** the views sit on the MPC's own printed buttons.
 
 ## What's here
 

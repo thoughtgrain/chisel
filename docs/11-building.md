@@ -1,8 +1,8 @@
 # 11 · Building it
 
-Up to v0.4 this spec was a design on paper. As of late 2026, the MPC Sample community has mapped the box well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. This chapter is how I'd do it: what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
+Up to v0.4 this spec was a design on paper. As of late 2026, the MPC Sample community has mapped the box well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. This chapter covers what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
 
-Most of what follows comes from [MPC Sample Secrets](https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html) ([repo](https://github.com/c1t1zen1/MPC-Sample-Secrets)), a community guide that links every claim to the person who proved it, and from the projects it points to. I've marked how solid each fact is. "Verified" means tested on hardware by someone, usually on one or two units. Nothing here is official unless I say so.
+Most of what follows comes from [MPC Sample Secrets](https://c1t1zen1.github.io/MPC-Sample-Secrets/hacks.html) ([repo](https://github.com/c1t1zen1/MPC-Sample-Secrets)), a community guide that links every claim to the person who proved it, and from the projects it points to. Each fact is marked with how solid it is. "Verified" means tested on hardware by someone, usually on one or two units. Nothing here is official unless it says so.
 
 > **Read this first.** Everything in this chapter is unofficial. The safe path never writes to flash, and a reboot returns the unit to stock, but a root shell can still damage the device and can void the warranty. Back up projects first, never flash firmware from strangers, and never redistribute Akai's binaries.
 
@@ -39,18 +39,18 @@ One detail to handle once: the panel sends the classic MPC drum-note layout for 
 
 ### The panel sends things nobody did
 
-I kept seeing MAGPIE change screens by itself: a hard pad hit opened EFFECTS, a turn of K1 landed on another page. Two other firmwares for the MPC Sample had already met this, and reading their source is what pointed me at the cause:
+MAGPIE used to change screens by itself: a hard pad hit opened EFFECTS, a turn of K1 landed on another page. Two other firmwares for the MPC Sample had already met this, and reading their source is what pointed at the cause:
 
 - [MPC 600 S](https://github.com/LA-2500/MPC-600-S) notes that turning a knob shakes the panel, which then reports buttons and light pads. A tester of theirs saw the KNOB FX screen open by itself.
 - [EPICYCLE](https://github.com/tubedigga/EPICYCLE) guards against pages that turn from "knob/pad bleed", after knobs and after pads.
 
-Both are MIT licensed. I took the findings, not the code, and the rules MAGPIE follows are in [chapter 4](04-navigation.md#the-rules).
+Both are MIT licensed. MAGPIE uses the findings, not the code, and the rules MAGPIE follows are in [chapter 4](04-navigation.md#the-rules).
 
-**Why one made-up press did so much.** A stray KNOB FX press with no release looks exactly like KNOB FX being held, and a held KNOB FX used to turn the next pad into "open EFFECTS". So the screen moved on the pad I really hit, not on the press I didn't make, and that's why it looked random.
+**Why one made-up press did so much.** A stray KNOB FX press with no release looks exactly like KNOB FX being held, and a held KNOB FX used to turn the next pad into "open EFFECTS". So the screen moved on the pad that really was hit, not on the press nobody made, and that's why it looked random.
 
 **How it's tested.** `make walk` has a session that shakes the panel: after a knob turns or a pad is hit, it adds presses that are never let go, releases that were never pressed, presses that last no time, and light pads, on every screen. The build before these rules moved 1,946 times for no reason in 360,000 events. This one didn't move once in 2.9 million.
 
-**What I don't know yet.** That's a model built from what other people describe. I haven't captured these messages from my own unit. If `autorun/last-run.log` exists after a session, it lists every screen change with the panel messages just before it, and counts what was left out on the way out.
+**What isn't known yet.** That's a model built from what other people describe. I haven't captured these messages from my own unit. If `autorun/last-run.log` exists after a session, it lists every screen change with the panel messages just before it, and counts what was left out on the way out.
 
 **Timing matters too.** The panel is read by a thread of its own that notes when each message came. Read after a slow frame, a quick press and its release arrive together, and look as if they'd lasted no time.
 
@@ -78,7 +78,7 @@ Why this shape:
 
 ### Testing only what changed
 
-`make check` looks at which files I've touched and runs the tests for those screens, and nothing else. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. `make test` and `make walk` are still everything, from a button on GitHub or here, for the changes that sit under all of it.
+`make check` looks at which files have changed and runs the tests for those screens, and nothing else. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. `make test` and `make walk` are still everything, from a button on GitHub or here, for the changes that sit under all of it.
 
 The slow part is a matrix of every knob and pad on every engine, so it's cut up by screen: `screens:steps`, `screens:effects`, `screens:sound` and so on.
 
@@ -110,9 +110,9 @@ From the community's risk ladder, MAGPIE stays at **tier 4: a custom app running
 
 ### From CHISEL
 
-MAGPIE was called CHISEL until December 2026. To move a card over, I copy the new `autorun.sh`, `autorun` folder and `MAGPIE` folder to the top of it, replacing the old `autorun`, and **leave the `CHISEL` folder where it is**.
+MAGPIE was called CHISEL until December 2026. To move a card over, copy the new `autorun.sh`, `autorun` folder and `MAGPIE` folder to the top of it, replacing the old `autorun`, and **leave the `CHISEL` folder where it is**.
 
-The first start copies everything in `CHISEL` into `MAGPIE`: projects, samples, presets, synths, tunings, wavetables and settings. It says how far it's got, and it can take a while with a lot of samples. I had it copy, not move, so nothing's lost if the power goes halfway, and it never replaces something that's already in `MAGPIE`. If the card's too full it says so and leaves everything alone.
+The first start copies everything in `CHISEL` into `MAGPIE`: projects, samples, presets, synths, tunings, wavetables and settings. It says how far it's got, and it can take a while with a lot of samples. It copies, not moves, so nothing's lost if the power goes halfway, and it never replaces something that's already in `MAGPIE`. If the card's too full it says so and leaves everything alone.
 
 Projects open as they were, and the ones that point at a sample in `CHISEL` find the copy. Once they do, the `CHISEL` folder can be deleted. `MAGPIE/from-chisel.txt` is there to say the copy's done.
 
@@ -154,7 +154,7 @@ A side path worth doing: firmware 1.4 lets the stock app load effects built with
 - **B1–B3 have no lights.** The inverted label on screen is the only on-state, which the design already does.
 - **K1–K3 and the fader are 7-bit.** 128 positions is all there is, so long ranges move in small jumps.
 - **MAIN VOLUME is software.** MAGPIE owns main level.
-- **GRAINS at 64 grains on four tracks is the main CPU risk.** For a sense of scale, the open-mpc porting brief measured a stompbox chain and a neural amp model at about 25% of one core each on this chip. I'd default GRAINS to 32 grains and make 64 a per-track option, then let profiling decide.
+- **GRAINS at 64 grains on four tracks is the main CPU risk.** For a sense of scale, the open-mpc porting brief measured a stompbox chain and a neural amp model at about 25% of one core each on this chip. A default of 32 grains, with 64 as a per-track option, is the likely answer once it's been measured.
 
 ## Licensing
 

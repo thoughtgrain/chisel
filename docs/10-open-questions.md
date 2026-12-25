@@ -8,7 +8,7 @@
 - [x] **Three or four columns?** Three, as on Akai's own screens: K1–K3 reach a page's top three settings and SHIFT + K1–K3 the bottom three. The ENCODER became the cursor instead of a fourth column.
 - [x] **COPY on SHIFT + ERASE.** Done in v0.4; the freed pad became part of the lane.
 - [ ] **CPU headroom.** Can it run four tracks with GRAINS on each, plus STRIKE's eight voices or LATTICE's KEYS model? Now there's a real target: four Cortex-A55 cores and a 2.9 ms period. A 32-voice sampler measured 3.3% of one core, but GRAINS is the risk, so it's capped at 32 grains until MEASURE DSP says otherwise.
-- [ ] **DSP budget.** What do the devices really cost? Every number in [Devices](07-devices.md) is an estimate. MENU → MEASURE DSP measures them on the unit and writes `MAGPIE/dsp-costs.txt`; I need one from a real unit.
+- [ ] **DSP budget.** What do the devices really cost? Every number in [Devices](07-devices.md) is an estimate. MENU → MEASURE DSP measures them on the unit and writes `MAGPIE/dsp-costs.txt`; it needs one from a real unit.
 - [ ] **Lane length.** Is 7 positions (source + 4 core + 2 inserts) the right ceiling, or would some projects want a third insert at the cost of a core effect?
 - [ ] **APX buffers.** Is ~0.5 s per voice of glitch buffer affordable across 32 voices?
 - [ ] **Pad brightness.** The pads take 7-bit RGB per pad, so three tiers are easy to send. Whether they stay distinct in daylight still needs a unit.

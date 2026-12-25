@@ -35,8 +35,7 @@
         el('th', { scope: 'row' }, [el('span', { class: 'lbl', text: l.label })]),
         el('td', null, [l.shift ? el('span', { class: 'lbl sh', text: l.shift }) : '—']),
         el('td', null, [l.magpie + (l.shiftMagpie ? '. SHIFT: ' + l.shiftMagpie : '')]),
-        el('td', { text: l.s4 }),
-        el('td', null, [el('span', { class: 'fit ' + l.fit, text: l.fit })])
+        el('td', { text: l.s4 })
       ]));
     });
     var ps = document.getElementById('padshift-rows');
