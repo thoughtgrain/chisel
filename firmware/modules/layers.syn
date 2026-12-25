@@ -1,0 +1,26 @@
+# Three samples on one pad: the start of one, the body of another, and air behind them.
+# SAMPLE SELECT picks each one, and B2 there says which it's for.
+name   LAYERS
+about  One sound's start, another's body
+voices 6
+
+sample TIP
+sample BODY
+sample AIR
+
+knob   SWAP   5 to 500    start 60   ms
+knob   FROM   0 to 90     start 10   %
+knob   FORCE  0 to 100    start 60   %
+knob   BREATH 0 to 100    start 20   %
+knob   TONE   200 to 12000 start 9000 hz
+choice LOOP   OFF, ON
+
+# The start hands over to the body after SWAP
+over   = limit(age * 1000 / swap, 0, 1)
+start  = play(tip, note) * (1 - over) * mix(100, hit * 100, force) / 100
+rest   = play(body, note, from, loop) * over
+
+# The air plays at its own speed on every key, and leaning brings it up
+behind = play(air, natural, 0, 1) * limit(breath / 100 + press, 0, 1) * 0.5
+
+out    = lowpass(start + rest + behind, tone)

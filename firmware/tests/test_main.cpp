@@ -2564,7 +2564,7 @@ void test_presets() {
   auto& lib = magpie::modules::Library::get();
   lib.scan_presets(files::presets_dir());
   std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
-  for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper"}) {
+  for (const char* engine : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "stream", "looper", "phasebend.syn"}) {
     const auto all = lib.presets(engine);
     CHECK(all.size() >= 20);
     if (dsp::make_device(engine)->has_touch()) for (const auto* p : all) CHECK(!p->kind.empty());  // every instrument sound says what it's for
@@ -3570,6 +3570,48 @@ void test_write_held_drum() {
   r.send(tap(Button::Sample)); r.send(tap(Button::B1)); CHECK(r.app.model().view == "TOUCH"); r.send(tap(Button::Seq)); CHECK(r.app.model().rows[0][0].label == "VOICE");
 }
 
+// SAMPLE in a file: any number, each with a name; picked, played, kept by scenes and saved.
+void test_file_samples() {
+  auto& lib = magpie::modules::Library::get();
+  auto wrong = [&](const char* t, const char* says) { const auto& e = lib.add("bad.syn", t); const bool ok = !e.module && e.problem.text.find(says) != std::string::npos; if (!ok) std::printf("  %s: %s\n", t, e.problem.text.c_str()); CHECK(ok); };
+  wrong("out = play(body, note)", "SAMPLE BODY"); wrong("sample BODY\nout = play(bodi, note)", "DID YOU MEAN BODY"); wrong("sample BODY\nout = body", "IS A SAMPLE"); wrong("sample BODY\nout = play(body)", "IT GOES LIKE THIS");
+  wrong("sample A\nsample A\nout = play(a, note)", "TWO SAMPLES"); wrong("sample A\nknob A 0 to 1\nout = play(a, note)", "PICK ANOTHER"); wrong("sample PLAY\nout = play(play, note)", "MEANS SOMETHING"); wrong("sample A\na = 1\nout = a", "IS A SAMPLE");
+  {  // forty of them
+    std::string t, sum = "out = 0"; for (int k = 0; k < 40; ++k) { t += "sample S" + std::to_string(k) + "\n"; sum += " + play(s" + std::to_string(k) + ", note)"; }
+    const auto& e = lib.add("many.syn", t + sum); CHECK(e.module && e.module->samples.size() == 40 && dsp::make_device("many.syn")->slots() == 40);
+  }
+  CHECK(lib.add("natural.syn", "natural = 3\nout = sine(natural)").module);  // a name of my own still wins
+  auto tone = [](float hz, float secs, const char* path) { auto s = std::make_shared<dsp::Sample>(); for (int i = 0; i < static_cast<int>(secs * 44100); ++i) { s->l.push_back(0.5f * std::sin(6.2831853f * hz * static_cast<float>(i) / 44100)); s->r.push_back(0); } s->path = path; return s; };
+  CHECK(lib.add("pair.syn", "sample ONE\nsample TWO\nknob BLEND 0 to 100 start 0\nout = mix(play_left(one, note), play_left(two, note, 0, 1), blend)").module);
+  std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+  auto hears = [&](dsp::Device& d) { int cross = 0; float prev = 0, top = 0; d.kill(); d.note_on(0, 1); for (int k = 0; k < 172; ++k) { std::fill(l.begin(), l.end(), 0.0f); r = l; dsp::Ctx c; d.process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) { cross += prev <= 0 && x > 0; prev = x; top = std::max(top, std::fabs(x)); } } return top < 1e-4f ? 0.0f : static_cast<float>(cross) * 44100 / (172 * dsp::kBlock); };
+  engine::Engine e; e.replace(0, 0, "pair.syn");
+  auto* d = e.track(0).source(); CHECK(d->bundle() && d->bundle()->size() == 2 && hears(*d) > 0);  // something to hear before anything's picked
+  d->put_slot(0, tone(440, 2, "/a.wav")); d->put_slot(1, tone(200, 0.1f, "/b.wav"));
+  CHECK(std::fabs(hears(*d) - 440) < 6); d->set(0, 1); CHECK(std::fabs(hears(*d) - 200) < 6);  // pad 1 is the speed it was recorded at, and TWO goes round
+  d->kill(); d->note_on(12, 1); { int cross = 0; float prev = 0; for (int k = 0; k < 172; ++k) { std::fill(l.begin(), l.end(), 0.0f); r = l; dsp::Ctx c; d->process(l.data(), r.data(), dsp::kBlock, c); for (float x : l) { cross += prev <= 0 && x > 0; prev = x; } } CHECK(std::abs(cross - 200) < 8); }  // an octave up, in half a second
+  // each scene has its own, and the project keeps them all
+  e.store_scene(0); e.store_scene(1); d = e.track(0).source(); d->put_slot(1, tone(300, 0.1f, "")); e.store_scene(1);
+  e.launch_quantize = 2; e.cue_scene(0); for (int k = 0; k < 8; ++k) e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock);
+  CHECK(std::fabs(hears(*e.track(0).source()) - 200) < 6);
+  std::string err; { files::save_wav(files::samples_dir() + "/pairone.wav", tone(440, 1, "")->l, tone(440, 1, "")->l, &err); }
+  e.track(0).source()->put_slot(0, files::load_wav(files::samples_dir() + "/pairone.wav", &err)); e.track(0).source()->put_slot(1, tone(250, 0.1f, "")); e.store_scene(0);
+  CHECK(files::save_project(e, "PAIR", &err));
+  engine::Engine b; CHECK(files::load_project(b, "PAIR", &err)); auto* n = b.track(0).source();
+  CHECK(n->id() == "pair.syn" && n->slots() == 2 && (*n->bundle())[0]->path.ends_with("pairone.wav") && std::fabs(hears(*n) - 250) < 6);
+  const auto& sc = b.scene(1).devices[0][0]; CHECK(sc.bundle && (*sc.bundle)[1] && std::abs(static_cast<int>((*sc.bundle)[1]->frames()) - 4410) < 3);
+  // picking them on the panel: B2 goes through the names, and the next empty one is offered
+  Rig rg; { auto g = rg.e.lock(); rg.e.replace(0, 0, "pair.syn"); } rg.app.start();
+  rg.send(tap(Button::SampleSelect)); CHECK(rg.app.model().b[1] == "TO: ONE"); rg.send(tap(Button::B2)); CHECK(rg.app.model().b[1] == "TO: TWO"); rg.send(tap(Button::B2)); CHECK(rg.app.model().b[1] == "TO: TAPE"); rg.send(tap(Button::B2)); rg.send(tap(Button::B2)); CHECK(rg.app.model().b[1] == "TO: ONE");
+  rg.send(tap(Button::B3)); CHECK(rg.app.overlay().find("→ ONE") != std::string::npos && rg.app.overlay().find("TWO NEXT") != std::string::npos); rg.send(tap(Button::SampleSelect)); CHECK(rg.app.model().b[1] == "TO: TWO");
+  // an effect can have them too
+  CHECK(lib.add("dust.efx", "sample DUST\nout = in + play(dust, natural, 0, 1)").module);
+  { auto g = rg.e.lock(); const int at = static_cast<int>(rg.e.track(0).lane.size()); CHECK(rg.e.add(0, "dust.efx", at) && rg.e.track(0).lane[static_cast<size_t>(at)]->slots() == 1); }
+  CHECK(lib.add("start.syn", "choice SHAPE soft, hard, wild start hard\nout = sine(note)").module && dsp::make_device("start.syn")->text(0) == "HARD"); wrong("choice SHAPE soft, hard start loud\nout = 1", "START ISN'T ONE");
+  // the ones built in are there with no card, and a file of the same name takes their place
+  CHECK(lib.find("phasebend.syn") && lib.find("duckecho.efx"));
+}
+
 // Presets for every effect: heard on the way past, on when they were off, and none of them silent or a jump scare.
 void test_fx_presets() {
   std::filesystem::remove_all(files::presets_dir()); auto& lib = magpie::modules::Library::get(); lib.scan_presets(files::presets_dir());
@@ -3580,7 +3622,10 @@ void test_fx_presets() {
   }
   double dry = 0; for (float x : dl) dry += static_cast<double>(x * x);
   int effects = 0;
-  for (const auto& d : params::kDevices) {
+  std::vector<const params::DeviceSpec*> specs; for (const auto& d : params::kDevices) specs.push_back(&d);
+  specs.push_back(params::find("duckecho.efx")); CHECK(specs.back());
+  for (const auto* one : specs) {
+    const auto& d = *one;
     if (d.kind == params::DeviceKind::Source) continue;
     ++effects; const auto all = lib.presets(d.id); CHECK(all.size() >= 5);
     for (const auto* p : all) {
@@ -3602,7 +3647,7 @@ void test_fx_presets() {
       CHECK(ok);
     }
   }
-  CHECK(effects == 27);
+  CHECK(effects == 28);
   Rig r; r.app.start(); r.send(tap(Button::KnobFx)); r.send({0xB0, 100, 1}, 100); auto m = r.app.model(); const int at = r.app.pos(); CHECK(at > 0 && m.b[2] == "TURN ON");
   const auto s3 = join({down(Button::Shift), tap(Button::B3), up(Button::Shift)});
   r.send(s3); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.items[0] == "SAVE THIS EFFECT" && m.items.size() > 5);
@@ -4022,7 +4067,7 @@ void test_default_project() {
 
 int main(int argc, char** argv) {
   if (argc > 1) {  // only these: magpie-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+    const std::map<std::string, void (*)()> some = {{"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
     bool screens = false;
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
@@ -4066,7 +4111,7 @@ int main(int argc, char** argv) {
   test_steps();
   test_erase();
   test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_encoder_with_pad(); test_fx_presets();
+  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_file_samples(); test_encoder_with_pad(); test_fx_presets();
   test_first_time();
   test_gen_engines();
   test_screens();

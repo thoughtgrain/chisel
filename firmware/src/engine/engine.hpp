@@ -242,6 +242,7 @@ struct SceneDevice {
   dsp::Settings s;
   dsp::SamplePtr sample;
   dsp::DiskPtr disk;
+  dsp::BundlePtr bundle;  // for a synth or an effect from a file
 };
 struct Scene {
   bool stored = false;
@@ -499,6 +500,7 @@ class Engine {
   void song_bar(double at);
   std::array<dsp::SamplePtr, 32> trash_;
   void drop(dsp::SamplePtr& s);
+  void drop(dsp::BundlePtr& b);
   static constexpr int kLeanRes = 8;     // pressure readings a step, while recording
   struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; int n = 0; uint8_t p = 0; std::array<uint8_t, kSteps * kLeanRes> press{}; };
   void hold_press(RecNote& r);
@@ -552,5 +554,7 @@ class Engine {
 
 // A short sample generated at start-up, so SAMPLER and STREAM make sound on a fresh unit.
 dsp::SamplePtr make_init_sample();
+// A new synth or effect that plays samples starts with something to hear, or with what the last one had under the same names.
+void fill_slots(dsp::Device& d, const dsp::Device* was = nullptr);
 
 }  // namespace magpie::engine

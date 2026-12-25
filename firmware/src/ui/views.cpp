@@ -642,7 +642,7 @@ screen::Model App::view_model() {  // engine lock held
     if (list_.mode == ListState::Mode::Source && (m.view == "EQ" || m.view == "TOUCH" || m.view == "2ND")) m.view = "SOUND";  // the list is the sound's, whichever of its pages it opened from
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
     m.b = {"BACK", "—", list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
-    if (list_.mode == ListState::Mode::Browser) { static constexpr const char* kTo[] = {"TO: ENGINE", "TO: TAPE", "TO: DISC", "TO: 2ND"}; m.b = {"BACK", kTo[load_to_], "LOAD"}; }
+    if (list_.mode == ListState::Mode::Browser) { m.b = {"BACK", "TO: " + load_name(load_to_), "LOAD"}; }
     m.b_on = -1;
     m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
     if (list_.mode == ListState::Mode::Menu) {

@@ -4,6 +4,8 @@ A synth or an effect in MAGPIE can be a text file. Drop `something.syn` or `some
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
+Two of these files are built into MAGPIE, so you can play them and then read how they work: **[PHASE BEND](17-phase-bend.md)**, a synth, and **[DUCK ECHO](18-duck-echo.md)**, an effect.
+
 ## Why text files
 
 A plug-in for hardware like this is normally a compiled program. That means a toolchain on your computer, a build for the right processor, and a crash that takes the whole instrument down when something's wrong. This is something you can write on a phone.
@@ -55,7 +57,8 @@ Each line is one of these:
 | `by ...` | Who made it |
 | `voices 6` | How many notes at once, 1 to 8 (synths; 6 if you leave it out) |
 | `knob TONE 100 to 8000 start 1200 hz` | A knob: lowest, highest, where it starts, and its unit |
-| `choice SHAPE SOFT, HARD, WILD` | A knob that picks from a list. Its value is 0, 1, 2... Names can be 6 letters |
+| `choice SHAPE SOFT, HARD, WILD start HARD` | A knob that picks from a list. Its value is 0, 1, 2... Names can be 6 letters. Leave out `start` and it begins on the first |
+| `sample BODY` | A place for a sound from the card, with a name of its own. As many as you like ([how](#samples)) |
 | `anything = a sum` | Works something out and gives it a name |
 | `# a note to yourself` | Ignored |
 
@@ -89,8 +92,17 @@ Sound goes from −1 to 1, and percentages from 0 to 100.
 | `sine(hz)`, `triangle(hz)` | Soft, plain waves |
 | `saw(hz)` | Bright and buzzy. The best thing to put through a filter |
 | `square(hz, width)` | Hollow, like an old game. Width is 50 if you leave it out |
+| `ramp(hz)` | Not a sound: how far through a wave you are, from 0 up to 1 and round again. For making waves of your own ([PHASE BEND](17-phase-bend.md) is built on it) |
 | `noise()` | Hiss |
 | `random()` | One number from 0 to 1, new for each note |
+
+| Playing samples | |
+| --- | --- |
+| `play(body, note)` | Plays a sample at the pitch of the note. `play(body, natural)` is the speed it was recorded at, on every key |
+| `play(body, note, start, loop)` | `start` is where it begins, 0 to 100. `loop` is 0 for once, 1 for round and round |
+| `play_left(...)`, `play_right(...)` | The same for one side of a stereo file. `play` is both sides together |
+| `read(body, place)` | The sample at one spot, 0 to 1. Move `place` however you like: backwards, back and forth, or with a `ramp` |
+| `length(body)` | How long it is, in seconds |
 
 | Shaping it | |
 | --- | --- |
@@ -139,6 +151,63 @@ out    = held_back
 
 It costs about twice the DSP, because those files have to run one sample at a time.
 
+## Samples
+
+A `sample` line gives a file a place for a sound from the card. There's no fixed number: two, five or twenty all work, and what limits them is the unit's memory, the same as for the built-in engines.
+
+This one has three. It takes the start of one sound, hands over to the body of another, and has a third behind them:
+
+```syn
+# Three samples on one pad: the start of one, the body of another, and air behind them.
+# SAMPLE SELECT picks each one, and B2 there says which it's for.
+name   LAYERS
+about  One sound's start, another's body
+voices 6
+
+sample TIP
+sample BODY
+sample AIR
+
+knob   SWAP   5 to 500    start 60   ms
+knob   FROM   0 to 90     start 10   %
+knob   FORCE  0 to 100    start 60   %
+knob   BREATH 0 to 100    start 20   %
+knob   TONE   200 to 12000 start 9000 hz
+choice LOOP   OFF, ON
+
+# The start hands over to the body after SWAP
+over   = limit(age * 1000 / swap, 0, 1)
+start  = play(tip, note) * (1 - over) * mix(100, hit * 100, force) / 100
+rest   = play(body, note, from, loop) * over
+
+# The air plays at its own speed on every key, and leaning brings it up
+behind = play(air, natural, 0, 1) * limit(breath / 100 + press, 0, 1) * 0.5
+
+out    = lowpass(start + rest + behind, tone)
+```
+
+It's on the card as **LAYERS**. What makes it work is `over`, which goes from 0 to 1 in the first 60 ms: one sample is multiplied by `1 - over` and the other by `over`, so the first leaves as the second arrives. That's a crossfade. Ears decide what an instrument is mostly from its first moment, so a thumb piano's start on a bowed string's body sounds like one strange instrument, not two.
+
+[Listen: a thumb piano's start, a bowed body and some room, then leaning in](audio/own-layers.mp3)
+
+**Choosing the sounds.** Load the synth, then press **SAMPLE SELECT**. **B2** says which place the file is for, by the name you gave it: `TO: TIP`, `TO: BODY`, `TO: AIR`, then the tape as usual. After each one it says which place is still empty.
+
+![Picking a file, with TO: TIP on the second button](img/own-layers-pick.png)
+
+The screen then says what's in each.
+
+![LAYERS, with the line TIP THUMB, BODY BOWED, AIR ROOM TONE under its picture](img/own-layers-sound.png)
+
+- **Until you choose**, each place has MAGPIE's starting sound in it, so a new file is never silent.
+- **Pitch:** pad 1 with ROOT on C plays a sample as it was recorded, so a sample of a C is in tune from the start.
+- **Scenes** can each have different samples in the same places.
+- **A project** keeps track of all of them, and copies in any that were recorded on the unit.
+- **Changing the file** and reading it again keeps the samples whose names haven't changed.
+- **Effects can have them too**, for things like the crackle of a record: `out = in + play(dust, natural, 0, 1) * 0.2`.
+- **In the browser** there's no card to choose from, so every place plays the starting sound.
+
+More ideas for a second sample: `mix(play(a, note), play(b, note), blend)` to fade between two, `play(a, note) * play(b, note)` for a ring of the two, or `if(hit > 0.7, play(hard, note), play(soft, note))` to switch on how hard you hit.
+
 ## A preset as a file
 
 A `.syn` that begins with `from` is a sound made out of a built-in engine. It sits in the engine list under its own name:
@@ -161,6 +230,7 @@ second GLITCH
 | --- | --- |
 | Knobs of your own | 18 |
 | Operations | 240, about 60 to 100 lines |
+| Samples | No fixed number: as many as fit in memory |
 | `delay` | 8 |
 | `glitch`, `reverb` | 2 of each |
 | Cost | Worked out from the file and shown in the list, like every other device. Fewer `voices` is the quickest way to bring it down |

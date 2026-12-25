@@ -22,9 +22,9 @@ The design became an instrument: a complete firmware that runs from the SD card,
 - **Pressure:** TOUCH changes a held note, 2ND brings in another sound, and LEAN moves the effects.
 - **Tape, scenes and SONG:** loop what a track just played, give each section its own sounds, and put the sections in order.
 - **EQ and OTT:** on every sound and drum, and [on the whole mix](docs/04-navigation.md#mix--mute) with presets.
-- **Presets:** 200 sounds sorted by kind, and 179 for the effects.
+- **Presets:** 222 sounds sorted by kind, and 187 for the effects.
 - **Envelopes:** eight kinds, with the sound drawn behind them.
-- **Your own files:** synths and effects as [text files](docs/13-modules.md), with [a tutorial for each](docs/14-tutorial-synth.md), plus Scala tunings and wavetables.
+- **Your own files:** synths and effects as [text files](docs/13-modules.md), with any number of samples in them and [a tutorial for each](docs/14-tutorial-synth.md). Two are built in and explained line by line: [PHASE BEND](docs/17-phase-bend.md) and [DUCK ECHO](docs/18-duck-echo.md). Scala tunings and wavetables load from the card too.
 - **Access:** the screen [read aloud over USB](https://thoughtgrain.github.io/magpie/listen/), large text, a lighter pad touch, and a MENU of every shortcut.
 - **[A whole track](docs/16-a-whole-track.md):** a song from an empty project, press by press, with recordings.
 

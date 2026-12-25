@@ -474,7 +474,13 @@ class App {
   bool flex_page_ = false;       // PERFORM: SHIFT + PAD FX, Flex Beat on pads 1-8
   int flex_sel_ = engine::Engine::kFlexRepeat8;
   int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE
-  int load_to_ = 0;              // BROWSE loads into: 0 the engine, 1 the tape, 2 the disc (STREAM, from the card)
+  int load_to_ = 0;              // BROWSE loads into: 0 the engine, 1 the tape, 2 the disc (STREAM, from the card), 3 the second sound,
+                                 // or one of the samples a file asks for: kSlot, the place in the chain in thousands, and which
+  static constexpr int kSlot = 10000;
+  std::vector<int> load_places() const;   // where a file could go on this track, in the order B2 goes through them
+  std::string load_name(int place) const;
+  bool fresh_slot(int place) const;       // nothing chosen for it yet
+  int load_first() const;                 // and the likeliest: a sample not chosen yet, on the device I came from
   const dsp::Sample* wave_of_ = nullptr;  // whose peaks wave_ holds
   std::array<float, 150> wave_{};
   bool chop_gate_ = true;        // CHOP NOTE ON: slices play while held (or to the end)

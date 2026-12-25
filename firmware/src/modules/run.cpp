@@ -15,7 +15,7 @@ namespace {
 
 using Slot = std::array<float, kBlock>;
 
-struct State { float a = 0, b = 0; dsp::Svf f; dsp::Rng rng; dsp::Env env; bool set = false; };
+struct State { double at = 0; float a = 0, b = 0; dsp::Svf f; dsp::Rng rng; dsp::Env env; bool set = false; };
 
 // Everything one voice, or one side of an effect, remembers.
 struct Memory {
@@ -57,6 +57,18 @@ struct Machine {
   int kind = 0;       // which kind of envelope they all are
   bool cut = false;   // everything off: even one that plays its whole shape
   float loud = -1;    // the loudest note's envelope
+  const dsp::Bundle* samples = nullptr;
+  const dsp::Sample* sample(const Node& n) const {
+    if (!samples || n.sample < 0 || n.sample >= static_cast<int>(samples->size())) return nullptr;
+    const auto* s = (*samples)[static_cast<size_t>(n.sample)].get();
+    return s && s->frames() > 1 && s->r.size() == s->l.size() ? s : nullptr;
+  }
+  static float heard(const dsp::Sample& s, double at, int side) {  // between two frames
+    const auto i = std::min(static_cast<size_t>(at), s.frames() - 1), j = std::min(i + 1, s.frames() - 1);
+    const float t = static_cast<float>(at - static_cast<double>(i));
+    const float l = dsp::lerp(s.l[i], s.l[j], t), r = dsp::lerp(s.r[i], s.r[j], t);
+    return side == 1 ? l : side == 2 ? r : (l + r) * 0.5f;
+  }
   explicit Machine(const Module& mod) : m(mod), slot(static_cast<size_t>(mod.slots)), loops(!mod.loops.empty()) {
     for (auto& s : slot) s.fill(0);
     for (const auto& [i, v] : m.constants) slot[static_cast<size_t>(i)].fill(v);
@@ -118,6 +130,27 @@ struct Machine {
         return y;
       }); break;
       case Op::Triangle: each([&](int i) { const float y = 1 - 4 * std::fabs(s->a - 0.5f); turn(*s, a[i]); return -y; }); break;
+      case Op::Ramp: each([&](int i) { const float y = s->a; turn(*s, a[i]); return y; }); break;
+      case Op::Play: {
+        const auto* w = sample(n);
+        const double end = w ? static_cast<double>(w->frames()) : 0;
+        each([&](int i) {
+          if (!w) return 0.0f;
+          const double from_here = static_cast<double>(std::isfinite(b[i]) ? std::clamp(b[i] * 0.01f, 0.0f, 0.999f) : 0.0f) * end;
+          if (!s->set) { s->at = from_here; s->set = true; }
+          if (s->at >= end) { if (!(c[i] > 0)) return 0.0f; s->at = from_here + std::fmod(s->at - end, std::max(1.0, end - from_here)); }
+          const float y = heard(*w, s->at, n.side);
+          s->at += std::isfinite(a[i]) ? static_cast<double>(std::clamp(a[i] / 130.8128f, 0.0f, 64.0f)) : 0.0;
+          return y;
+        });
+        break;
+      }
+      case Op::Read: {
+        const auto* w = sample(n);
+        each([&](int i) { return w && std::isfinite(a[i]) ? heard(*w, static_cast<double>(std::clamp(a[i], 0.0f, 1.0f)) * static_cast<double>(w->frames() - 1), 0) : 0.0f; });
+        break;
+      }
+      case Op::Length: { const auto* w = sample(n); const float len = w ? static_cast<float>(w->frames()) / kSr : 0.0f; each([&](int) { return len; }); break; }
       case Op::Noise: each([&](int) { return s->rng.bi(); }); break;
       case Op::Random: if (!s->set && !m.synth) { s->b = s->rng.uni(); } s->set = true; each([&](int) { return s->b; }); break;
       case Op::Envelope: {
@@ -179,11 +212,25 @@ class Base : public dsp::Device {
     v.na = 64;
     for (size_t i = 0; i < 64; ++i) v.a[i] = scope_[(at_ + i) % 64];
     v.effect = m_.about;
+    std::string has;  // or what's in it, once something is
+    for (size_t k = 0; held_ && k < held_->size() && k < m_.samples.size(); ++k) {
+      const auto& s = (*held_)[k];
+      if (!s || s->path == "(init)") continue;
+      std::string n = s->path.substr(s->path.rfind('/') + 1);
+      if (const auto dot = n.rfind('.'); dot != std::string::npos) n.resize(dot);
+      has += (has.empty() ? "" : " · ") + m_.samples[k] + " " + (n.empty() ? "RECORDED" : n.substr(0, 12));
+    }
+    if (!has.empty()) v.effect = has;
   }
+  int slots() const override { return static_cast<int>(m_.samples.size()); }
+  std::string slot_name(int k) const override { return m_.samples[static_cast<size_t>(k)]; }
+  dsp::BundlePtr bundle() const override { return held_; }
+  void set_bundle(dsp::BundlePtr b) override { held_ = std::move(b); vm_.samples = held_.get(); }
 
  protected:
   const Module& m_;
   Machine vm_;
+  dsp::BundlePtr held_;
   std::array<float, 64> scope_{};
   size_t at_ = 0;
   double time_ = 0;

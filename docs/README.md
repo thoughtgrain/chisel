@@ -19,6 +19,8 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 14. [Tutorial: write a synth](14-tutorial-synth.md)
 15. [Tutorial: write an effect](15-tutorial-effect.md)
 16. [A whole track, start to finish](16-a-whole-track.md): a song, press by press, with the audio
+17. [How PHASE BEND is built](17-phase-bend.md): a phase distortion synth, line by line
+18. [How DUCK ECHO is built](18-duck-echo.md): an echo that waits for you, line by line
 
 ## Data
 

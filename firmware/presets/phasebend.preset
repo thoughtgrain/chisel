@@ -1,0 +1,420 @@
+# PHASE BEND: the everyday sounds of a phase distortion synth. SWEEP and STAYS do most of the work.
+from PHASEBEND.SYN
+
+name CZ BASS
+is BASS
+set WAVE SAW
+set BEND 88
+set SWEEP 420
+set STAYS 22
+set FORCE 45
+set LEAN 30
+set RISE 0
+set DETUNE 5
+set OTHER 0
+set BLEND 35
+set OCTAVE -1
+set ATTACK 0
+set DECAY 700
+set SUSTAIN 70
+set RELEASE 90
+set LEVEL -1
+
+name ROUND BASS
+is BASS
+set WAVE SAW
+set BEND 48
+set SWEEP 300
+set STAYS 10
+set FORCE 30
+set LEAN 40
+set RISE 0
+set DETUNE 0
+set OTHER 0
+set BLEND 0
+set OCTAVE -2
+set ATTACK 0
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 110
+set LEVEL 2
+
+name SQUARE BASS
+is BASS
+set WAVE SQUARE
+set BEND 78
+set SWEEP 500
+set STAYS 30
+set FORCE 35
+set LEAN 30
+set RISE 0
+set DETUNE 7
+set OTHER 0
+set BLEND 45
+set OCTAVE -1
+set ATTACK 0
+set DECAY 600
+set SUSTAIN 75
+set RELEASE 90
+set LEVEL -2
+
+name SLAP BASS
+is BASS
+set WAVE PULSE
+set BEND 82
+set SWEEP 160
+set STAYS 14
+set FORCE 70
+set LEAN 45
+set RISE 0
+set DETUNE 4
+set OTHER 12
+set BLEND 30
+set OCTAVE -1
+set ATTACK 0
+set DECAY 500
+set SUSTAIN 45
+set RELEASE 80
+set LEVEL 0
+
+name RESO BASS
+is BASS
+set WAVE RESO
+set BEND 62
+set SWEEP 380
+set STAYS 8
+set FORCE 50
+set LEAN 60
+set RISE 0
+set DETUNE 3
+set OTHER 0
+set BLEND 30
+set OCTAVE -1
+set ATTACK 0
+set DECAY 600
+set SUSTAIN 65
+set RELEASE 90
+set LEVEL -1
+
+name SOFT BRASS
+is LEAD
+set WAVE SAW
+set BEND 76
+set SWEEP 2400
+set STAYS 48
+set FORCE 45
+set LEAN 45
+set RISE 110
+set DETUNE 9
+set OTHER 0
+set BLEND 70
+set OCTAVE 0
+set ATTACK 30
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 240
+set LEVEL -3
+
+name SYNC LEAD
+is LEAD
+set WAVE RESO
+set BEND 85
+set SWEEP 1500
+set STAYS 45
+set FORCE 35
+set LEAN 70
+set RISE 0
+set DETUNE 8
+set OTHER 0
+set BLEND 60
+set OCTAVE 0
+set ATTACK 3
+set DECAY 700
+set SUSTAIN 90
+set RELEASE 160
+set LEVEL -3
+
+name SQUARE LEAD
+is LEAD
+set WAVE SQUARE
+set BEND 72
+set SWEEP 1100
+set STAYS 45
+set FORCE 30
+set LEAN 55
+set RISE 0
+set DETUNE 6
+set OTHER 0
+set BLEND 40
+set OCTAVE 0
+set ATTACK 4
+set DECAY 600
+set SUSTAIN 90
+set RELEASE 160
+set LEVEL -4
+
+name FIFTHS
+is LEAD
+set WAVE SAW
+set BEND 74
+set SWEEP 1300
+set STAYS 38
+set FORCE 35
+set LEAN 50
+set RISE 20
+set DETUNE 5
+set OTHER 7
+set BLEND 75
+set OCTAVE 0
+set ATTACK 6
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 220
+set LEVEL -5
+
+name WHISTLE
+is LEAD
+set WAVE SAW
+set BEND 18
+set SWEEP 900
+set STAYS 30
+set FORCE 30
+set LEAN 60
+set RISE 40
+set DETUNE 3
+set OTHER 12
+set BLEND 18
+set OCTAVE 1
+set ATTACK 25
+set DECAY 500
+set SUSTAIN 95
+set RELEASE 220
+set LEVEL -1
+
+name WARM STRINGS
+is PAD
+set WAVE SAW
+set BEND 68
+set SWEEP 5200
+set STAYS 45
+set FORCE 20
+set LEAN 40
+set RISE 700
+set DETUNE 13
+set OTHER 0
+set BLEND 95
+set OCTAVE 0
+set ATTACK 450
+set DECAY 2000
+set SUSTAIN 90
+set RELEASE 1200
+set LEVEL -6
+
+name GLASS PAD
+is PAD
+set WAVE PULSE
+set BEND 58
+set SWEEP 5000
+set STAYS 25
+set FORCE 20
+set LEAN 55
+set RISE 900
+set DETUNE 9
+set OTHER 12
+set BLEND 55
+set OCTAVE 0
+set ATTACK 600
+set DECAY 2400
+set SUSTAIN 80
+set RELEASE 1800
+set LEVEL -3
+
+name SLOW SWEEP
+is PAD
+set WAVE RESO
+set BEND 72
+set SWEEP 5800
+set STAYS 12
+set FORCE 15
+set LEAN 60
+set RISE 2200
+set DETUNE 11
+set OTHER 0
+set BLEND 80
+set OCTAVE -1
+set ATTACK 350
+set DECAY 3000
+set SUSTAIN 95
+set RELEASE 1600
+set LEVEL -4
+
+name HOLLOW CHOIR
+is PAD
+set WAVE SQUARE
+set BEND 44
+set SWEEP 4200
+set STAYS 35
+set FORCE 15
+set LEAN 60
+set RISE 1300
+set DETUNE 14
+set OTHER 12
+set BLEND 45
+set OCTAVE 0
+set ATTACK 700
+set DECAY 2200
+set SUSTAIN 90
+set RELEASE 1500
+set LEVEL -5
+
+name CZ PIANO
+is KEYS
+set WAVE SAW
+set BEND 80
+set SWEEP 650
+set STAYS 6
+set FORCE 75
+set LEAN 20
+set RISE 0
+set DETUNE 4
+set OTHER 0
+set BLEND 55
+set OCTAVE 0
+set ATTACK 0
+set DECAY 1900
+set SUSTAIN 0
+set RELEASE 260
+set LEVEL -1
+
+name ELECTRIC KEYS
+is KEYS
+set WAVE PULSE
+set BEND 46
+set SWEEP 420
+set STAYS 10
+set FORCE 85
+set LEAN 35
+set RISE 0
+set DETUNE 5
+set OTHER 12
+set BLEND 22
+set OCTAVE 0
+set ATTACK 0
+set DECAY 2400
+set SUSTAIN 12
+set RELEASE 320
+set LEVEL 2
+
+name CLAV
+is KEYS
+set WAVE PULSE
+set BEND 92
+set SWEEP 260
+set STAYS 30
+set FORCE 60
+set LEAN 40
+set RISE 0
+set DETUNE 3
+set OTHER 0
+set BLEND 30
+set OCTAVE 0
+set ATTACK 0
+set DECAY 650
+set SUSTAIN 20
+set RELEASE 70
+set LEVEL -1
+
+name ORGAN
+is KEYS
+set WAVE SQUARE
+set BEND 30
+set SWEEP 900
+set STAYS 85
+set FORCE 5
+set LEAN 60
+set RISE 0
+set DETUNE 4
+set OTHER 12
+set BLEND 70
+set OCTAVE 0
+set ATTACK 3
+set DECAY 500
+set SUSTAIN 100
+set RELEASE 60
+set LEVEL -5
+
+name HARP
+is PLUCK
+set WAVE SAW
+set BEND 84
+set SWEEP 190
+set STAYS 4
+set FORCE 60
+set LEAN 20
+set RISE 0
+set DETUNE 5
+set OTHER 12
+set BLEND 28
+set OCTAVE 0
+set ATTACK 0
+set DECAY 1100
+set SUSTAIN 0
+set RELEASE 700
+set LEVEL 1
+
+name SMALL PLUCK
+is PLUCK
+set WAVE RESO
+set BEND 58
+set SWEEP 110
+set STAYS 3
+set FORCE 65
+set LEAN 40
+set RISE 0
+set DETUNE 6
+set OTHER 0
+set BLEND 45
+set OCTAVE 0
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 0
+set RELEASE 260
+set LEVEL 3
+
+name CHIME
+is MALLET
+set WAVE PULSE
+set BEND 66
+set SWEEP 900
+set STAYS 4
+set FORCE 60
+set LEAN 30
+set RISE 0
+set DETUNE 7
+set OTHER 7
+set BLEND 65
+set OCTAVE 1
+set ATTACK 0
+set DECAY 2600
+set SUSTAIN 0
+set RELEASE 2200
+set LEVEL -3
+
+name WOOD BARS
+is MALLET
+set WAVE SAW
+set BEND 70
+set SWEEP 60
+set STAYS 2
+set FORCE 70
+set LEAN 20
+set RISE 0
+set DETUNE 2
+set OTHER 12
+set BLEND 40
+set OCTAVE 0
+set ATTACK 0
+set DECAY 380
+set SUSTAIN 0
+set RELEASE 240
+set LEVEL 3

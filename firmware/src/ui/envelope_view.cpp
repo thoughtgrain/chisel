@@ -38,6 +38,7 @@ void App::draw_wave() {
   std::vector<float> key;
   std::string id;
   dsp::SamplePtr smp;
+  dsp::BundlePtr set;
   float secs = 1, start = 0, length = 1, pitch = 0;
   bool loop = false;
   {
@@ -45,6 +46,7 @@ void App::draw_wave() {
     auto* d = dev();
     if (!on_envelope(d)) return;
     id = d->id();
+    set = d->bundle();
     const auto& sp = d->spec();
     for (int i = 0; i < sp.count; ++i) {
       const int at = sp.params[i].slot - params::kEnvelopePage;
@@ -59,8 +61,8 @@ void App::draw_wave() {
       start = real("START", 0); length = real("LENGTH", 100) * 0.01f; pitch = real("PITCH", 0); loop = real("LOOP", 0) > 0.5f;
     }
   }
-  if (id == behind_id_ && key == behind_key_ && smp.get() == behind_of_) return;
-  behind_id_ = id; behind_key_ = key; behind_of_ = smp.get();
+  if (id == behind_id_ && key == behind_key_ && (smp ? static_cast<const void*>(smp.get()) : set.get()) == behind_of_) return;
+  behind_id_ = id; behind_key_ = key; behind_of_ = smp ? static_cast<const void*>(smp.get()) : set.get();
   behind_lo_.fill(0); behind_hi_.fill(0);
   const auto bins = behind_lo_.size();
   if (smp) {
@@ -82,6 +84,7 @@ void App::draw_wave() {
     auto copy = dsp::make_device(id);
     if (!copy || copy->uses_sample()) return;
     copy->touch = {};
+    if (set) copy->set_bundle(set);
     const auto& sp = copy->spec();
     for (int i = 0; i < sp.count && i < static_cast<int>(key.size()); ++i) copy->set(i, key[static_cast<size_t>(i)]);
     auto put = [&](const char* label, float real) { const int i = params::param_index(sp, label); if (i >= 0) copy->set(i, params::to_norm(sp.params[i], real)); };

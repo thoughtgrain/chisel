@@ -1,7 +1,8 @@
 // A song from an empty project, played on the panel the way hands do it: real press lengths, knobs
 // that turn a click at a time, and every guard against stray presses on. It's how I check that the
 // path from a sound to a finished track works, and it makes the pictures and sounds for
-// docs/16-a-whole-track.md (`make journey`).
+// docs/16-a-whole-track.md (`make journey`). With "files" it does the same for the pages about
+// synths and effects from text files (17 to 19).
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -25,6 +26,7 @@ struct Hands {
   App app{e, port};
   int64_t ms = 0, samples = 0;
   int shots = 0, presses = 0;
+  const char* prefix = "track";
   std::array<int, 3> knob{64, 64, 64};
   std::vector<float> wl, wr;
   std::array<std::vector<float>, 4> stem;  // with STEMS set, each track on its own, to see who's where
@@ -100,14 +102,17 @@ struct Hands {
     display::Canvas c;
     screen::render(c, app.model());
     char file[96];
-    std::snprintf(file, sizeof file, "track-%02d-%s.png", ++shots, name.c_str());
+    std::snprintf(file, sizeof file, "%s-%02d-%s.png", prefix, ++shots, name.c_str());
     c.save_png((out / file).string());
     std::printf("  [%s]\n", file);
   }
   void calm() { wait(2.7); }
   void record(const std::string& name, double bars) {
+    take(name, [&] { press(Button::Play); wait(bars * 240.0 / static_cast<double>(e.bpm()) - 0.4); press(Button::Stop); wait(1.6); });
+  }
+  template <class F> void take(const std::string& name, F play) {
     wl.clear(); wr.clear(); level.fill(0); for (auto& st : stem) st.clear(); rolling = true;
-    press(Button::Play); wait(bars * 240.0 / static_cast<double>(e.bpm()) - 0.4); press(Button::Stop); wait(1.6);
+    play();
     rolling = false;
     const size_t fade = 44100;
     for (size_t i = 0; i < fade && i < wl.size(); ++i) { const float g = static_cast<float>(i) / static_cast<float>(fade); wl[wl.size() - 1 - i] *= g; wr[wr.size() - 1 - i] *= g; }
@@ -127,9 +132,26 @@ int main(int argc, char** argv) {
   setenv("MAGPIE_ROOT", (out / "sd").c_str(), 1);
   setenv("MAGPIE_PRESETS", "presets", 0);
   dsp::enable_flush_to_zero();
+  const bool from_files = argc > 2 && std::string_view(argv[2]) == "files";
+  if (from_files) {  // the example modules, and three sounds to put in one
+    std::filesystem::create_directories(out / "sd/MAGPIE/modules");
+    for (const auto& f : std::filesystem::directory_iterator("modules")) std::filesystem::copy_file(f.path(), out / "sd/MAGPIE/modules" / f.path().filename());
+    dsp::Rng rng(7);
+    auto make = [&](const char* name, double secs, auto f) { std::vector<float> l, r; for (int i = 0; i < static_cast<int>(secs * 44100); ++i) { l.push_back(f(i / 44100.0)); r.push_back(l.back()); } std::string err; files::save_wav((out / "sd/MAGPIE/samples" / name).string(), l, r, &err); };
+    const double c3 = 130.8128 * 6.283185307;
+    make("THUMB.wav", 1.2, [&](double t) { return static_cast<float>(0.7 * std::exp(-t * 9) * (std::sin(c3 * t) + 0.5 * std::exp(-t * 20) * std::sin(c3 * 5.4 * t) + 0.35 * std::exp(-t * 40) * std::sin(c3 * 11.3 * t))); });
+    make("BOWED.wav", 5, [&](double t) { double x = 0; for (int k = 1; k < 14; ++k) x += std::sin(k * (c3 * t + 0.012 * std::sin(33 * t)) + k * k) / k * (1 + 0.4 * std::sin(t * (1.1 + k * 0.37))); return static_cast<float>(0.22 * x * std::min(1.0, t * 4) * std::min(1.0, (5 - t) * 4)); });
+    float a = 0, b = 0; make("ROOM TONE.wav", 4, [&](double t) { a += (rng.bi() - a) * 0.08f; b += (a - b) * 0.004f; return (a - b) * static_cast<float>(1.6 + 0.6 * std::sin(6.283185 * t / 4)); });
+  }
   Hands h(out);
   h.wait(1);
-  #include "journey_script.inc"
+  #include "journey_hands.inc"
+  if (from_files) {
+    h.prefix = "own";
+    #include "files_script.inc"
+  } else {
+    #include "journey_script.inc"
+  }
   std::printf("%d presses, %d pictures\n", h.presses, h.shots);
   return 0;
 }
