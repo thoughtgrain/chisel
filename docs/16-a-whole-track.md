@@ -329,4 +329,4 @@ Playing songs through found more than the thousands of small tests had, because 
 
 - [Getting started](00-getting-started.md) goes slower, if this went fast.
 - [Navigation](04-navigation.md) has every page in full.
-- The [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) runs in a browser, so you can follow along without a unit.
+- The [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) runs in a browser, so you can follow along without a unit.

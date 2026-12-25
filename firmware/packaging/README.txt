@@ -43,11 +43,11 @@ and autorun/last-run.log is what MAGPIE itself said.
 
 Make your own: a .syn (synth) or .efx (effect) text file in MAGPIE/modules/ shows
 up in the lists. There are examples there to open and change, and a tutorial at
-https://thoughtgrain.github.io/chisel/spec/14-tutorial-synth/
+https://thoughtgrain.github.io/magpie/spec/14-tutorial-synth/
 Presets you save go to MAGPIE/presets/. Your own tunings (.scl) go in
 MAGPIE/tunings/ and wavetables (.wav) in MAGPIE/wavetables/.
 
 Hear the screen: connect the unit by USB and open
-https://thoughtgrain.github.io/chisel/listen/ in Chrome, Edge or Firefox.
+https://thoughtgrain.github.io/magpie/listen/ in Chrome, Edge or Firefox.
 
-More: https://thoughtgrain.github.io/chisel/spec/11-building/
+More: https://thoughtgrain.github.io/magpie/spec/11-building/

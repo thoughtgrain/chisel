@@ -2,7 +2,7 @@
 
 A sculpting-sampler firmware concept for the Akai MPC Sample, inspired with love for the [Torso S-4](https://torsoelectronics.com/).
 
-**Walkthrough site:** https://thoughtgrain.github.io/chisel/ · **Docs:** https://thoughtgrain.github.io/chisel/spec/ · **Play it:** https://thoughtgrain.github.io/chisel/play/
+**Walkthrough site:** https://thoughtgrain.github.io/magpie/ · **Docs:** https://thoughtgrain.github.io/magpie/spec/ · **Play it:** https://thoughtgrain.github.io/magpie/play/
 
 ![MAGPIE on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/magpie-device.png)
 
@@ -16,8 +16,8 @@ The firmware is written and runs in the browser and a simulator, but hasn't been
 - **OTT, and EQ you can see (Dec 2026).** [OTT on the whole mix](docs/04-navigation.md#mix--mute), and every EQ shows the live sound behind its curve.
 - **EQ and effect presets (Dec 2026).** The whole mix has [an EQ with presets](docs/04-navigation.md#mix--mute) to start from and change. Every sound has an EQ page, one for each of STRIKE's drums, and every effect has presets: 179 of them.
 - **A whole track (Dec 2026).** [A song from an empty project](docs/16-a-whole-track.md), press by press, with a recording at each stage: slow, open, and led by the bass, with drums that are held and leaned on. Making it is also where 22 scales, sounds sorted by kind, 40 more presets and drum beats from GEN came from.
-- **Hear the screen (Dec 2026).** MAGPIE describes its own screen in words, over USB, for [a page that reads them aloud](https://thoughtgrain.github.io/chisel/listen/). There's also large text and an adjustable pad touch.
-- **Write your own (Dec 2026).** A synth or an effect can be a text file on the SD card. There's [a tutorial for each](docs/14-tutorial-synth.md) that assumes no coding or maths, [a reference](docs/13-modules.md), and a [playable MAGPIE](https://thoughtgrain.github.io/chisel/play/) in the browser to try them in.
+- **Hear the screen (Dec 2026).** MAGPIE describes its own screen in words, over USB, for [a page that reads them aloud](https://thoughtgrain.github.io/magpie/listen/). There's also large text and an adjustable pad touch.
+- **Write your own (Dec 2026).** A synth or an effect can be a text file on the SD card. There's [a tutorial for each](docs/14-tutorial-synth.md) that assumes no coding or maths, [a reference](docs/13-modules.md), and a [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) in the browser to try them in.
 - **Envelopes, presets and LEAN (Dec 2026).** Every synth has the same ENVELOPE page, with eight kinds to pick from and the sound drawn behind it. There are 200 presets. Leaning on a pad can open a filter, feed an echo, or bring in a second sound beside the first.
 - **v0.4: lanes, effects and wavetable synths.** Each track's chain is now a lane you can reorder, with up to 2 added effects from a 23-effect library (filters, EQs, chorus, flanger, gate, transient shaper, comp, crush, delays, reverbs and more). Two new synths, **WAVETABLE** and **SWARM**, bring animated and detuned wavetables with noise and APX, and a **STRETCH** source time-stretches and pitch-shifts loops. COPY moved to SHIFT + ERASE, where it's printed. Every device has a DSP cost and the screen shows the total.
 - **Sequencer (Dec 2026):** 64-step patterns per track with probability, conditions, micro-timing, ratchets, chords and parameter locks on any device, live and motion recording, a SEQ modulator, and TEMP FADE. Every insert and sample engine also draws its own picture.
