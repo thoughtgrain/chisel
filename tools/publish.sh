@@ -24,6 +24,6 @@ bird=$(sha256sum assets/magpie.svg | cut -c1-10)
 sed -i "s#assets/magpie.svg[^\"]*#assets/magpie.svg?v=$bird#g" index.html
 find spec -name '*.html' -exec sed -i "s#spec/favicon.svg[^\"]*#spec/favicon.svg?v=$bird#g" {} +
 git add -A
-git commit -qm "Publish: ${1:-the site}"
+git diff --cached --quiet || git commit -qm "Publish: ${1:-the site}"  # the merge alone may have been all of it
 git push -q origin gh-pages
 git log -1 --format='%h %s'
