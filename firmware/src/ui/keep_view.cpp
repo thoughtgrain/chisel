@@ -83,7 +83,7 @@ void App::offer_recovery() {
   list_.mode = ListState::Mode::Recover;
   list_.title = "";
   list_.items = {"CARRY ON WHERE YOU WERE", "START FRESH"};
-  list_.notes = {"", "KEPT IN PROJECT"};
+  list_.notes = {"", "KEEPS IT"};
   list_.ids = {"RECOVERED", ""};
   list_.flags = {0, 0};
 #endif
@@ -114,7 +114,7 @@ void App::power_pressed() {
   list_.mode = ListState::Mode::Power;
   list_.title = "";
   list_.items = {"SWITCH OFF", "CARRY ON PLAYING"};
-  list_.notes = {"SESSION KEPT", ""};
+  list_.notes = {"SAVES IT", ""};
   list_.ids = {"off", ""};
   list_.flags = {0, 0};
   asked_off_ = now_;

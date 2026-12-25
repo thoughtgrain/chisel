@@ -1327,6 +1327,15 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
       out_l[s] = a; out_r[s] = b;
     }
   }
+  // What's recorded or resampled from here has no click in it
+  std::copy_n(out_l, n, main_prev_l_.data()); std::copy_n(out_r, n, main_prev_r_.data());
+  if (main_rec_) {
+    size_t room = rec_l_.capacity() - rec_l_.size();
+    size_t k = std::min(room, static_cast<size_t>(n));
+    rec_l_.insert(rec_l_.end(), out_l, out_l + k);
+    rec_r_.insert(rec_r_.end(), out_r, out_r + k);
+    if (k < static_cast<size_t>(n)) main_rec_ = false;  // full: stop rather than reallocate on the audio thread
+  }
   // METRONOME: a click on each beat, higher on the bar, while playing or counting in
   if (metronome && playing_) {
     const double spb = 60.0 / static_cast<double>(bpm_) * kSr;
@@ -1346,14 +1355,6 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         --click_left_;
       }
     }
-  }
-  std::copy_n(out_l, n, main_prev_l_.data()); std::copy_n(out_r, n, main_prev_r_.data());
-  if (main_rec_) {
-    size_t room = rec_l_.capacity() - rec_l_.size();
-    size_t k = std::min(room, static_cast<size_t>(n));
-    rec_l_.insert(rec_l_.end(), out_l, out_l + k);
-    rec_r_.insert(rec_r_.end(), out_r, out_r + k);
-    if (k < static_cast<size_t>(n)) main_rec_ = false;  // full: stop rather than reallocate on the audio thread
   }
   if (playing_ && !counting) beat_ += beats;
   for (auto& tr : tracks_) for (auto& d : tr.lane) d->meter = tr.meter;
