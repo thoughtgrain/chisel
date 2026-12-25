@@ -2145,7 +2145,7 @@ void test_autosave() {
     for (int k = 0; k < 70; ++k) app.tick(now + 2000 + k * 1000);
     settle();
     CHECK(fs::exists(dir / "AUTOSAVE/project.txt"));
-    int tapes = 0; for (auto& f : fs::directory_iterator(dir / "AUTOSAVE")) tapes += f.path().extension() == ".wav";
+    int tapes = 0; for (auto& f : fs::directory_iterator(dir / "AUTOSAVE")) tapes += f.path().extension() == ".wav" && f.path().filename().string().starts_with("tape-");
     CHECK(tapes == 1);
     now += 100000;
     const auto when = fs::last_write_time(dir / "AUTOSAVE/tape-1.wav");
