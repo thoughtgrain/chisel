@@ -1,6 +1,6 @@
 # MAGPIE documentation · v0.7.3
 
-MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and samples, played with your hands and carved with effects. New here? Start with [Getting started](00-getting-started.md), or follow [a whole track](16-a-whole-track.md) from an empty project to a finished song.
+MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and samples, played with your hands and carved with effects. New here? Start with [Getting started](00-getting-started.md), and keep [Where everything is](12-the-panel.md) open beside it: it says where each control is, in words. Or follow [a whole track](16-a-whole-track.md) from an empty project to a finished song.
 
 0. [Getting started](00-getting-started.md): a first session, screen by screen
 1. [Concept](01-concept.md): the rules everything else follows, and why
@@ -14,7 +14,7 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 9. [Accessibility](09-accessibility.md)
 10. [Open questions](10-open-questions.md)
 11. [Building it](11-building.md): the real hardware, how MAGPIE runs from RAM, how it gets onto a unit, and the build order
-12. [Sources](sources.md)
+12. [Where everything is](12-the-panel.md): every control on the panel, by where it is
 13. [Your own synths, effects and drums](13-modules.md): the `.syn`, `.efx` and `.drm` files, and everything they can say
 14. [Tutorial: write a synth](14-tutorial-synth.md)
 15. [Tutorial: write an effect](15-tutorial-effect.md)
@@ -24,6 +24,8 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 19. [A techno track, start to finish](19-break-in.md): a second song, built on the slicers
 20. [A jazz blues, and the band it needed](20-blue-magpie.md): a third song, with an organ, a bass, a shaker and a brush written on the way
 21. [Tutorial: write a drum](21-tutorial-drum.md): a wooden block, one line at a time
+
+And the [sources](sources.md).
 
 ## Data
 

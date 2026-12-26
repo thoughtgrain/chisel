@@ -81,7 +81,7 @@ What a track just played can be pressed onto its **tape**, a loop that runs besi
 
 ## Scenes
 
-128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. [Navigation](04-navigation.md#scenes--seq) has the details. A scene stores each lane whole: its engine, a second engine if it has one, the effects in order, their bypass and every setting. So a scene change can turn a track into something else.
+128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. [Navigation](04-navigation.md#scenes--seq-seq) has the details. A scene stores each lane whole: its engine, a second engine if it has one, the effects in order, their bypass and every setting. So a scene change can turn a track into something else.
 
 That has to happen between two audio periods, and making an effect takes longer than one. So each track keeps a spare of every device its other scenes use, made ahead of time, and changing scene only moves pointers and copies settings. A device both scenes use stays put and keeps ringing. An echo or reverb only the old scene used is fed silence until it has died away, so its tail carries over.
 
