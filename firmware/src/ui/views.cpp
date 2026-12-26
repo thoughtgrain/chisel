@@ -660,6 +660,7 @@ screen::Model App::view_model() {  // engine lock held
     const int left = static_cast<int>(std::ceil(e_.song_seconds(true)));
     m.right = e_.song_loop ? "LOOP " + std::to_string(e_.song_pos() + 1) + "/" + std::to_string(e_.song.size()) : "−" + std::to_string(left / 60) + (left % 60 < 10 ? ":0" : ":") + std::to_string(left % 60);
   }
+  if (view_ == View::Step && list_.mode != ListState::Mode::None && !picking) { m.strip.clear(); m.right = "DSP " + std::to_string(e_.project_cost()) + "%"; }  // a list over the steps: the pattern isn't what's on show
   if (list_.mode == ListState::Mode::Name) name_model(m);
   else if (list_.mode != ListState::Mode::None && !picking) {
     m.vis = screen::Model::Vis::List;
