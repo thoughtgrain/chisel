@@ -405,6 +405,8 @@ class Engine {
   // Record the main output from the next PLAY; STOP, or the song's end, finishes it.
   bool main_armed = false;
   void morph(float t);                     // 0 = playing scene, 1 = cued scene; at 1 the cue takes over
+  bool scene_changed();                    // would opening the scene I'm in undo anything?
+  void uncue() { cued_scene_ = -1; }       // stay on this one
   bool scene_stored(int i) const { return scenes_[static_cast<size_t>(i)].stored; }
   int playing_scene() const { return playing_scene_; }
   int cued_scene() const { return cued_scene_; }
@@ -516,6 +518,7 @@ class Engine {
   void run_lean(Track& tr, int n);
   void set_lane(Track& tr, const std::vector<SceneDevice>& want);
   void change_scene(int i, double at);
+  void song_scene(int i, double at);  // the song's own: a part that uses the scene I'm in keeps what I've changed
   void song_at(double beat);
   void grow_take(Track& tr, int64_t k);
   void lean(Track& tr, const Step& s, int note, double at, double len);

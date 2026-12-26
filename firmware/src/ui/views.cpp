@@ -212,7 +212,7 @@ void App::scene_pad(int p, bool down) {
   if (chain_) { song_add(s); return; }
   scene_cur_ = s;
   if (e_.scene_stored(s)) go_to_scene(s);
-  else if (!locked_[static_cast<size_t>(s)]) { e_.store_scene(s); say("STORED SCENE " + std::to_string(s + 1)); }
+  else if (!locked_[static_cast<size_t>(s)]) { back_scene_ = -1; e_.store_scene(s); say("STORED SCENE " + std::to_string(s + 1)); }
 }
 
 // PERFORM: pads 1-12 are macros (pressure sets them), 13-16 the engine's actions.

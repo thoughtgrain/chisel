@@ -2,7 +2,9 @@
 
     python3 tests/run.py build/host/magpie-tests
     python3 tests/run.py build/host/magpie-tests steps screens:steps     only these
+    python3 tests/run.py --part 2/3 build/host/magpie-tests              the second third of them
     python3 tests/run.py --walk build/host/magpie-walk
+    python3 tests/run.py --walk build/host/magpie-walk strike            shorter, on one engine
 
 The tests are in groups, and one after another on one core they took 13 minutes on GitHub. Each
 group is its own program here, with its own folder to write in, so they can't get in each other's
@@ -39,13 +41,17 @@ def run(command: list[str]) -> tuple[list[str], int, str, float]:
 
 def main() -> int:
     args = sys.argv[1:]
+    part, parts = 1, 1
+    if args[0] == "--part":
+        part, parts = map(int, args[1].split("/"))
+        args = args[2:]
     # The tests keep whole engines on the stack, and the memory checks make each one bigger
     want, (_, most) = 256 << 20, resource.getrlimit(resource.RLIMIT_STACK)
     resource.setrlimit(resource.RLIMIT_STACK, (want if most == resource.RLIM_INFINITY else min(want, most), most))
     walk = args[0] == "--walk"
     program, *only = args[1:] if walk else args
     if walk:
-        jobs = [[program, engine, "30000", *how] for engine in ENGINES for how in ([], ["shaky"], ["hands"])]
+        jobs = [[program, engine, "20000", how] for engine in only for how in ("shaky", "hands")] if only else [[program, engine, "30000", *how] for engine in ENGINES for how in ([], ["shaky"], ["hands"])]
     else:
         names = subprocess.run([program, "--list"], capture_output=True, text=True, check=True).stdout.split()
         if only:  # "screens" is every piece of it, and "screens:steps" is that screen on every engine
@@ -55,10 +61,10 @@ def main() -> int:
                 return 1
             names = [n for n in names if any(n == o or re.match(re.escape(o) + "[:/]", n) for o in only)]
         rank = lambda n: next((i for i, s in enumerate(SLOW) if n.startswith(s)), len(SLOW))
-        jobs = [[program, n] for n in sorted(names, key=rank)]
+        jobs = [[program, n] for n in sorted(names, key=rank)][part - 1::parts]  # every third one, so the slow ones are shared out
     if not jobs:
         print("nothing to run")
-        return 1
+        return 0 if parts > 1 else 1
     start, checks, failed, times = time.monotonic(), 0, 0, []
     cores = os.cpu_count() or 2
     with ThreadPoolExecutor(cores) as pool:

@@ -306,7 +306,11 @@ When a sound should be the same all through the song, **SHIFT + B2, SOUND TO ALL
 
 If a track is recording into LOOPER or STREAM when the scene changes, it carries on, and joins in again at the next change. What it recorded belongs to the scene it began in.
 
-Tap an empty pad to store, which starts the new scene as a copy of this one; tap a stored one to cue it, and it launches at the next bar, beat or straight away (**B2** picks). The ENCODER moves a cursor across the cells and a push does the same; ERASE + push (or ERASE + pad) clears one. **B3 RANDOM** cues any stored one. The knobs set the focused track's LENGTH, SPEED and SWING, and the TEMPO. With the fader on SCENE MORPH, it crossfades every setting from the playing scene to the cued one. Engines and effects can't be halfway between two kinds, so ones that differ change when the fader arrives. Bring it back down to start the next one.
+Tap an empty pad to store, which starts the new scene as a copy of this one; tap a stored one to cue it, and it launches at the next bar, beat or straight away (**B2** picks).
+
+**The pad of the scene you're in** puts its sound and mix back to how they were when you came to it. That's a quick way out of a tweak that went wrong, and a bad surprise if you didn't mean it, so it asks first. Press again within five seconds to undo your changes, or tap an empty pad and they're kept as a new scene. Steps, engines and which effects are on stay as they are. If nothing's changed, it doesn't ask. If another scene is waiting to come in, the pad of this one means *stay here*.
+
+The ENCODER moves a cursor across the cells and a push does the same; ERASE + push (or ERASE + pad) clears one. **B3 RANDOM** cues any other stored one. The knobs set the focused track's LENGTH, SPEED and SWING, and the TEMPO. With the fader on SCENE MORPH, it crossfades every setting from the playing scene to the cued one. Engines and effects can't be halfway between two kinds, so ones that differ change when the fader arrives. Bring it back down to start the next one.
 
 **From any screen: hold SEQ** and the pads are the scenes. Tap one, or turn, and let go, and you're back where you were. The bottom line of SCENES always says what a push will do, because on a stored scene it opens it and on an empty one it keeps what you have.
 
@@ -457,7 +461,7 @@ The line in the picture is how far each band is being moved right now. OTT comes
 - **0%**, where a new project starts, leaves everything alone until it's about 3 dB from full, and only rounds off what's above that.
 - **100%** rounds everything a little, however quiet. It's thick on drums. On chords it's rough, because bending several notes at once makes extra ones that nobody played.
 
-LEVEL on MAIN is how hard you push into it. MAGPIE used to be at 100% with no way to change it, so a project saved before v0.8 opens at 100% and sounds the way it did. Turn it down if its chords sound dirty.
+LEVEL on MAIN is how hard you push into it. MAGPIE used to be at 100% with no way to change it, so a project saved before v0.7.2 opens at 100% and sounds the way it did. Turn it down if its chords sound dirty.
 
 **B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL, COMP and LIMIT alone, so you can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. The addition here is changing one in place: turn any knob, the name gets a star, and the first line of the list saves it to the card as `MAGPIE/presets/MAIN-1.main`, a small text file.
 

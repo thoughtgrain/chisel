@@ -936,7 +936,7 @@ void App::b_button(int i) {
       if (i == 1) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
       if (i == 2) {
         std::vector<int> stored;
-        for (int s = 0; s < engine::kScenes; ++s) if (e_.scene_stored(s)) stored.push_back(s);
+        for (int s = 0; s < engine::kScenes; ++s) if (e_.scene_stored(s) && s != e_.playing_scene()) stored.push_back(s);
         if (!stored.empty()) { int s = stored[static_cast<size_t>(now_ % static_cast<int64_t>(stored.size()))]; e_.cue_scene(s); say("RANDOM → " + std::to_string(s + 1)); }
       }
       break;
@@ -1067,7 +1067,7 @@ void App::encoder_push() {
     if (chain_) { song_push(); return; }
     if (erase_) { if (!locked_[static_cast<size_t>(s)]) { e_.clear_scene(s); say("CLEARED SCENE " + std::to_string(s + 1)); } else say("SCENE IS LOCKED"); return; }
     if (e_.scene_stored(s)) go_to_scene(s);
-    else if (!locked_[static_cast<size_t>(s)]) { e_.store_scene(s); say("STORED SCENE " + std::to_string(s + 1)); }
+    else if (!locked_[static_cast<size_t>(s)]) { back_scene_ = -1; e_.store_scene(s); say("STORED SCENE " + std::to_string(s + 1)); }
     return;
   }
   if (view_ == View::Record) { g.unlock(); record_pad(t_ + 1, true); return; }

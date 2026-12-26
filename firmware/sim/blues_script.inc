@@ -120,7 +120,7 @@ h.record("3-bass", 6);
 on_track(3); h.press(Button::Sample); h.pad(1); sound("KEYS", "HOUSE ORGAN", "keys"); h.calm(); octave(0);
 h.take("4-house-organ", [&] { for (int k = 0; k < 2; ++k) { for (int p : {4, 8, 11, 15}) h.pad_on(p, 96); h.wait(k ? 1.6 : 0.35); for (int p : {4, 8, 11, 15}) h.pad_off(p); h.wait(0.3); } h.wait(0.6); });
 h.press(Button::B3); h.wait(0.3); h.choose("TONEWHEEL", false); h.wait(0.3); h.shot("engine"); h.press(Button::EncoderPush); h.calm(); h.shot("organ");
-preset("NIGHT SHIFT", "registrations"); h.press(Button::B2); h.calm(); h.dial(0, 0, "5"); h.shot("drawbars"); h.press(Button::B1); h.calm(); octave(0);
+preset("NIGHT SHIFT", "registrations"); h.press(Button::B2); h.calm(); h.dial(0, 0, "0"); h.shot("drawbars"); h.press(Button::B1); h.calm(); octave(0);
 h.press(Button::KnobFx); h.calm(); to_effect("ROTARY"); preset("SLOW TURN"); h.calm(); h.shot("rotary"); to_effect("ROOM"); preset("STUDIO"); h.calm(); h.shot("room");
 h.clicks(-8); h.press(Button::B3); h.calm(); h.shot("save-chain"); h.press(Button::EncoderPush); h.wait(0.3); spell("LATE NIGHT", "naming"); h.shot("chain-saved"); h.calm(); to_effect("ROTARY");
 h.take("35-speaker", [&] { for (int p : {4, 8, 11, 15}) h.pad_on(p, 100); h.wait(2.2); h.turn(0, 127); h.wait(3.6); h.turn(0, 0); h.wait(3); for (int p : {4, 8, 11, 15}) h.pad_off(p); h.wait(0.8); }); h.dial(0, 0, "0"); h.calm(); sound_view();
@@ -248,11 +248,26 @@ play_in(3, {{1, 2.5, {13}, 0.45, 88}, {1, 3, {11}, 0.45, 84}, {1, 3.5, {8}, 2.4,
   {3, 1.5, {4, 8}, 2, 82}, {3, 5, {9}, 0.45, 82}, {3, 5.5, {8}, 0.9, 80}, {3, 7.5, {3, 6, 12}, 4, 86, -40}, {4, 2, {1, 4, 8}, 6, 80, -50}}, 4, 0.08, 0.05, true);
 // 11. the end: they leave one at a time
 go(10, 11);
-play_in(1, drums(4, [](int bar) { return bar == 1 ? 0.24f : bar == 2 ? 0.17f : bar == 3 ? 0.08f : 0.0f; }, 36), 4, 0.0, 0.04);
-play_in(2, {{1, 1, {13}, 10, 84, 40}, {2, 1, {9}, 8, 78, 30}, {4, 1, {13}, 10, 76, 40}}, 4, 0.04, 0.02);
-play_in(3, {{1, 1.5, {8}, 0.45, 82}, {1, 2, {11}, 0.45, 84}, {1, 2.5, {13}, 5, 92, -40}, {2, 5, {7}, 0.45, 78}, {2, 5.5, {8}, 1.8, 80}, {2, 8.5, {6}, 0.45, 76}, {2, 9, {4}, 0.45, 74}, {2, 9.5, {1}, 3, 76, -30}, {3, 3, {4, 9, 13}, 7, 80, -40}, {4, 1.5, {1, 4, 11, 15}, 10.5, 80, -40}}, 4, 0.06, 0.05, true);
-on_track(4); octave(1);
-play_in(4, {{4, 7, {16}, 4, 54}}, 4, 0.05, 0.02, true);
+play_in(1, drums(4, [](int bar) { return bar == 1 ? 0.24f : bar == 2 ? 0.17f : bar == 3 ? 0.08f : 0.0f; }, 31), 4, 0.0, 0.04);
+play_in(2, {{1, 1, {13}, 10, 84, 40}, {2, 1, {9}, 8, 78, 30}, {3, 8, {13}, 5, 72, 20}}, 4, 0.04, 0.02);
+play_in(3, {{1, 1.5, {8}, 0.45, 82}, {1, 2, {11}, 0.45, 84}, {1, 2.5, {13}, 5, 92, -40}, {2, 5, {7}, 0.45, 78}, {2, 5.5, {8}, 1.8, 80}, {2, 8.5, {6}, 0.45, 76}, {2, 9, {4}, 0.45, 74}, {2, 9.5, {1}, 3, 76, -30}, {3, 2, {4, 9, 13}, 4.5, 80, -30}, {3, 8, {1, 4, 11, 15}, 16, 80, -30}}, 4, 0.06, 0.05, true);
+silent(4);
+// and the last chord goes away by itself: the organ's own LEVEL, turned down by hand while it records
+on_track(3); sound_view();
+int fades = -1;
+for (int k = 0; k < 8 && fades < 0; ++k) { const auto m = h.app.model(); for (int q = 0; q < 6; ++q) if (m.rows[static_cast<size_t>(q / 3)][static_cast<size_t>(q % 3)].label == "LEVEL") fades = q; if (fades < 0) { h.press(Button::B2); h.calm(); } }
+if (fades < 0) { std::printf("  !! NO LEVEL\n"); fades = 0; }
+h.dial(fades / 3, fades % 3, "0.0");
+h.press(Button::SeqRecord); h.down(Button::Play); h.up(Button::Play);
+while (h.e.beat() < 16.8) h.wait(0.005);
+if (fades > 2) h.down(Button::Shift);
+for (const int from = h.knob[static_cast<size_t>(fades % 3)]; h.e.beat() < 23.6;) {  // slowly at first
+  const double u = std::clamp((h.e.beat() - 16.8) / 6.4, 0.0, 1.0);
+  h.turn(fades % 3, static_cast<int>(from * (1 - std::pow(u, 1.25)))); h.wait(0.01);
+}
+h.shot("fading"); if (fades > 2) h.up(Button::Shift);
+while (h.e.beat() < 23.9) h.wait(0.005);
+h.press(Button::Stop); if (h.e.seq_rec) h.press(Button::SeqRecord); h.calm(); h.dial(fades / 3, fades % 3, "0.0"); h.calm(); sound_view();  // the steps have the fade, and everything before it is as loud as it was
 h.shot("ending"); h.record("10-ending", 6);
 // 12. the song
 scenes(); h.press(Button::B1); h.dial(0, 0, "6"); for (int k : {5, 3, 4, 1, 2, 6, 7, 8, 9, 10, 11}) h.pad(k); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
@@ -260,3 +275,27 @@ h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.pre
 h.with(Button::Shift, Button::EncoderPush); h.choose("EXPORT THE SONG"); h.calm(); h.choose("JUST THE MIX", false); h.press(Button::EncoderPush);
 for (int k = 0; k < 30000 && h.app.overlay().find("SAVED") == std::string::npos; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); h.wait(0.05); }
 for (const auto& f : std::filesystem::directory_iterator(out / "sd/MAGPIE/samples")) if (f.path().extension() == ".wav") std::filesystem::copy_file(f.path(), out / "11-whole-song.wav", std::filesystem::copy_options::overwrite_existing);
+// the organ, a step at a time, on a unit of its own
+{
+  static constexpr const char* kStart = "voices 8\nchoice AT 2ND, 3RD start 3RD\n";
+  const std::string own = "wheels = (sine(note * 0.5) + sine(note * 1.5) + sine(note)) / 1.5\n";
+  const std::vector<std::pair<const char*, std::string>> stages = {
+    {"31-one-wheel", std::string("name ORGAN 1\n") + kStart + "out = sine(note) * 0.5 * envelope(6, 100, 100, 55)\n"},
+    {"32-three-bars", std::string("name ORGAN 2\n") + kStart + own + "out = wheels * 0.4 * envelope(6, 100, 100, 55)\n"},
+    {"33-pluck", std::string("name ORGAN 3\n") + kStart + own + "away = 0.001 ^ (age * 1000 / 220)\nout = (wheels * 0.4 + sine(note * 3) * away * 0.5) * envelope(6, 100, 100, 55)\n"},
+    {"34-rough-chord", std::string("name ORGAN 4\n") + kStart + own + "out = soft(wheels * 0.7) * envelope(6, 100, 100, 55)\n"}};
+  Hands lab(out);
+  { auto g = lab.e.lock(); lab.e.replace(0, 0, "empty"); }
+  lab.wait(1);
+  auto line = [&] { for (int p : {8, 11, 13, 16, 15, 11, 13}) { lab.pad_on(p, 100); lab.wait(p == 16 ? 0.5 : 0.22); lab.pad_off(p); lab.wait(0.05); } lab.wait(0.6); };
+  auto chord = [&] { for (int p : {5, 10, 11, 15}) lab.pad_on(p, 100); lab.wait(2.6); for (int p : {5, 10, 11, 15}) lab.pad_off(p); lab.wait(0.6); };
+  bool first = true;
+  for (const auto& [name, text] : stages) {
+    const auto wrong = lab.app.try_module(std::string(name).substr(3) + ".syn", text); if (!wrong.empty()) std::printf("  !! %s: %s\n", name, wrong.c_str());
+    lab.wait(0.5);
+    if (first) { lab.press(Button::Levels16); lab.dial(0, 0, "C"); lab.dial(0, 1, "CHROM"); lab.press(Button::Sample); first = false; }
+    if (std::string_view(name).ends_with("chord")) lab.take(name, chord); else lab.take(name, line);
+  }
+  { auto g = lab.e.lock(); lab.e.replace(0, 0, "tonewheel.syn"); }
+  lab.wait(0.5); lab.take("36-smooth-chord", chord);
+}

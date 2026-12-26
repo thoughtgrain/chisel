@@ -4,7 +4,7 @@ A synth, an effect or a single drum in MAGPIE can be a text file. Drop `somethin
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
-Six of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)**, **TONEWHEEL**, an organ, and **UPRIGHT**, a double bass, the effects **[DUCK ECHO](18-duck-echo.md)** and **ROTARY**, a spinning speaker, and one drum, **[SHAKER](#one-drum)**. The organ, the bass, the speaker and the shaker are all in [BLUE MAGPIE](20-blue-magpie.md).
+Seven of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)**, **TONEWHEEL**, an organ, and **UPRIGHT**, a double bass, the effects **[DUCK ECHO](18-duck-echo.md)** and **ROTARY**, a spinning speaker, and two drums, **[SHAKER and SWISH](#one-drum)**. The organ, the bass, the speaker and the drums are all in [BLUE MAGPIE](20-blue-magpie.md).
 
 ## Why text files
 

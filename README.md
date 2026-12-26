@@ -12,21 +12,28 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ## What's new
 
-### v0.8 · December 2026
+### v0.7.2 · December 2026
 
 **New**
 
-- **[TONEWHEEL](docs/20-blue-magpie.md#3-the-organ-that-wasnt-there), an organ:** nine bars, a knock, a click, and valves that growl when you lean. **ROTARY** is the spinning speaker to go with it. Both are text files you can open and change.
-- **[BLUE MAGPIE](docs/20-blue-magpie.md):** a jazz blues made with them, press by press, and on the card to take apart.
+- **[TONEWHEEL](docs/20-blue-magpie.md#3-the-organ-that-wasnt-there), an organ:** nine bars, a pluck, and chords that lock together. **ROTARY** is the spinning speaker to go with it.
+- **[UPRIGHT](docs/20-blue-magpie.md#2-a-bass-made-of-wood), a double bass:** a string, a finger and a big wooden box. It's what WOODEN BASS uses now.
+- **[Drums from text files](docs/13-modules.md#one-drum):** swap any one of STRIKE's drums for your own. **SHAKER** and **SWISH**, a wire brush, are there to start from.
+- **[LIMIT](docs/04-navigation.md#mix--mute):** how early the output starts to round things off, on the last page of MIX.
 - **[Your own chains](docs/04-navigation.md#effects--knob-fx):** SAVE THIS CHAIN, name it, and it's there on every track and in every project.
+- **[BLUE MAGPIE](docs/20-blue-magpie.md):** a slow song made with all of it, press by press, and on the card to take apart.
 
 **Changed**
 
+- The pad of the scene you're in puts its sound and mix back, so it asks first. Press again to undo your changes, or tap an empty pad to keep them as a new scene.
+- A song part that stays on the same scene keeps what you've changed.
 - A track can have four effects, up from three.
-- Song parts can be 3, 6, 12 or 24 bars too, so a blues fits.
+- Song parts can be 3, 6, 12 or 24 bars too.
+- ROOM has a simpler picture.
 
 **Fixed**
 
+- Chords sounded rough, on every synth.
 - Capturing a solo over twelve bars made it sixteen.
 
 ### v0.7 · December 2026

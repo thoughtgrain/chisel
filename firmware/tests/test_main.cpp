@@ -5170,6 +5170,27 @@ void test_organ() {
   CHECK(wobble(play("008888888", 0, true, 1)) > wobble(play("008888888", 0, true, 0)) + 4);  // and the speaker goes faster at 100
 }
 
+// The pad of the scene I'm in puts its sound and mix back, so it asks first.
+void test_same_scene() {
+  Rig r; r.app.start();
+  { auto g = r.e.lock(); r.e.replace(0, 0, "strike"); r.e.track(0).mix.level_db = -3; r.e.store_scene(0); r.e.store_scene(1); r.e.recall_scene(0); CHECK(!r.e.scene_changed()); }
+  while (r.app.view() != View::Scene) r.send(tap(Button::Seq));
+  auto db = [&] { return r.e.track(0).mix.level_db; };
+  r.send(pad(1)); CHECK(r.app.overlay().find("AGAIN") == std::string::npos);  // nothing to lose: it just opens
+  { auto g = r.e.lock(); dynamic_cast<dsp::Strike*>(r.e.track(0).source())->select(5); CHECK(!r.e.scene_changed()); r.e.track(0).mix.level_db = -9; CHECK(r.e.scene_changed()); }
+  CHECK(r.app.model().acts_wide.find("AN EMPTY PAD") != std::string::npos);
+  r.send(pad(1)); CHECK(db() == -9 && r.app.overlay().find("PRESS AGAIN") == 0);
+  r.send(pad(1)); CHECK(db() == -3 && r.app.overlay().find("AGAIN") == std::string::npos);
+  // a new scene keeps them, and going somewhere else forgets the question
+  { auto g = r.e.lock(); r.e.track(0).mix.level_db = -9; }
+  r.send(pad(1)); r.send(pad(3)); CHECK(db() == -9 && r.e.scene_stored(2) && std::fabs(r.e.scene(2).mix[0].level_db + 9) < 0.01f);
+  { auto g = r.e.lock(); r.e.track(0).source()->set(3, 0.9f); r.e.recall_scene(0); r.e.track(0).mix.level_db = -12; }
+  r.send(pad(1)); r.send(pad(2)); CHECK(r.e.playing_scene() == 1); r.send(pad(1)); CHECK(r.e.playing_scene() == 0 && std::fabs(db() + 12) < 0.01f);
+  // the song isn't a person: a part that stays on this scene keeps what I've changed
+  { auto g = r.e.lock(); r.e.track(0).mix.level_db = -15; r.e.song = {{0, 1}, {0, 1}}; r.e.song_on = true; }
+  r.send(tap(Button::Play)); CHECK(std::fabs(db() + 15) < 0.01f); r.send(tap(Button::Stop));
+}
+
 // One drum of STRIKE's from a text file.
 void test_file_drums() {
   modules::Problem p;
@@ -5283,7 +5304,7 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  const std::map<std::string, void (*)()> some = {{"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

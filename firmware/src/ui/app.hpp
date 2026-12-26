@@ -405,7 +405,7 @@ class App {
   void song_knob(int k, float pos01);
   std::optional<KnobTarget> song_target(int k);
   void song_model(screen::Model& m);
-  std::string scene_text() const;
+  std::string scene_text();
   int song_sel_ = 0;                  // the part under the cursor; one past the last is + ADD
   bool seq_steps_ = false;            // SEQ held: SAMPLE or KNOB FX said what the steps should show
   void steps_of(bool effects);
@@ -611,6 +611,7 @@ class App {
   const dsp::Sample* wave_of_ = nullptr;  // whose peaks wave_ holds
   std::array<float, 150> wave_{};
   bool chop_gate_ = true;        // CHOP NOTE ON: slices play while held (or to the end)
+  int back_scene_ = -1; int64_t back_at_ = 0;  // asked whether to put this scene back, and when
   int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
   bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
   bool push_held_ = false, push_used_ = false;  // ENCODER PUSH held: a turn while held is a move or a lock
