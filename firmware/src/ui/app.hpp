@@ -194,6 +194,7 @@ class App {
   bool gen_drums() const { const auto* s = e_.track(t_).source(); return s && s->id() == "strike"; }
   int gen_index(int slot) const;  // which of GEN's settings a knob has: drums have fewer, in an order of their own
   int gen_pages() const { return gen_drums() ? 3 : 4; }
+  int gen_split() const { return gen_drums() ? 1 : 2; }  // the first page of FEEL
   void gen_knob(int col, float pos01, float delta);
   void gen_model(screen::Model& m);
   void looper_or_stream_rec(dsp::Device* s, std::unique_lock<std::mutex>& g);

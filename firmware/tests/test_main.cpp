@@ -4860,6 +4860,21 @@ void test_reported() {
     { Rig again; again.app.start(); again.send(join({down(Button::Shift), tap(Button::TapTempo), up(Button::Shift)})); CHECK(again.app.model().notes[static_cast<size_t>(m.index)] == "OFF"); }  // and it's kept
     r.send(join({down(Button::Shift), tap(Button::TapTempo), up(Button::Shift)})); turn(r, static_cast<int>(m.index)); for (int k = 0; k < 3; ++k) r.send(tap(Button::B3)); r.send(tap(Button::B1));
   }
+  {  // GEN has tabs too; SCENES shows where the ENCODER is and what's next; SEQ held is only the scenes
+    for (const char* id : {"lattice", "strike"}) {
+      Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, id); } const bool drums = std::string_view(id) == "strike";
+      r.send(tap(Button::Seq)); r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
+      std::string seen; const auto at = [&] { const auto m = r.app.model(); return m.page.substr(0, 1) + "NFX"[m.b_on]; };
+      seen = at(); for (const Button b : {Button::B1, Button::B1, Button::B2, Button::B2, Button::B2, Button::B1}) { r.send(tap(b)); seen += " " + at(); }
+      CHECK(seen == (drums ? "1N 1N 1N 2F 3F 2F 1N" : "1N 2N 1N 3F 4F 3F 1N"));
+      std::string turned; for (int k = 0; k < 4; ++k) { turn(r, 1); turned += at() + " "; } CHECK(turned == (drums ? "2F 3F 3F 3F " : "2N 3F 4F 4F "));
+    }
+    Rig r; r.app.start(); { auto g = r.e.lock(); r.e.store_scene(1); r.e.recall_scene(0); }
+    r.send(scenes()); auto lit = [&](int cell) { auto c = std::make_unique<display::Canvas>(); auto m = r.app.model(); m.overlay.clear(); screen::render(*c, m); const int cw = (display::kWidth - 20 - 9) / 4; const int x = 10 + (cell % 4) * (cw + 3) + 1, y = 44 + (3 - cell / 4) * 21 + 1; return (c->data()[y * display::kWidth + x + 20] & 0xFF) > 0xC0; };
+    CHECK(!lit(5)); { int was = -1; for (int k = 0; k < 6; ++k) { was = r.app.model().index; if (was == 5) break; turn(r, 1); } CHECK(was == 5); } CHECK(lit(5) && !lit(6) && !lit(1));
+    r.send(tap(Button::Play)); r.send(pad(2)); CHECK(r.app.model().states[1] == 3);
+    r.send(down(Button::Seq), 1000); r.app.tick(r.t += 300); const auto m = r.app.model(); CHECK(m.view == "GO TO A SCENE" && m.rows[0][0].label.empty()); r.send(up(Button::Seq), 500);
+  }
   {  // names, on the unit: a new one, one that's taken, and changing it later
     Rig r; r.app.start();
     r.send(tap(Button::Sample)); r.send(join({down(Button::Shift), pad(16), up(Button::Shift)})); CHECK(r.app.model().vis == V::List);

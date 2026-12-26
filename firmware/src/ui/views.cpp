@@ -581,6 +581,7 @@ screen::Model App::view_model() {  // engine lock held
       if (picking) {
         m.view = "GO TO A SCENE"; m.device.clear();
         m.b = {"—", "—", "—"}; m.b_on = -1; m.index = -1;
+        for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};  // the knobs have nothing to do with it
         m.acts_wide = "PAD: SCENE · SAMPLE OR KNOB FX: STEPS";
       }
       break;
@@ -719,7 +720,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kB = {
     {"PAGE −", "The previous page of settings."}, {"PAGE +", "The next page of settings."}, {"ENGINE", "Choose this track's engine, or a synth from a file of your own. SHIFT: PRESETS."}, {"PRESETS", "Sounds for this engine. Turn to hear each one, push keeps it, B1 goes back."}, {"KEEP", "Keep the sound that's playing."}, {"SAVE", "Save this sound as a preset, on the card."},
     {"TURN OFF", "This effect does nothing until you turn it on again. Its settings stay."}, {"TURN ON", "This effect is off. Turn it on."},
-    {"NOTE", "The knobs change one step's note: which, how hard, how long, how often. Again for its next page."}, {"SOUND", "The knobs change the sound, on every step, or only on one that's held. Again: its next page, then the effects that are on."}, {"VALUES", "One setting across all the steps, to see and to edit. K1 or B3 picks which."}, {"LOOP PART", "The part under the cursor goes round until this is pressed again."}, {"RENAME", "Give this one another name."}, {"FILL", "Plays the steps whose COND is FILL."}, {"MAP", "The knobs choose what a modulator moves. The ENCODER picks which modulator."}, {"SET UP", "This modulator's own settings: its shape, rate and amount."},
+    {"NOTE", "The knobs change one step's note: which, how hard, how long, how often. Again for its next page."}, {"SOUND", "The knobs change the sound, on every step, or only on one that's held. Again: its next page, then the effects that are on."}, {"VALUES", "One setting across all the steps, to see and to edit. K1 or B3 picks which."}, {"NOTES", "GEN: which notes there are. Again for the next page."}, {"FEEL", "GEN: how they're played: repeats, timing and chance. Again for the next page."}, {"LOOP PART", "The part under the cursor goes round until this is pressed again."}, {"RENAME", "Give this one another name."}, {"FILL", "Plays the steps whose COND is FILL."}, {"MAP", "The knobs choose what a modulator moves. The ENCODER picks which modulator."}, {"SET UP", "This modulator's own settings: its shape, rate and amount."},
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
     {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},

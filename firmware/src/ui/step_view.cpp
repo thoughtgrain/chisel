@@ -471,7 +471,11 @@ void App::step_b(int i) {
   for (auto& k : knob_) k = Pickup{};
   if (gen_page_) {
     auto& g = tr.gen;
-    if (i < 2) { gen_page_n_ = (gen_page_n_ + (i == 0 ? gen_pages() - 1 : 1)) % gen_pages(); return; }
+    if (i < 2) {  // NOTES and FEEL
+      const int lo = i == 0 ? 0 : gen_split(), hi = i == 0 ? gen_split() : gen_pages();
+      gen_page_n_ = gen_page_n_ >= lo && gen_page_n_ + 1 < hi ? gen_page_n_ + 1 : lo;
+      return;
+    }
     if (sh) {  // SHIFT + B3: PRINT, undoable with SHIFT + −
       if (g.v[0] == engine::kGenOff) { say("GEN IS OFF: NOTHING TO PRINT"); return; }
       Edit u;

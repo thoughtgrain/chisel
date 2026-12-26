@@ -451,10 +451,14 @@ void cells(Canvas& c, const Model& m, int count, int per_row) {
       if (i == m.index) c.fill({r.x, r.y + ch + 3, cw, 3}, P::kInk);
       continue;
     }
-    if (st == 2) c.fill(r, P::kInk);
-    else if (st == 1) c.fill(r, P::kDim);
+    if (st == 2) c.fill(r, P::kInk);  // playing
+    else if (st == 1 || st == 3) c.fill(r, P::kDim);
     else rect_outline(c, r, P::kFaint);
-    if (st == 3) rect_outline(c, {r.x - 1, r.y - 1, r.w + 2, r.h + 2}, P::kInk);
+    if (st == 3) text::draw(c, r.x + (r.w - text::width(Font::Label, "NEXT")) / 2, r.y + (r.h - text::cell_height(Font::Label)) / 2, "NEXT", P::kBg, Font::Label);
+    if (i == m.index) {  // the ENCODER's: a frame of its own, with a gap, so it shows on a bright one too
+      for (int e = 0; e < 2; ++e) rect_outline(c, {r.x + e, r.y + e, r.w - 2 * e, r.h - 2 * e}, P::kInk);
+      for (int e = 2; e < 4; ++e) rect_outline(c, {r.x + e, r.y + e, r.w - 2 * e, r.h - 2 * e}, P::kBg);
+    }
   }
   if (!m.tag.empty()) text::draw(c, kVx + kVw - text::width(Font::Value, m.tag), kVy + kVh - 26, m.tag, P::kDim, Font::Value);
 }
