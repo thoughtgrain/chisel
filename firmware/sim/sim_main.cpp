@@ -391,9 +391,8 @@ int run_guide(const std::filesystem::path& out) {
   for (int v : {80, 40, 0}) feed(cc(16, static_cast<uint8_t>(v)));
   for (int k = 0; k < 4; ++k) feed(press(Button::B2));
   run(1.0);
-  feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
-  for (int i = 0; i < 3; ++i) feed(cw);
-  feed(press(Button::B3)); run(0.3); shot("echo-on");
+  feed(press(Button::KnobFx)); calm(); shot("effects");               // no effects yet
+  feed(press(Button::B3)); pick("ECHO"); feed(press(Button::EncoderPush)); run(0.3); calm(); shot("echo-on");
   feed(cw); calm(); shot("add");                                       // + ADD
   feed(press(Button::EncoderPush)); pick("CHORUS"); shot("add-list");
   feed(press(Button::EncoderPush)); run(2.5); shot("chorus");
@@ -435,6 +434,10 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
   feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
+  feed(press(Button::KnobFx)); feed(ccw); feed(ccw); feed(ccw); feed(press(Button::B3)); calm(); pick("SHIMMER"); run(1.5); shot("+chains"); feed(press(Button::B1)); calm();
+  feed(press(Button::PadFx)); calm(); shot("+perform");
+  feed(press(Button::B3)); calm(); pick("GLITCH"); run(0.3); shot("+sets"); feed(press(Button::B1)); calm();
+  feed(press(Button::Mute)); calm();
   feed(shifted(press(Button::EncoderPush))); shot("menu");
   feed(press(Button::EncoderPush)); feed(cc(17, 64)); shot("help");   // HELP: what K2 does here
   feed(shifted(press(Button::EncoderPush))); calm();
