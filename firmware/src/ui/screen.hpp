@@ -43,6 +43,8 @@ struct Model {
   std::vector<int> grid;
   int grid_rows = 0, grid_row_sel = -1, grid_col_sel = -1;
   std::vector<std::string> grid_labels;
+  std::vector<std::array<int8_t, 5>> grid_notes;  // a synth's steps: how high each note is, 0-100, -1 none. A held step has the one it holds
+  std::string grid_lo, grid_hi;                    // the lowest and highest, when there's one row
   // STEPS: one setting across the sixteen steps, under the grid. -1: as the sound has it (lane_base); -2: past the end
   std::vector<float> lane;
   float lane_base = 0;

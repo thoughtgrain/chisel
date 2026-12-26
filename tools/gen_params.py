@@ -159,8 +159,8 @@ def norm(unit, lo, hi, v):
 
 def spec_for(dev, label, value, lists):
     key = (dev["id"], label)
-    if label == "VOICE" and dev["id"] == "strike":
-        return ("enum", [f"{v['n']} {v['name']}" for v in dev["voices"]])
+    if label == "DRUM" and dev["id"] == "strike":
+        return ("enum", [v["name"] for v in dev["voices"]])
     if label == "MODEL" and dev["id"] == "strike":
         return ("enum", dev["voices"][0]["models"])  # per-voice lists are applied in the firmware
     if label in DEVICE_ENUMS:

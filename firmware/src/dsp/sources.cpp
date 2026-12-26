@@ -632,7 +632,7 @@ constexpr float kStrikeHz[8] = {52, 185, 110, 1700, 7000, 7000, 1100, 620};
 }
 
 Strike::Strike() : Device(*params::find("strike")) {
-  voice_ = P("VOICE"); model_ = P("MODEL"); tune_ = P("TUNE"); decay_ = P("DECAY"); tone_ = P("TONE"); snap_ = P("SNAP");
+  voice_ = P("DRUM"); model_ = P("MODEL"); tune_ = P("TUNE"); decay_ = P("DECAY"); tone_ = P("TONE"); snap_ = P("SNAP");
   level_ = P("LEVEL"); apx_ = P("APX"); accent_ = P("ACCENT"); apx_all_ = P("APX ALL"); swing_ = P("SWING");
   ratchet_ = P("RATCHET"); choke_ = P("CHOKE"); drive_ = P("DRIVE"); comp_ = P("COMP"); kit_ = P("KIT LVL");
   touch = {0, 0.75f, 0.45f, 0.5f, 0.8f, 0.2f};

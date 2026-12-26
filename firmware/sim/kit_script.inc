@@ -5,7 +5,7 @@ auto menu = [&](const char* what) { h.with(Button::Shift, Button::EncoderPush); 
 h.with(Button::Erase, Button::Seq); h.calm();
 // one drum
 h.press(Button::Sample); h.pad(2); h.calm(); h.press(Button::SampleSelect); h.calm(); h.choose("OLD SNARE.wav", false); h.pad(2); h.calm(); h.shot("pick"); h.press(Button::EncoderPush); h.calm();
-while (h.app.model().rows[0][0].label != "VOICE") h.press(Button::B2);
+while (h.app.model().rows[0][0].label != "DRUM") h.press(Button::B2);
 h.pad_on(2); h.wait(0.12); h.shot("drum"); h.pad_off(2); h.calm();
 // a loop from the card, onto the tape, and cut
 track(2); h.press(Button::SampleSelect); h.calm(); while (h.app.model().b[1] != "TO: TAPE") h.press(Button::B2); h.choose("BREAK.wav"); h.calm();
@@ -16,7 +16,7 @@ h.record("1-loop", 2);
 h.with(Button::Shift, Button::B3); h.shot("cut"); h.calm();
 h.press(Button::Seq); h.calm(); h.shot("steps");
 h.record("2-kit", 2);
-h.press(Button::Sample); h.pad(1); while (h.app.model().rows[0][0].label != "VOICE") h.press(Button::B2);
+h.press(Button::Sample); h.pad(1); while (h.app.model().rows[0][0].label != "DRUM") h.press(Button::B2);
 h.pad(1); h.dial(0, 2, "-5"); h.pad(2); h.dial(0, 2, "3"); h.calm();
 h.take("3-played", [&] { { auto g = h.e.lock(); h.e.track(1).tape = {}; } h.press(Button::Play); h.wait(3); h.pad_on(2, 90); for (int k = 0; k < 24; ++k) { h.feed({0xA9, surface::kPadNotes[1], static_cast<uint8_t>(30 + k * 4)}); h.wait(0.05); } h.pad_off(2); h.wait(2); h.press(Button::Stop); h.wait(1); });
 { std::string err; auto a = files::load_wav((out / "1-loop.wav").string(), &err), b = files::load_wav((out / "3-played.wav").string(), &err);  // one after the other, to compare

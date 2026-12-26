@@ -343,6 +343,14 @@ class Engine {
   // How long a first take is: AUTO loops the pattern for drums and runs on for the rest.
   enum { kRecAuto = 0, kRecLoop, kRecPlayed };
   int rec_length = kRecAuto;
+  // CAPTURE: what was played on the focused track while the song went by, remembered without recording. It forgets
+  // when I move to another track, when PLAY starts again, when the scene or the sound changes, and once it's kept.
+  int capture_count() const { return static_cast<int>(cap_.notes.size()); }
+  int capture_track() const { return cap_.t; }
+  bool capture_held() const { for (const auto& n : cap_.notes) if (n.off < 0) return true; return false; }
+  int64_t capture_changes() const { return cap_.changes; }
+  void capture_forget();
+  int capture(int t);          // into the track's steps, as if SEQ RECORD had been on. How many notes; 0: nothing to keep
   bool runs_on(int t) const;   // would a take started now on this track run on?
   void end_take(int t);        // it's as long as what was played: 1, 2, 4 or 8 bars
   void hear_locks(int t, int step) { apply_locks(track(t), step); }  // a step held while stopped: its own sound
@@ -541,6 +549,11 @@ class Engine {
   static constexpr int kLeanRes = 8;     // pressure readings a step, while recording
   struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; int n = 0; uint8_t p = 0; std::array<uint8_t, kSteps * kLeanRes> press{}; };
   void hold_press(RecNote& r);
+  struct CapNote { int note = 0; float vel = 0; double on = 0, off = -1; };
+  struct CapPress { size_t which = 0; double at = 0; float p = 0; };
+  struct Captured { int t = -1; int64_t changes = 0; std::vector<CapNote> notes; std::vector<CapPress> press; } cap_;  // room for them is made at the start: forgetting never frees
+  void capture_note(int t, int note, float vel);
+  void capture_off(int t, int note);
   std::array<RecNote, 16> rec_open_{};   // notes being held while recording
   std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)
   void apply_locks(Track& tr, int step);

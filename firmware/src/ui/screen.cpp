@@ -519,13 +519,20 @@ void step_grid(Canvas& c, const Model& m) {
   const int rows = std::max(1, m.grid_rows);
   int left = 8;
   for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
-  const int top = 6;
+  for (const auto* l : {&m.grid_lo, &m.grid_hi}) left = std::max(left, text::width(Font::Label, *l) + 6);
+  const bool tight = rows > 4 && !m.grid_labels.empty();  // STRIKE's eight, each with its name: a row is as tall as its capitals
+  const int top = tight ? 1 : 6;
   const int cw = (kVw - left) / 16, pitch = (kVh - top) / rows, ch = std::max(3, pitch - (rows > 4 ? 2 : 4));
   for (int r = 0; r < rows; ++r) {
     const int y = kVy + top + r * pitch;
     const bool sel = r == m.grid_row_sel;
     if (!m.grid_labels.empty() && r < static_cast<int>(m.grid_labels.size()) && pitch >= 14)
       text::draw(c, kVx, y + (ch - 16) / 2, m.grid_labels[static_cast<size_t>(r)], sel ? P::kInk : P::kDim, Font::Label);
+    else if (tight && r < static_cast<int>(m.grid_labels.size())) {
+      if (sel) c.fill({kVx - 3, y - 1, left, ch + 2}, P::kInk);
+      text::draw(c, kVx, y + ch - text::ascent(Font::Label), m.grid_labels[static_cast<size_t>(r)], sel ? P::kBg : P::kDim, Font::Label);
+    }
+    else if (!m.grid_lo.empty()) { text::draw(c, kVx, y + ch - 14, m.grid_lo, P::kDim, Font::Label); if (!m.grid_hi.empty()) text::draw(c, kVx, y - 3, m.grid_hi, P::kDim, Font::Label); }
     else if (sel) c.fill({kVx, y, 4, ch}, P::kInk);
     for (int i = 0; i < 16; ++i) {
       const size_t k = static_cast<size_t>(r * 16 + i);
@@ -533,7 +540,20 @@ void step_grid(Canvas& c, const Model& m) {
       const int st = m.grid[k], b = st & 15;
       Rect cell{kVx + left + i * cw, y, cw - 2, ch};
       if (b == 6) { c.fill({cell.x + cell.w / 2 - 1, cell.y + cell.h / 2, 2, 1}, P::kFaint); continue; }
-      if (b == 8) { c.fill({cell.x - 2, cell.y + cell.h / 2 - 1, cell.w + 2, 2}, P::kDim); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // a note still sounding
+      if (k < m.grid_notes.size() && cell.h >= 10 && (b == 2 || b == 3 || b == 4 || b == 8)) {  // a synth's notes, as high as they are
+        const int nh = cell.h >= 40 ? 7 : cell.h >= 20 ? 4 : 2;
+        const bool begins = b != 8;
+        if (begins) { c.fill(cell, P::kFaint); if (b == 3) rect_outline(c, cell, P::kInk); } else rect_outline(c, cell, P::kFaint);
+        for (int h : m.grid_notes[k]) if (h >= 0) {
+          const int ny = cell.y + cell.h - 1 - nh - h * (cell.h - nh - 2) / 100;
+          if (begins) c.fill({cell.x + 1, ny, cell.w - 1, nh}, P::kInk); else c.fill({cell.x - 2, ny + (nh > 3 ? 1 : 0), cell.w + 1, nh > 3 ? nh - 2 : nh}, P::kDim);  // tied: the same note goes on, a little thinner
+        }
+        if (b == 4) c.fill({cell.x + cell.w - 4, cell.y + 1, 3, 2}, P::kInk);
+        if (begins && st & 32) c.fill({cell.x + 1, cell.y + cell.h - 1, cell.w - 2, 1}, P::kDim);
+        if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk);
+        continue;
+      }
+      if (b == 8) { c.fill({cell.x - 2, cell.y + cell.h / 2 - 2, cell.w + 2, 4}, P::kDim); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // a note still sounding
       if (b == 7) { rect_outline(c, cell, P::kFaint); c.fill({cell.x + 2, cell.y + 2, std::max(1, cell.w - 4), std::max(1, cell.h - 4)}, P::kFaint); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // GEN's pulse
       if (b == 2 || b == 4) c.fill(cell, P::kDim);
       else if (b == 3) c.fill(cell, P::kInk);
@@ -544,13 +564,14 @@ void step_grid(Canvas& c, const Model& m) {
       if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk);
     }
   }
-  if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, kVy, cw - 2, 3}, P::kInk);
+  if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, tight ? kVy - 4 : kVy, cw - 2, 3}, P::kInk);
 }
 
 // One setting across the steps, lined up under the grid's columns. A solid bar is a step's own
 // value; the line it stands beside is what the other steps have.
 void lane_bars(Canvas& c, const Model& m, int y, int h) {
   int left = 8;
+  for (const auto* l : {&m.grid_lo, &m.grid_hi}) left = std::max(left, text::width(Font::Label, *l) + 6);
   for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
   const int cw = (kVw - left) / 16;
   c.fill({0, y - 16, display::kWidth, 1}, P::kFaint);
@@ -568,15 +589,15 @@ void lane_bars(Canvas& c, const Model& m, int y, int h) {
 // VALUES: the same bars as tall as they go. Under each, a block where a step plays; the picked one is
 // boxed, and the one playing has a line over it.
 void value_bars(Canvas& c, const Model& m) {
-  const int cw = kVw / 16, y = kVy + 4, h = kVh - 14;
+  const int cw = kVw / 16, y = kVy + 4, h = kVh - 18;
   const int base = std::max(1, static_cast<int>(std::clamp(m.lane_base, 0.0f, 1.0f) * static_cast<float>(h)));
   for (size_t i = 0; i < m.lane.size() && i < 16; ++i) {
     const int x = kVx + static_cast<int>(i) * cw, w = cw - 4, st = m.states[i];
     if (m.lane[i] < -1.5f) c.fill({x + w / 2 - 1, y + h - 1, 3, 1}, P::kFaint);
     else if (m.lane[i] < 0) c.fill({x, y + h - base, w, 2}, P::kDim);
     else { const int hh = std::max(2, static_cast<int>(std::clamp(m.lane[i], 0.0f, 1.0f) * static_cast<float>(h))); c.fill({x, y + h - hh, w, hh}, st & 8 ? P::kInk : P::kDim); }
-    if (st & 1) c.fill({x, y + h + 4, w, 4}, P::kInk); else rect_outline(c, {x, y + h + 4, w, 4}, P::kFaint);
-    if (st & 8) rect_outline(c, {x - 2, y - 2, w + 4, h + 12}, P::kInk);
+    if (st & 1) c.fill({x, y + h + 4, w, 8}, P::kInk); else if (st & 4) c.fill({x - 4, y + h + 6, w + 4, 4}, P::kDim); else c.fill({x + w / 2 - 2, y + h + 8, 4, 1}, P::kDim);  // a full block: something plays. A dash: nothing does
+    if (st & 8) rect_outline(c, {x - 2, y - 2, w + 4, h + 16}, P::kInk);
     if (st & 2) c.fill({x, y - 4, w, 2}, P::kInk);
   }
 }

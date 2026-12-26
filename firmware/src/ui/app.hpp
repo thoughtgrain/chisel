@@ -175,7 +175,10 @@ class App {
   void toggle_panel(Panel p);
   // STEPS and the SEQ modulator (step_view.cpp)
   bool step_sequenced();
-  int step_row() const;                         // the pattern row being edited (STRIKE voice, else 0)
+  int step_row() const;
+  bool step_plays(int s, int pos) const;     // a sound of this one begins there: this drum, or for an effect, any of them
+  int held_from(int s) const;                // the step whose note is still sounding there, -1: none
+  std::string step_text(int s) const;        // what's on a step, in a few letters                         // the pattern row being edited (STRIKE voice, else 0)
   engine::Step& sel_step();
   int lock_voice(const dsp::Device* d, int idx) const;
   void step_knob(int col, float pos01, float delta);
@@ -399,6 +402,9 @@ class App {
   int song_sel_ = 0;                  // the part under the cursor; one past the last is + ADD
   bool seq_steps_ = false;            // SEQ held: SAMPLE or KNOB FX said what the steps should show
   void steps_of(bool effects);
+  void capture();
+  void watch_capture();
+  int64_t cap_at_ = 0, cap_seen_ = 0;  // when something was last played, for forgetting it
   bool quick_used_ = false;           // SEQ held: a scene was picked, so letting go does nothing more
   std::array<bool, 16> quick_pad_{};  // pads that went down picking one
   void set_view_quietly();

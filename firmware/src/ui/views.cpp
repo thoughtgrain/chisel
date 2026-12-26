@@ -401,6 +401,7 @@ void App::sound_model(screen::Model& m) {
   std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : d->counts_pieces() ? (d->id() == "mosaic" ? "SORTED, 1 TO 16 · HOLD ONE" : d->id() == "shuffle" ? "HOLD A PIECE · LEAN: FASTER" : std::to_string(d->slices()) + " PIECES" + (d->slices() > 16 ? " · OCTAVE: THE NEXT 16" : "")) : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
   m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
+  if (const int kept = e_.capture_count(); kept && e_.capture_track() == t_) m.acts_wide = "SEQ + LOOP: KEEP " + std::to_string(kept) + (kept == 1 ? " NOTE" : " NOTES") + " YOU PLAYED";
   if (map_latch_) m.acts_wide = "TURN WHAT IT SHOULD MOVE · ENCODER: WHICH";
 }
 
@@ -581,7 +582,8 @@ screen::Model App::view_model() {  // engine lock held
         m.view = "GO TO A SCENE"; m.device.clear();
         m.b = {"—", "—", "—"}; m.b_on = -1; m.index = -1;
         for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};  // the knobs have nothing to do with it
-        m.acts_wide = "PAD: SCENE · SAMPLE OR KNOB FX: STEPS";
+        const int caught = e_.capture_track() == t_ ? e_.capture_count() : 0;
+        m.acts_wide = caught ? "LOOP: KEEP THE " + std::to_string(caught) + (caught == 1 ? " NOTE" : " NOTES") + " YOU PLAYED" : "PAD: SCENE · SAMPLE OR KNOB FX: STEPS";
       }
       break;
     }
@@ -737,7 +739,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "In STEPS, hold it and the pads play the sound: what you play is what a step writes. SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
     {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH in METRONOME). SHIFT: record the main output."},
-    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where a pad picks the step."},
+    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where a pad picks the step. Hold it and press LOOP: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
     {"MUTE", "MIX: the ENCODER picks the track, B1 mutes, B2 solos; level, pan, filter and sends. SHIFT: unmute all."},
@@ -939,7 +941,8 @@ void App::update_lights() {
   // TAP TEMPO blinks on the beat, but never more than 3 times a second (WCAG 2.3.1)
   bool beat = e_.playing() && e_.bpm() <= 180.0f && std::fmod(e_.beat(), 1.0) < 0.25;
   view_led(Button::TapTempo, beat);
-  for (Button b : {Button::Loop, Button::PadBank, Button::Minus, Button::Plus, Button::Stop}) led(b, Level::Dim);
+  led(Button::Loop, e_.capture_count() ? Level::Full : Level::Dim);  // lit: SEQ + LOOP has something to keep
+  for (Button b : {Button::PadBank, Button::Minus, Button::Plus, Button::Stop}) led(b, Level::Dim);
   const int bank = view_ == View::Scene ? scene_bank_ : t_;  // PAD BANK A-D: the track; in SCENES, the scene bank
   if (sent_bank_ != bank + (view_ == View::Scene ? 100 : 0)) {
     for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, k == bank ? Level::Full : Level::Off));

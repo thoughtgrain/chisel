@@ -8,7 +8,7 @@ namespace magpie {
 std::string in_words(const std::string& s) {
   static constexpr struct { const char* from; const char* to; } kWords[] = {
       {"PAGE −", "page back"}, {"PAGE +", "page on"}, {"OCT −", "octave down"}, {"OCT +", "octave up"}, {"+ ADD", "add"}, {"+ NEXT", "next"},
-      {" BD", " bass drum"}, {" HH C", " closed hat"}, {" HH O", " open hat"}, {"2 SD", "2 snare drum"}, {"STRTCH", "stretch"}, {"TRANSNT", "transient"}, {"FORMNT", "formant"}, {"VIBRTO", "vibrato"}, {"NATURL", "natural"},
+      {" BD", " bass drum"}, {" HH C", " closed hat"}, {" HH O", " open hat"}, {" SD", " snare drum"}, {"STRTCH", "stretch"}, {"TRANSNT", "transient"}, {"FORMNT", "formant"}, {"VIBRTO", "vibrato"}, {"NATURL", "natural"},
       {"PYTHAG", "pythagorean"}, {"SLNDRO", "slendro"}, {"HARM16", "harmonic 16"}, {"XFADE", "crossfade"}, {"APX", "A P X"}, {"RESO ", "resonance "}, {"COWBEL", "cowbell"}, {"KEYTRK", "key tracking"},
       {"△", " triangle "}, {"□", " square "}, {"⬡", " hexagon "}, {"○", " circle "}, {"−/+", " minus or plus "}, {"−", " minus "}, {" · ", ", "}, {"·", ", "}, {"→", " to "}, {"›", ", "}, {"—", " none "},
       {"×", " times "}, {"÷", " divided by "}, {"♯", " sharp "}, {"…", "..."}, {"S+", "shift and "},
@@ -73,6 +73,7 @@ std::string Speaker::describe(const screen::Model& m, const std::string& extra) 
   if (m.track >= 0) say("Track " + std::to_string(m.track + 1));
   std::string head = in_words(m.view);
   if (!nothing(m.device) && m.device != m.view) head += ", " + in_words(m.device);
+  if (m.b_on >= 0 && m.b_on < 3 && m.vis != screen::Model::Vis::List && (m.view.rfind("STEP ", 0) == 0 || m.view == "ALL STEPS")) head += ", " + in_words(m.b[static_cast<size_t>(m.b_on)]) + " tab";  // the title says what's on the step
   if (m.vis != screen::Model::Vis::List) if (const auto p = page_text(m.page); !p.empty()) head += ", " + p;
   say(head);
   if (list_like(m)) say(item_text(m));

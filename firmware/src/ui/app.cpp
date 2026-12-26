@@ -203,11 +203,11 @@ bool App::deferred(const Event& ev, int64_t now) {
     return false;
   }
   auto& t = taps_[static_cast<size_t>(ev.button)];
-  if (auto& seq = taps_[static_cast<size_t>(Button::Seq)]; ev.type == T::ButtonDown && (ev.button == Button::Sample || ev.button == Button::KnobFx) && seq.down && !seq.shift && !seq.erase && !help_ && held_for_pads(seq.doubt, seq.at, now)) {
+  if (auto& seq = taps_[static_cast<size_t>(Button::Seq)]; ev.type == T::ButtonDown && (ev.button == Button::Sample || ev.button == Button::KnobFx || ev.button == Button::Loop) && seq.down && !seq.shift && !seq.erase && !help_ && held_for_pads(seq.doubt, seq.at, now)) {
     quick_used_ = seq_steps_ = seq.spoiled = true;  // SEQ + the button of what the steps should show
     seq.at = now - 250;
     now_ = now;
-    steps_of(ev.button == Button::KnobFx);
+    if (ev.button == Button::Loop) capture(); else steps_of(ev.button == Button::KnobFx);
     return true;
   }
   if (ev.type == T::ButtonDown) {
@@ -325,6 +325,7 @@ void App::tick(int64_t now) {
   {
     auto g = e_.lock();
     e_.focus = t_;
+    watch_capture();
     follow_steps();
     midi_.focus = t_; midi_.macro = macro_sel_; midi_.chop = chop_; midi_.chop_n = chop_n_;
     if (midi_.last_learned != learned_shown_) {
@@ -670,6 +671,7 @@ void App::button(Button b, bool down, int64_t now) {
       break;
     case Button::Loop: {
       auto g = e_.lock();
+      if (erase_) { const int n = e_.capture_count(); e_.capture_forget(); say(n ? "FORGOT WHAT YOU PLAYED: " + std::to_string(n) + (n == 1 ? " NOTE" : " NOTES") : "NOTHING CAPTURED TO FORGET", 1200); break; }
       auto* s = e_.track(t_).source();
       if (!s) break;
       if (sh) { s->action(2, true, 0); say("REVERSE"); break; }

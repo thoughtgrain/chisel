@@ -115,12 +115,12 @@ An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL 
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | VOICE `1 BD` | MODEL `ANALOG` | TUNE `+0` | DECAY `420` | LEVEL `0.0` | APX `18` |
+| 1 | DRUM `BD` | MODEL `ANALOG` | TUNE `+0` | DECAY `420` | LEVEL `0.0` | APX `18` |
 | 2 | TONE `38` | SNAP `55` | ACCENT `40` | APX ALL `+0` | SWING `54` | RATCHET `OFF` |
 | 3 | CHOKE `HATS` | DRIVE `20` | COMP `25` | KIT LVL `0.0` |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ VOICE · □ STEP · ⬡ FILL · ○ TRIG
+**Action pads:** △ DRUM · □ STEP · ⬡ FILL · ○ TRIG
 
 ### LATTICE
 

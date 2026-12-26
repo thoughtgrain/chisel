@@ -129,6 +129,7 @@ void App::value_knob(int col, float pos01) {
   }
   if (!pat.set_lock(s, v.pos, v.param, voice, pos01)) { say("8 SETTINGS A STEP IS ALL IT HOLDS"); return; }
   if (held_step_ >= 0) { d->set_lock(v.param, pos01, voice); tr.locked = true; }
+  if (!step_plays(s, v.pos)) say("NOTHING PLAYS ON STEP " + std::to_string(s + 1) + " · IT CHANGES THE SOUND FROM THERE", 1200);
 }
 
 void App::value_clear(int s) {  // ERASE + a pad
@@ -150,9 +151,11 @@ void App::value_model(screen::Model& m) {
   auto* d = v.pos >= 0 ? tr.lane[static_cast<size_t>(v.pos)].get() : nullptr;
   const int voice = d ? lock_voice(d, v.param) : -1;
   const std::string label = d ? d->label(v.param) : kNames[v.param];
-  m.view = "VALUES";
-  m.device = std::string(d ? (voice >= 0 ? params::kStrikeVoices[voice].name : d->spec().name) : "NOTES") + " " + label;
+  const bool plays = step_plays(s, v.pos);
+  m.view = "STEP " + std::to_string(s + 1);
+  m.device = step_text(s);
   m.page = pat.length > engine::kPageSteps ? std::to_string(step_page_ * engine::kPageSteps + 1) + "-" + std::to_string(std::min(pat.length, (step_page_ + 1) * engine::kPageSteps)) : "";
+  const int from = held_from(s);
   m.right = m.page.empty() ? std::to_string(n + 1) + "/" + std::to_string(all.size()) : m.page;
   m.page.clear();
   m.vis = screen::Model::Vis::Values;
@@ -162,18 +165,20 @@ void App::value_model(screen::Model& m) {
     const int k = step_page_ * engine::kPageSteps + i;
     const auto& st = row[static_cast<size_t>(k)];
     const auto* l = d && k < pat.length ? pat.find_lock(k, v.pos, v.param, voice) : nullptr;
-    m.lane.push_back(k >= pat.length || (!d && !st.on) ? -2.0f : d ? (l ? l->value : -1.0f) : note_get(st, v.param));
-    m.states[static_cast<size_t>(i)] = (k == s ? 8 : 0) | (k == ph ? 2 : 0) | (st.on ? 1 : 0);
+    m.lane.push_back(k >= pat.length || (!l && !step_plays(k, v.pos)) ? -2.0f : d ? (l ? l->value : -1.0f) : note_get(st, v.param));
+    m.states[static_cast<size_t>(i)] = (k == s ? 8 : 0) | (k == ph ? 2 : 0) | (step_plays(k, v.pos) ? 1 : 0) | (k < pat.length && held_from(k) >= 0 ? 4 : 0);
   }
   m.lane_base = d ? d->get(v.param) : 0;
   const auto& st = row[static_cast<size_t>(s)];
   const auto* l = d ? pat.find_lock(s, v.pos, v.param, voice) : nullptr;
   const float now = d ? (l ? l->value : d->get(v.param)) : note_get(st, v.param);
-  fill_six(m, {screen::Cell{"SETTING", label, static_cast<float>(n) / static_cast<float>(all.size() - 1)},
-               screen::Cell{"STEP " + std::to_string(s + 1), d ? params::format(d->spec().params[v.param], now) + (l ? "*" : "") : st.on ? note_text(st, v.param) : "—", now},
+  fill_six(m, {screen::Cell{d ? (voice >= 0 ? std::string(params::kStrikeVoices[voice].name) : std::string(d->spec().name).substr(0, 9)) : step_row() || tr.source()->id() == "strike" ? std::string(params::kStrikeVoices[step_row()].name) + " NOTE" : "NOTE", label, static_cast<float>(n) / static_cast<float>(all.size() - 1)},
+               screen::Cell{"STEP " + std::to_string(s + 1), !plays && !l ? "—" : d ? params::format(d->spec().params[v.param], now) + (l ? "*" : "") : note_text(st, v.param), !plays && !l ? -1 : now},
                d ? screen::Cell{"THE REST", d->text(v.param), d->get(v.param)} : screen::Cell{}}, 0);
   m.active_row = 0;
-  m.acts_wide = "K1 WHICH · PADS OR ENCODER: STEP · K2 SETS";
+  m.acts_wide = plays ? "K1 WHICH · PADS OR ENCODER: STEP · K2 SETS"
+                      : (tr.source()->id() == "strike" && v.pos <= 0 ? "NO " + std::string(params::kStrikeVoices[step_row()].name) + " HERE" : "NOTHING PLAYS HERE") + " · PUSH ADDS " + hand_text();
+  if (!plays && from >= 0 && v.pos <= 0) m.acts_wide = "HELD FROM STEP " + std::to_string(from + 1) + " · SET ITS LENGTH THERE";
 }
 
 }  // namespace magpie

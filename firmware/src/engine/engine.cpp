@@ -21,6 +21,7 @@ using dsp::kBlock;
 using dsp::kSr;
 
 namespace {
+constexpr size_t kCapNotes = 512, kCapPress = 8192;
 bool is_effect(const params::DeviceSpec& s) { return s.kind != params::DeviceKind::Source; }
 }  // namespace
 
@@ -73,6 +74,7 @@ Engine::Engine() {
   modules::Library::get();  // devices from files answer to their names from here on
   main_env_.set(10, 200);
   arp_events_.reserve(256);
+  cap_.notes.reserve(kCapNotes); cap_.press.reserve(kCapPress);
   recall_l_.assign(static_cast<size_t>(kRecallSeconds * kSr), 0.0f);
   recall_r_.assign(static_cast<size_t>(kRecallSeconds * kSr), 0.0f);
   flex_l_.assign(static_cast<size_t>(4 * kSr), 0.0f);
@@ -287,6 +289,7 @@ bool Engine::replace(int t, int pos, std::string_view id) {
   auto old_sample = cur->sample();
   cur->all_off();
   const auto join = cur->join;
+  if (pos == 0 && cap_.t == t) capture_forget();
   if (pos == 0) out_off(t);  // the new engine maps notes its own way: let go under the old one
   tr.spare.push_back({std::move(cur), true});  // another scene may use it; stock() decides
   cur = dsp::make_device(id);
@@ -464,6 +467,7 @@ void Engine::note_on(int t, int note, float vel, bool from_midi) {
 void Engine::note_off(int t, int note, bool from_midi) {
   by_hand_ = !from_midi;
   play_off(track(t), note);
+  capture_off(t, note);
   by_hand_ = false;
   for (auto& m : track(t).mods) if (m.type == Modulator::Adsr) m.gate = false;
 }
@@ -620,6 +624,8 @@ void Engine::run_arps(double from, double to) {
 void Engine::pressure(int t, int note, float p) {
   if (track(t).finger[drum_of(note)]) track(t).finger_press[drum_of(note)] = p;
   lean_on(track(t), note, p);
+  if (cap_.t == t && playing_ && cap_.press.size() < kCapPress)
+    for (size_t i = cap_.notes.size(); i-- > 0;) if (cap_.notes[i].note == note && cap_.notes[i].off < 0) { cap_.press.push_back({i, beat_, p}); break; }
   for (auto& r : rec_open_) if (r.t == t && r.note == note) { hold_press(r); r.p = static_cast<uint8_t>(std::lround(std::clamp(p, 0.0f, 1.0f) * 255)); }
 }
 
@@ -719,6 +725,7 @@ void Engine::sync_start(uint8_t transport) {
 }
 
 void Engine::locate(double beat) {
+  capture_forget();
   settle();
   for (int t = 0; t < kTracks; ++t) release_locks(t);
   beat_ = std::max(0.0, beat);
@@ -745,6 +752,7 @@ void Engine::resume() {
 void Engine::play(int count_in_beats) {
   if (playing_) return;
   playing_ = true; beat_ = 0; top_ = 0;
+  capture_forget();
   for (int t = 0; t < kTracks; ++t) { end_take(t); track(t).from = 0; track(t).skip.fill(-1); }
   preroll_ = std::max(0, count_in_beats);
   trim_ = 1;
@@ -762,6 +770,7 @@ void Engine::stop() {
   if (!playing_) {  // twice stops all audio, here and on what we play
     for (int t = 0; t < kTracks; ++t) { src_all_off(track(t)); out_off(t); }
   } else if (midi.clock_out == kSyncClock) emit_raw(0xFC);  // MTC has no stop: its quarter frames end
+  for (auto& n : cap_.notes) if (n.off < 0) n.off = std::max(n.on, beat_);  // it can still be kept after STOP
   for (int t = 0; t < kTracks; ++t) end_take(t);
   playing_ = false;
   preroll_ = 0;
@@ -965,7 +974,74 @@ void Engine::end_take(int t) {
   pat.length = std::min(bars * bar, kSteps / bar * bar);
 }
 
+/* ---------------------------------------------------------------- capture */
+
+void Engine::capture_forget() { cap_.notes.clear(); cap_.press.clear(); cap_.t = -1; ++cap_.changes; }
+
+void Engine::capture_note(int t, int note, float vel) {
+  if (!playing_ || preroll_ > 0 || !sequenced(track(t).source()) || t != focus) return;
+  if (cap_.t != t) capture_forget();
+  if (!cap_.notes.empty()) {  // two bars of nothing: this is another idea
+    const auto& last = cap_.notes.back();
+    if (!capture_held() && beat_ - std::max(last.on, last.off) > 8) capture_forget();
+  }
+  if (cap_.notes.size() >= kCapNotes) {  // the oldest half goes
+    const size_t gone = kCapNotes / 2;
+    cap_.notes.erase(cap_.notes.begin(), cap_.notes.begin() + static_cast<std::ptrdiff_t>(gone));
+    std::erase_if(cap_.press, [&](const CapPress& x) { return x.which < gone; });
+    for (auto& x : cap_.press) x.which -= gone;
+  }
+  cap_.t = t;
+  cap_.notes.push_back({note, vel, beat_, -1});
+  ++cap_.changes;
+}
+
+void Engine::capture_off(int t, int note) {
+  if (cap_.t != t) return;
+  for (auto& n : cap_.notes) if (n.note == note && n.off < 0) { n.off = std::max(beat_, n.on); ++cap_.changes; }
+}
+
+int Engine::capture(int t) {
+  if (cap_.t != t || cap_.notes.empty()) return 0;
+  auto& tr = track(t);
+  if (tr.open) end_take(t);
+  const double beat = beat_, pre = preroll_;
+  const bool was_playing = playing_, was_rec = seq_rec;
+  for (auto& n : cap_.notes) if (n.off < 0) n.off = std::max(n.on, beat);  // still held: until now
+  // A track with steps takes the last time round. One without takes all of it, and gets as long as it needs.
+  const bool all = runs_on(t);
+  const double sd = static_cast<double>(tr.pattern.step_beats());
+  const double from = cap_.notes.back().on - (all ? kSteps : std::clamp(tr.pattern.length, 1, kSteps)) * sd + sd * 0.5;
+  struct Event { double at; int kind; size_t which; float p; };  // 0 released, 1 played, 2 pressed harder or softer
+  std::vector<Event> events;
+  int count = 0;
+  for (size_t i = 0; i < cap_.notes.size(); ++i) {
+    const auto& n = cap_.notes[i];
+    if (n.on <= from) continue;
+    events.push_back({n.on, 1, i, n.vel}); events.push_back({std::max(n.off, n.on + 1e-6), 0, i, 0});
+    ++count;
+  }
+  for (const auto& x : cap_.press) if (cap_.notes[x.which].on > from) events.push_back({x.at, 2, x.which, x.p});
+  std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) { return a.at < b.at; });
+  playing_ = seq_rec = true; preroll_ = 0;
+  rec_k_[static_cast<size_t>(t)] = -1;
+  for (const auto& e : events) {  // played again into the recorder, each at its own time
+    beat_ = e.at;
+    const auto& n = cap_.notes[e.which];
+    if (e.kind == 1) record_note(t, n.note, n.vel);
+    else if (e.kind == 0) record_release(t, n.note);
+    else for (auto& r : rec_open_) if (r.t == t && r.note == n.note) { hold_press(r); r.p = static_cast<uint8_t>(std::lround(std::clamp(e.p, 0.0f, 1.0f) * 255)); }
+  }
+  end_take(t);
+  beat_ = beat; preroll_ = pre; playing_ = was_playing; seq_rec = was_rec;
+  rec_k_[static_cast<size_t>(t)] = -1;
+  tr.skip.fill(-1);
+  capture_forget();
+  return count;
+}
+
 void Engine::record_note(int t, int note, float vel) {
+  if (!seq_rec) capture_note(t, note, vel);
   if (!seq_rec || !playing_ || preroll_ > 0.5) return;
   auto& tr = track(t);
   auto* src = tr.source();
@@ -1914,6 +1990,7 @@ void Engine::recall_scene(int i) { change_scene(i, beat_); }
 
 // at: the beat it happens on. Going to another scene starts it from the top of that bar.
 void Engine::change_scene(int i, double at) {
+  capture_forget();  // what I played belongs to the scene I played it on
   const auto& sc = scenes_[static_cast<size_t>(i)];
   if (!sc.stored) return;
   const bool move = i != playing_scene_;
