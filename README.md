@@ -20,7 +20,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Fixed**
 
-- **Accented drums:** pads 9–16 now stand out however hard you hit. Before, a full-strength hit on one was the same as on 1–8. An accent is a little louder and a good deal brighter, and ACCENT, on STRIKE's second page, sets how much.
+- **Accented drums:** pads 9–16 now stand out however hard you hit. Before, a full-strength hit on one was the same as on 1–8. An accent is a small step louder on every drum, and crisper on the snare. ACCENT, on STRIKE's second page, sets how much.
 
 ### v0.7.2 · December 26, 2026
 
