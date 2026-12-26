@@ -12,7 +12,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ## What's new
 
-### v0.7.2 · December 2026
+### v0.7.2 · December 26, 2026
 
 **New**
 
@@ -36,7 +36,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - Chords sounded rough, on every synth.
 - Capturing a solo over twelve bars made it sixteen.
 
-### v0.7 · December 2026
+### v0.7 · December 25, 2026
 
 **New**
 
@@ -61,7 +61,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - Pads that could stay on after you let go.
 - The end of a long list being cut off.
 
-### v0.6 · December 2026
+### v0.6 · December 25, 2026
 
 **New**
 
@@ -81,7 +81,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - **Noise on the synths:** DRIFT hissed on WAVETABLE, SWARM and LATTICE, and LATTICE's FM turned into white noise with MORPH up.
 - A recording that reaches eight minutes is saved, and the song plays on. Before, it could be lost.
 
-### v0.5 · December 2026
+### v0.5 · December 6, 2026
 
 The design became an instrument: a complete firmware that runs from the SD card, and in a browser.
 
@@ -105,16 +105,16 @@ The design became an instrument: a complete firmware that runs from the SD card,
 - Red only means recording.
 - It used to be called CHISEL. [Cards and projects carry over](docs/11-building.md#from-chisel).
 
-### v0.4 · design
+### v0.4 · design, December 5, 2026
 
 - **New:** reorderable lanes with up to 2 added effects from a library of 23, the WAVETABLE and SWARM synths, the STRETCH source, and HELP.
 - **Changed:** COPY moved to SHIFT + ERASE, where it's printed.
 
-### v0.3 · design
+### v0.3 · design, December 4, 2026
 
 - **Changed:** plain names. Every stage and device is called what it does.
 
-### v0.2 · design
+### v0.2 · design, December 3, 2026
 
 - **New:** the STRIKE drum synth, the LATTICE microtonal synth, APX on both, and the monochrome screen.
 - **Changed:** the views sit on the MPC's own printed buttons.
