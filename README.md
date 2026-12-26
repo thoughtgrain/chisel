@@ -6,7 +6,7 @@ A sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired
 
 ![MAGPIE on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/magpie-device.png)
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a sound with up to four effects after it, laid out by the MPC's own printed buttons.
+It has four tracks, each a sound with up to four effects after it, laid out by the MPC's own printed buttons.
 
 The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is a working answer to what that could be.
 
