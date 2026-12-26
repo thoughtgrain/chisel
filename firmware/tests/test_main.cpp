@@ -2504,6 +2504,22 @@ void test_stems() {
   CHECK(heard > 0.2f && kept < 0.001f);
 }
 
+// Pads 9-16 are the same drums accented. At full strength they used to be exactly pads 1-8.
+void test_accents() {
+  for (const float vel : {0.4f, 0.7f, 1.0f}) for (int d = 0; d < 8; ++d) {
+    double loud[2] = {0, 0};
+    for (int a = 0; a < 2; ++a) {
+      engine::Engine e;
+      { auto g = e.lock(); for (auto& row : e.track(0).pattern.rows) for (auto& s : row) s.on = false; CHECK(e.replace(0, 0, "strike")); }
+      std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
+      e.track(0).source()->note_on(d + 8 * a, vel); e.track(0).source()->note_off(d + 8 * a);
+      for (int k = 0; k < 13230 / dsp::kBlock; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) loud[a] += static_cast<double>(x * x); }
+    }
+    const double db = 10 * std::log10(loud[1] / loud[0]);
+    CHECK(db > 1.0 && db < 5.0);  // you can hear it, and it doesn't jump out
+  }
+}
+
 // The song that comes on the card opens from any card, under any name, with its tapes and its parts.
 void test_whole_track() {
   namespace fs = std::filesystem;
@@ -5304,7 +5320,7 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  const std::map<std::string, void (*)()> some = {{"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

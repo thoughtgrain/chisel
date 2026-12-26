@@ -18,6 +18,10 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 - The three songs on the card are named for the music they are. **DOWNTEMPO** was WHOLE-TRACK, **BREAK TECHNO** was BREAK-IN, and **JAZZ BLUES** was BLUE MAGPIE. Nothing in them has changed, and your own projects aren't touched.
 
+**Fixed**
+
+- **Accented drums:** pads 9–16 now stand out however hard you hit. Before, a full-strength hit on one was the same as on 1–8. An accent is a little louder and a good deal brighter, and ACCENT, on STRIKE's third page, sets how much.
+
 ### v0.7.2 · December 26, 2026
 
 **New**

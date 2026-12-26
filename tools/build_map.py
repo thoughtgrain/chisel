@@ -133,7 +133,7 @@ DEVICES = [
      "visual": "voices",
      "pages": [page([("DRUM", "BD", 0), ("MODEL", "ANALOG", .2), ("TUNE", "+0", .5), ("DECAY", "420", .45)],
                     [("TONE", "38", .38), ("SNAP", "55", .55), ("LEVEL", "0.0", .8), ("APX", "18", .18)]),
-               page([("ACCENT", "40", .4), ("APX ALL", "+0", .5), ("SWING", "54", .54), ("RATCHET", "OFF", 0)],
+               page([("ACCENT", "50", .5), ("APX ALL", "+0", .5), ("SWING", "54", .54), ("RATCHET", "OFF", 0)],
                     [("CHOKE", "HATS", .3), ("DRIVE", "20", .2), ("COMP", "25", .25), ("KIT LVL", "0.0", .8)])],
      "actions": ["DRUM", "STEP", "FILL", "TRIG"],
      "voices": [

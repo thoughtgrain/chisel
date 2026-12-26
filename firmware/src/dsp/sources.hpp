@@ -248,7 +248,7 @@ class Strike final : public Device {
  private:
   struct Voice {
     int t = 0; bool on = false; float vel = 1, press = 0, ph1 = 0, ph2 = 0, held = 0;
-    bool down = false; float down_t = 0, grab = 0, et = 0, stroke = 1, next = 0, gap = 0, p = 0, swirl = 0; OnePole dull;
+    float accent = 0; bool down = false; float down_t = 0, grab = 0, et = 0, stroke = 1, next = 0, gap = 0, p = 0, swirl = 0; OnePole dull;
     double at = 0; float env = 0, was_m = 0, was_s = 0, seam_m = 0, seam_s = 0; double stuck = -1; OnePole low_m, low_s; bool again = false;  // playing a sample
     float mph[6] = {}; Svf svf; Rng rng; Apx apx;
   };
