@@ -130,11 +130,45 @@
     draw();
   }
 
+  /* ------------------------------------------------------- sounds */
+  // One at a time: a clip, a song or the video stops whatever else was playing.
+  function buildSounds() {
+    var links = [].slice.call(document.querySelectorAll('a.hear'));
+    links.forEach(function (a) {
+      var b = el('button', { type: 'button', class: 'hear', 'aria-pressed': 'false', text: a.textContent }), sound = null;
+      function off() { b.setAttribute('aria-pressed', 'false'); }
+      b.addEventListener('click', function () {
+        if (!sound) {
+          sound = new Audio(a.href);
+          sound.addEventListener('play', function () { b.setAttribute('aria-pressed', 'true'); quiet(sound); });
+          sound.addEventListener('pause', off);
+          sound.addEventListener('ended', off);
+          clips.push(sound);
+        }
+        if (sound.paused) { sound.currentTime = 0; sound.play().catch(function () { location.href = a.href; }); }
+        else sound.pause();
+      });
+      a.replaceWith(b);
+    });
+    [].forEach.call(document.querySelectorAll('audio, video'), function (m) { clips.push(m); m.addEventListener('play', function () { quiet(m); }); });
+  }
+  var clips = [];
+  function quiet(but) { clips.forEach(function (c) { if (c !== but && !c.paused) c.pause(); }); }
+
+  // A link to something that's folded away opens it.
+  function openFold() {
+    var t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    for (var n = t; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
+  }
+
   /* ----------------------------------------------------------- init */
   function attempt(f) { try { f(); } catch (e) { console.error('MAGPIE:', e); } }
   function init() {
     attempt(buildTheme);
     attempt(renderHero);
+    attempt(buildSounds);
+    attempt(openFold);
+    window.addEventListener('hashchange', openFold);
     fetch('docs/data/magpie-map.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (json) { MAP = json; [renderLabels, nameCells, buildApx, renderLibrary].forEach(attempt); })
