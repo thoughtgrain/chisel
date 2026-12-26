@@ -1,6 +1,6 @@
 # 19 · A techno track, start to finish
 
-**It's on the card.** Open **BREAK-IN** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart.
+**It's on the card.** Open **BREAK TECHNO** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart. (Up to v0.7.2 it was called BREAK-IN.)
 
 [The first song](16-a-whole-track.md) was slow and quiet. This one isn't. It's a rave record: a cut-up break running over a techno kick, a bass that leans on the wrong note, and big saw chords. I wanted to see if the new slicers hold up when a whole track depends on them, next to the parts of MAGPIE that were already there.
 

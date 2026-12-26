@@ -2402,17 +2402,17 @@ void test_slicers() {
 
 void test_export() {
   CardFor card("magpie-export");
-  std::filesystem::copy("projects/WHOLE-TRACK", card.root / "MAGPIE/projects/WHOLE-TRACK", std::filesystem::copy_options::recursive);
+  std::filesystem::copy("projects/DOWNTEMPO", card.root / "MAGPIE/projects/DOWNTEMPO", std::filesystem::copy_options::recursive);
   engine::Engine e;
   std::string err;
-  CHECK(files::load_project(e, "WHOLE-TRACK", &err));
+  CHECK(files::load_project(e, "DOWNTEMPO", &err));
   { auto g = e.lock(); e.main_volume = 0; e.main_tone.ott = 0.4f; e.main_tone.warmth = 0.5f; e.main_tone.width = 1.3f; e.main_tone.eq[0] = 3; e.song = {{e.song[0].scene, 2}, {e.song[1].scene, 2}, {e.song[4].scene, 2}}; }
   const std::string base = files::samples_dir() + "/OUT";
   const auto t0 = std::chrono::steady_clock::now();
   std::atomic<float> done{0};
   auto song = files::copy_song(e);
   CHECK(song.beats == 24 && !song.one_scene);
-  const auto before = files::load_text(files::projects_dir() + "/WHOLE-TRACK/project.txt");
+  const auto before = files::load_text(files::projects_dir() + "/DOWNTEMPO/project.txt");
   const int n = files::export_song(std::move(song), base, files::Stems::Mixed, &done, nullptr, &err);
   const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   CHECK(n >= 2 && done == 1.0f);
@@ -2509,11 +2509,11 @@ void test_whole_track() {
   namespace fs = std::filesystem;
   const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
   const fs::path root = fs::temp_directory_path() / "magpie-whole-track";
-  for (const char* name : {"WHOLE-TRACK", "RENAMED", "BREAK-IN", "BLUE MAGPIE"}) {
-    const bool rave = std::string_view(name) == "BREAK-IN", blues = std::string_view(name) == "BLUE MAGPIE";
+  for (const char* name : {"DOWNTEMPO", "RENAMED", "BREAK TECHNO", "JAZZ BLUES"}) {
+    const bool rave = std::string_view(name) == "BREAK TECHNO", blues = std::string_view(name) == "JAZZ BLUES";
     fs::remove_all(root);
     fs::create_directories(root / "MAGPIE/projects");
-    fs::copy(rave ? "projects/BREAK-IN" : blues ? "projects/BLUE MAGPIE" : "projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
+    fs::copy(rave ? "projects/BREAK TECHNO" : blues ? "projects/JAZZ BLUES" : "projects/DOWNTEMPO", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
     setenv("MAGPIE_ROOT", root.c_str(), 1);
     engine::Engine e;
     std::string err;

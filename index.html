@@ -54,10 +54,10 @@
           <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="https://github.com/thoughtgrain/magpie/releases/latest">Download v0.7.2</a></p>
         </div>
       </div>
-      <div class="song" id="song" role="group" aria-label="BREAK-IN, a song in four tracks">
+      <div class="song" id="song" role="group" aria-label="BREAK TECHNO, a song in four tracks">
         <div class="song-top">
-          <button type="button" class="go" aria-label="Play BREAK-IN"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M5 2.5v15L17.5 10Z"/><path class="i-pause" d="M4 3h4.500v14H4ZM11.500 3H16v14h-4.500Z"/></svg></button>
-          <p><b>BREAK-IN</b><span class="song-say" role="status">Made entirely on MAGPIE. Tap a track’s name to mute it.</span></p>
+          <button type="button" class="go" aria-label="Play BREAK TECHNO"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M5 2.5v15L17.5 10Z"/><path class="i-pause" d="M4 3h4.500v14H4ZM11.500 3H16v14h-4.500Z"/></svg></button>
+          <p><b>BREAK TECHNO</b><span class="song-say" role="status">Made entirely on MAGPIE. Tap a track’s name to mute it.</span></p>
           <span class="song-time" aria-hidden="true">0:00 / 2:05</span>
         </div>
         <div class="lanes">
@@ -68,7 +68,7 @@
           <div class="scrub"><input type="range" min="0" max="125" step="0.1" value="0" aria-label="Where in the song"><i class="head"></i></div>
         </div>
         <div class="parts" aria-hidden="true"><span style="flex-grow:8">Intro</span><span style="flex-grow:8">Groove</span><span style="flex-grow:20">Drop</span><span style="flex-grow:8">Breakdown</span><span style="flex-grow:4">Build</span><span style="flex-grow:16">Last drop</span><span style="flex-grow:8">Out</span></div>
-        <noscript><p><a href="docs/audio/rave-whole-song.mp3">Listen to BREAK-IN</a></p></noscript>
+        <noscript><p><a href="docs/audio/rave-whole-song.mp3">Listen to BREAK TECHNO</a></p></noscript>
       </div>
       <p class="fine"><b>New in v0.7.2</b>, <time datetime="2026-12-26">December 26, 2026</time>: an organ, a wooden bass, drums you can write, and cleaner chords. <a href="#new">See the full change log</a></p>
     </div>
@@ -78,11 +78,11 @@
     <div class="wrap">
       <h2 id="watch-title">From one drum kit to a finished track</h2>
       <p class="intro">A techno track, made from nothing in 19 steps. Everything you see and hear is the firmware itself.</p>
-      <video class="film" controls playsinline preload="none" poster="assets/video/making-break-in.jpg" width="1920" height="1080" aria-label="Making BREAK-IN on MAGPIE, from one drum kit to a finished track">
-        <source src="assets/video/making-break-in.mp4?v=2" type="video/mp4">
-        <a href="assets/video/making-break-in.mp4?v=2">Download the video</a>
+      <video class="film" controls playsinline preload="none" poster="assets/video/making-break-techno.jpg" width="1920" height="1080" aria-label="Making BREAK TECHNO on MAGPIE, from one drum kit to a finished track">
+        <source src="assets/video/making-break-techno.mp4" type="video/mp4">
+        <a href="assets/video/making-break-techno.mp4">Download the video</a>
       </video>
-      <p class="aside">5:41, with sound. The song is <a href="spec/19-break-in/">BREAK-IN</a>. It’s on the card, to play and take apart.</p>
+      <p class="aside">5:41, with sound. The song is <a href="spec/19-break-in/">BREAK TECHNO</a>. It’s on the card, to play and take apart.</p>
       <details class="fold" id="watch-words">
         <summary>What happens in it, in words</summary>
         <ol class="said">
@@ -194,24 +194,40 @@
 
   <section id="make" class="sec dark" aria-labelledby="make-title">
     <div class="wrap">
-      <h2 id="make-title">Make your own, in a text file</h2>
-      <div class="cols">
-        <div class="prose">
-          <p>This is a whole synthesizer. Put it on the card and it’s in the list next to the built-in ones, with its own knobs and presets. Effects work the same way, and so do single drums.</p>
-          <p>The format is small enough to write on a phone. The tutorials start with one line that makes a sound, and end with the same sound in JavaScript, so what you learn is programming.</p>
-          <p>The organ, the double bass and the shaker in MAGPIE are all files like this. <a href="spec/20-blue-magpie/">See how they were made</a>.</p>
-          <p><a class="hear" href="docs/audio/blue-speaker.mp3">Hear the organ, and its speaker</a></p>
-          <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write a synth</a><a class="btn" href="spec/15-tutorial-effect/">Write an effect</a><a class="btn" href="spec/13-modules/#one-drum">Write a drum</a></p>
-        </div>
-        <pre class="code" tabindex="0" role="region" aria-label="A synth in MAGPIE's language"><code>name   MY SYNTH
-
-knob   TONE  100 to 8000  start 1200  hz
-knob   FADE  20 to 4000   start 500   ms
-
-wave   = saw(note)
-softer = lowpass(wave, tone)
-out    = softer * envelope(5, 400, 60, fade)</code></pre>
+      <h2 id="make-title">Write your own instruments</h2>
+      <p class="intro">You can add your own synths, sample instruments, drums and effects to MAGPIE. Each one is a short text file, so there’s nothing to compile and nothing to install.</p>
+      <video class="film" controls playsinline preload="none" poster="assets/video/write-your-own.jpg" width="1920" height="1080" aria-label="Writing a synth, a sample instrument, a drum and an effect">
+        <source src="assets/video/write-your-own.mp4" type="video/mp4">
+        <a href="assets/video/write-your-own.mp4">Download the video</a>
+      </video>
+      <p class="aside">1:26, with sound. The file is on the left, and MAGPIE playing it is on the right.</p>
+      <details class="fold" id="make-words">
+        <summary>What happens in it, in words</summary>
+        <ol class="said">
+          <li><b>0:00 Write a synth: start with one line.</b> sine makes a smooth tone, and note is the pad you hit. That’s already a synth you can play.</li>
+          <li><b>0:08 Give it a knob.</b> The knob line puts TONE on the screen and on K1. The last line uses it, and MAGPIE does the rest.</li>
+          <li><b>0:18 Give each note a shape.</b> envelope is how loud a note is from start to finish. Eight lines, and it’s a finished synth.</li>
+          <li><b>0:30 Play your own recordings.</b> sample names a sound on the card. play puts it under every pad, in tune.</li>
+          <li><b>0:42 Make a drum.</b> One file is one drum. It takes the place of the RIM in this kit, and TUNE and DECAY already work.</li>
+          <li><b>0:57 Make an effect.</b> in is whatever the track is playing. This one gives it back, with echoes, on the synth from before.</li>
+          <li><b>1:08 Then pick it from the list.</b> Copy your files to the SD card. They’re in the same list as the built-in sounds.</li>
+        </ol>
+      </details>
+      <h3 class="lib-h">What you can write</h3>
+      <div class="cards kinds">
+        <article><h4>Synths</h4><p>Start from a wave, shape it, and give it knobs. You can play it from one line.</p><a class="hear" href="docs/audio/blue-smooth-chord.mp3">Hear an organ</a><a class="more" href="spec/14-tutorial-synth/">Write a synth</a></article>
+        <article><h4>Sample instruments</h4><p>Put a recording under every pad, in tune, or blend several into one new sound.</p><a class="hear" href="docs/audio/own-layers.mp3">Hear three samples in one</a><a class="more" href="spec/13-modules/#samples">Use your samples</a></article>
+        <article><h4>Drums</h4><p>One file is one drum. Swap it into any kit, and leave the other seven alone.</p><a class="hear" href="docs/audio/blue-shaker.mp3">Hear a shaker</a><a class="more" href="spec/13-modules/#one-drum">Write a drum</a></article>
+        <article><h4>Effects</h4><p>Take what a track is playing and change it: an echo, a filter, a spinning speaker.</p><a class="hear" href="docs/audio/blue-speaker.mp3">Hear a spinning speaker</a><a class="more" href="spec/15-tutorial-effect/">Write an effect</a></article>
       </div>
+      <h3 class="lib-h">How it works</h3>
+      <ol class="goals three">
+        <li><strong>Write it in your browser.</strong> The playable MAGPIE has a box called Write your own, and you hear each change as you make it.</li>
+        <li><strong>Copy the file to the SD card,</strong> into MAGPIE/modules.</li>
+        <li><strong>Pick it from the list,</strong> next to the built-in sounds. It works with steps, scenes, effects and presets like any of them.</li>
+      </ol>
+      <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write your first synth</a><a class="btn" href="play/">Open the browser version</a></p>
+      <p class="aside">Never written code? The tutorial starts from nothing and explains every word. All the sounds above are files that come with MAGPIE, so you can open them and see how they’re made.</p>
     </div>
   </section>
 
@@ -220,10 +236,11 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
       <h2 id="songs-title">Three songs, made only on MAGPIE</h2>
       <p class="intro">They’re on the card as projects. Open one, press PLAY, and take it apart. Each has a page that shows how it was made, press by press.</p>
       <ul class="songs">
-        <li><h3>BLUE MAGPIE</h3><p>Slow and smoky. An organ, a double bass and brushes that drag.</p><audio controls preload="none" src="docs/audio/blue-whole-song.mp3" aria-label="BLUE MAGPIE"></audio><a href="spec/20-blue-magpie/">How BLUE MAGPIE was made</a></li>
-        <li><h3>BREAK-IN</h3><p>A cut-up break over a techno kick. It’s the one in the video.</p><audio controls preload="none" src="docs/audio/rave-whole-song.mp3" aria-label="BREAK-IN"></audio><a href="spec/19-break-in/">How BREAK-IN was made</a></li>
-        <li><h3>WHOLE-TRACK</h3><p>Quiet and warm, with hand drums, strings and grains.</p><audio controls preload="none" src="docs/audio/track-whole-song.mp3" aria-label="WHOLE-TRACK"></audio><a href="spec/16-a-whole-track/">How WHOLE-TRACK was made</a></li>
+        <li><h3>JAZZ BLUES</h3><p>Slow and smoky. An organ, a double bass and brushes that drag.</p><audio controls preload="none" src="docs/audio/blue-whole-song.mp3" aria-label="JAZZ BLUES"></audio><a href="spec/20-blue-magpie/">How JAZZ BLUES was made</a></li>
+        <li><h3>BREAK TECHNO</h3><p>A cut-up break over a techno kick. It’s the one in the video.</p><audio controls preload="none" src="docs/audio/rave-whole-song.mp3" aria-label="BREAK TECHNO"></audio><a href="spec/19-break-in/">How BREAK TECHNO was made</a></li>
+        <li><h3>DOWNTEMPO</h3><p>Quiet and warm, with hand drums, strings and grains.</p><audio controls preload="none" src="docs/audio/track-whole-song.mp3" aria-label="DOWNTEMPO"></audio><a href="spec/16-a-whole-track/">How DOWNTEMPO was made</a></li>
       </ul>
+      <p class="aside">In v0.7.2 they’re still on the card under their old names: BLUE MAGPIE, BREAK-IN and WHOLE-TRACK.</p>
     </div>
   </section>
 
@@ -367,7 +384,7 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
             <div><dt>Drums from text files</dt><dd><a href="spec/13-modules/#one-drum">Swap any one of STRIKE's drums</a> for your own. There's a shaker and a wire brush to start from.</dd></div>
             <div><dt>LIMIT</dt><dd>How early the output starts to round things off. At 0%, chords stay clean.</dd></div>
             <div><dt>Your own chains</dt><dd>Save the effects you like together, and use them <a href="spec/04-navigation/#effects--knob-fx">on any track</a>.</dd></div>
-            <div><dt>A third song</dt><dd><a href="spec/20-blue-magpie/">BLUE MAGPIE</a>, slow and smoky, on the card to play and take apart.</dd></div>
+            <div><dt>A third song</dt><dd><a href="spec/20-blue-magpie/">JAZZ BLUES</a>, slow and smoky, on the card to play and take apart.</dd></div>
           </dl>
           <h4>Changed</h4>
           <dl>

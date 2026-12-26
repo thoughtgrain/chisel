@@ -271,7 +271,7 @@ h.press(Button::Stop); if (h.e.seq_rec) h.press(Button::SeqRecord); h.calm(); h.
 h.shot("ending"); h.record("10-ending", 6);
 // 12. the song
 scenes(); h.press(Button::B1); h.dial(0, 0, "6"); for (int k : {5, 3, 4, 1, 2, 6, 7, 8, 9, 10, 11}) h.pad(k); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
-h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm(); spell("BLUE MAGPIE"); h.calm();
+h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm(); spell("JAZZ BLUES"); h.calm();
 h.with(Button::Shift, Button::EncoderPush); h.choose("EXPORT THE SONG"); h.calm(); h.choose("JUST THE MIX", false); h.press(Button::EncoderPush);
 for (int k = 0; k < 30000 && h.app.overlay().find("SAVED") == std::string::npos; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); h.wait(0.05); }
 for (const auto& f : std::filesystem::directory_iterator(out / "sd/MAGPIE/samples")) if (f.path().extension() == ".wav") std::filesystem::copy_file(f.path(), out / "11-whole-song.wav", std::filesystem::copy_options::overwrite_existing);

@@ -1,6 +1,6 @@
-# 20 · A smoky one in twelve, and the band it needed
+# 20 · A jazz blues, and the band it needed
 
-**It's on the card.** Open **BLUE MAGPIE** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart.
+**It's on the card.** Open **JAZZ BLUES** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart. (Up to v0.7.2 it was called BLUE MAGPIE.)
 
 [The first song](16-a-whole-track.md) was slow and [the second](19-break-in.md) was loud. This one is late at night. It's in C minor, with an organ out in front, a double bass, a vibraphone that only answers, and brushes that drag a little behind everyone.
 

@@ -1,5 +1,5 @@
 // samples in STRIKE, a tape cut into a kit, a sound turned into a file, stems, and what POWER and a lost battery look like
-{ std::string err; auto t = files::load_wav("projects/WHOLE-TRACK/tape1.wav", &err); files::save_wav((out / "sd/MAGPIE/samples/BREAK.wav").string(), t->l, t->r, &err);
+{ std::string err; auto t = files::load_wav("projects/DOWNTEMPO/tape1.wav", &err); files::save_wav((out / "sd/MAGPIE/samples/BREAK.wav").string(), t->l, t->r, &err);
   const auto cut = engine::cut_loop(*t); files::save_wav((out / "sd/MAGPIE/samples/OLD SNARE.wav").string(), cut.drums[1]->l, cut.drums[1]->r, &err); }
 auto menu = [&](const char* what) { h.with(Button::Shift, Button::EncoderPush); h.choose(what); };
 h.with(Button::Erase, Button::Seq); h.calm();

@@ -21,7 +21,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - **[Drums from text files](docs/13-modules.md#one-drum):** swap any one of STRIKE's drums for your own. **SHAKER** and **SWISH**, a wire brush, are there to start from.
 - **[LIMIT](docs/04-navigation.md#mix--mute):** how early the output starts to round things off, on the last page of MIX.
 - **[Your own chains](docs/04-navigation.md#effects--knob-fx):** SAVE THIS CHAIN, name it, and it's there on every track and in every project.
-- **[BLUE MAGPIE](docs/20-blue-magpie.md):** a slow song made with all of it, press by press, and on the card to take apart.
+- **[JAZZ BLUES](docs/20-blue-magpie.md):** a slow song made with all of it, press by press, and on the card to take apart.
 
 **Changed**
 
@@ -69,12 +69,12 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - **Tape to kit:** a loop [cut at its hits](docs/04-navigation.md#tape-to-kit) onto the drums, with steps that play it.
 - **Sound to file:** a synth and all its effects, [as one light instrument](docs/04-navigation.md#sound-to-file).
 - **Four slicers:** [SLICER](docs/08-instruments.md#slicer-shuffle-mosaic-and-crumbs) puts a loop's hits on the pads, SHUFFLE rearranges it in time, MOSAIC sorts it by sound, and CRUMBS plays it as grains. They come with 81 presets, and a loop on the tape goes straight in.
-- **[BREAK-IN](docs/19-break-in.md):** a techno track made with them, press by press, and on the card to take apart.
+- **[BREAK TECHNO](docs/19-break-in.md):** a techno track made with them, press by press, and on the card to take apart.
 - **Export:** the song [as files, without playing it](docs/04-navigation.md#exporting-without-the-sound).
 - **Stems:** each track to [a file of its own](docs/04-navigation.md#recording-a-song-and-stems), with the mix's EQ, OTT and compressor or without.
 - **Autosave:** if the battery runs out, [carry on where you were](docs/04-navigation.md#keeping-your-work).
 - **POWER** switches the unit off, and keeps your session first.
-- **WHOLE-TRACK**, [the song from the docs](docs/16-a-whole-track.md), is on the card to play and take apart.
+- **DOWNTEMPO**, [the song from the docs](docs/16-a-whole-track.md), is on the card to play and take apart.
 
 **Fixed**
 
@@ -95,7 +95,7 @@ The design became an instrument: a complete firmware that runs from the SD card,
 - **Envelopes:** eight kinds, with the sound drawn behind them.
 - **Your own files:** synths and effects as [text files](docs/13-modules.md), with any number of samples in them, pictures of their own and [a tutorial for each](docs/14-tutorial-synth.md). Two are built in and explained line by line: [PHASE BEND](docs/17-phase-bend.md) and [DUCK ECHO](docs/18-duck-echo.md). Scala tunings and wavetables load from the card too.
 - **Access:** the screen [read aloud over USB](https://thoughtgrain.github.io/magpie/listen/), large text, a lighter pad touch, and a MENU of every shortcut.
-- **[A whole track](docs/16-a-whole-track.md):** a song from an empty project, press by press, with recordings.
+- **[A downtempo track](docs/16-a-whole-track.md):** a song from an empty project, press by press, with recordings.
 
 **Changed**
 
