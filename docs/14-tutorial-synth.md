@@ -289,7 +289,7 @@ If that was fun, you're ready for a proper JavaScript course. You already know w
 
 ## The other way: with AI
 
-An AI like Claude or ChatGPT can write these files, but there's a catch: it has never seen this language, because I made it up for MAGPIE. Ask it for "a MAGPIE synth" and it will invent something that looks right and doesn't work. So first you teach it, by pasting in the rules.
+An AI chatbot can write these files, but there's a catch: it has never seen this language, because I made it up for MAGPIE. Ask it for "a MAGPIE synth" and it will invent something that looks right and doesn't work. So first you teach it, by pasting in the rules.
 
 **1. Copy all of this into the chat:**
 

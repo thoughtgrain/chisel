@@ -197,7 +197,7 @@ inline constexpr ParamSpec kParams_strike[] = {
   {"SNAP", Unit::Pct, 0.0f, 100.0f, 55.0f, nullptr, 0, 7},
   {"LEVEL", Unit::Db, -60.0f, 6.0f, 0.0f, nullptr, 0, 4},
   {"APX", Unit::Pct, 0.0f, 100.0f, 18.0f, nullptr, 0, 5},
-  {"ACCENT", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 8},
+  {"ACCENT", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 8},
   {"APX ALL", Unit::Bip, -50.0f, 50.0f, 0.0f, nullptr, 0, 9},
   {"SWING", Unit::Pct, 50.0f, 75.0f, 54.0f, nullptr, 0, 10},
   {"RATCHET", Unit::Enum, 0, 3, 0, kEnum18, 4, 11},

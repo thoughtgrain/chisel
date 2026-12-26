@@ -1,4 +1,4 @@
-# MAGPIE documentation · v0.7.2
+# MAGPIE documentation · v0.7.3
 
 MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and samples, played with your hands and carved with effects. New here? Start with [Getting started](00-getting-started.md), or follow [a whole track](16-a-whole-track.md) from an empty project to a finished song.
 

@@ -725,7 +725,10 @@ void Strike::note_on(int note, float vel) {
   bool accent = note >= 8;
   auto& vc = voices_[vx];
   vc.t = 0; vc.on = true;
-  vc.vel = std::min(1.0f, vel * (accent ? 1.0f + pct(accent_) : 1.0f));
+  // An accent is a little louder and a good deal brighter, however hard the hit is. Its extra level goes on
+  // after the kit's drive and compressor (process), because they'd take it straight off again.
+  vc.accent = accent ? pct(accent_) : 0.0f;
+  vc.vel = std::min(1.0f, vel);
   vc.ph1 = vc.ph2 = 0; vc.held = 0;
   vc.down = true; vc.down_t = 0; vc.grab = 0; vc.et = 0; vc.stroke = 1; vc.gap = 0; vc.next = 0; vc.press = 0; vc.p = 0;
   vc.again = true; vc.stuck = -1;
@@ -787,7 +790,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
   const int m = model_of(vx);
   const Sample* smp = m == params::kStrikeVoices[vx].count ? sample_of(vx) : nullptr;
   // VEL: a harder hit is brighter, snappier and rings a little longer, not only louder
-  const float hard = touch[kHit] * (vc.vel - 0.7f);
+  const float hard = touch[kHit] * (vc.vel - 0.7f) + 0.7f * vc.accent;
   const float dec = pv(vx, decay_) * 0.001f * (1.0f + hard * 0.6f);
   const float tone = clampf(pv(vx, tone_) * 0.01f + hard * 0.6f, 0, 1), snap = clampf(pv(vx, snap_) * 0.01f * (1.0f + hard * 1.4f), 0, 1);
   // HOLD: once the pad has been down longer than a tap, the hand or stick stays on the drum.
@@ -970,7 +973,7 @@ void Strike::process(float* l, float* r, int n, const Ctx& c) {
     auto& vc = voices_[vx];
     auto* player = players_[static_cast<size_t>(vx)].get();
     if (!player || !vc.on || model_of(vx) != params::kStrikeVoices[vx].count) continue;
-    const float strength = vc.vel * (vc.gap > 0 ? vc.stroke : 1.0f), hard = touch[kHit] * (vc.vel - 0.7f);
+    const float strength = vc.vel * (vc.gap > 0 ? vc.stroke : 1.0f), hard = touch[kHit] * (vc.vel - 0.7f) + 0.7f * vc.accent;
     if (vc.again) { player->strike(clampf(strength, 0, 1)); vc.again = false; }
     DrumNow now;
     now.tune = semis(pv(vx, tune_) + 2 * bend) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
@@ -984,19 +987,22 @@ void Strike::process(float* l, float* r, int n, const Ctx& c) {
   for (int vx = 0; vx < 8; ++vx) if (voices_[vx].on || eqs_[static_cast<size_t>(vx)].busy()) eqs_[static_cast<size_t>(vx)].aim(eq_set([&](int i) { return pv(vx, i); }));
   for (int s = 0; s < n; ++s) {
     at_ = std::min(s, kBlock - 1);
-    float y = 0, mine = 0, wide = 0;
+    float y = 0, mine = 0, wide = 0, more = 0;
     for (int vx = 0; vx < 8; ++vx) {
       float x = 0, side = 0;
       if (auto& eq = eqs_[static_cast<size_t>(vx)]; eq.busy()) { eq.step(); x = eq.tick(voices_[vx].on ? voice_sample(vx, voices_[vx], &side) : 0.0f, 0); side = eq.tick(side, 1); }
       else if (voices_[vx].on) x = voice_sample(vx, voices_[vx], &side);
-      y += x; wide += side;
+      const float up = 1.0f + 0.66f * voices_[vx].accent;  // 2.5 dB at 50
+      y += x; more += x * (up - 1.0f); wide += side * up;
       if (vx == sel_) mine = x;
     }
     scope_.add(mine);  // the drum whose EQ I'm looking at
+    const float dry = y;
     y = softclip(y * drive) / std::sqrt(drive);
+    more *= std::fabs(dry) > 1e-5f ? y / dry : std::sqrt(drive);
     float e = comp_env_.tick(y);
     float g = e > 0.25f ? 1.0f / (1.0f + comp * 3.0f * (e - 0.25f)) : 1.0f;
-    y *= g * kit;
+    y = (y + more) * g * kit;
     wide *= g * kit;  // only samples have any
     l[s] += y + wide; r[s] += y - wide;
   }

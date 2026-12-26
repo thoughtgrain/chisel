@@ -10,7 +10,7 @@
 #
 # The device build uses zig as a cross-compiler only: the code is plain C++20.
 
-VERSION   := 0.7.2
+VERSION   := 0.7.3
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
