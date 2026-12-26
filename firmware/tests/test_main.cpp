@@ -3256,6 +3256,7 @@ void test_presets() {
 void test_words() {
   CHECK(in_words("TRACK 2 · LATTICE") == "track 2, lattice"); CHECK(in_words("PAGE −") == "page back"); CHECK(in_words("△1 → □2") == "triangle 1 to square 2"); CHECK(in_words("— ").find("none") != std::string::npos);
   for (const char* s : {"", "·", "\xE2\x96", "+ ADD A SOUND", "ÿ\x01\x7f"}) for (char c : in_words(s)) CHECK(c >= 32 && c < 127);  // it travels as 7-bit MIDI
+  CHECK(in_words("BD") == "kick"); CHECK(in_words("DRUM HH C") == "drum closed hat"); CHECK(in_words("STEP 5: SD") == "step 5: snare"); CHECK(in_words("NO SD CARD") == "no S D card"); CHECK(in_words("SDX") == "sdx");
   const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
   setenv("MAGPIE_ROOT", "/tmp/magpie-words", 1);
   std::filesystem::remove_all("/tmp/magpie-words"); std::filesystem::create_directories("/tmp/magpie-words/MAGPIE");
@@ -3275,6 +3276,11 @@ void test_words() {
   r.send(tap(Button::B1)); wait(1500);
   for (int v = 0; v < 128; v += 4) { r.send({0xB0, 17, static_cast<uint8_t>(v)}); r.t += 15; r.app.tick(r.t); }
   s = wait(1500); CHECK(has(s, "model")); CHECK(std::count(s.begin(), s.end(), '[') <= 2);  // where it stopped, not every step on the way
+  {  // tapping a step says the step, and not the whole screen again
+    r.send(tap(Button::Seq)); s = wait(1500); CHECK(has(s, "all steps") && has(s, "Knobs"));
+    for (int p : {6, 8}) { r.send({0x99, surface::kPadNotes[static_cast<size_t>(p - 1)], 100}); s = wait(60); r.send({0x89, surface::kPadNotes[static_cast<size_t>(p - 1)], 0}); s += wait(1500); CHECK(has(s, ("step " + std::to_string(p) + ", o").c_str()) && !has(s, "Knobs") && !has(s, "drum") && std::count(s.begin(), s.end(), '[') == 1); }
+    r.send(tap(Button::Sample)); wait(1500);
+  }
   r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)})); wait(500); r.send(tap(Button::EncoderPush)); wait(1500);
   r.send(tap(Button::Loop)); CHECK(has(wait(1000), "loop"));  // HELP says what each control does
   {  // every screen has something to say, in letters MIDI can carry

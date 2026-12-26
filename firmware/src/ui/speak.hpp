@@ -26,7 +26,7 @@ class Speaker {
  private:
   std::string where_, overlay_, line_, extra_, waiting_;
   std::vector<std::string> cells_;
-  bool playing_ = false;
+  bool playing_ = false, about_step_ = false;
   int64_t since_ = 0;
 };
 
