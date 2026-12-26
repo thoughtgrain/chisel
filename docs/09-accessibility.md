@@ -63,7 +63,7 @@ Pressing Connect is what turns it on, and MAGPIE remembers it. That matters: a s
 
 **How it travels.** The words go as MIDI SysEx, `F0 7D 43 48 01 text F7`, so any program that can receive MIDI could use them, and nothing goes over the internet. The code is in `src/ui/speak.cpp`.
 
-The [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) does the same without a unit. I've tested it there and against a stand-in for the unit; it hasn't been tried on a real one, or by enough people who'd rely on it. If that's you, I'd like to know what it gets wrong.
+The [playable MAGPIE](https://thoughtgrain.github.io/magpie/play/) does the same without a unit. This is still in progress. I've tried it myself, and I'm working on making it better. If you'd rely on it, I'd like to know what would help.
 
 ## Photosensitivity
 
