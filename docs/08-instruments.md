@@ -72,13 +72,13 @@ An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX, a
 | 7 | CLAP | BURST, ROOM, SNAP |
 | 8 | PERC | ZAP, COWBEL (cowbell), BELL, GLITCH |
 
-Pick a voice with K1 (VOICE) on page 1, with the △ VOICE action pad, or by playing it in Keys: the last voice you play becomes the selected one, so you can hit a pad and immediately tweak it. A pattern or MIDI playing never changes it, so a knob always edits the drum you chose. Page 1 has everything one drum needs, its own LEVEL and APX included.
+Pick a voice with K1 (DRUM) on page 1, with the △ DRUM action pad, or by playing it in Keys: the last voice you play becomes the selected one, so you can hit a pad and immediately tweak it. A pattern or MIDI playing never changes it, so a knob always edits the drum you chose. Page 1 has everything one drum needs, its own LEVEL and APX included.
 
 ### Pages
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | VOICE | MODEL | TUNE | DECAY | LEVEL | **APX** |
+| 1 | DRUM | MODEL | TUNE | DECAY | LEVEL | **APX** |
 | 2 | TONE | SNAP | ACCENT | **APX ALL** | SWING | RATCHET |
 | 3 | CHOKE | DRIVE | COMP | KIT LVL | | |
 
@@ -110,7 +110,7 @@ RECALL works here too: SHIFT + SAMPLE RECORD puts the last thing the input heard
 
 - **Pads:** 1–8 play the voices, and 9–16 play the same voices accented. NOTE REPEAT works.
 - **Steps (SEQ):** 16 steps for the drum you hit last. Hold SAMPLE and hit another to change drum, SHIFT + B3 opens GEN, and SHIFT + PAD 2 / 3 halve or double the length. SHIFT + SEQ is STEP EDIT, one step in detail.
-- **Actions:** △ VOICE, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
+- **Actions:** △ DRUM, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
 - **MIDI:** notes 36–43 on the track's channel play voices 1–8, and 44–51 play them accented.
 
 ## LATTICE: microtonal synth

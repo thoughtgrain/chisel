@@ -73,7 +73,7 @@
       host.appendChild(el('section', { class: 'lib-group', 'aria-label': title }, [el('h4', { text: title + ' · ' + list.length }), ul]));
     }
     group('Sources', MAP.devices.filter(function (d) { return d.slot === 'source' && d.id !== 'empty'; }));
-    group('Core effects', MAP.devices.filter(function (d) { return d.slot !== 'source'; }));
+    group('The first four effects', MAP.devices.filter(function (d) { return d.slot !== 'source'; }));
     var groups = [];
     MAP.effects.forEach(function (e) { if (groups.indexOf(e.group) === -1) groups.push(e.group); });
     groups.forEach(function (g) { group(g, MAP.effects.filter(function (e) { return e.group === g; })); });

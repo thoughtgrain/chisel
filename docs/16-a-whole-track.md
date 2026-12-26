@@ -97,7 +97,7 @@ I hit the hat and the same knobs are the hat's. LOW CUT up to 500 Hz, because a 
 
 **SEQ**, **+** until there are 64 steps (four bars), and **SEQ RECORD**. Each bar has the same shape: a long low note on the first beat, held for five steps, then nothing, then two short ones that lead to the next bar. The nothing is where the snare is.
 
-![Four rows of steps, a bar to a row: a long note at the start of each, and shorter ones after it](img/track-bass-written.png)
+![The bass in STEPS, with all four bars in the strip along the top: a long note at the start of each, and shorter ones after it](img/track-bass-written.png)
 
 I placed the short ones by looking at the drum pattern. Kick and bass land together on the first beat, and after that they take turns: the bass answers the snare, then stops for the held kick in one bar and for the roll in the next. Neither has to be loud to be heard.
 
@@ -125,7 +125,7 @@ Track 3, **KEYS**, ELECTRIC PIANO. It's already in F♯ minor.
 
 ![The list of keys with ELECTRIC PIANO highlighted](img/track-keys.png)
 
-I wrote four notes going down: C♯, A, G♯, E. Then I made the pattern **20 steps long**. That's **B3** for the step's own settings, **B2** for the second page, and **SHIFT + K1**.
+I wrote four notes going down: C♯, A, G♯, E. Then I made the pattern **20 steps long**. That's **B1** for NOTE, **B1** again for its second page, and **SHIFT + K1**.
 
 ![The keys' settings with STEPS at 20: four notes, then dots where the pattern has ended](img/track-keys-twenty.png)
 
@@ -133,9 +133,9 @@ Twenty steps is five beats, and everything else counts in fours. So the figure s
 
 ### Sequence the sound, not only the notes
 
-**B3** again is VALUES. K1 goes through everything a step can hold, and I stopped at TIMBRE. The first and third notes are brighter and the other two darker, so it has a lean to it even though the notes are even.
+**B3** is VALUES. K1 goes through everything a step can hold, and I stopped at TIMBRE. The first and third notes are brighter and the other two darker, so it has a lean to it even though the notes are even.
 
-![VALUES for TIMBRE: a bar on each of the four notes, two high and two low](img/track-keys-drawn.png)
+![VALUES for TIMBRE: a bar on each of the four notes, two high and two low, and a solid block under each](img/track-keys-drawn.png)
 
 ### Get it off the bass
 
@@ -157,7 +157,7 @@ Track 4, **PADS**, SOFT STRINGS. One chord a bar. I hold it, turn the ENCODER to
 
 ![STEPS while a chord is held, with the message LASTS 12 STEPS](img/track-chord-held.png)
 
-Leaning isn't velocity. Velocity is how hard I hit, once, and pressure is what I do after. **B3, then B1** shows what I did.
+Leaning isn't velocity. Velocity is how hard I hit, once, and pressure is what I do after. **B1** three times, for NOTE's third page, shows what I did.
 
 ![The pressure recorded in step 49, rising across its ten steps](img/track-strings-pressure.png)
 

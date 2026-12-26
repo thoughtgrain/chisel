@@ -94,7 +94,7 @@ package: build/device/magpie build/host/magpie-sim
 	rm -rf build/package && mkdir -p build/package
 	./build/host/magpie-sim --title build/package/title.png
 	sh -n packaging/autorun.sh && sh -n packaging/card-autorun.sh
-	python3 ../tools/make_package.py build/device/magpie packaging build/package/title.png build/package 0.6.4
+	python3 ../tools/make_package.py build/device/magpie packaging build/package/title.png build/package 0.7
 
 # The browser prototype: the same engine, UI and screen code as WebAssembly (WASI),
 # single-threaded. web/index.html draws the panel around it.

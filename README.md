@@ -6,11 +6,36 @@ A sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired
 
 ![MAGPIE on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/magpie-device.png)
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a lane that starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO, laid out by the MPC's own printed buttons.
+I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a sound with up to three effects after it, laid out by the MPC's own printed buttons.
 
 The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is a working answer to what that could be.
 
 ## What's new
+
+### v0.7 · December 2026
+
+**New**
+
+- **[Capture](docs/04-navigation.md#steps--seq):** play something good without recording, then SEQ + LOOP turns it into steps.
+- **[Steps you can read](docs/04-navigation.md#steps--seq):** the title says what's on a step, a synth's steps show the tune, and drums have their names. NOTE, SOUND and VALUES are tabs with the same sixteen steps, and long patterns have a strip along the top.
+- **[Pad effects](docs/04-navigation.md#perform--pad-fx) on any track:** the PAD FX pads bring their own effects while you hold them. Five sets to choose from: CLASSIC, DUB, GLITCH, LO-FI and SPACE.
+- **[Chains](docs/04-navigation.md#effects--knob-fx):** two or three effects at once, set up to work together. Twelve of them, yours to change after.
+- **Scenes from anywhere:** hold SEQ and tap a pad.
+- **Song:** [loop one part](docs/04-navigation.md#scenes--seq-seq), start from any part, and see how much is left.
+- **Names:** for projects and your presets.
+
+**Changed**
+
+- New tracks start with no effects, and three is the most. Projects you've already made keep every effect they had and sound the same. NEW TRACKS in the METRONOME page brings back the old four.
+- While it plays, the steps on the pads follow the music.
+- In PERFORM, B3 is SETS. RESET moved to SHIFT + B3.
+- PAD BANK onto an empty track goes to its sound first.
+
+**Fixed**
+
+- Clicks and short gaps in the sound, most of them when the unit was busy with the screen or the card.
+- Pads that could stay on after you let go.
+- The end of a long list being cut off.
 
 ### v0.6 · December 2026
 

@@ -562,7 +562,7 @@ void step_grid(Canvas& c, const Model& m) {
     }
     else if (!m.grid_lo.empty() && ch < 24) {}  // too short for two names
     else if (!m.grid_lo.empty()) { text::draw(c, kVx, y + ch - 14, m.grid_lo, P::kDim, Font::Label); if (!m.grid_hi.empty()) text::draw(c, kVx, y - 3, m.grid_hi, P::kDim, Font::Label); }
-    else if (sel) c.fill({kVx, y, 4, ch}, P::kInk);
+    else if (sel && rows > 1) c.fill({kVx, y, 4, ch}, P::kInk);
     for (int i = 0; i < 16; ++i) {
       const size_t k = static_cast<size_t>(r * 16 + i);
       if (k >= m.grid.size()) break;

@@ -776,7 +776,10 @@ void App::step_model(screen::Model& m) {
           if (sounding) each(*sounding, [&](size_t c, int x) { at_height[c] = static_cast<int8_t>(hi == lo ? 50 : (x - lo) * 100 / (hi - lo)); });
           m.grid_notes.push_back(at_height);
         }
-        { m.grid_lo = note_name(lo); m.grid_hi = hi == lo ? "" : note_name(hi); }
+        {
+          auto brief = [&](int x) { auto s = note_name(x); return s.rfind("PIECE ", 0) == 0 ? s.substr(6) : s; };  // there's room for four letters
+          m.grid_lo = brief(lo); m.grid_hi = hi == lo ? "" : brief(hi);
+        }
       }
     }
   }
