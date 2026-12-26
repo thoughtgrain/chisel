@@ -1,78 +1,71 @@
 # 08 · Instruments
 
-MAGPIE has four instruments in the source slot, and four [slicers](#slicer-shuffle-mosaic-and-crumbs), alongside STREAM, LOOPER, SAMPLER and STRETCH:
+An instrument is what makes a track's sound. This page is about the eight that are MAGPIE's own: what each one is good at, and what its knobs do.
 
-| Instrument | What it is | Built for |
+**To pick one:** go to SOUND with SAMPLE, the top left button. Press B3, the right button above the screen. Turn the ENCODER, the large dial to the right of the pads, and push it.
+
+**To get to its settings:** B1 and B2, the other two buttons above the screen, go back and on a page. K1, K2 and K3, the knobs under the screen, turn the top row, and with SHIFT held they turn the bottom row. The tables here follow that order.
+
+| Instrument | What it is | Good for |
 | --- | --- | --- |
-| **STRIKE** | 8-voice drum synth | Kits, per-voice glitch |
-| **LATTICE** | Multi-model synth on microtonal tuning tables | FM, soft pads, piano, plucks |
-| **WAVETABLE** | Two animated wavetable oscillators | Moving, morphing tones |
-| **SWARM** | A cluster of detuned wavetable oscillators | Thick, noisy, alive stacks |
-| **SLICER** | A sample cut at its hits, a piece on each pad | Playing a break your own way |
-| **SHUFFLE** | A loop that rearranges itself and stays in time | Breaks that never repeat, or do |
-| **MOSAIC** | The pieces sorted by how they sound | Textures out of any recording |
-| **CRUMBS** | A granular slicer: each piece as a stream of tiny grains | Slowing, freezing and smearing a hit |
+| [**STRIKE**](#strike-drum-synth) | Eight drums | Kits, and drums that glitch one at a time |
+| [**LATTICE**](#lattice-microtonal-synth) | Four kinds of synth, in many tunings | Bells, soft pads, piano, plucks |
+| [**WAVETABLE**](#wavetable-animated-wavetable-synth) | Two waves that change shape as they play | Sounds that keep moving |
+| [**SWARM**](#swarm-detuned-wavetable-stack) | Up to 16 copies of a wave, slightly out of tune | Big, thick, noisy stacks |
+| [**SLICER**](#slicer-the-plain-one) | A sample cut at its hits, a piece on each pad | Playing a break your own way |
+| [**SHUFFLE**](#shuffle-the-loop-rearranged) | A loop that rearranges itself and stays in time | Breaks that never repeat, or do |
+| [**MOSAIC**](#mosaic-sorted-by-ear) | The pieces of a sample, sorted by how they sound | Textures out of any recording |
+| [**CRUMBS**](#crumbs-grains) | A piece of a sample, played as a stream of tiny grains | Slowing, freezing and smearing a hit |
 
-Each one turns a track into an instrument, and the rest of the lane (GRAINS → RESONATOR → DRIVE → ECHO, plus any added effects) still sculpts it, so a drum hit can go through the granular stage the way a sample would.
-
-The first four also have 28 to 32 presets (SHIFT + B3, or [by kind](04-navigation.md#sound--sample) with B3), and the synths share an [ENVELOPE page](04-navigation.md#envelope). If none of them is the instrument you want, [write one](13-modules.md): a text file on the card joins this list.
-
-All four share one idea: **APX**, a single parameter that walks a sound from clean to broken. LATTICE, WAVETABLE and SWARM also share one tuning engine, so every melodic instrument can play in 19-EDO or a gamelan scale.
+They all go through the track's effects. Each has 20 to 32 presets, and SHIFT and B3 lists them. If none is the instrument you want, you can [write one](13-modules.md).
 
 ## APX
 
-APX runs 0–100 through three stages. Each stays in above its own range, so at 100 you have odd tuning *and* glitches.
+APX is one knob that takes a sound from clean to broken. It's on all four of the synths, in a different place on each, and every drum on STRIKE has its own.
 
-| APX | Stage | On LATTICE, WAVETABLE, SWARM | On STRIKE |
-| --- | --- | --- | --- |
-| 0–50 | **TONE** | Every key gets a pitch and a brightness of its own | Every pad gets its own, the accented ones on 9–16 included, and goes further than the synths do |
-| 50–75 | **SLIPS** | Now and then a moment of the note repeats | Now and then a hit repeats itself |
-| 75–100 | **GLITCH** | Quicker repeats, backwards pieces, half speed and dropouts | Bursts, backwards tails, half speed and dropouts |
+As you turn it up, three things come in, one after another:
 
-**Random, but constant.** TONE picks each key's offset at random, once. Middle C might always be 25 cents flat and a little dark, and the D above it always 8 cents sharp. So a line keeps its strange tuning every time it's played, in every session, and you can learn it and write for it, as with an old piano or a hand-made scale. The offsets come from a hash of the key, so there's nothing to save. They reach a third of a semitone at 30 and up to 70 cents at 50 (175 on drums, which can take it). Each engine has its own set.
+| APX | What comes in | What you hear |
+| --- | --- | --- |
+| 0 to 50 | **TONE** | Every key is a little out of tune, and a little brighter or darker, in its own way |
+| 50 to 75 | **SLIPS** | Now and then a moment of the note repeats |
+| 75 to 100 | **GLITCH** | Quick repeats, pieces backwards, half speed, dropouts |
 
-```
-offset(key)     = hash(key, engine) in -1..1        # the same every time
-cents           = offset * 70 * s * sqrt(s)         # s = APX / 50, up to 1; drums x2.5
-brightness      = above 1.4 kHz: -70% to +35% * s
-```
+**TONE is random once, then stays put.** Middle C might always be 25 cents flat and a bit dark, and the D above it always 8 cents sharp. It's the same today and next week, so you can learn it and write for it, like an old piano. At 50 a key can be up to 70 cents out, and a drum up to 175.
 
-**Glitches, not noise, and safe for ears.** An earlier version put hiss under the sound in the middle of the knob. It's gone. A glitch only ever replays the note that's sounding, so silence stays silent. It also keeps to a few limits, because random edits at full level can hurt:
+**The glitches are new every note.** On the synths, HOLD makes each key keep its own. HOLD is a pad on PERFORM: top row, third from the left.
 
-- never louder than the note itself was, and each repeat 20% quieter than the last
-- dulled above 5 kHz
-- every edge faded over 5 ms, so there are no clicks
-- no piece shorter than 30 ms, so a fast repeat stays a stutter and never becomes a buzz
-- the start of a note is always clean, so the timing of what you play survives
+**They're safe for your ears.** Sudden, harsh sounds can hurt, so a glitch:
 
-They're tests too, so they can't slip.
+- only repeats the note you're playing, never louder, and each repeat is quieter
+- is softened above 5 kHz, and faded at every edge
+- is never shorter than 30 milliseconds, so it stays a stutter and doesn't become a buzz
+- never touches the start of a note, so your timing survives
 
-**Where it lives:**
+Those are tests as well, so they can't slip.
 
-- **LATTICE, WAVETABLE, SWARM:** on the engine's own pages, for the whole sound.
-- **STRIKE:** **per voice**, so the hats can glitch while the kick stays solid. **APX ALL** is an offset that pushes every voice up or down together.
-- **Pressure:** what leaning on a pad does is TOUCH's choice ([Navigation](04-navigation.md#touch)). INTO BREAK sends it to APX on the synths, so pressing harder pushes that one note further out.
-- **Randomness:** TONE never changes. The glitches are new every note, unless HOLD is on (the synths' ⬡ action pad): then each key has its own, and they're the same every time too.
-- **Mapping:** APX is a normal parameter, so modulators, Perform macros and scenes can all drive it.
+You can also lean into it. On a synth's [TOUCH](04-navigation.md#touch) page, set INTO to BREAK, and pressing harder breaks up that one note.
 
 ## STRIKE: drum synth
 
-An 8-voice drum synth. Each voice has its own model, tuning, envelope and APX, and any of them can be [a sample](#your-own-samples) instead.
+Eight drums, each with its own sound, tuning, decay and APX. Any of them can be [a sample](#your-own-samples) or [a file you wrote](21-tutorial-drum.md) instead.
 
-### Voices and models
+### The drums
 
-| Voice | Default | Models |
+A MODEL is a different way of making the same drum.
+
+| Pad | Drum | Models |
 | --- | --- | --- |
-| 1 | BD | ANALOG, FM, 808, SUB |
-| 2 | SD | NOISE, MODAL, 909, BRUSH |
-| 3 | TOM | MODAL, FM, CONGA |
-| 4 | RIM | CLICK, WOOD, CLAVE |
-| 5 | HH C | METAL, NOISE, FM |
-| 6 | HH O | METAL, NOISE, FM |
-| 7 | CLAP | BURST, ROOM, SNAP |
-| 8 | PERC | ZAP, COWBEL (cowbell), BELL, GLITCH |
+| 1 | Kick (BD) | ANALOG, FM, 808, SUB |
+| 2 | Snare (SD) | NOISE, MODAL, 909, BRUSH |
+| 3 | Tom | MODAL, FM, CONGA |
+| 4 | Rim shot | CLICK, WOOD, CLAVE |
+| 5 | Closed hat (HH C) | METAL, NOISE, FM |
+| 6 | Open hat (HH O) | METAL, NOISE, FM |
+| 7 | Clap | BURST, ROOM, SNAP |
+| 8 | Percussion | ZAP, COWBEL (cowbell), BELL, GLITCH |
 
-Pick a voice with K1 (DRUM) on page 1, with the △ DRUM action pad, or by playing it in Keys: the last voice you play becomes the selected one, so you can hit a pad and immediately tweak it. A pattern or MIDI playing never changes it, so a knob always edits the drum you chose. Page 1 has everything one drum needs, its own LEVEL and APX included.
+**Hit a drum and the knobs are that drum's.** They stay on it until you hit another, even while a pattern plays. Without the pads, K1 on the first page picks it.
 
 ### Pages
 
@@ -82,11 +75,13 @@ Pick a voice with K1 (DRUM) on page 1, with the △ DRUM action pad, or by playi
 | 2 | TONE | SNAP | ACCENT | **APX ALL** | SWING | RATCHET |
 | 3 | CHOKE | DRIVE | COMP | KIT LVL | | |
 
-TONE and SNAP change meaning with the model. On a BD, TONE is the pitch sweep and SNAP is the click. On hats, TONE is the metal's brightness and SNAP is the attack transient.
+**TONE and SNAP** suit the drum. On a kick, TONE is how far the pitch falls and SNAP is the click at the front. On hats, TONE is how bright the metal is, and SNAP is how sharp the start is.
+
+**CHOKE** lets one drum cut another off, the way closing a hat stops an open one. **RATCHET** repeats a hit quickly. **APX ALL** pushes every drum's APX up or down together.
 
 ### Your own samples
 
-Any of the eight drums can be a sample instead. Hit the drum, press **SAMPLE SELECT**, pick a file and push. While the list is open, the pads pick which drum it's for, so you can fill a kit without leaving.
+Any of the eight drums can be a sample instead. Hit the drum. Press **SAMPLE SELECT**, on the right side just above the ENCODER. Turn to a file, and push. While the list is open, the pads pick which drum it's for, so you can fill a kit without leaving.
 
 ![A drum that's a sample: its shape in the picture, its name below, and MODEL says SAMPLE](img/kit-drum.png)
 
@@ -104,31 +99,32 @@ A sample is one more MODEL, at the end of that drum's own list. That's the whole
 
 Stereo samples stay stereo. A kit can be part synth and part samples, each scene can have its own, and the project remembers them all. A **preset** keeps a kit's settings but not its samples, and picking one replaces all eight drums.
 
-RECALL works here too: SHIFT + SAMPLE RECORD puts the last thing the input heard onto the drum you hit last. To get a whole kit out of one loop, see [Tape to kit](04-navigation.md#tape-to-kit).
+RECALL works here too: SHIFT and SAMPLE RECORD (right side, just above STOP) puts the last thing the input heard onto the drum you hit last. To get a whole kit out of one loop, see [Tape to kit](04-navigation.md#tape-to-kit).
 
 ### Playing it
 
-- **Pads:** 1–8 play the voices, and 9–16 play the same voices accented. NOTE REPEAT works.
-- **Steps (SEQ):** 16 steps for the drum you hit last. Hold SAMPLE and hit another to change drum, SHIFT + B3 opens GEN, and SHIFT + PAD 2 / 3 halve or double the length. SHIFT + SEQ is STEP EDIT, one step in detail.
-- **Actions:** △ DRUM, □ STEP (jump to Step), ⬡ FILL (pressure sets fill density), ○ TRIG.
-- **MIDI:** notes 36–43 on the track's channel play voices 1–8, and 44–51 play them accented.
+- **On the pads,** the bottom two rows are the eight drums, and the top two rows are the same eight, hit harder. Holding one does what [a hand or stick would do](04-navigation.md#touch).
+- **In STEPS,** you write the drum you hit last. To change drum without leaving, hold SAMPLE and hit another.
+- **From a keyboard,** notes 36 to 43 are the drums, and 44 to 51 are the harder ones.
 
 ## LATTICE: microtonal synth
 
-An 8-voice synth with four models and a tuning engine underneath all of them. Page 1 is the sound; page 2 is the tuning.
+Four synths in one, that can play in tunings a piano can't. It plays up to eight notes at once.
 
 ### Models
 
-The same three macro parameters (TIMBRE, COLOR, MORPH) mean different things per model, so every model is playable from the same row:
+Three knobs shape all four: TIMBRE, COLOR and MORPH. What they do depends on the MODEL, which is K1 on the first page.
 
 | Model | TIMBRE | COLOR | MORPH | Good for |
 | --- | --- | --- | --- | --- |
-| **FM** | Operator ratio | FM index | Feedback | Bells, glass, bass, electric pianos |
-| **SOFT** | Wavetable position | Low-pass cutoff | Ensemble | Pads, strings, washes |
-| **KEYS** | Hammer hardness | Tine / string body | Damper and release noise | Piano, EP, toy piano |
-| **PLUCK** | Exciter (noise to pick) | Damping | Body size / stretch | Guitar, harp, kalimba, koto |
+| **FM** (one wave bending another) | How far apart the two are | How much it bends | Grit | Bells, glass, bass, electric pianos |
+| **SOFT** | The wave's shape | How bright | How wide and thick | Pads, strings, washes |
+| **KEYS** | How hard the hammer is | From metal to string | The noise of the key coming up | Piano, EP, toy piano |
+| **PLUCK** | From breath to pick | How quickly it dies | How big the body is | Guitar, harp, kalimba, koto |
 
-Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers its own settings, the same way the S-4 keeps settings when you switch devices.
+Each model remembers its own settings, so you can go between them.
+
+**DRIFT** lets the pitch wander slowly, note by note. A little sounds like old hardware, and a lot makes SOFT seasick in a good way. **DETUNE** spreads the copies of a note apart.
 
 ### Pages
 
@@ -140,33 +136,35 @@ Switch models with K1 (MODEL) or the △ MODEL action pad. Each model remembers 
 
 ### Tuning tables
 
-| Table | What it is |
+A tuning is where the notes are. A piano splits each octave into twelve equal steps, and most music uses that. There are others, and they can sound sweeter, stranger, or like somewhere else. TUNING, on the first page, picks one.
+
+| Tuning | What it is |
 | --- | --- |
-| 12-TET | Standard equal temperament |
-| JUST 5-LIMIT | Pure-ratio intervals |
-| PYTHAGOREAN | Stacked pure fifths |
-| 19-EDO, 22-EDO, 24-EDO, 31-EDO | Equal divisions of the octave, from smoky to quarter-tone |
+| 12-TET | The piano's twelve equal steps |
+| JUST 5-LIMIT | Chords with no beating in them, in one key |
+| PYTHAGOREAN | Pure fifths. Thirds are bright and tense |
+| 19-EDO, 22-EDO, 24-EDO, 31-EDO | The octave in that many equal steps. 24 is quarter-tones |
 | BOHLEN-PIERCE | 13 steps over a 3:1 "tritave", with no octaves at all |
 | PELOG, SLENDRO | Gamelan scales |
-| HARMONIC 16 | Partials 1–16 of the harmonic series |
+| HARMONIC 16 | The first 16 notes of the harmonic series, like a natural horn |
 | USER .SCL | Any Scala file loaded from the microSD card |
 
-The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits a value cell. Pick a table with TUNING, B3 on 16 LEVELS, or the □ TUNING action pad.
+The screen shows each table's short name (JI-5, PYTHAG, BP-13, SLNDRO, HARM16, USER) so it fits. All of MAGPIE's synths share them.
 
 **Your own tunings.** Put Scala files (`.scl`) in `MAGPIE/tunings` on the card and pick one with MENU → YOUR TUNINGS. It becomes USER on every synth, and the track you're on switches to it. There are thousands of them [in the Scala archive](https://www.huygens-fokker.org/scala/downloads.html). There's one USER tuning at a time, and a project keeps a copy of the one it uses, so it sounds the same on another card.
 
-**DRIFT** is slow, per-voice pitch wander: a little makes FM sound like old hardware, a lot makes SOFT pads seasick in a good way. APX's first stage is the opposite: it never moves. **DETUNE** spreads unison voices.
-
 ### Playing it
 
-- **Pads:** they're 16 consecutive degrees of the table, starting at ROOT on pad 1, until you pick a [scale](04-navigation.md#scales) in 16 LEVELS. In 19-EDO that's most of an octave; in 12-TET, which is where it starts, it's 16 semitones. Degrees that land on a period light full, so you can find home on any tuning. 16 LEVELS adds octaves, on B1 and B2.
-- **Steps (SEQ):** 16 note triggers; a step gets the note or chord you last played, and B3 puts its degree on K1.
-- **Actions:** △ MODEL, □ TUNING, ⬡ HOLD (latches notes into a drone; pressure sets level), ○ TRIG.
-- **MIDI:** incoming MIDI notes are mapped to degrees of the table, so a normal keyboard plays 19-EDO with no setup.
+- **On the pads,** pad 1, bottom left, is the root, and each pad after it is the next note of the tuning. Every root is brighter, so you can find home in any of them. For a scale, press [16 LEVELS](04-navigation.md#pad-modes) (right side, second row, right button).
+- **In STEPS,** a step gets the note or chord you played last.
+- **To leave a note ringing,** press PAD FX and use HOLD: top row of pads, third from the left.
+- **From a keyboard,** each key is the next note of the tuning, so an ordinary one plays 19-EDO with nothing to set up.
 
 ## WAVETABLE: animated wavetable synth
 
-An 8-voice synth with two wavetable oscillators. Each oscillator reads a table at a position, and that position can move on its own under one of 12 animations. BLEND crossfades the two oscillators. It uses LATTICE's tuning tables, and has APX like every MAGPIE synth.
+A wavetable is a row of waves, each a little different from the last. Playing one wave is a steady tone. Moving along the row makes the tone change, and that's the whole idea.
+
+This synth has two of them, A and B. TABLE picks the row, POS is how far along it you are, and BLEND goes from A to B. ANIMATE moves POS for you, at A.RATE. It plays up to eight notes at once, in any of [LATTICE's tunings](#tuning-tables).
 
 ### Pages
 
@@ -180,24 +178,20 @@ An 8-voice synth with two wavetable oscillators. Each oscillator reads a table a
 
 - **Tables:** GLASS, VOCAL, PULSE, FORMNT (formant), BELL, METAL, ORGAN, NOISE, and USER, which is your own.
 - **Your own wavetables:** put `.wav` files in `MAGPIE/wavetables` and pick one with MENU → YOUR WAVETABLES. The file is single waves end to end, 2048 samples each, which is what most synths export; one short wave on its own works too. POS moves through them. They're trimmed to the harmonics the table can play cleanly, and the project keeps its own copy.
-- **Animations** (ANIMATE), each moving the table position over time at A.RATE: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.
+- **Animations**, twelve ways to move along the table: SCAN, BOUNCE, STEP, DRIFT, SPIRAL, RANDOM, WOBBLE, SWEEP, RISE, FALL, PULSE, CHAOS.
 
-The animation is the motion; APX is the damage. Together they cover "alive" and "falling apart" with two controls in the same row.
-
-### Playing it
-
-- **Pads and STEPS:** as LATTICE, on the same tuning tables.
-- **Actions:** △ TABLE (next table on oscillator A), □ TUNING, ⬡ HOLD (drone latch), ○ TRIG.
+The pads, steps and HOLD work as they do on [LATTICE](#lattice-microtonal-synth).
 
 ## SWARM: detuned wavetable stack
 
-A thick synth built from a cluster of detuned wavetable oscillators around one main oscillator. The motion and noise are the point, so they're all on page 1:
+One wave with a crowd of copies round it, each slightly out of tune. Our ears hear that as one huge sound.
 
-- **SWARM** sets how many oscillators are in the cluster (1–16).
-- **DETUNE** sets how far apart they drift.
-- **NOISE** adds breath under the stack.
-- **ANIMATE** and **A.RATE** move the table position, so the stack never sits still.
-- **APX** takes it from lush to broken.
+- **SWARM** is how many copies, from 1 to 16. **DETUNE** is how far out of tune they are.
+- **BLEND** goes from the one in the middle to the crowd.
+- **NOISE** adds breath underneath.
+- **ANIMATE** and **A.RATE** keep the wave moving, as on WAVETABLE.
+- **PHASE M** lets the main wave push the others about, for an edge without a filter.
+- **RETRIG** starts every copy together on each note. Off, they run free, and that's where most of the movement comes from.
 
 ### Pages
 
@@ -208,20 +202,15 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 | 3 | PHASE M | RETRIG |  |  |  |  |
 | ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | LEVEL |
 
-BLEND balances the main oscillator against the swarm. PHASE M lets the main one push the others' phase around, for an edge without a filter. RETRIG restarts the oscillators' phase on every note (ON) or lets them run free (OFF), which is where most of the movement comes from.
-
-### Playing it
-
-- **Pads and STEPS:** as LATTICE, on the same tuning tables. Detuned stacks in a just-intonation table beat much more slowly, which sounds very different from 12-TET.
-- **Actions:** △ TABLE, □ TUNING, ⬡ HOLD, ○ TRIG.
+The pads, steps and HOLD work as they do on [LATTICE](#lattice-microtonal-synth). Try it in JUST 5-LIMIT: the copies beat against each other much more slowly, and it sounds like a different synth.
 
 ## SLICER, SHUFFLE, MOSAIC and CRUMBS
 
 Four ways to cut a sample up. They all start with a built-in drum loop, so there's something to play straight away. SAMPLE SELECT loads one of yours, and it stays when you change from one of them to another.
 
-**From the tape.** Press something with LOOP, then pick one of these on the same track, and the loop on the tape goes into it. Play a beat, press it, and cut it up. SHIFT + − puts it back.
+**You can cut up your own playing.** Play a beat, press LOOP twice (right side, second row, left button) to put it on the track's tape, then pick one of these. The loop goes straight in. SHIFT and − puts it back.
 
-Each has about 20 [presets](04-navigation.md#sound--sample), sorted into BREAKS and TEXTURES. They set how the sample is cut and played, never which sample, so you can try them all on yours.
+Each has about 20 [presets](04-navigation.md#sound--sample). They change how a sample is cut and played, never which sample, so try them all on yours.
 
 **How it finds the cuts.** A hit is a moment that's suddenly louder than what came just before it, and stays louder. The sample is listened to twice, once whole and once with only the top of it, because a hat over a ringing kick hardly changes how loud the whole thing is. Each hit is kept with how sure it is, and **SENSE** decides how sure is enough. That's why you can turn SENSE while it plays: the listening happened once, when the sample loaded. If nothing in a sample is struck, like a pad or a voice, you get sixteen equal pieces.
 
@@ -246,7 +235,7 @@ The pieces are on the pads in order. Each plays at its own speed whatever the te
 | VELOCITY | How much softer a soft hit is |
 | MOVE | Every cut, earlier or later, up to 30 ms. For when they land a hair late |
 
-**MENU → SLICES TO STEPS** writes the loop as steps: a piece each, where it was hit, with its timing. PLAY sounds like the loop, but now the tempo is yours and every piece can be moved, swapped or taken out. Slower than the original there are gaps between the pieces, and that's what FILL is for. SHIFT + − undoes it.
+**MENU → SLICES TO STEPS** writes the loop as steps: a piece each, where it was hit, with its timing. PLAY sounds like the loop, but now the tempo is yours and every piece can be moved, swapped or taken out. Slower than the original there are gaps between the pieces, and that's what FILL is for. SHIFT and − undoes it.
 
 ![The loop as steps: one for each hit, over two bars](img/cut-steps.png)
 

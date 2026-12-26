@@ -43,7 +43,7 @@ out    = in * depth / 100
 
 The `knob` line says: call it DEPTH, it goes from 0 to 100, start at 60. After that the word `depth` in a sum means wherever the knob is. A name that stands for a value is called a **variable**. Dividing by 100 turns "60" into "0.6", which is a useful size to multiply by.
 
-Turn K1 on the instrument, and you'll hear it. (If K1 doesn't seem to do anything at first, keep turning. It waits until it reaches the value, so the sound never jumps.)
+Turn K1, the left of the three knobs under the screen, and you'll hear it. (If the number doesn't quite follow your knob at first, keep turning. It moves towards the knob until they meet, so the sound never jumps.)
 
 ## Step 3: turn it down, over and over
 

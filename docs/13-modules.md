@@ -16,9 +16,9 @@ So MAGPIE reads the text and turns it into a short list of audio operations. Not
 
 | | |
 | --- | --- |
-| Synths | `MAGPIE/modules/name.syn`: in the engine list (**B3** on SOUND) |
-| Effects | `MAGPIE/modules/name.efx`: in the effects list (**push** on a slot in EFFECTS) |
-| Drums | `MAGPIE/modules/name.drm`: in the engine list, on a **STRIKE** track |
+| Synths | `MAGPIE/modules/name.syn`: in the list of sounds. On SOUND, press **B3**, the right button above the screen |
+| Effects | `MAGPIE/modules/name.efx`: in the list of effects. On EFFECTS, press **B3** on + ADD, or push the ENCODER |
+| Drums | `MAGPIE/modules/name.drm`: in the same list as synths, when you're on a **STRIKE** track |
 | File names | 11 letters at most before the dot |
 | After adding one while MAGPIE runs | MENU → **READ MODULES AGAIN** |
 
@@ -142,7 +142,7 @@ If you use one of those names for a knob of your own, yours is used and MAGPIE d
 
 ## Its screen
 
-You don't lay anything out. The knobs appear in the order you write them, six to a page: the first three on K1–K3, the next three on SHIFT + K1–K3, and the seventh starts page 2. So the order of the lines is the layout, and the three you'll reach for most go first.
+You don't lay anything out. The knobs appear in the order you write them, six to a page: the first three are on the knobs under the screen, left to right, the next three are the same knobs with SHIFT held, and the seventh starts page 2. So the order of the lines is the layout, and the three you'll reach for most go first.
 
 ## Its picture
 
@@ -251,7 +251,7 @@ It's on the card as **LAYERS**. What makes it work is `over`, which goes from 0 
 
 [Listen: a thumb piano's start, a bowed body and some room, then leaning in](audio/own-layers.mp3)
 
-**Choosing the sounds.** Load the synth, then press **SAMPLE SELECT**. **B2** says which place the file is for, by the name you gave it: `TO: TIP`, `TO: BODY`, `TO: AIR`, then the tape as usual. After each one it says which place is still empty.
+**Choosing the sounds.** Load the synth, then press **SAMPLE SELECT**, on the right side just above the ENCODER. **B2**, the middle button above the screen, says which place the file is for, by the name you gave it: `TO: TIP`, `TO: BODY`, `TO: AIR`, then the tape as usual. After each one it says which place is still empty.
 
 ![Picking a file, with TO: TIP on the second button](img/own-layers-pick.png)
 
@@ -287,7 +287,7 @@ New to this? [The drum tutorial](21-tutorial-drum.md) builds one a line at a tim
 
 A `.drm` is **one of STRIKE's eight drums**, and not a whole kit. That's on purpose: STRIKE already has the levels, the accents, the steps for each drum and the envelope, so a file only has to make one hit. It also means you can swap one drum in a kit you like and leave the other seven alone.
 
-**To use one:** on a STRIKE track, hit the drum you want to replace, then **B3 ENGINE**. The files are in the list, marked **ONE DRUM**. Push, and MODEL has the file's name on that drum. MODEL turns it back into one of STRIKE's own.
+**To use one:** on a STRIKE track, hit the drum you want to replace, then press **B3**, the right button above the screen. The files are in the list, marked **ONE DRUM**. Push, and MODEL has the file's name on that drum. MODEL turns it back into one of STRIKE's own.
 
 ```drm
 name   TOCK

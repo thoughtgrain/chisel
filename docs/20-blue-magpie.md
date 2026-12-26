@@ -10,6 +10,8 @@ MAGPIE didn't have an organ I liked, or a wooden bass, or a shaker, or a soft en
 
 > **How this was made.** The same way as the other two. Every press was played in the simulator, which runs the same code as the unit, and the audio is MAGPIE's own [export](04-navigation.md#exporting-without-the-sound) with nothing added. `make journey` plays it all again.
 
+> **Finding the controls.** I name a button the way it's printed. **SAMPLE** and **SEQ** are the top row on the left side, and **KNOB FX** is just below SEQ. **SHIFT** and **PAD BANK** are side by side above the slider. **B1, B2 and B3** are above the screen, and **K1, K2 and K3** are the knobs under it. **The ENCODER** is the large dial to the right of the pads, with **−** and **+** below it. Under those is **SEQ RECORD**, and then **PLAY** in the corner. **LOOP** and **16 LEVELS** are the second row on the right side. Pad 1 is bottom left and pad 16 top right. The rest is in [Where everything is](12-the-panel.md).
+
 ## The plan
 
 My first go was a twelve-bar blues. It was correct, and it was dull: everyone played all the time, at the same volume, until it stopped. So before touching anything I wrote down what should *happen*.

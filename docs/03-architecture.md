@@ -1,98 +1,89 @@
 # 03 · Architecture
 
-Four parallel stereo tracks, summed through a mixer. Each track is a **lane**: a source, then effects, in an order you can change. It starts with a source and nothing after it, and you add up to four effects.
+This is how MAGPIE fits together: what a track is made of, how the sound gets out, and what happens when you change scene. It helps to know, but you don't need it to play.
+
+## A track
+
+There are four tracks. In each one, sound starts at an **engine** and goes through up to four **effects**, left to right. Then the four are mixed together.
 
 ```mermaid
 flowchart LR
-  subgraph T1["Track △1 · its lane"]
+  subgraph T1["Track △1"]
     direction LR
-    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC · CRUMBS<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> E["up to 4 effects<br/>in any order"] -.-> P["the PAD FX pads' own,<br/>while one is held"]
+    M["ENGINE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC · CRUMBS<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> E["up to 4 effects<br/>in any order"] -.-> P["the PAD FX pads' own,<br/>while one is held"]
   end
-  T2["Track □2 · own lane"]
-  T3["Track ⬡3 · own lane"]
-  T4["Track ○4 · own lane"]
-  T1 --> X["MIX<br/>level · DJ filter · pan"]
+  T2["Track □2"]
+  T3["Track ⬡3"]
+  T4["Track ○4"]
+  T1 --> X["MIX<br/>level · filter · pan"]
   T2 --> X
   T3 --> X
   T4 --> X
-  X --> O["MAIN<br/>compress · level"]
+  X --> O["MAIN<br/>OTT · EQ · compressor<br/>level · limiter"]
 ```
 
-## The lane
+A few rules keep it simple:
 
-| Rule | Why |
+- **The engine is always first.** Everything after it changes its sound.
+- **A track starts with no effects.** I tried four that were always there but switched off, and they were four things to walk past.
+- **Four effects at most.** That's enough to shape a track, few enough to see at once, and four tracks can afford it. A project from before the limit keeps all it had.
+- **PAD FX pads bring their own.** They work on any track, and there's nothing to set up or tidy away.
+- **Moving an effect keeps its settings**, so you can try another order while the song plays.
+
+### Why it starts nearly empty
+
+A new project has one drum kit on track 1, with a beat, and three empty tracks. An earlier version had a sound, three effects and a pattern on all four. Pressing PLAY was a wall of sound, and the first thing you did was take it apart. Building on one beat is a better start.
+
+If you swap a track's engine, the old one's settings are kept, so you can go back to where you were.
+
+## The engines
+
+An engine is what makes a track's sound.
+
+| Engine | What it is |
 | --- | --- |
-| The source is always first | Everything else processes it |
-| A track starts with no effects | Four that were always there, switched off, were four things to walk past |
-| At most 4 effects, one of each kind, anywhere after the source | Enough to shape a track, and few enough to see at once and to afford on all four |
-| A project from before the limit loads with every effect it had, up to 6 | It should sound the way you left it. You just can't add another until it's under 3 |
-| The PAD FX pads bring effects of their own, which aren't in the lane | They work on any track, and there's nothing to set up or tidy away |
-| A device keeps its settings, modulation and macro mappings when it moves | Reordering is safe to try mid-performance |
+| **STREAM** | Plays a recording, of any length |
+| **LOOPER** | Records and layers a loop, up to 6 minutes |
+| **SAMPLER** | Plays a sample from the pads, up to 8 notes at once |
+| **STRETCH** | Changes a loop's speed and pitch separately |
+| **SLICER** | A sample cut at its hits, one to a pad |
+| **SHUFFLE** | A loop that rearranges itself in time |
+| **MOSAIC** | The pieces of a sample, sorted by sound |
+| **CRUMBS** | The pieces of a sample, frozen into clouds |
+| **STRIKE** | A drum synth with eight drums |
+| **LATTICE** | A synth with many models and tunings |
+| **WAVETABLE** | A synth with two moving waves |
+| **SWARM** | A big, detuned stack |
 
-A new project has one sound: STRIKE on track 1, with a beat. Tracks 2–4 start EMPTY, and no track has effects:
-
-```
-Track △1  STRIKE
-Track □2  EMPTY
-Track ⬡3  EMPTY
-Track ○4  EMPTY
-```
-
-An earlier version had a sound, three effects and a pattern on every track, and that was a wall of sound the moment you pressed PLAY. Now PLAY gives one drum beat. On an empty track, tapping any pad (or B3 ENGINE on SOUND) opens the list of sounds, and you add them one at a time. Switching an effect on is how you hear what it does. Two lanes to try from there: SAMPLER → EQ → GRAINS → DRIVE → REVERB, with an EQ before the granular stage and a hall REVERB in place of ECHO; or LATTICE → GRAINS → RESONATOR → ECHO → EQ, with an EQ at the very end.
-
-Switching the source to a different device keeps the old device's settings, as on the S-4, so you can flip between LOOPER and STRIKE and come back to where you were.
-
-## Devices
-
-| Slot | Devices | Notes |
-| --- | --- | --- |
-| SOURCE | STREAM, LOOPER, SAMPLER, STRETCH, **SLICER**, **SHUFFLE**, **MOSAIC**, **CRUMBS**, **STRIKE**, **LATTICE**, **WAVETABLE**, **SWARM** | Where the track's sound comes from. The last eight are MAGPIE's own: four that cut samples up, and four instruments |
-| Core | GRAINS, RESONATOR, DRIVE, ECHO | Granular, resonant filter bank, distortion, delay + reverb |
-| Effects | GRAINS, RESONATOR, DRIVE and ECHO, then 23 effects in 7 groups, and any `.efx` files on the card | Filter, EQ, Modulation, Dynamics, Dirt, Delay, Reverb |
-
-## Track types
-
-The source decides what a track is:
-
-| Source | Track type | Played from |
-| --- | --- | --- |
-| STREAM | Sample playback from disk, synced or stretched | PLAY, pads (slices), MIDI |
-| LOOPER | A loop up to 6 minutes: record, overdub, varispeed | SAMPLE RECORD, PLAY |
-| SAMPLER | 8-voice sampler | pads, STEPS, MIDI |
-| STRETCH | Time-stretch and pitch-shift for loops, synced or free | PLAY, pads (slices), MIDI |
-| **SLICER** | A sample cut at its hits | pads (pieces), STEPS, MIDI |
-| **SHUFFLE** | A loop that rearranges itself, in time | PLAY, pads (pieces), STEPS, MIDI |
-| **MOSAIC** | Pieces sorted by sound | pads, STEPS, MIDI |
-| **CRUMBS** | A granular slicer | pads (pieces), STEPS, MIDI |
-| **STRIKE** | 8-voice drum synth | pads (voices), STEPS, MIDI |
-| **LATTICE** | 8-voice multi-model synth with microtonal tuning | pads (tuning degrees), STEPS, MIDI |
-| **WAVETABLE** | 8-voice synth, two animated wavetable oscillators | pads (tuning degrees), STEPS, MIDI |
-| **SWARM** | Detuned wavetable stack with noise and phase modulation | pads (tuning degrees), STEPS, MIDI |
-
-See [Instruments](08-instruments.md) for these eight and APX.
+[Instruments](08-instruments.md) has the last eight in detail, and [Devices](07-devices.md) has every setting of everything. You can also [write your own](13-modules.md).
 
 ## Modulation
 
-Each track has five modulators. △ □ ⬡ ○ are WAVE, RANDOM, FOLLOW, ADSR or SEQ, and the fifth, LEAN, is how hard or how long a pad is pressed. Each has eight targets, which can be any setting of anything in the chain, or the track's level, pan, filter and sends.
+Modulators turn knobs for you. Each track has five. Four are named by shape, △ □ ⬡ ○, and each can be a wave, a random movement, the track's own loudness, an envelope or a row of steps. The fifth, LEAN, is your finger: how hard or how long you press.
 
-## A tape beside the engine
+Each can move up to eight settings, anywhere on the track. [Here's how](04-navigation.md#modulators).
 
-What a track just played can be pressed onto its **tape**, a loop that runs beside the engine and before the effects. That frees the engine for another layer, or another sound altogether. The engine's output is always being kept, with the beat each moment fell on, so a press can come late and still be in time.
+## Tape
+
+Each track also has a tape, a loop that plays beside the engine and goes through the same effects. Pressing what you just played onto it frees the engine for something else. [More on tape](04-navigation.md#record-and-tape--sample-record).
 
 ## Scenes
 
-128 scenes per project, as on the S-4. On the MPC that's PAD BANK A–H × 16 pads, which turns out to be exactly 128. [Navigation](04-navigation.md#scenes--seq-seq) has the details. A scene stores each lane whole: its engine, a second engine if it has one, the effects in order, their bypass and every setting. So a scene change can turn a track into something else.
+A project has 128 [scenes](04-navigation.md#scenes--seq-seq), in eight banks of sixteen. Each keeps all four tracks whole: engines, effects, every setting, steps and tape. So changing scene can turn a track into something else.
 
-That has to happen between two audio periods, and making an effect takes longer than one. So each track keeps a spare of every device its other scenes use, made ahead of time, and changing scene only moves pointers and copies settings. A device both scenes use stays put and keeps ringing. An echo or reverb only the old scene used is fed silence until it has died away, so its tail carries over.
+The change has to happen in under 3 milliseconds, and making a new effect takes longer than that. So each track has a spare of everything its other scenes need, ready ahead of time. Changing scene only swaps them over. An effect both scenes use carries on ringing, and one that only the old scene had fades out by itself.
 
-## Voice and DSP budget
+## Processing power
 
-The MPC Sample has 32 stereo voices and, from Akai's spec, four effect engines in its stock firmware. MAGPIE asks for a lot more than that, so it treats DSP as a **budget**:
+All of this shares one budget, and MAGPIE shows you how it's going:
 
-1. The **status bar** shows how much the project is using.
-2. The lists grey out anything that wouldn't fit in what's left. A bypassed device uses nothing.
-3. The **default project** is one STRIKE, with every effect bypassed and three tracks empty. Nearly the whole budget is there to spend.
+- **The top right corner of the screen** says how much is in use, as DSP.
+- **The lists grey out** whatever won't fit in what's left.
+- **An effect that's switched off costs nothing.**
+- **A new project uses very little**, so nearly all of it is yours.
 
-## The screen and the sound share one lock
+If you're running low, [press a track to tape](04-navigation.md#record-and-tape--sample-record), or turn a big sound into [a file](04-navigation.md#sound-to-file).
 
-The audio thread runs every 2.9 ms and can't be late. The screen, the card and the panel are on another thread, and anything they change is changed under a lock that's held for as short a time as possible: samples are read, projects written and devices built without it, and only the hand-over takes it. If the audio thread finds it held, it waits up to 0.9 ms, which is far longer than any of those need, before it gives up on that period.
+## Never late
+
+The audio needs a new block every 2.9 milliseconds, and one late block is a click. So it has a thread of its own. The screen, the card and the panel are on another, and do their slow work first: reading files, building effects, writing projects. Only the last step, handing over the result, makes the audio wait, and never for more than 0.9 milliseconds.

@@ -4,7 +4,7 @@
 
 - [x] **SDK surface.** Mostly answered, and not by an SDK: a custom app that replaces the stock one gets everything (pad LEDs, raw poly aftertouch, every button, the audio device, USB MIDI, the SD card). Akai's official SDK covers Knob FX plugins only. See [Building it](11-building.md).
 - [x] **Screen.** 320 × 240, a colour SPI panel at about 20 full frames per second. Monochrome is just the palette MAGPIE draws. See [Building it](11-building.md#the-hardware-for-real).
-- [x] **Physical order.** Answered from a product photo: K1–K3 read left to right below the top band, but the ENCODER sits to the right of the pads, not in their row. See [Hardware](02-hardware.md#physical-layout).
+- [x] **Physical order.** Answered from a product photo: the three knobs read left to right under the screen, but the ENCODER is to the right of the pads, not in line with them. See [Hardware](02-hardware.md#physical-layout).
 - [x] **Three or four columns?** Three, as on Akai's own screens: K1–K3 reach a page's top three settings and SHIFT + K1–K3 the bottom three. The ENCODER became the cursor instead of a fourth column.
 - [x] **COPY on SHIFT + ERASE.** Done in v0.4; the freed pad became part of the lane.
 - [x] **Lane length.** Four effects, and none to begin with. Four that were always there turned out to be clutter. It was three for a while, which left no room for one of your own after a full chain.
