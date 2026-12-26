@@ -15,7 +15,7 @@ recording(32, {{1, {1, 5}, 1, 118, 0, nullptr}, {3, {1, 5}, 1, 92, 0, nullptr}, 
   {17, {1, 5}, 1, 116, 0, nullptr}, {19, {1, 5}, 1, 90, 0, nullptr}, {21, {2, 5}, 1, 120, 0, nullptr}, {23, {5}, 1, 80, 0, nullptr}, {24, {2}, 1, 44, 0, nullptr}, {25, {5}, 1, 88, 0, nullptr}, {26, {2}, 1, 50, 0, nullptr}, {27, {1, 5}, 1, 114, 0, nullptr}, {28, {1}, 1, 86, 0, nullptr}, {29, {6}, 1, 86, 0, nullptr}, {31, {2}, 1, 116, 0, nullptr}, {32, {3}, 1, 96, 0, nullptr}});
 h.shot("break-steps");
 h.record("1-break", 4);
-h.press(Button::Play); h.wait(7.6); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("break-pressed"); h.press(Button::Stop);
+h.press(Button::Play); h.wait(7.6); h.press(Button::Loop); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("break-pressed"); h.press(Button::Stop);
 // 3. into SHUFFLE
 h.press(Button::Sample); engine_is("SHUFFLE", "engines"); h.shot("tape-in-shuffle"); h.calm();
 preset("THE LOOP, IN TIME"); h.dial(0, 0, "35"); h.dial(0, 1, "18"); h.dial(0, 2, "8"); h.press(Button::B2); h.dial(0, 2, "1+3"); h.press(Button::B1); h.dial(1, 2, "5"); h.calm();
@@ -74,7 +74,7 @@ h.record("8-build", 4);
 scenes(); h.pad(1); h.calm(); h.pad(6); h.calm(); h.press(Button::Sample); track(1); h.calm(); engine_is("SLICER"); h.calm();
 h.with(Button::Shift, Button::EncoderPush); h.choose("SLICES TO STEPS"); h.wait(0.3); h.shot("slices-to-steps"); h.calm(); h.dial(0, 2, "3"); h.dial(1, 2, "RING"); to_page("EQ"); h.dial(1, 0, "110"); high_cut(9000); h.calm(); h.press(Button::Sample);
 steps_view(); h.shot("cut-steps");
-scenes(); h.pad(9); h.calm(); h.press(Button::Sample); track(3); h.press(Button::Play); h.wait(7.8); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("bass-tape"); h.press(Button::Stop);
+scenes(); h.pad(9); h.calm(); h.press(Button::Sample); track(3); h.press(Button::Play); h.wait(7.8); h.press(Button::Loop); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("bass-tape"); h.press(Button::Stop);
 h.press(Button::Sample); h.press(Button::B3); h.wait(0.3); sound("BASSES", "RESO BASS"); to_page("EQ"); h.dial(1, 0, "180"); h.calm(); steps_view(); h.with(Button::Shift, Button::B3); h.calm(); h.dial(0, 2, "11"); h.press(Button::Play); h.wait(4.5); h.shot("gen-acid"); h.press(Button::Stop); h.calm();
 h.record("9-last-drop", 4);
 // 9. the song, and the file

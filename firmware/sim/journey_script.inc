@@ -66,7 +66,7 @@ track(3); h.press(Button::KnobFx); h.calm(); to_effect("GRAINS"); preset("SHIMME
 h.record("6-break", 4);
 // 8. scene 5: press the drums to tape, GEN over them, an arp on the keys
 scenes(); h.pad(1); h.calm(); h.pad(5); h.calm(); h.press(Button::Sample);
-track(1); h.press(Button::Play); h.wait(13); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("pressed"); h.press(Button::Stop);
+track(1); h.press(Button::Play); h.wait(13); h.press(Button::Loop); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("pressed"); h.press(Button::Stop);
 h.press(Button::Sample); h.press(Button::B3); h.wait(0.3); sound("KITS", "HAND DRUMS"); for (int k = 0; k < 8 && h.app.model().rows[1][1].label != "LEVEL"; ++k) h.press(Button::B1); h.pad(1); h.dial(1, 1, "-14"); h.calm(); h.shot("hand-kick-down"); h.press(Button::B2); h.press(Button::B2); h.dial(1, 0, "-5"); h.calm(); h.press(Button::B1); h.press(Button::B1);
 h.press(Button::Seq); h.with(Button::Shift, Button::B3); h.shot("gen-off");
 h.turn(2, h.knob[2] < 90 ? h.knob[2] + 12 : h.knob[2] - 12); h.calm(); h.dial(1, 0, "LATIN"); h.dial(0, 2, "2"); h.calm(); h.shot("gen-beat");
@@ -74,7 +74,7 @@ h.record("7-gen", 4);
 h.with(Button::Shift, Button::B3); h.calm(); h.shot("gen-printed");
 track(3); h.press(Button::Sample); h.press(Button::NoteRepeat); h.calm(); h.dial(0, 2, "2"); h.press(Button::B1); h.press(Button::B1); h.dial(1, 0, "ON");
 h.press(Button::Play); h.wait(0.6); for (int p : {9, 12, 14}) h.pad_on(p, 60); h.wait(0.5); for (int p : {9, 12, 14}) h.pad_off(p); h.wait(2.0); h.shot("arp"); h.wait(22);
-h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("arp-pressed"); h.press(Button::NoteRepeat); if (h.app.model().view == "ARP") h.press(Button::NoteRepeat); h.calm(); h.press(Button::Stop);
+h.press(Button::Loop); h.press(Button::Loop); h.press(Button::Loop); h.calm(); h.shot("arp-pressed"); h.press(Button::NoteRepeat); if (h.app.model().view == "ARP") h.press(Button::NoteRepeat); h.calm(); h.press(Button::Stop);
 h.press(Button::KnobFx); h.calm(); to_effect("GRAINS"); preset("REVERSE PIECES"); h.shot("keys-grains"); h.press(Button::Mute); for (int k = 0; k < 4 && h.app.model().view != "MIX"; ++k) h.press(Button::B1); h.dial(0, 0, "6"); h.calm();
 h.record("8-peak", 4);
 // 9. the song

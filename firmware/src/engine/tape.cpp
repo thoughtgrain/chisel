@@ -141,6 +141,9 @@ bool Engine::press_make(Pressing& p) {
 void Engine::press_done(Pressing& p) {
   auto& tr = track(p.t);
   auto* src = tr.source();
+  if (tr.under.size() >= kUnder) tr.under.erase(tr.under.begin());
+  tr.under.push_back({p.made, tr.tape.audio, tr.tape.beats, std::move(tr.lift)});
+  tr.lift = Lift{};
   tr.lift.pattern = std::make_shared<Pattern>(tr.pattern);
   tr.lift.gen_mode = tr.gen.v[0];
   tr.lift.engine = src ? std::string(src->id()) : "";
@@ -179,7 +182,11 @@ bool Engine::lift(int t, bool* steps_back) {
   auto& tr = track(t);
   if (steps_back) *steps_back = false;
   if (tr.tape.empty()) return false;
-  tr.tape.audio.swap(tr.tape.was); std::swap(tr.tape.beats, tr.tape.was_beats);
+  Under below;
+  for (size_t i = tr.under.size(); i-- > 0;)
+    if (tr.under[i].top == tr.tape.audio) { below = std::move(tr.under[i]); tr.under.erase(tr.under.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
+  tr.tape.audio = below.audio; tr.tape.beats = below.beats;
   tr.tape.fade = kTapeFade;
   tr.tape.layers = tr.tape.empty() ? 0 : std::max(1, tr.tape.layers - 1);
   auto* src = tr.source();
@@ -188,12 +195,16 @@ bool Engine::lift(int t, bool* steps_back) {
     for (const auto& row : tr.pattern.rows) for (const auto& s : row) busy |= s.on;
     if (!busy) { tr.pattern = *tr.lift.pattern; tr.gen.v[0] = tr.lift.gen_mode; if (steps_back) *steps_back = true; }
   }
-  tr.lift = Lift{};
+  tr.lift = std::move(below.lift);
   return true;
 }
 
 void Engine::load_tape(int t, dsp::SamplePtr s, int bars) {
   auto& tr = track(t);
+  if (!tr.tape.empty()) {
+    if (tr.under.size() >= kUnder) tr.under.erase(tr.under.begin());
+    tr.under.push_back({s, tr.tape.audio, tr.tape.beats, std::move(tr.lift)});
+  }
   tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
   tr.tape.audio = std::move(s);
   tr.tape.beats = bars * 4.0;

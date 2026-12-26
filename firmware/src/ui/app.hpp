@@ -427,7 +427,7 @@ class App {
   int demo_ = -1; int64_t demo_until_ = 0;        // the pad I'm on, pressed for me so a set can be heard
   std::array<float, engine::kTracks> preset_sends_{};
   void open_slot_list();                // what can go in the selected slot
-  void press_tape();
+  void press_tape(bool back_to_sound = false);  // LOOP goes back to the pads, so I can play over it. B3 PRESS stays on RECORD
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
   void clear_steps();
   // ERASE + the button of what should go (erase_view.cpp)

@@ -430,7 +430,7 @@ int run_guide(const std::filesystem::path& out) {
     feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
   }
   feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
-  run(3); shot("tape");
+  feed(press(Button::Loop)); run(3); shot("tape");
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
   feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
@@ -583,7 +583,7 @@ int run_touch(const std::filesystem::path& out) {
     mark(s, "LATTICE on the same track: played by hand over the tape");
     s.down(1, 100); s.down(8, 80); s.run(2.3); s.up(1); s.up(8); s.run(0.31);
     s.down(4, 100); s.down(12, 80); s.run(1.5); s.up(4); s.up(12); s.run(0.2); s.down(9, 90); s.run(0.6); s.up(9); s.run(0.28);
-    s.feed(press(Button::Loop)); mark(s, "LOOP again: a second layer"); s.run(1.0);
+    s.feed(press(Button::Loop)); s.feed(press(Button::Loop)); mark(s, "LOOP twice again: a second layer"); s.run(1.0);
     s.feed(press(Button::SampleRecord)); s.run(0.8); shot(s, "tape-two");
     s.run(8.6);
     s.feed(press(Button::B2)); mark(s, "LIFT: the second layer comes off"); s.run(5.2);

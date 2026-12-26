@@ -678,9 +678,9 @@ void App::button(Button b, bool down, int64_t now) {
       if (sh) { s->action(2, true, 0); say("REVERSE"); break; }
       int li = params::param_index(s->spec(), "LOOP");
       if (li >= 0) { s->set(li, s->get(li) > 0.5f ? 0.0f : 1.0f); say(s->get(li) > 0.5f ? "LOOP ON" : "LOOP OFF"); }
-      else {  // engines with no loop of their own: press what they played into the track's. On RECORD, where I can see it happen
+      else {  // engines with no loop of their own: once shows the tape, again presses and goes back to SOUND to play over it
         g.unlock();
-        if (view_ == View::Record) press_tape();
+        if (view_ == View::Record) press_tape(true);
         else { set_view(View::Record); say("LOOP AGAIN PRESSES THIS TRACK ONTO ITS TAPE", 1800); }
       }
       break;

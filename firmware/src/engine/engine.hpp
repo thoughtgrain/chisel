@@ -172,6 +172,10 @@ struct Mix {
 
 // What PRESS took off the engine, so LIFT can put it back.
 struct Lift { std::shared_ptr<Pattern> pattern; int gen_mode = 0; std::string engine; };
+// What the tape was before a press, so LIFT can go on, a layer at a time. It counts only while `top` is what's on the tape:
+// a scene change swaps the tape on the audio thread, where nothing may be freed, so the others wait here.
+struct Under { dsp::SamplePtr top, audio; double beats = 0; Lift lift; };
+inline constexpr size_t kUnder = 8;
 
 // A step's pressure while its note sounds.
 struct Leaning { bool on = false; int note = 0; double at = 0, len = 1; Step s; };
@@ -205,6 +209,7 @@ struct Track {
   Tape tape;      // a loop beside the engine (engine/tape.hpp)
   Heard heard;
   Lift lift;
+  std::vector<Under> under;
   float tape_gain = 1.0f;
   int hush = 0;   // samples left of fading the engine out after a PRESS
   std::vector<std::unique_ptr<dsp::Device>> lane;  // [0] is the source

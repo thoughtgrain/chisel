@@ -1,6 +1,7 @@
 // TAPE on the RECORD screen, and TOUCH's way in.
 //
-//   LOOP, or B3 PRESS on RECORD   the last bars this track played go onto its tape
+//   LOOP on RECORD                the last bars this track played go onto its tape, and I'm back at the pads
+//   B3 PRESS on RECORD            the same, and it stays here
 //   B2 LIFT                       the last layer comes off, its steps go back
 //   ERASE + B2                    wipes the tape
 //   SHIFT + B3 TO KIT             cuts it at its hits, onto STRIKE's drums (bounce_view.cpp)
@@ -22,7 +23,7 @@ std::string bars_text(double beats) {
 }
 }  // namespace
 
-void App::press_tape() {
+void App::press_tape(bool back_to_sound) {
   engine::Engine::Pressing p;
   auto g = e_.lock();
   const int t = t_;
@@ -42,8 +43,12 @@ void App::press_tape() {
   undo_.push_back(std::move(u));
   redo_.clear();
   held_notes_.fill(-9999);
-  const auto& tp = e_.track(t).tape;
-  say("PRESSED " + bars_text(p.beats) + (tp.layers > 1 ? " · LAYER " + std::to_string(tp.layers) : "") + " · THE STEPS ARE ON THE TAPE NOW · B2 LIFT BRINGS THEM BACK", 2600);
+  const int layers = e_.track(t).tape.layers;
+  g.unlock();
+  if (back_to_sound) set_view(View::Sound);
+  const std::string what = "PRESSED " + bars_text(p.beats) + (layers > 1 ? " · LAYER " + std::to_string(layers) : "");
+  if (view_ == View::Record) say(what + " · THE STEPS ARE ON THE TAPE NOW · B2 LIFT BRINGS THEM BACK", 2600);
+  else say(what + " · PLAY OVER IT · LOOP SHOWS THE TAPE", 2600);
 }
 
 void App::lift_tape() {

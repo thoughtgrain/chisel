@@ -1941,8 +1941,18 @@ void test_tape() {
     run(rg.e, 6);
     rg.send(tap(Button::Loop));
     { auto g = rg.e.lock(); CHECK(!rg.e.track(0).tape.empty()); }
+    CHECK(rg.app.view() == View::Sound && rg.app.model().acts_wide.find("TAPE x1") != std::string::npos);  // back at the pads, and it says there's a tape
+    run(rg.e, 1);
+    rg.send(pad(1)); { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.layers == 1); }  // a pad plays: it doesn't start a take
+    run(rg.e, 4);
+    rg.send(tap(Button::Loop)); CHECK(rg.app.view() == View::Record);  // LOOP shows it
     CHECK(rg.app.model().vis == magpie::screen::Model::Vis::Tape && rg.app.model().b[2] == "PRESS");
-    rg.send(tap(Button::B2));
+    rg.send(tap(Button::Loop)); CHECK(rg.app.view() == View::Sound); { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.layers == 2); }  // and again adds a layer
+    rg.send(tap(Button::SampleRecord)); CHECK(rg.app.view() == View::Record);
+    rg.send(tap(Button::B2)); CHECK(rg.app.view() == View::Record); { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.layers == 1); }
+    rg.send(tap(Button::B3)); CHECK(rg.app.view() == View::Record);  // B3 stays, whether or not there was anything to press
+    // LIFT goes on a layer at a time, down to nothing, and the first layer's steps come back with it
+    for (int k = 0; k < 9; ++k) { int n; { auto g = rg.e.lock(); n = rg.e.track(0).tape.layers; } if (!n) break; rg.send(tap(Button::B2)); auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.layers == n - 1); }
     { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.empty() && rg.e.track(0).pattern.rows[0][0].on); }
     ::mkdir((files::sd_root() + "/MAGPIE").c_str(), 0755); ::mkdir(files::samples_dir().c_str(), 0755);
     std::vector<float> tone(static_cast<size_t>(dsp::kSr * 5.2f), 0.2f);

@@ -124,7 +124,7 @@ size_t memory_in_use(const engine::Engine& e) {
   for (int t = 0; t < engine::kTracks; ++t) {
     for (const auto& d : e.track(t).lane) device(*d);
     for (const auto& s : e.track(t).spare) device(*s.d);
-    tape(e.track(t).tape.audio); tape(e.track(t).tape.was);
+    tape(e.track(t).tape.audio); tape(e.track(t).tape.was); for (const auto& u : e.track(t).under) { tape(u.top); tape(u.audio); }
   }
   for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) {
     for (const auto& tp : e.scene(i).tape) tape(tp.audio);
@@ -647,7 +647,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   e.main_tone = {}; e.main_name = "FLAT";
   { auto pads = engine::Engine::make_pads(0); e.swap_pads(pads); }  // what they all played before there was a choice
   e.song.clear(); e.song_on = false; e.key_root = -1;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; e.track(k).under.clear(); }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
