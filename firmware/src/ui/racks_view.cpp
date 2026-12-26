@@ -1,4 +1,5 @@
 // CHAINS: two or three effects at once, set up to work together. SETS: what the twelve PAD FX pads do.
+// The first line of CHAINS saves the effects you have as one of your own (preset_view.cpp writes the file).
 // Both are lists to turn through and hear. A push keeps one, B1 goes back to what was there.
 #include "engine/racks.hpp"
 
@@ -22,7 +23,14 @@ void App::open_chains() {  // engine lock held
   auto& tr = e_.track(t_);
   int own = 0;
   for (size_t i = 1; i < tr.lane.size(); ++i) if (!tr.bypass[i] && tr.lane[i]->spec().kind != params::DeviceKind::Source) own += tr.lane[i]->spec().cost;
-  line(e_.fx_count(t_) ? "WHAT YOU HAVE" : "NO EFFECTS", "", 0);
+  scan_chains();
+  line(e_.fx_count(t_) ? "SAVE THIS CHAIN" : "NO EFFECTS", "", 0);
+  if (e_.fx_count(t_)) list_.ids.back() = "+";
+  for (const auto& c : own_chains_) {
+    int cost = e_.project_cost() - own;
+    for (const auto& d : c.fx) if (!d.bypass) cost += params::find(d.id)->cost;
+    line(c.name, c.missing.empty() ? "YOURS" : "NEEDS " + c.missing, !c.missing.empty() || cost > params::kBudget ? 2 : 0);
+  }
   for (int i = 0; i < engine::kChainCount; ++i) {
     int cost = e_.project_cost() - own, n = 0;
     for (const auto& fx : engine::kChains[i].fx) if (fx.id) { cost += params::find(fx.id)->cost; ++n; }
@@ -43,13 +51,15 @@ void App::hear_chain() {  // engine lock held
   const auto i = static_cast<size_t>(list_.index);
   if (i == 0 || i >= list_.flags.size() || (list_.flags[i] & 2)) {
     e_.restore(*preset_was_);
-    if (i && i < list_.flags.size()) say("NOT ENOUGH DSP FOR THIS ONE", 1200);
+    if (i && i < list_.flags.size()) { const bool gone = i <= own_chains_.size() && !own_chains_[i - 1].missing.empty(); say(gone ? own_chains_[i - 1].missing + " ISN'T ON THIS CARD" : "NOT ENOUGH DSP FOR THIS ONE", 1200); }
     return;
   }
   auto s = *preset_was_;
   const size_t first = tr.second() ? 2 : 1, had = s.devices.size();
   s.devices.resize(first);
-  for (const auto& fx : engine::kChains[i - 1].fx) {
+  const size_t mine = own_chains_.size();
+  if (i <= mine) for (const auto& d : own_chains_[i - 1].fx) if (s.devices.size() < static_cast<size_t>(params::kLaneMax)) s.devices.push_back(d);
+  if (i > mine) for (const auto& fx : engine::kChains[i - 1 - mine].fx) {
     if (!fx.id) continue;
     engine::SceneDevice d;
     d.id = fx.id;

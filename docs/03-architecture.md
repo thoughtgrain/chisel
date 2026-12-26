@@ -1,12 +1,12 @@
 # 03 · Architecture
 
-Four parallel stereo tracks, summed through a mixer. Each track is a **lane**: a source, then effects, in an order you can change. It starts with a source and nothing after it, and you add up to three effects.
+Four parallel stereo tracks, summed through a mixer. Each track is a **lane**: a source, then effects, in an order you can change. It starts with a source and nothing after it, and you add up to four effects.
 
 ```mermaid
 flowchart LR
   subgraph T1["Track △1 · its lane"]
     direction LR
-    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC · CRUMBS<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> E["up to 3 effects<br/>in any order"] -.-> P["the PAD FX pads' own,<br/>while one is held"]
+    M["SOURCE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC · CRUMBS<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> E["up to 4 effects<br/>in any order"] -.-> P["the PAD FX pads' own,<br/>while one is held"]
   end
   T2["Track □2 · own lane"]
   T3["Track ⬡3 · own lane"]
@@ -24,7 +24,7 @@ flowchart LR
 | --- | --- |
 | The source is always first | Everything else processes it |
 | A track starts with no effects | Four that were always there, switched off, were four things to walk past |
-| At most 3 effects, one of each kind, anywhere after the source | Enough to shape a track, and few enough to see at once and to afford on all four |
+| At most 4 effects, one of each kind, anywhere after the source | Enough to shape a track, and few enough to see at once and to afford on all four |
 | A project from before the limit loads with every effect it had, up to 6 | It should sound the way you left it. You just can't add another until it's under 3 |
 | The PAD FX pads bring effects of their own, which aren't in the lane | They work on any track, and there's nothing to set up or tidy away |
 | A device keeps its settings, modulation and macro mappings when it moves | Reordering is safe to try mid-performance |

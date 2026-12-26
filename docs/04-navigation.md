@@ -264,9 +264,9 @@ The track's chain. The pads keep playing the sound, so you hear what you turn. *
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 turns it on or off. A new track has no effects, and three is the most. A project saved before the limit keeps all it had; it just can't have another until it's under three. If you liked having GRAINS, RESONATOR, DRIVE and ECHO waiting on every track, **NEW TRACKS** in the METRONOME page brings that back. The list greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
+B1 turns the slot's page, B3 turns it on or off. A new track has no effects, and four is the most. A project saved before the limit keeps all it had; it just can't have another until it's under four. If you liked having GRAINS, RESONATOR, DRIVE and ECHO waiting on every track, **NEW TRACKS** in the METRONOME page brings that back. The list greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
 
-**CHAINS** (B1 on + ADD, B3 on the engine's slot, or the first line of the list) puts two or three effects on at once, already set up to work together: DUB, SHIMMER, CLOUDS, TAPE, PUNCH and seven more. Turning plays each one, a push keeps it, B1 goes back. After that they're ordinary effects, yours to change. A chain takes the place of the effects that were there, and the steps' own values for those go too. SHIFT + − brings both back.
+**CHAINS** (B1 on + ADD, B3 on the engine's slot, or the first line of the list) puts two or three effects on at once, already set up to work together: DUB, SHIMMER, CLOUDS, TAPE, PUNCH and seven more. Turning plays each one, a push keeps it, B1 goes back. After that they're ordinary effects, yours to change, and there's room to add at least one more. **With effects on the track, the first line is SAVE THIS CHAIN**: push, name it, and it's in the list on every track and in every project, marked YOURS. B2 renames it. It's a small text file, `MAGPIE/presets/NAME.chain`, so you can copy it to someone else's card. It keeps the effects and how they're set, and not the modulators or LEAN, because those belong to the sound. A chain takes the place of the effects that were there, and the steps' own values for those go too. SHIFT + − brings both back.
 
 Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
 
@@ -310,7 +310,7 @@ Tap an empty pad to store, which starts the new scene as a copy of this one; tap
 
 **From any screen: hold SEQ** and the pads are the scenes. Tap one, or turn, and let go, and you're back where you were. The bottom line of SCENES always says what a push will do, because on a stored scene it opens it and on an empty one it keeps what you have.
 
-**B1 SONG** puts scenes in order. Tap them one after another, or turn to a part to change it: K1 is how many bars it lasts (1–32) and K2 which scene. PLAY starts from the top and stops at the end, and a push plays from the part you're on. **B2 LOOP PART** goes round one part until you press it again, so you can work on a chorus without sitting through the verse. While the song plays, how much is left is in the corner of every screen.
+**B1 SONG** puts scenes in order. Tap them one after another, or turn to a part to change it: K1 is how many bars it lasts (1, 2, 3, 4, 6, 8, 12, 16, 24 or 32) and K2 which scene. PLAY starts from the top and stops at the end, and a push plays from the part you're on. **B2 LOOP PART** goes round one part until you press it again, so you can work on a chorus without sitting through the verse. While the song plays, how much is left is in the corner of every screen.
 
 ### STEPS · SEQ
 
@@ -335,7 +335,7 @@ The track's pattern, a step to a pad, with its sound still under the knobs. On S
 
 **Which sound the knobs are on.** SEQ keeps whatever you were shaping. SEQ + SAMPLE is the steps with the sound, and SEQ + KNOB FX the steps with an effect, then the next one that's on.
 
-**Capture: SEQ + LOOP.** MAGPIE remembers the notes you play while the song runs, recording or not. LOOP lights when there's something to keep. SEQ + LOOP turns it into steps, with the timing, how long you held each note and how you leaned. A track with no steps gets a pattern as long as what you played; one with steps gets the last time round, on top of what's there. It still works after STOP, and SHIFT + − undoes it. It's forgotten when you change track, scene or sound, when PLAY starts again, and after half a minute without playing. Two bars of silence start a new one, and **ERASE + LOOP** forgets it now. LOOP by itself keeps the sound of what you played instead ([tape](#record-and-tape--sample-record)).
+**Capture: SEQ + LOOP.** MAGPIE remembers the notes you play while the song runs, recording or not. LOOP lights when there's something to keep. SEQ + LOOP turns it into steps, with the timing, how long you held each note and how you leaned. A track with no steps gets a pattern as long as what you played, or as long as the other tracks if they go round in something like twelve bars; one with steps gets the last time round, on top of what's there. It still works after STOP, and SHIFT + − undoes it. It's forgotten when you change track, scene or sound, when PLAY starts again, and after half a minute without playing. Two bars of silence start a new one, and **ERASE + LOOP** forgets it now. LOOP by itself keeps the sound of what you played instead ([tape](#record-and-tape--sample-record)).
 
 **Writing steps, three ways.**
 

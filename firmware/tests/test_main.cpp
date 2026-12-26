@@ -157,13 +157,13 @@ void test_engine_lanes() {
   engine::Engine e;
   auto g = e.lock();
   CHECK(e.track(2).lane.size() == 1 && e.fx_count(2) == 0);  // the default project: no effects anywhere
-  CHECK(e.add(0, "grains") && e.add(0, "eq") && e.add(0, "comb"));  // the four old ones are added like any other
-  CHECK(!e.has_room(0) && !e.add(0, "plate"));         // three is the most
+  CHECK(e.add(0, "grains") && e.add(0, "eq") && e.add(0, "comb") && e.add(0, "chorus"));  // the four old ones are added like any other
+  CHECK(!e.has_room(0) && !e.add(0, "plate"));         // four is the most
   CHECK(e.add(1, "eq") && !e.add(1, "eq"));            // one of each per lane
   CHECK(e.add(1, "echo") && !e.replace(1, 1, "echo")); // swapping one for another keeps to that too
   CHECK(!e.move(0, 0, 1) && !e.move(0, 1, -1));        // the source stays first
   CHECK(e.move(0, 3, -1) && e.track(0).lane[2]->id() == "comb");
-  CHECK(e.remove(0, 1) && e.track(0).lane.size() == 3 && e.has_room(0));  // and any of them can go
+  CHECK(e.remove(0, 1) && e.track(0).lane.size() == 4 && e.has_room(0));  // and any of them can go
   CHECK(e.replace(0, 1, "plate") && e.track(0).lane[1]->id() == "plate");
   CHECK(e.replace(0, 0, "lattice") && e.track(0).source()->id() == "lattice");
   int before = e.project_cost();
@@ -694,7 +694,7 @@ void test_add_after() {
   CHECK(e.add(1, "comb", 1));
   CHECK(tr.lane[1]->id() == "comb" && tr.lane[2]->id() == "grains");
   CHECK(tr.mods[0].targets[0].pos == 2 && tr.pattern.find_lock(3, 3, 1, -1));
-  CHECK(!e.add(1, "eq") && e.remove(1, 3) && e.add(1, "eq") && tr.lane.back()->id() == "eq");  // no position: the end, as before
+  CHECK(e.add(1, "plate") && !e.add(1, "eq") && e.remove(1, 3) && e.remove(1, 3) && e.add(1, "eq") && tr.lane.back()->id() == "eq");  // no position: the end, as before
   g.unlock();
   Rig r;
   r.app.start();
@@ -2509,24 +2509,25 @@ void test_whole_track() {
   namespace fs = std::filesystem;
   const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
   const fs::path root = fs::temp_directory_path() / "magpie-whole-track";
-  for (const char* name : {"WHOLE-TRACK", "RENAMED", "BREAK-IN"}) {
-    const bool rave = std::string_view(name) == "BREAK-IN";
+  for (const char* name : {"WHOLE-TRACK", "RENAMED", "BREAK-IN", "BLUE MAGPIE"}) {
+    const bool rave = std::string_view(name) == "BREAK-IN", blues = std::string_view(name) == "BLUE MAGPIE";
     fs::remove_all(root);
     fs::create_directories(root / "MAGPIE/projects");
-    fs::copy(rave ? "projects/BREAK-IN" : "projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
+    fs::copy(rave ? "projects/BREAK-IN" : blues ? "projects/BLUE MAGPIE" : "projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
     setenv("MAGPIE_ROOT", root.c_str(), 1);
     engine::Engine e;
     std::string err;
     CHECK(files::load_project(e, name, &err));
     CHECK(err.empty());
-    CHECK(e.song_on && e.song.size() == (rave ? 12u : 6u));
+    CHECK(e.song_on && e.song.size() == (rave ? 12u : blues ? 5u : 6u));
     int stored = 0, tapes = 0;
     for (int k = 0; k < engine::kScenes; ++k) stored += e.scene(k).stored;
     CHECK(stored == (rave ? 9 : 5));
+    if (blues) CHECK(e.song[1].bars == 12 && e.scene(3).devices[3].front().id == "tonewheel.syn" && e.scene(3).devices[2].size() == 5 && e.scene(3).steps[3]->length == 96);  // two organs, four effects, twelve bars
     if (rave) { int cut = 0; for (int k = 0; k < engine::kScenes; ++k) if (e.scene(k).stored) { const auto& d = e.scene(k).devices[0].front(); cut += dsp::cuts_samples(d.id) && d.sample && d.sample->frames() > 100000; } CHECK(cut == 9); }  // its break is in every scene
     for (int k = 0; k < engine::kScenes; ++k) for (const auto& tp : e.scene(k).tape) tapes += !tp.empty();
     for (int k = 0; k < engine::kTracks; ++k) tapes += !e.track(k).tape.empty();
-    CHECK(tapes >= (rave ? 1 : 2));
+    CHECK(tapes >= (blues ? 0 : rave ? 1 : 2));
     e.play();
     float l[dsp::kBlock], r[dsp::kBlock], loud = 0;
     for (int k = 0; k < 44100 * 20 / dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, dsp::kBlock); for (float x : l) { loud = std::max(loud, std::fabs(x)); } }
@@ -2959,7 +2960,7 @@ void test_second_sound() {
     CHECK(!e.set_second(1, "strike") && !e.set_second(1, "echo") && e.set_second(1, "swarm"));
     CHECK(e.track(1).lane.size() == n + 1 && e.track(1).second() && e.track(1).second()->id() == "swarm" && e.track(1).mods[0].targets[0].pos == 3);
     CHECK(!e.move(1, 1, 1) && !e.move(1, 2, -1));        // it stays beside the first
-    CHECK(e.add(1, "chorus", 1) && e.track(1).lane[2]->id() == "chorus" && !e.has_room(1) && !e.add(1, "phaser"));  // and takes no effect's place
+    CHECK(e.add(1, "chorus", 1) && e.track(1).lane[2]->id() == "chorus" && e.add(1, "flanger") && !e.has_room(1) && !e.add(1, "phaser") && e.remove(1, static_cast<int>(e.track(1).lane.size()) - 1));  // and takes no effect's place
     e.track(1).source()->set(params::param_index(e.track(1).source()->spec(), "TUNING"), 0.5f);
     e.track(1).second()->join = {dsp::pick_at(dsp::kByHold, 3), 0.3f, 0.8f, 1.0f, 0};
     e.track(0).pattern = engine::Pattern{};
@@ -3785,7 +3786,8 @@ void test_flow() {
 }
 
 // By screen, because it's the slow part: "screens" is all of them, "screens:steps" one.
-std::set<std::string> g_screens;
+constexpr const char* kScreenEngines[] = {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "looper", "stream"};
+std::set<std::string> g_screens, g_screen_engines;
 void test_screens() {
   auto turn = [](int k, int a, int b) { std::vector<uint8_t> v; for (int i = 0; i <= 12; ++i) { v.push_back(0xB0); v.push_back(static_cast<uint8_t>(16 + k)); v.push_back(static_cast<uint8_t>(a + (b - a) * i / 12)); } return v; };
   auto sh = [](std::vector<uint8_t> v) { return join({down(Button::Shift), v, up(Button::Shift)}); };
@@ -3797,7 +3799,8 @@ void test_screens() {
     {"scenes", scenes()}, {"mix", tap(Button::Mute)}, {"record", tap(Button::SampleRecord)}, {"sound", tap(Button::Levels16)}, {"sound", tap(Button::Chop)}, {"sound", tap(Button::NoteRepeat)}, {"sound", tap(Button::B1)}, {"sound", join({tap(Button::B1), tap(Button::B1)})}, {"sound", join({tap(Button::B1), tap(Button::B1), tap(Button::B1)})}};
   std::vector<std::vector<uint8_t>> places;
   for (const auto& [name, go] : all) if (g_screens.empty() || g_screens.count(name)) places.push_back(go);
-  for (const char* id : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "looper", "stream"}) {
+  for (const char* id : kScreenEngines) {
+    if (!g_screen_engines.empty() && !g_screen_engines.count(id)) continue;
     for (const auto& go : places) {
       Rig r;
       { auto g = r.e.lock(); r.e.replace(0, 0, id); auto* s = r.e.track(0).source();
@@ -4945,13 +4948,13 @@ void test_effects_rework() {
     CHECK(r.app.model().device == "EFFECTS" && r.app.model().items[0] == "CHAINS" && r.app.model().index == 1);
     r.send(tap(Button::EncoderPush));
     CHECK(r.e.fx_count(0) == 1 && r.app.model().device.find("GRAINS") != std::string::npos);
-    { auto g = r.e.lock(); CHECK(r.e.add(0, "eq") && r.e.add(0, "echo")); }
-    for (int i = 0; i < 5; ++i) r.send(turn(1));
-    CHECK(r.app.model().device.find("ECHO") != std::string::npos);  // three: no + ADD after them
+    { auto g = r.e.lock(); CHECK(r.e.add(0, "eq") && r.e.add(0, "comb") && r.e.add(0, "echo")); }
+    for (int i = 0; i < 6; ++i) r.send(turn(1));
+    CHECK(r.app.model().device.find("ECHO") != std::string::npos);  // four: no + ADD after them
     r.send(slot_pad(6));
-    CHECK(r.app.model().overlay.find("THREE EFFECTS") != std::string::npos);
+    CHECK(r.app.model().overlay.find("FOUR EFFECTS") != std::string::npos);
     r.send(join({down(Button::KnobFx), down(Button::Erase), pad(2), up(Button::Erase), up(Button::KnobFx)}));
-    CHECK(r.e.fx_count(0) == 2 && r.e.track(0).lane[1]->id() == "eq");
+    CHECK(r.e.fx_count(0) == 3 && r.e.track(0).lane[1]->id() == "eq");
   }
   {  // CHAINS: heard as I turn, back with B1, kept with a push, undone after
     Rig r;
@@ -4974,8 +4977,41 @@ void test_effects_rework() {
     for (int i = 0; i < engine::kChainCount; ++i) {
       int n = 0;
       for (const auto& fx : engine::kChains[i].fx) if (fx.id) { ++n; CHECK(params::find(fx.id) && params::find(fx.id)->kind != params::DeviceKind::Source); }
-      CHECK(n >= 2 && n <= params::kFxMax);
+      CHECK(n >= 2 && n < params::kFxMax);  // and room for one of your own
     }
+  }
+  {  // a chain of my own: saved, named, heard on another track, renamed; and one that needs what isn't here
+    const CardFor own("chains");
+    Rig r;
+    r.app.start();
+    { auto g = r.e.lock(); r.e.replace(1, 0, "lattice"); CHECK(r.e.add(0, "wow") && r.e.add(0, "echo") && r.e.add(0, "room") && r.e.add(0, "eq")); r.e.track(0).lane[1]->set(0, 0.77f); r.e.track(0).lane[2]->set(2, 0.31f); r.e.toggle_bypass(0, 3); }
+    auto choose = [&](const std::string& name) { for (int i = 0; i < 40 && r.app.model().items[static_cast<size_t>(r.app.model().index)] != name; ++i) r.send(turn(1)); CHECK(r.app.model().items[static_cast<size_t>(r.app.model().index)] == name); };
+    r.send(tap(Button::KnobFx)); r.send(turn(-1)); r.send(turn(-1)); r.send(tap(Button::B3));
+    auto m = r.app.model();
+    CHECK(m.device == "CHAINS" && m.items[0] == "SAVE THIS CHAIN" && m.b[2] == "SAVE" && m.b[1] == "—");
+    r.send(tap(Button::EncoderPush));
+    CHECK(r.app.model().view == "NAME THE NEW CHAIN" && r.app.model().items[0] == "CHAIN-1");
+    r.send(tap(Button::B3));
+    CHECK(r.app.overlay().find("SAVED CHAIN-1") != std::string::npos && r.app.view() == View::Effects && r.e.fx_count(0) == 4);
+    r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)})); if (r.app.view() != View::Effects) r.send(tap(Button::KnobFx)); if (r.app.model().device != "+ ADD") r.send(turn(1)); r.send(tap(Button::B1));
+    m = r.app.model();
+    CHECK(m.device == "CHAINS" && m.items[0] == "NO EFFECTS" && m.items[1] == "CHAIN-1" && m.notes[1] == "YOURS");
+    choose("CHAIN-1");
+    auto same = [&] { auto g = r.e.lock(); auto &a = r.e.track(0), &b = r.e.track(1); if (a.lane.size() != b.lane.size()) return false; bool ok = true; for (size_t i = 1; i < a.lane.size(); ++i) { ok &= a.lane[i]->id() == b.lane[i]->id() && a.bypass[i] == b.bypass[i]; for (int k = 0; k < a.lane[i]->spec().count; ++k) ok &= std::fabs(a.lane[i]->get(k) - b.lane[i]->get(k)) < 0.012f; } return ok; };
+    CHECK(same() && r.app.model().b[1] == "RENAME");
+    r.send(tap(Button::B2));
+    CHECK(r.app.model().view == "RENAME THE CHAIN" && r.e.fx_count(1) == 0);
+    r.send(tap(Button::Minus)); r.send(turn(1)); r.send(tap(Button::B3));
+    m = r.app.model();
+    CHECK(m.device == "CHAINS" && m.items[static_cast<size_t>(m.index)] == "CHAIN-2" && same());
+    r.send(tap(Button::EncoderPush)); CHECK(same() && r.app.view() == View::Effects);
+    r.send(join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)})); CHECK(r.e.fx_count(1) == 0);
+    std::ofstream(files::presets_dir() + "/LOST.chain") << "name LOST\neffect echo\neffect nothere.efx\n";
+    std::ofstream(files::presets_dir() + "/ODD.chain") << "name ODD\r\nset DRIVE 5\neffect drive\nset NOPE 3\nset DRIVE 9999\neffect drive\n effect strike\n";
+    if (r.app.model().device != "+ ADD") r.send(turn(1));
+    r.send(tap(Button::B1)); choose("LOST");
+    CHECK(r.e.fx_count(1) == 0 && r.app.model().notes[static_cast<size_t>(r.app.model().index)] == "NEEDS NOTHERE.EFX");
+    r.send(tap(Button::B1)); CHECK(r.e.fx_count(1) == 0);
   }
   {  // PAD FX on a track with no effects: every pad of every set does something, and none of it shows in the chain
     for (int s = 0; s < engine::kPadSetCount; ++s)
@@ -5027,14 +5063,14 @@ void test_effects_rework() {
     { std::ofstream f(on_card / "MAGPIE/projects/PADS/project.txt"); f << text; }
     CHECK(files::load_project(e2, "PADS", &err) && e2.pad_set() == 0 && e2.macros()[0].targets[0].device == "grains");
   }
-  {  // a project with six effects on a track loads with six, and can't have a seventh until four have gone
+  {  // a project with six effects on a track loads with six, and can't have a seventh until three have gone
     engine::Engine e, back;
     { auto g = e.lock(); auto s = e.sound_of(0); for (const char* id : {"grains", "resonator", "drive", "echo", "eq", "comb"}) { engine::SceneDevice d; d.id = id; d.bypass = std::string(id) != "echo"; dsp::make_device(id)->read(d.s); s.devices.push_back(d); } e.restore(s); e.store_scene(0); }
     std::string err;
     CHECK(files::save_project(e, "SIX", &err) && files::load_project(back, "SIX", &err));
     auto g = back.lock();
     CHECK(back.fx_count(0) == 6 && !back.track(0).bypass[4] && back.track(0).bypass[1] && !back.has_room(0));
-    for (int i = 0; i < 3; ++i) CHECK(!back.has_room(0) && back.remove(0, 1));
+    for (int i = 0; i < 2; ++i) CHECK(!back.has_room(0) && back.remove(0, 1));
     CHECK(!back.has_room(0) && back.remove(0, 1) && back.has_room(0));
   }
   {  // NEW TRACKS: the setting changes what nothing has been done with, and what comes next
@@ -5053,9 +5089,56 @@ void test_effects_rework() {
     auto g = e.lock();
     CHECK(e.set_lean(0, engine::kLeanEcho, 0.5f) && e.fx_count(0) == 1 && !e.track(0).bypass[1]);
     CHECK(e.set_lean(0, engine::kLeanEcho, 0.0f) && e.fx_count(0) == 0);
-    CHECK(e.add(0, "eq") && e.add(0, "comb") && e.add(0, "room"));
+    CHECK(e.add(0, "eq") && e.add(0, "comb") && e.add(0, "room") && e.add(0, "plate"));
     CHECK(!e.set_lean(0, engine::kLeanEcho, 0.5f) && e.track(0).lean[engine::kLeanEcho] == 0);
   }
+}
+
+// A form that isn't 4, 8 or 16 bars: a blues is twelve.
+void test_twelve_bars() {
+  Rig r;
+  r.app.start();
+  { auto g = r.e.lock(); r.e.replace(1, 0, "lattice"); for (int t : {0, 1}) { r.e.track(t).pattern = engine::Pattern{}; r.e.track(t).pattern.speed = 1; } CHECK(std::fabs(r.e.track(0).pattern.step_beats() - 0.5f) < 1e-6f);
+    auto& p = r.e.track(0).pattern; p.length = 96; for (int s = 0; s < 96; s += 4) p.rows[0][static_cast<size_t>(s)].on = true; }
+  r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)})); r.send(tap(Button::Sample));
+  { auto g = r.e.lock(); r.e.play(); }
+  std::vector<float> l(dsp::kBlock), rr(dsp::kBlock);
+  auto to = [&](double beat) { while (r.e.beat() < beat) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); };
+  auto note = [&](double at) { to(at); r.send({0x99, surface::kPadNotes[3], 100}, 0); to(at + 0.3); r.send({0x89, surface::kPadNotes[3], 0}, 0); };
+  for (int bar = 0; bar < 11; ++bar) note(bar * 4 + 1.0);
+  { auto g = r.e.lock(); CHECK(r.e.capture(1) == 11); CHECK(r.e.track(1).pattern.length == 96); }  // as long as the drums, and not 128
+  // and SONG can ask for twelve
+  r.send(tap(Button::Stop)); r.send(tap(Button::Seq)); while (r.app.view() != View::Scene) r.send(tap(Button::Seq));
+  { auto g = r.e.lock(); r.e.store_scene(0); }
+  r.send(tap(Button::B1));
+  std::set<std::string> seen;
+  for (int v = 0; v < 255; ++v) { r.send({0xB0, 16, static_cast<uint8_t>(v < 128 ? v : 254 - v)}, 20); seen.insert(r.app.model().rows[0][0].value); }
+  CHECK(seen == (std::set<std::string>{"1", "2", "3", "4", "6", "8", "12", "16", "24", "32"}));
+}
+
+// The organ and its speaker, both from files.
+void test_organ() {
+  auto play = [](const char* bars, float press, bool speaker, float speed) {
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); e.replace(0, 0, "tonewheel.syn"); auto* d = e.track(0).source(); CHECK(d->id() == "tonewheel.syn");
+      for (int i = 0; i < 9; ++i) { const std::string label = "BAR" + std::to_string(i + 1); const int k = params::param_index(d->spec(), label); CHECK(k >= 0); d->set(k, static_cast<float>(bars[i] - '0') / 8); }
+      for (const char* off : {"KNOCK", "CLICK", "SCAN", "GROWL"}) d->set(params::param_index(d->spec(), off), 0);
+      if (speaker) { CHECK(e.add(0, "rotary.efx")); e.track(0).lane[1]->set(0, speed); }
+      e.note_on(0, 0, 0.8f); e.pressure(0, 0, press); }
+    std::vector<float> l(dsp::kBlock), r(dsp::kBlock), out; int wrong = 0;
+    for (int k = 0; k < 3 * 44100 / dsp::kBlock; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (size_t i = 0; i < l.size(); ++i) { if (!std::isfinite(l[i]) || std::fabs(l[i]) > 1) ++wrong; out.push_back(l[i]); } }
+    CHECK(!wrong);
+    return out;
+  };
+  auto at = [](const std::vector<float>& x, double hz) { double a = 0, b = 0; const size_t from = 44100; for (size_t i = from; i < from + 44100; ++i) { a += x[i] * std::cos(6.283185307 * hz * static_cast<double>(i) / 44100); b += x[i] * std::sin(6.283185307 * hz * static_cast<double>(i) / 44100); } return std::hypot(a, b) / 22050; };
+  const double c3 = 130.8128;
+  const auto sub = play("800000000", 0, false, 0), top = play("000000008", 0, false, 0);
+  CHECK(at(sub, c3 / 2) > 0.02 && at(sub, c3 * 8) < 0.002);  // each bar is its own wheel
+  CHECK(at(top, c3 * 8) > 0.02 && at(top, c3 / 2) < 0.002);
+  auto rms = [](const std::vector<float>& x) { double s = 0; for (size_t i = 44100; i < x.size(); ++i) s += static_cast<double>(x[i]) * x[i]; return std::sqrt(s / static_cast<double>(x.size() - 44100)); };
+  CHECK(rms(play("888000000", 1, false, 0)) > 1.25 * rms(play("888000000", 0, false, 0)));  // leaning is the pedal
+  auto wobble = [](const std::vector<float>& x) { std::vector<double> e; for (size_t i = 66150; i + 2018 < x.size(); i += 2018) { double s = 0; for (size_t k = 0; k < 2018; ++k) s += std::fabs(x[i + k]); e.push_back(s); } int turns = 0; double mean = 0; for (double v : e) mean += v / static_cast<double>(e.size()); for (size_t i = 1; i < e.size(); ++i) turns += (e[i] > mean) != (e[i - 1] > mean); return turns; };
+  CHECK(wobble(play("008888888", 0, true, 1)) > wobble(play("008888888", 0, true, 0)) + 4);  // and the speaker goes faster at 100
 }
 
 // What's on a step, on every tab; and CAPTURE.
@@ -5139,78 +5222,27 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  if (argc > 1) {  // only these: magpie-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
-    bool screens = false;
-    for (int i = 1; i < argc; ++i) {
-      const std::string a = argv[i];
-      if (a.rfind("screens", 0) == 0) { screens = true; if (a.size() > 8) g_screens.insert(a.substr(8)); continue; }
-      const auto it = some.find(a);
-      if (it == some.end()) { std::printf("no test called %s\n", a.c_str()); return 2; }
-      std::printf("%s\n", a.c_str());
-      it->second();
-    }
-    if (screens) { std::printf("screens"); for (const auto& x : g_screens) std::printf(" %s", x.c_str()); std::printf("\n"); test_screens(); }
-    std::printf("%d passed, %d failed\n", g_pass, g_fail);
-    return g_fail ? 1 : 0;
+  const std::map<std::string, void (*)()> some = {{"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  std::vector<std::string> want(argv + 1, argv + argc);
+  if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
+    for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());
+    for (const char* place : {"sound", "effects", "perform", "steps", "scenes", "mix", "record"}) for (const char* id : kScreenEngines) std::printf("screens:%s/%s\n", place, id);
+    return 0;
   }
-  test_midi_and_panel();
-  test_params();
-  test_tuning();
-  test_devices_stable();
-  test_default_project();
-  test_effects_rework();
-  test_steps_and_capture();
-  test_midi_router();
-  test_midi_sync();
-  test_touch();
-  test_tape();
-  test_reported();
-  test_song();
-  test_whole_track();
-  test_kit();
-  test_bounce();
-  test_autosave();
-  test_stems();
-  test_power();
-  test_export();
-  test_slicers();
-  test_scene_sounds();
-  test_second_sound();
-  test_lean();
-  test_presets();
-  test_words();
-  test_settings_work();
-  test_user_files();
-  test_tails_and_saving();
-  test_envelopes();
-  test_button_pass();
-  test_modules();
-  test_parity();
-  test_engine_lanes();
-  test_engine_audio();
-  test_files();
-  test_app();
-  test_flow();
-  test_steps();
-  test_erase();
-  test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_file_samples(); test_file_pictures(); test_encoder_with_pad(); test_fx_presets();
-  test_first_time();
-  test_gen_engines();
-  test_screens();
-  test_apx();
-  test_sequencer();
-  test_temp_and_lists();
-  test_add_after();
-  test_resample();
-  test_arp();
-  test_zoom();
-  test_loading();
-  test_looper_limit();
-  test_stream_takes();
-  test_gen();
-  test_gen_print();
+  if (want.empty()) { for (const auto& [name, go] : some) want.push_back(name); want.push_back("screens"); }  // everything, one after another
+  bool screens = false;  // or only these: magpie-tests steps screens:steps screens:steps/strike
+  for (const std::string& a : want) {
+    if (a.rfind("screens", 0) == 0) {
+      screens = true;
+      if (a.size() > 8) { const std::string place = a.substr(8); const size_t cut = place.find('/'); g_screens.insert(place.substr(0, cut)); if (cut != std::string::npos) g_screen_engines.insert(place.substr(cut + 1)); }
+      continue;
+    }
+    const auto it = some.find(a);
+    if (it == some.end()) { std::printf("no test called %s\n", a.c_str()); return 2; }
+    std::printf("%s\n", a.c_str());
+    it->second();
+  }
+  if (screens) { std::printf("screens"); for (const auto& x : g_screens) std::printf(" %s", x.c_str()); std::printf("\n"); test_screens(); }
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

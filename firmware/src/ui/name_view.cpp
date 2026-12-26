@@ -66,8 +66,9 @@ void App::name_delete() {  // engine lock held
 void App::name_model(screen::Model& m) {
   using W = Naming::What;
   const auto& n = name_;
-  const bool project = n.what == W::SaveProject || n.what == W::RenameProject, fresh = n.what == W::SaveProject || n.what == W::SavePreset || n.what == W::SaveMain;
-  m.view = std::string(fresh ? "NAME THE NEW " : "RENAME THE ") + (project ? "PROJECT" : "PRESET");
+  const bool project = n.what == W::SaveProject || n.what == W::RenameProject, fresh = n.what == W::SaveProject || n.what == W::SavePreset || n.what == W::SaveMain || n.what == W::SaveChain;
+  const bool chain = n.what == W::SaveChain || n.what == W::RenameChain;
+  m.view = std::string(fresh ? "NAME THE NEW " : "RENAME THE ") + (project ? "PROJECT" : chain ? "CHAIN" : "PRESET");
   m.device.clear(); m.page.clear(); m.chain.clear(); m.right.clear();
   m.vis = screen::Model::Vis::Name;
   m.items = {n.text};
@@ -130,6 +131,13 @@ void App::name_done() {  // the lock isn't held
     }
     case W::SavePreset: if (there(presets + "/" + name + ".preset")) { taken(); return; } save_preset(name); return;
     case W::SaveMain: if (there(presets + "/" + name + ".main")) { taken(); return; } save_main(name); return;
+    case W::SaveChain: if (there(presets + "/" + name + ".chain")) { taken(); return; } save_chain(name); return;
+    case W::RenameChain:
+      if (!rename_file(".chain")) return;
+      open_chains();
+      for (size_t i = 1; i < list_.items.size(); ++i) if (list_.items[i] == name) list_.index = static_cast<int>(i);
+      hear_chain();
+      break;
     case W::RenamePreset:
       if (!rename_file(".preset")) return;
       modules::Library::get().scan_presets(presets);
@@ -155,6 +163,15 @@ void App::rename_selected() {  // engine lock held
     const std::string id = list_.ids[i] == "=" ? project_ : list_.ids[i];
     if (id == "+" || id == "SD" || id.empty()) return;
     open_name(W::RenameProject, id, id);
+    name_.fresh = false;
+  } else if (chain_locks_) {
+    if (i == 0 || i > own_chains_.size()) { say(i ? "THIS ONE CAME WITH MAGPIE" : "PUSH TO SAVE IT AND NAME IT", 1400); return; }
+    const auto c = own_chains_[i - 1];
+    e_.restore(*preset_was_);
+    e_.track(t_).pattern.locks = chain_locks_->locks;
+    preset_was_.reset();
+    chain_locks_.reset();
+    open_name(W::RenameChain, c.name, c.file);
     name_.fresh = false;
   } else if (list_.mode == ListState::Mode::Presets) {
     if (i >= found_.size() || !found_[i] || !found_[i]->yours) { say("THIS ONE CAME WITH MAGPIE · SHIFT + B3 SAVES YOUR OWN", 1800); return; }

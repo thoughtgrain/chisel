@@ -17,7 +17,7 @@ for f in files:
     parts = text.replace("\r", "").split("\nname ")
     out.append("  " + "\n  ".join(f'R"PRESET({("name " if i else "") + p}\n)PRESET"' for i, p in enumerate(parts)) + ",")
 out.append("};")
-BUILT_IN = ["phasebend.syn", "duckecho.efx"]
+BUILT_IN = ["phasebend.syn", "tonewheel.syn", "duckecho.efx", "rotary.efx"]
 out.append("struct BuiltIn { const char *file, *text; };")
 out.append("inline constexpr BuiltIn kBuiltIn[] = {")
 out += [f'  {{"{n}", R"MODULE({(ROOT / "modules" / n).read_text()})MODULE"}},' for n in BUILT_IN]

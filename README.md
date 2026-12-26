@@ -6,11 +6,28 @@ A sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired
 
 ![MAGPIE on an MPC Sample-style top panel: STRIKE voice page on the monochrome screen, pads lit in Track view](docs/img/magpie-device.png)
 
-I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a sound with up to three effects after it, laid out by the MPC's own printed buttons.
+I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware: four tracks, each a sound with up to four effects after it, laid out by the MPC's own printed buttons.
 
 The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai announced it's opening the MPC Sample to custom firmware, and this repo is a working answer to what that could be.
 
 ## What's new
+
+### v0.8 · December 2026
+
+**New**
+
+- **[TONEWHEEL](docs/20-blue-magpie.md#3-the-organ-that-wasnt-there), an organ:** nine bars, a knock, a click, and valves that growl when you lean. **ROTARY** is the spinning speaker to go with it. Both are text files you can open and change.
+- **[BLUE MAGPIE](docs/20-blue-magpie.md):** a jazz blues made with them, press by press, and on the card to take apart.
+- **[Your own chains](docs/04-navigation.md#effects--knob-fx):** SAVE THIS CHAIN, name it, and it's there on every track and in every project.
+
+**Changed**
+
+- A track can have four effects, up from three.
+- Song parts can be 3, 6, 12 or 24 bars too, so a blues fits.
+
+**Fixed**
+
+- Capturing a solo over twelve bars made it sixteen.
 
 ### v0.7 · December 2026
 

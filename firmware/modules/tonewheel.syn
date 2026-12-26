@@ -1,0 +1,53 @@
+# An organ with spinning wheels: nine plain tones a key, and a bar to pull out for each.
+# How it's built: docs, chapter 20.
+name   TONEWHEEL
+about  Nine bars, a click and a knock
+voices 8
+
+knob   KNOCK  0 to 100    start 60   %
+choice AT     2ND, 3RD    start 3RD
+knob   CLICK  0 to 100    start 35   %
+knob   GROWL  0 to 100    start 25   %
+knob   SCAN   0 to 100    start 40   %
+knob   FADES  60 to 900   start 220  ms
+
+knob   BAR1   0 to 8    start 8    whole
+knob   BAR2   0 to 8    start 8    whole
+knob   BAR3   0 to 8    start 8    whole
+knob   BAR4   0 to 8    start 0    whole
+knob   BAR5   0 to 8    start 0    whole
+knob   BAR6   0 to 8    start 0    whole
+knob   BAR7   0 to 8    start 0    whole
+knob   BAR8   0 to 8    start 0    whole
+knob   BAR9   0 to 8    start 0    whole
+
+# The nine wheels a key turns. The highest ones fold back an octave when they run out
+top    = if(note * 8 > 6000, 0.5, 1)
+low    = sine(note * 0.5) * bar1 + sine(note * 1.5) * bar2 + sine(note) * bar3
+mid    = sine(note * 2) * bar4 + sine(note * 3) * bar5 + sine(note * 4) * bar6
+high   = sine(note * 5 * top) * bar7 + sine(note * 6 * top) * bar8 + sine(note * 8 * top) * bar9
+wheels = (low + mid + high) / 8
+
+# The knock: one more wheel, only at the start of the note
+away   = 0.001 ^ (age * 1000 / fades)
+thud   = sine(note * pick(at, 2, 3)) * away * knock / 100 * (0.5 + hit)
+
+# The click: nine contacts that never close at quite the same moment
+tick   = bandpass(noise(), 2600, 20) * 0.001 ^ (age / 0.012) * click / 100
+
+# The scanner: the sound against a copy that keeps sliding a little early and a little late
+all    = wheels + thud + tick
+slid   = delay(all, 0.0015 + sin(2 * pi * 6.9 * time) * scan * 0.000007)
+sung   = mix(all, slid, scan / 2)
+
+# Leaning is the pedal: louder, and into the valves
+push   = 0.6 + press * 0.7
+hot    = 1 + growl / 100 * 3 * push
+valve  = soft(sung * push * hot * 0.5) / (0.5 + hot * 0.3)
+
+out    = valve * envelope(2, 100, 100, 30)
+
+# On the screen: the wave your bars add up to, and the pedal
+way    = 2 * pi
+picture line (sin(way * x) * bar1 + sin(way * 3 * x) * bar2 + sin(way * 2 * x) * bar3 + sin(way * 4 * x) * bar4 + sin(way * 6 * x) * bar5 + sin(way * 8 * x) * bar6 + sin(way * 10 * x) * bar7 + sin(way * 12 * x) * bar8 + sin(way * 16 * x) * bar9) / 24
+picture bar press

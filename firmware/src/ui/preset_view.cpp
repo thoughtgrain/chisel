@@ -6,6 +6,7 @@
 //
 // TUNING and ROOT stay as they are unless a preset says otherwise: they belong to the song.
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -72,7 +73,7 @@ std::string App::try_module(const std::string& file, const std::string& text) {
     int at = -1;
     for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) at = static_cast<int>(i);
     if (at < 0 && !e_.has_room(t_)) for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->spec().kind != params::DeviceKind::Source) at = static_cast<int>(i);  // full: in place of the last one added
-    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS THREE EFFECTS ALREADY: REMOVE ONE";
+    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS FOUR EFFECTS ALREADY: REMOVE ONE";
     for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) pos_ = static_cast<int>(i);
     view_ = View::Effects;
   }
@@ -242,6 +243,73 @@ void App::keep_preset() {  // engine lock held
   edit_target_ = nullptr;
   preset_was_.reset();
   for (auto& k : knob_) k = Pickup{};
+}
+
+/* ---------------------------------------------------------------- chains of my own */
+
+// MAGPIE/presets/NAME.chain is a line for each effect, and what's set on it under that:
+//
+//   name LATE NIGHT
+//   effect wow
+//   set WOW 20
+//   effect room off
+void App::scan_chains() {
+  own_chains_.clear();
+  for (const auto& f : files::list_dir(files::presets_dir(), ".chain")) {
+    if (f.back() == '/') continue;
+    OwnChain c{caps(f.substr(0, f.rfind('.'))), f, {}, ""};
+    std::istringstream in(files::load_text(files::presets_dir() + "/" + f));
+    std::string line, key;
+    const params::DeviceSpec* spec = nullptr;
+    while (std::getline(in, line)) {
+      while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+      std::istringstream l(line);
+      if (!(l >> key) || key[0] == '#') continue;
+      std::string rest;
+      std::getline(l >> std::ws, rest);
+      if (key == "name" && !rest.empty()) c.name = caps(rest).substr(0, 16);
+      if (key == "effect") {
+        std::istringstream r(rest);
+        std::string id, off;
+        r >> id >> off;
+        for (char& ch : id) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        spec = params::find(id);
+        const bool twice = std::any_of(c.fx.begin(), c.fx.end(), [&](const auto& d) { return d.id == id; });
+        if (!spec || spec->kind == params::DeviceKind::Source) { spec = nullptr; if (c.missing.empty()) c.missing = caps(id).substr(0, 12); continue; }
+        if (twice) { spec = nullptr; continue; }  // one of each on a track
+        engine::SceneDevice d;
+        d.id = spec->id;
+        d.bypass = off == "off";
+        d.s = as_new(d.id);
+        c.fx.push_back(std::move(d));
+      }
+      if (key == "set" && spec) {
+        const auto cut = rest.find_last_of(' ');
+        if (cut == std::string::npos) continue;
+        const int i = params::param_index(*spec, caps(rest.substr(0, cut)));
+        if (i < 0) continue;
+        if (const float n = position(spec->params[i], caps(rest.substr(cut + 1))); n >= 0) c.fx.back().s.v[static_cast<size_t>(i)] = std::clamp(n, 0.0f, 1.0f);
+      }
+    }
+    if (!c.fx.empty() || !c.missing.empty()) own_chains_.push_back(std::move(c));
+  }
+}
+
+void App::save_chain(const std::string& name) {  // engine lock held
+  auto& tr = e_.track(t_);
+  std::ostringstream o;
+  o << "# Effects saved together on the unit.\nname " << name << "\n";
+  for (size_t i = 1; i < tr.lane.size(); ++i) {
+    auto& d = *tr.lane[i];
+    const auto& spec = d.spec();
+    if (spec.kind == params::DeviceKind::Source) continue;  // the second sound
+    o << "effect " << d.id() << (tr.bypass[i] ? " off" : "") << "\n";
+    for (int k = 0; k < spec.count; ++k) o << "set " << spec.params[k].label << " " << written(spec.params[k], d.get(k)) << "\n";
+  }
+  const bool ok = files::save_text(files::presets_dir() + "/" + name + ".chain", o.str());
+  list_ = ListState{};
+  land_on_effects();
+  say(ok ? "SAVED " + name + " · IT'S IN CHAINS ON EVERY TRACK" : "CAN'T WRITE TO THE CARD", 2200);
 }
 
 void App::save_preset(const std::string& name) {  // engine lock held

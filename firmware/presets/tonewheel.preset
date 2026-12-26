@@ -1,0 +1,242 @@
+# TONEWHEEL: ways to pull the bars out. The nine numbers players write down are BAR1 to BAR9.
+from TONEWHEEL.SYN
+
+name JAZZ TRIO
+is KEYS
+# 88 8000 000
+set KNOCK 70
+set AT 3RD
+set CLICK 35
+set GROWL 20
+set SCAN 40
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 0
+
+name FUNKY
+is KEYS
+# 88 8600 000
+set KNOCK 55
+set AT 2ND
+set CLICK 55
+set GROWL 45
+set SCAN 25
+set FADES 180
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 6
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 0
+
+name SOUL STEW
+is KEYS
+# 86 8800 004
+set KNOCK 40
+set AT 3RD
+set CLICK 45
+set GROWL 60
+set SCAN 30
+set FADES 200
+set BAR1 8
+set BAR2 6
+set BAR3 8
+set BAR4 8
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 4
+set LEVEL -1
+
+name SUNDAY
+is KEYS
+# 88 8888 888
+set KNOCK 0
+set AT 3RD
+set CLICK 20
+set GROWL 35
+set SCAN 45
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 8
+set BAR5 8
+set BAR6 8
+set BAR7 8
+set BAR8 8
+set BAR9 8
+set LEVEL -3
+
+name AMEN
+is KEYS
+# 86 8600 568
+set KNOCK 0
+set AT 3RD
+set CLICK 20
+set GROWL 20
+set SCAN 60
+set FADES 220
+set BAR1 8
+set BAR2 6
+set BAR3 8
+set BAR4 6
+set BAR5 0
+set BAR6 0
+set BAR7 5
+set BAR8 6
+set BAR9 8
+set LEVEL -2
+
+name SHOUT
+is KEYS
+# 88 8000 008
+set KNOCK 45
+set AT 3RD
+set CLICK 50
+set GROWL 65
+set SCAN 20
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 8
+set LEVEL -1
+
+name BALLAD
+is KEYS
+# 00 8400 000
+set KNOCK 0
+set AT 2ND
+set CLICK 10
+set GROWL 10
+set SCAN 75
+set FADES 300
+set BAR1 0
+set BAR2 0
+set BAR3 8
+set BAR4 4
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 3
+
+name WHISTLE
+is KEYS
+# 80 0000 568
+set KNOCK 0
+set AT 2ND
+set CLICK 15
+set GROWL 5
+set SCAN 50
+set FADES 220
+set BAR1 8
+set BAR2 0
+set BAR3 0
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 5
+set BAR8 6
+set BAR9 8
+set LEVEL 0
+
+name SEASIDE
+is KEYS
+# 60 0808 006
+set KNOCK 0
+set AT 2ND
+set CLICK 10
+set GROWL 10
+set SCAN 95
+set FADES 220
+set BAR1 6
+set BAR2 0
+set BAR3 0
+set BAR4 8
+set BAR5 0
+set BAR6 8
+set BAR7 0
+set BAR8 0
+set BAR9 6
+set LEVEL 0
+
+name BURNT VALVES
+is KEYS
+# 88 8400 000
+set KNOCK 30
+set AT 3RD
+set CLICK 60
+set GROWL 100
+set SCAN 30
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 4
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL -1
+
+name NIGHT SHIFT
+is KEYS
+# 83 8000 000
+set KNOCK 50
+set AT 2ND
+set CLICK 20
+set GROWL 15
+set SCAN 65
+set FADES 420
+set BAR1 8
+set BAR2 3
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 1
+
+name LEFT HAND
+is BASS
+# 84 8000 000
+set KNOCK 15
+set AT 2ND
+set CLICK 30
+set GROWL 30
+set SCAN 0
+set FADES 160
+set BAR1 8
+set BAR2 4
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 1

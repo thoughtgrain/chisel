@@ -10,7 +10,7 @@
 #
 # The device build uses zig as a cross-compiler only: the code is plain C++20.
 
-VERSION   := 0.7
+VERSION   := 0.8
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
@@ -24,9 +24,17 @@ HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
 .PHONY: test check ready walk sim guide journey touch tour device package fonts params clean web web-check
 
-build/host/magpie-tests: $(SRC) tests/test_main.cpp $(HDRS)
+# a file at a time, so `make -j` can build them side by side
+build/host/dbg/%.o: %.cpp $(HDRS)
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) $(HOST_DBG) $(SRC) tests/test_main.cpp -o $@ -lpthread
+	$(CXX) $(CXXFLAGS) $(HOST_DBG) -c $< -o $@
+
+build/host/magpie-tests: $(SRC:%.cpp=build/host/dbg/%.o) build/host/dbg/tests/test_main.o
+	$(CXX) $(HOST_DBG) $^ -o $@ -lpthread
+
+build/host/opt/%.o: %.cpp $(HDRS)
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -O2 -c $< -o $@
 
 build/host/magpie-sim: $(SRC) sim/sim_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -40,17 +48,16 @@ SINCE ?= HEAD
 check: build/host/magpie-tests build/host/magpie-walk
 	@set -e; plan="$(if $(ONLY),$(ONLY) |,$$(python3 tests/changed.py --since $(SINCE)))"; t="$${plan%%|*}"; w="$${plan#*|}"; \
 	echo "tests: $${t:-none}"; echo "random sessions: $${w:-none}"; \
-	case "$$t" in ALL*) ./build/host/magpie-tests ;; *[a-z]*) ./build/host/magpie-tests $$t ;; esac; \
+	case "$$t" in ALL*) python3 tests/run.py build/host/magpie-tests ;; *[a-z]*) python3 tests/run.py build/host/magpie-tests $$t ;; esac; \
 	for id in $$w; do for how in shaky hands; do ./build/host/magpie-walk $$id 20000 $$how 2>/dev/null; done; done
 
 # everything
 test: build/host/magpie-tests
-	./build/host/magpie-tests
+	python3 tests/run.py build/host/magpie-tests
 
 # long random sessions on every engine: the screen may only move for a reason, and nothing may crash
-build/host/magpie-walk: $(SRC) tests/walk.cpp $(HDRS)
-	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -O2 $(SRC) tests/walk.cpp -o $@ -lpthread
+build/host/magpie-walk: $(SRC:%.cpp=build/host/opt/%.o) build/host/opt/tests/walk.o
+	$(CXX) $^ -o $@ -lpthread
 
 # everything GitHub runs before a release, so it's found here and not there
 ready: test walk package web-check
@@ -58,7 +65,7 @@ ready: test walk package web-check
 	@echo "v$(VERSION) is ready"
 
 walk: build/host/magpie-walk
-	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/magpie-walk $$id 30000 hands 2>/dev/null && ./build/host/magpie-walk $$id 30000 shaky 2>/dev/null && ./build/host/magpie-walk $$id 30000 2>/dev/null || exit 1; done
+	python3 tests/run.py --walk build/host/magpie-walk
 
 sim: build/host/magpie-sim
 	./build/host/magpie-sim build/sim
@@ -69,7 +76,7 @@ guide: build/host/magpie-sim
 	python3 ../tools/guide_images.py build/guide ../docs/img
 
 # a whole song, played through the panel: the screens and audio in docs/16-a-whole-track.md (needs ffmpeg)
-build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc $(HDRS)
+build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc sim/blues_script.inc $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
 
@@ -79,6 +86,7 @@ journey: build/host/magpie-journey
 	rm -rf build/kit && ./build/host/magpie-journey build/kit kit
 	rm -rf build/cut && ./build/host/magpie-journey build/cut slicers
 	rm -rf build/techno && ./build/host/magpie-journey build/techno techno
+	rm -rf build/blues && ./build/host/magpie-journey build/blues blues
 	python3 ../tools/journey_media.py build/journey build/files ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts

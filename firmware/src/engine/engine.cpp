@@ -971,6 +971,11 @@ void Engine::end_take(int t) {
   while (bars < played) bars *= 2;
   for (const auto& row : pat.rows) for (int s = 0; s < kSteps; ++s) if (row[static_cast<size_t>(s)].on) last = std::max(last, s);
   while (bars * bar <= last) bars *= 2;
+  // Over a form that isn't 4, 8 or 16 bars, a blues for one, the take is as long as the form
+  double form = 0;
+  for (int o = 0; o < kTracks; ++o) if (o != t && has_steps(tracks_[static_cast<size_t>(o)])) { const auto& p = tracks_[static_cast<size_t>(o)].pattern; form = std::max(form, static_cast<double>(p.length) * static_cast<double>(p.step_beats())); }
+  const double form_bars = form / 4;
+  if (form_bars < bars && form_bars > bars / 2 && form_bars >= played && form_bars * bar > last && std::fabs(form_bars - std::round(form_bars)) < 1e-6) bars = static_cast<int>(std::lround(form_bars));
   pat.length = std::min(bars * bar, kSteps / bar * bar);
 }
 

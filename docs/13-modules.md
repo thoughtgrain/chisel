@@ -4,7 +4,7 @@ A synth or an effect in MAGPIE can be a text file. Drop `something.syn` or `some
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
-Two of these files are built into MAGPIE, so you can play them and then read how they work: **[PHASE BEND](17-phase-bend.md)**, a synth, and **[DUCK ECHO](18-duck-echo.md)**, an effect.
+Four of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)** and **[TONEWHEEL](20-blue-magpie.md#3-the-organ-that-wasnt-there)**, an organ, and the effects **[DUCK ECHO](18-duck-echo.md)** and **[ROTARY](20-blue-magpie.md#the-speaker-that-goes-round)**, a spinning speaker.
 
 ## Why text files
 
