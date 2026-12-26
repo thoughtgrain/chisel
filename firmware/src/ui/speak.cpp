@@ -8,14 +8,20 @@ namespace magpie {
 std::string in_words(const std::string& s) {
   static constexpr struct { const char* from; const char* to; } kWords[] = {
       {"PAGE −", "page back"}, {"PAGE +", "page on"}, {"OCT −", "octave down"}, {"OCT +", "octave up"}, {"+ ADD", "add"}, {"+ NEXT", "next"},
-      {" BD", " bass drum"}, {" HH C", " closed hat"}, {" HH O", " open hat"}, {" SD", " snare drum"}, {"STRTCH", "stretch"}, {"TRANSNT", "transient"}, {"FORMNT", "formant"}, {"VIBRTO", "vibrato"}, {"NATURL", "natural"},
+      {"SD CARD", "S D card"}, {"STRTCH", "stretch"}, {"TRANSNT", "transient"}, {"FORMNT", "formant"}, {"VIBRTO", "vibrato"}, {"NATURL", "natural"},
       {"PYTHAG", "pythagorean"}, {"SLNDRO", "slendro"}, {"HARM16", "harmonic 16"}, {"XFADE", "crossfade"}, {"APX", "A P X"}, {"RESO ", "resonance "}, {"COWBEL", "cowbell"}, {"KEYTRK", "key tracking"},
       {"△", " triangle "}, {"□", " square "}, {"⬡", " hexagon "}, {"○", " circle "}, {"−/+", " minus or plus "}, {"−", " minus "}, {" · ", ", "}, {"·", ", "}, {"→", " to "}, {"›", ", "}, {"—", " none "},
       {"×", " times "}, {"÷", " divided by "}, {"♯", " sharp "}, {"…", "..."}, {"S+", "shift and "},
       {"DSP ", "D S P "}, {"MIDI", "midi"}, {"FX", "F X"}, {"2ND", "second sound"}, {"EDO", "E D O"}, {"12-TET", "12 T E T"}, {"SMP REC", "sample record"}};
+  // The drums, only as whole words: a value can be nothing but "BD".
+  static constexpr struct { const char* from; const char* to; } kDrums[] = {{"BD", "kick"}, {"SD", "snare"}, {"HH C", "closed hat"}, {"HH O", "open hat"}, {"PERC", "percussion"}};
+  const auto letter = [&](size_t i) { return i < s.size() && std::isalnum(static_cast<unsigned char>(s[i])); };
   std::string out;
   for (size_t i = 0; i < s.size();) {
     bool hit = false;
+    if (s.compare(i, 7, "SD CARD") != 0 && !(i > 0 && letter(i - 1)))
+      for (const auto& w : kDrums) if (const std::string_view f = w.from; s.compare(i, f.size(), f) == 0 && !letter(i + f.size())) { out += w.to; i += f.size(); hit = true; break; }
+    if (hit) continue;
     for (const auto& w : kWords) {
       const std::string_view f = w.from;
       if (s.compare(i, f.size(), f) == 0) { out += w.to; i += f.size(); hit = true; break; }
@@ -61,8 +67,11 @@ std::string page_text(const std::string& p) {
   const auto slash = p.find('/');
   return slash == std::string::npos ? "" : "page " + p.substr(0, slash) + " of " + p.substr(slash + 1);
 }
+bool on_steps(const screen::Model& m) { return !list_like(m) && m.vis != screen::Model::Vis::Help && (m.view == "ALL STEPS" || m.view.rfind("STEP ", 0) == 0); }
 std::string place(const screen::Model& m) {
   const bool list = m.vis == screen::Model::Vis::List || m.vis == screen::Model::Vis::Song || m.vis == screen::Model::Vis::Name;
+  // Holding a step, or tapping one, retitles the screen without leaving it. It's still the steps.
+  if (on_steps(m)) return std::to_string(m.track) + "|STEPS|" + m.page + "|" + std::to_string(m.b_on);
   return std::to_string(m.track) + "|" + m.view + "|" + m.device + "|" + (list ? "list" : m.page) + "|" + (m.vis == screen::Model::Vis::Help ? "help" : "");
 }
 }  // namespace
@@ -105,7 +114,8 @@ std::string Speaker::next(const screen::Model& m, const std::string& extra, bool
     wait = false;  // a new place: said at once, over whatever was being said
   } else if (playing != playing_) say = playing ? "playing" : "stopped";
   else if (line != line_) say = line;
-  else if (extra != extra_) say = extra;
+  else if (extra != extra_) { say = extra; about_step_ = on_steps(m); }
+  else if (about_step_ && !waiting_.empty()) {}  // "step 5, on" is what I did: the settings that came along with it aren't
   else if (!m.overlay.empty() && m.overlay != overlay_) say = in_words(m.overlay);
   else if (cells != cells_ && since_input < 1500) {
     for (size_t i = 0; i < cells.size() && i < cells_.size(); ++i) if (cells[i] != cells_[i] && !cells[i].empty()) say += (say.empty() ? "" : ", ") + cells[i];
@@ -113,10 +123,10 @@ std::string Speaker::next(const screen::Model& m, const std::string& extra, bool
   playing_ = playing; where_ = at; line_ = line; extra_ = extra; overlay_ = m.overlay; cells_ = std::move(cells);
   if (!say.empty()) {
     waiting_ = say; since_ = now;
-    if (!wait) { waiting_.clear(); return say; }
+    if (!wait) { waiting_.clear(); about_step_ = false; return say; }
     return "";
   }
-  if (!waiting_.empty() && now - since_ >= 220) { say.swap(waiting_); return say; }  // a knob or the encoder has come to rest
+  if (!waiting_.empty() && now - since_ >= 220) { say.swap(waiting_); about_step_ = false; return say; }  // a knob or the encoder has come to rest
   return "";
 }
 
