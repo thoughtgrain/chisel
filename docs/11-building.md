@@ -1,10 +1,44 @@
 # 11 · Building it
 
-Up to v0.4 this spec was a design on paper. As of late 2026, the box is understood well enough that MAGPIE can actually be built and run on a real unit, without flashing anything. It runs on one now. This chapter covers what the hardware really is, how MAGPIE runs on it, how it gets onto a unit, and what order to build it in.
+The first part of this page is for putting MAGPIE on your MPC Sample. The rest is for anyone who wants to know how the unit works, or to work on MAGPIE.
 
-Each fact is marked with how solid it is. "Verified" means tested on hardware by someone, usually on one or two units. Nothing here is official unless it says so. The [sources](#sources) are at the end.
+> **Read this first.** This is unofficial, and it's at your own risk. MAGPIE runs from memory and doesn't write to the unit's own storage, and switching off and on brings Akai's software back. Still, back up your projects first. A program with this much access can damage a unit, and it can void the warranty. Never flash firmware from a stranger.
 
-> **Read this first.** Everything in this chapter is unofficial. The safe path never writes to flash, and a reboot returns the unit to stock, but a root shell can still damage the device and can void the warranty. Back up projects first, never flash firmware from strangers, and never redistribute Akai's binaries.
+## How it gets onto a unit
+
+You need an MPC Sample, a microSD card, and [the zip from the latest release](https://github.com/thoughtgrain/magpie/releases/latest). These steps are for Akai's firmware 1.4.
+
+1. **Unzip it onto the card.** Copy `autorun.sh`, the `autorun` folder and the `MAGPIE` folder to the top of the card, not inside another folder. Put the card in the unit and switch on.
+2. **Turn on Developer Mode.** This is Akai's own setting. Hold SHIFT (left side, just above the slider) and press pad 8 (second row from the bottom, right end) for MIDI Config. Scroll to the bottom, to Dev Enhancements (Beta). Press B3, the right button above the screen, for OK, and confirm.
+3. **Switch off and on again.** Akai's software starts, and asks if you'd like to run the autorun script. Choose Yes. MAGPIE starts a few seconds later.
+
+It asks each time you switch on, and No gives you Akai's software as usual. **To leave MAGPIE,** hold SHIFT and STOP for a second. STOP is to the left of PLAY, along the bottom right.
+
+Your own samples go in `MAGPIE/samples` on the card.
+
+**On firmware 1.3,** the same card works, and the unit asks in the same way. No Developer Mode is needed. **With [SampleBoot](https://github.com/pxcm/SampleBoot),** put the `autorun` folder in `autorun/mods/` and rename it `MAGPIE`, and it's in the boot menu.
+
+### What it does to the unit
+
+It starts a program and nothing more. Akai's software looks for `autorun.sh` on the card and runs it. MAGPIE's launcher copies MAGPIE into memory, waits for Akai's app to finish starting, stops it, and runs MAGPIE. When MAGPIE ends, or crashes, the launcher starts Akai's app again.
+
+It never writes to the unit's own system. That part is signed, and a change to it would stop the unit from starting.
+
+### From CHISEL
+
+MAGPIE was called CHISEL until December 2026. To move a card over, copy the new `autorun.sh`, `autorun` folder and `MAGPIE` folder to the top of it, replacing the old `autorun`, and **leave the `CHISEL` folder where it is**.
+
+The first start copies everything in `CHISEL` into `MAGPIE`: projects, samples, presets, synths, tunings, wavetables and settings. It says how far it's got, and it can take a while with a lot of samples. It copies, not moves, so nothing's lost if the power goes halfway, and it never replaces something that's already in `MAGPIE`. If the card's too full it says so and leaves everything alone.
+
+Projects open as they were, and the ones that point at a sample in `CHISEL` find the copy. Once they do, the `CHISEL` folder can be deleted. `MAGPIE/from-chisel.txt` is there to say the copy's done.
+
+With SampleBoot, the new one is a second entry in `autorun/mods/`, and the old CHISEL folder in there can go.
+
+MAGPIE doesn't patch Akai's app, so it shouldn't care much which firmware is installed. One SD zip targets both 1.3.0.12 and 1.4.0.8; the autorun entry points differ, and the package carries both.
+
+## For developers
+
+Everything from here on is about the machine and how MAGPIE is built. Each fact says how solid it is. "Verified" means someone has tested it on hardware, usually on one or two units. The [sources](#sources) are at the end.
 
 ## The hardware, for real
 
@@ -98,29 +132,9 @@ The parts that matter for the design:
 
 For drawing, [mpc-ui-toolkit](https://github.com/garrettjwilke/mpc-ui-toolkit) is CC0, so its DRM and drawing code can be vendored outright. MAGPIE's own look (the palette, the inverted rows, the 11 and 18 px fonts) sits on top of it.
 
-## How it gets onto a unit
+## How to develop on a unit
 
-From the community's risk ladder, MAGPIE stays at **tier 4: a custom app running from RAM**. It never goes near tier 6 (persistent flash changes), which is blocked by firmware signing anyway.
-
-| Stage | How | Why |
-| --- | --- | --- |
-| Developing | SSH over USB: on firmware 1.4, Akai's own **Developer Mode** (MIDI Config → Dev Enhancements); on 1.3, the community [root SSH](https://github.com/orrpunk-art/mpc-sample-root-ssh) package. Copy the binary to `/run`, then start it with `systemd-run`, which stops the stock app first and **always restarts it** on exit, crash or a time limit | A bad build costs a few seconds, never a brick |
-| Players, firmware 1.4 | Developer Mode and the card: the stock app looks for `autorun.sh` at the root of the card, asks once per boot, and on Yes runs it through systemd. MAGPIE's launcher waits for the stock app to finish starting, stops it, runs MAGPIE from RAM and starts it again on exit. [EPICYCLE](https://github.com/tubedigga/EPICYCLE) runs this way on 1.4 | Only Akai's own Developer Mode, no third-party code on the unit. Saying No at the prompt, or a card without the file, boots stock |
-| Players, firmware 1.3 | The unit runs `autorun/autorun.sh` when `autorun/autorun.check` matches it, and asks first (`autorun.json`) | The same card works on both |
-| Players, either | A [SampleBoot](https://github.com/pxcm/SampleBoot) entry: the `autorun` folder goes into `autorun/mods/` as `MAGPIE` | One card holds stock and MAGPIE side by side, in a boot menu |
-| Never | Writing to the root filesystem or the factory partition | Signed and dm-verity protected. Any write breaks boot |
-
-### From CHISEL
-
-MAGPIE was called CHISEL until December 2026. To move a card over, copy the new `autorun.sh`, `autorun` folder and `MAGPIE` folder to the top of it, replacing the old `autorun`, and **leave the `CHISEL` folder where it is**.
-
-The first start copies everything in `CHISEL` into `MAGPIE`: projects, samples, presets, synths, tunings, wavetables and settings. It says how far it's got, and it can take a while with a lot of samples. It copies, not moves, so nothing's lost if the power goes halfway, and it never replaces something that's already in `MAGPIE`. If the card's too full it says so and leaves everything alone.
-
-Projects open as they were, and the ones that point at a sample in `CHISEL` find the copy. Once they do, the `CHISEL` folder can be deleted. `MAGPIE/from-chisel.txt` is there to say the copy's done.
-
-With SampleBoot, the new one is a second entry in `autorun/mods/`, and the old CHISEL folder in there can go.
-
-MAGPIE doesn't patch Akai's app, so it shouldn't care much which firmware is installed. One SD zip targets both 1.3.0.12 and 1.4.0.8; the autorun entry points differ, and the package carries both.
+Work over SSH through the USB cable. On 1.4 that's Developer Mode, and on 1.3 it's the community [root SSH](https://github.com/orrpunk-art/mpc-sample-root-ssh) package. Copy the binary to `/run`, and start it with `systemd-run`, which stops Akai's app first and always starts it again, on exit, on a crash or after a time limit. A bad build costs a few seconds. The commands are in [`firmware/README.md`](../firmware/README.md). [EPICYCLE](https://github.com/tubedigga/EPICYCLE) showed that this way of starting works on 1.4.
 
 ## How to develop without a unit in hand
 

@@ -43,7 +43,7 @@ function slugOf(file) {
 }
 
 // No highlighter knows MAGPIE's own language, so its files are shown as plain text.
-const plainModules = (md) => md.replace(/^```(syn|efx)$/gm, '```text');
+const plainModules = (md) => md.replace(/^```(syn|efx|drm)$/gm, '```text');
 
 function rewriteLinks(md) {
   // Leave absolute URLs, in-page anchors and mailto alone.

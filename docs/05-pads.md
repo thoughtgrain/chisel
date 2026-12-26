@@ -1,21 +1,35 @@
 # 05 · Pads
 
-Grids list the **top row first** (pads 13–16), the way you see the hardware. Pad 1 is bottom-left.
+What the sixteen pads do on each screen, and what their lights mean.
 
-## Pad lighting
+**Finding a pad.** Pad 1 is the bottom left corner, closest to you. They count to the right and then up a row: 1 to 4 along the bottom, 5 to 8, 9 to 12, and 13 to 16 along the top.
 
-Track colors follow the S-4's action shapes: △ blue `#56B4E9`, □ yellow `#F0E442`, ⬡ green `#009E73`, ○ reddish purple `#CC79A7`. They're Okabe-Ito colors, so they stay distinct for color-blind players.
+The tables here have the top row first, the way it looks in front of you.
 
-**Red means recording, and nothing else.** No track or state uses red, so a red light or red text always means something is being recorded: SEQ RECORD armed, a LOOPER or STREAM recording, or the main output being captured. Track ○ was vermillion before red got that job; it's reddish purple now, still from the Okabe-Ito set.
+**You don't need the pads for any of this.** The ENCODER and the buttons reach it all too ([Navigation](04-navigation.md)).
 
-| Look | Meaning |
+## What the lights mean
+
+**Brightness says what a pad is doing. Color only says whose it is.**
+
+| Light | Meaning |
 | --- | --- |
-| **Full** | Selected, held or playing |
-| **Mid** | In use, or somewhere to find your place from (the root of a scale) |
-| **Low** | There, but off, empty or not in use |
-| **White** | Not part of the track: a place to add something |
+| **Bright** | Selected, held or playing |
+| **Medium** | In use, or a landmark, like the first note of a scale |
+| **Dim** | There, but off or empty |
+| **White** | Not part of the track, like a place to add something |
+| **Red** | Being recorded. Nothing else is ever red |
 
-State is carried by brightness, never by hue alone.
+Each track has a color, and a shape on the screen that says the same thing:
+
+| Track | Shape | Color |
+| --- | --- | --- |
+| 1 | △ triangle | Blue, `#56B4E9` |
+| 2 | □ square | Yellow, `#F0E442` |
+| 3 | ⬡ hexagon | Green, `#009E73` |
+| 4 | ○ circle | Reddish purple, `#CC79A7` |
+
+They're from the Okabe-Ito set, which was chosen to stay distinct for most kinds of color blindness. The shapes are the Torso S-4's.
 
 ## SOUND · SAMPLE
 
@@ -23,95 +37,108 @@ The pads play the track.
 
 | Engine | The pads |
 | --- | --- |
-| STRIKE | 1–8 the voices, 9–16 the same voices accented |
-| LATTICE, WAVETABLE, SWARM, and synths from files | Degrees of the tuning, ROOT on pad 1. Every root is mid |
-| SAMPLER | A minor scale, or the one picked in 16 LEVELS; with CHOP, slices |
+| STRIKE | Bottom two rows: eight drums. Top two rows: the same eight, hit harder |
+| LATTICE, WAVETABLE, SWARM, and synths from files | Notes, going up from pad 1 |
+| SAMPLER | Notes in a minor scale, or the one you chose in 16 LEVELS. Slices, with CHOP |
 | STRETCH | Slices, with CHOP |
-| SLICER | The pieces in order, every fourth one mid. A dark pad has no piece |
-| SHUFFLE | Hold one to stick on that piece, lean to stutter faster |
-| MOSAIC | Dark to bright, or however SORT says |
+| SLICER | The pieces in order. A dark pad has no piece |
+| SHUFFLE | Hold one to stay on that piece, and lean to stutter faster |
+| MOSAIC | The pieces, from dark-sounding to bright |
 | CRUMBS | The pieces in order. Hold one, and lean to scatter it |
-| STREAM, LOOPER | 16 slices, each a jump of the playhead |
-| EMPTY | All white: any of them picks a sound |
+| STREAM, LOOPER | Sixteen places in the loop to jump to |
+| An empty track | Any pad opens the list of sounds |
 
 ## EFFECTS · KNOB FX
 
-The pads play the track, exactly as on SOUND. While KNOB FX is held they're the chain:
+The pads keep playing the track, so you hear what you change. **Hold KNOB FX** and they become the chain:
 
-| | Col 1 | Col 2 | Col 3 | Col 4 |
+| | Column 1 | Column 2 | Column 3 | Column 4 |
 | --- | --- | --- | --- | --- |
-| **13–16** | Modulator △ | Modulator □ | Modulator ⬡ | Modulator ○ |
-| **9–12** | Slot 9 | Slot 10 | Slot 11 | Slot 12 |
-| **5–8** | Slot 5 | Slot 6 | Slot 7 | Slot 8 |
-| **1–4** | The engine | Slot 2 | Slot 3 | Slot 4 |
+| **Top row, 13 to 16** | Modulator △ | Modulator □ | Modulator ⬡ | Modulator ○ |
+| **Bottom rows, from pad 1** | The engine | First effect | Second effect | and so on |
 
-Tap a slot to select it, or the white pad after the last one to add an effect. Hold one and tap another to move it there. ERASE + pad removes it. Four is the most. Tap a modulator to edit it; hold it and turn a knob to map it. While a SEQ modulator's STEPS are open, pads 1–12 are its values, and how hard you hit sets each one.
+- **Tap** one to go to it. The white pad after the last one adds another.
+- **Hold one and tap another** to move it there.
+- **Hold ERASE and tap** to remove it.
+- **Hold a modulator and turn a knob** to tie them together.
+
+When a SEQ modulator's steps are open, pads 1 to 12 are its values, and a harder hit is a higher one.
 
 ## PERFORM · PAD FX
 
-| | Col 1 | Col 2 | Col 3 | Col 4 |
+The bottom three rows are twelve effects. Press harder for more. B3 changes which twelve. In CLASSIC, they're:
+
+| | Column 1 | Column 2 | Column 3 | Column 4 |
 | --- | --- | --- | --- | --- |
-| **13–16** | Action △ | Action □ | Action ⬡ | Action ○ |
-| **9–12** | Effect 9 | Effect 10 | Effect 11 | Effect 12 |
-| **5–8** | Effect 5 | Effect 6 | Effect 7 | Effect 8 |
-| **1–4** | Effect 1 | Effect 2 | Effect 3 | Effect 4 |
+| **9 to 12** | Scatter | More feedback | Crush | Reverb |
+| **5 to 8** | Delay | Feedback | Spray | Ringing |
+| **1 to 4, bottom row** | Grains | Pitch | Resonator | Drive |
 
-Press harder for more. What they are is up to the set, which B3 picks. CLASSIC, for one, is grains, pitch, resonator, drive; delay, feedback, spray, ringing; scatter, more feedback, crush, reverb. The actions are the engine's own:
+The top row is things the engine can do:
 
-| Engine | △ | □ | ⬡ | ○ |
+| Engine | 13 | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- |
 | STREAM | LOAD | FREEZE | REVERSE | RECORD |
 | LOOPER | LOAD | REVERSE | MONITOR | REC / OVERDUB |
-| SAMPLER | LOAD | LOOP MODE | — | TRIG |
+| SAMPLER | LOAD | LOOP MODE | | TRIG |
 | STRETCH | LOAD | FREEZE | REVERSE | TRIG |
 | STRIKE | DRUM | STEP | FILL | TRIG |
 | LATTICE | MODEL | TUNING | HOLD | TRIG |
 | WAVETABLE, SWARM | TABLE | TUNING | HOLD | TRIG |
 
-With SHIFT + PAD FX, **Flex Beat**: pads 1–4 repeat 1/4, 1/8, 1/16 and 1/32, then reverse, half speed, tape stop and gate on 5–8.
-
-## SCENES · SEQ
-
-Pads 1–16 are the scenes of this bank, and PAD BANK A–H has eight of them, so bank C pad 1 is scene 33. Full is playing, mid is stored or cued, low is empty. ERASE + pad clears one. From any other screen, hold SEQ and the pads are these.
-
-## MIX · MUTE
-
-| | Track 1 | Track 2 | Track 3 | Track 4 |
-| --- | --- | --- | --- | --- |
-| **9–12** | Hear the input | Hear the input | Hear the input | Hear the input |
-| **5–8** | Solo | Solo | Solo | Solo |
-| **1–4** | Mute | Mute | Mute | Mute |
-
-## RECORD · SAMPLE RECORD
-
-Pads 1–4 start and stop recording into that track.
-
-## 16 LEVELS
-
-The pads go up the [scale](04-navigation.md#scales) picked on K2, with the root lit full. LYDIAN from F, for example, puts F on pads 1, 8 and 15. With CHROMATIC they're every degree of the tuning. LATTICE in 19-EDO, root C (degree 0 at pad 1):
-
-| | Col 1 | Col 2 | Col 3 | Col 4 |
-| --- | --- | --- | --- | --- |
-| **13–16** | 12 | 13 | 14 | 15 |
-| **9–12** | 8 | 9 | 10 | 11 |
-| **5–8** | 4 | 5 | 6 | 7 |
-| **1–4** | **0** | 1 | 2 | 3 |
-
-Degrees that land on a period (0, 19, 38…) light full. STRIKE uses pads 1–8 for voices and 9–16 for the same voices accented.
-
-On LOOPER and STREAM the pads are where the loop is: pad 8 (or 16, for VELOCITY) is mid, as it was before, and the one it's on now is full.
+**With SHIFT and PAD FX** it's Flex Beat, for the whole mix. The bottom row repeats: quarter, eighth, sixteenth, thirty-second. The row above is reverse, half speed, tape stop and gate.
 
 ## STEPS · SEQ
 
-Pads 1–16 are the 16 steps on the current page, read left to right, bottom to top like the pad numbers. −/+ show the 16 before or after (up to 128).
+Each pad is a step. Pad 1 is the first, and they read left to right, then up. The − and + buttons, under the ENCODER, go to the sixteen before or after.
 
 | Pad | The step |
 | --- | --- |
-| Dark | Empty, or past the end |
-| Track color, full | Plays |
-| Track color, low | A longer note is still sounding |
-| White, low | Another drum plays here, or only a setting changes |
-| White, full | Held or picked, or the one playing. Mid when what's playing there is nothing |
+| Dark | Empty |
+| The track's color, bright | Plays |
+| The track's color, dim | The middle of a longer note |
+| White, dim | Another drum plays here, or only a setting changes |
+| White, bright | Playing now, or the one you're holding |
 | Red | Being recorded |
 
-Tap to add or take away. Hold one and turn a knob to change only that step; hold one and tap a later one, and its note lasts until there. With SAMPLE held, or SEQ RECORD on, the pads play the sound instead, and light as they do on SOUND. In **STEP EDIT** and **VALUES** a pad picks a step, and plays it when the sequencer is stopped. On the GEN page the pads still hold steps: hold one and turn a knob to lock a GEN setting on it. On STREAM and LOOPER the pads stay dark: they take no steps.
+- **Tap** to add a step or take it away.
+- **Hold one and turn a knob** to change only that step.
+- **Hold one and tap a later one** to make its note last until there.
+- **Hold SAMPLE**, or turn SEQ RECORD on, and the pads play your sound instead.
+
+In STEP EDIT and VALUES, a pad only picks a step. STREAM and LOOPER have no steps, so the pads stay dark.
+
+## SCENES · SEQ, SEQ
+
+The sixteen pads are the scenes in this bank. Bright is playing, medium is stored or waiting, and dim is empty. PAD BANK goes to the next bank, and there are eight.
+
+From any other screen, hold SEQ and the pads are the scenes until you let go.
+
+## MIX · MUTE
+
+One column for each track, from left to right.
+
+| | Track 1 | Track 2 | Track 3 | Track 4 |
+| --- | --- | --- | --- | --- |
+| **Third row, 9 to 12** | Hear the input | Hear the input | Hear the input | Hear the input |
+| **Second row, 5 to 8** | Solo | Solo | Solo | Solo |
+| **Bottom row, 1 to 4** | Mute | Mute | Mute | Mute |
+
+## RECORD · SAMPLE RECORD
+
+The bottom row starts and stops recording into tracks 1 to 4.
+
+## 16 LEVELS
+
+The pads go up the [scale](04-navigation.md#scales) you picked, and every root is bright. LYDIAN from F has F on pads 1, 8 and 15.
+
+CHROMATIC is every note of the tuning. Some tunings have more than twelve to an octave, so the shape under your fingers changes. This is 19-EDO, which has nineteen, starting from C:
+
+| | Column 1 | Column 2 | Column 3 | Column 4 |
+| --- | --- | --- | --- | --- |
+| **13 to 16** | 12 | 13 | 14 | 15 |
+| **9 to 12** | 8 | 9 | 10 | 11 |
+| **5 to 8** | 4 | 5 | 6 | 7 |
+| **1 to 4, bottom row** | **0** | 1 | 2 | 3 |
+
+On LOOPER and STREAM the pads change the loop that's playing. The medium one is where it was, and the bright one is where it is now.

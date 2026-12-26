@@ -170,7 +170,7 @@ Finding out why is called **debugging**, and everyone who writes code spends hal
 2. Switch the MPC Sample off and put its SD card in your computer.
 3. Copy the file into the **MAGPIE** folder, then **modules**.
 4. Put the card back, switch on, and start MAGPIE.
-5. On a STRIKE track, hit the drum you want to replace, then press **B3 ENGINE**. Yours is in the list, marked **ONE DRUM**. Push the ENCODER.
+5. On a STRIKE track, hit the drum you want to replace, then press **B3**, the right button above the screen. Yours is in the list, marked **ONE DRUM**. Turn the ENCODER, the large dial to the right of the pads, to reach it, and push.
 
 Keep the file name to 11 letters or fewer before the dot. When you like the kit, [save it as a preset](04-navigation.md#sound--sample). It keeps your drum, and so does a project.
 

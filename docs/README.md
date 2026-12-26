@@ -24,6 +24,7 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 19. [A techno track, start to finish](19-break-in.md): a second song, built on the slicers
 20. [A jazz blues, and the band it needed](20-blue-magpie.md): a third song, with an organ, a bass, a shaker and a brush written on the way
 21. [Tutorial: write a drum](21-tutorial-drum.md): a wooden block, one line at a time
+22. [Under the hood](22-under-the-hood.md): how the clever parts work, for when you want to know
 
 And the [sources](sources.md).
 

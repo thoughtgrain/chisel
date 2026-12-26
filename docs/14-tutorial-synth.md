@@ -73,7 +73,7 @@ wave   = saw(note)
 out    = lowpass(wave, tone)
 ```
 
-Press **Play it**. Now look at the screen on the instrument: it says **MY SYNTH**, and there's a **TONE**. Hold a note, and drag the knob called **K1** up and down.
+Press **Play it**. Now look at the screen on the instrument: it says **MY SYNTH**, and there's a **TONE**. Hold a note, and drag **K1**, the left of the three knobs under the screen, up and down.
 
 There are three new ideas here.
 
@@ -115,7 +115,7 @@ The first two numbers and the last are in **milliseconds** (ms). There are a tho
 
 Change the numbers and see. `envelope(800, 400, 60, fade)` creeps in. `envelope(0, 150, 0, 150)` is a pluck.
 
-> MAGPIE also puts an **ENVELOPE** knob on every synth, on the page after your own knobs (B2). Try BELL, or LOOP. You get it for nothing.
+> MAGPIE also puts an **ENVELOPE** knob on every synth, on the page after your own knobs. B2, the middle button above the screen, goes there. Try BELL, or LOOP. You get it for nothing.
 
 ## Step 5: make it wobble
 
@@ -205,7 +205,7 @@ If there's no message but there's no sound either, check that you pressed **Star
 2. Switch the MPC Sample off and put its SD card in your computer.
 3. Copy the file into the **MAGPIE** folder, then **modules**.
 4. Put the card back, switch on, and start MAGPIE.
-5. On **SOUND**, press **B3**. Your synth is in the list, with FILE beside it. Push the ENCODER to load it.
+5. Press **SAMPLE**, the top left button, to be sure you're on SOUND. Then press **B3**, the right button above the screen. Your synth is in the list, with FILE beside it. Turn the ENCODER, the large dial to the right of the pads, to reach it, and push.
 
 Keep the file name to 11 letters or fewer before the dot.
 
