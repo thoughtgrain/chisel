@@ -29,7 +29,7 @@ MAP = [  # the first that fits, most particular first
     ("firmware/src/hal/", "midi_and_panel"), ("firmware/src/main.cpp", ""),
     ("firmware/projects/", "whole_track"), ("firmware/src/engine/files", "files whole_track loading user_files tails_and_saving scene_sounds renamed"),
     ("firmware/src/engine/gen", "gen gen_print gen_engines"), ("firmware/src/engine/midi", "midi_router midi_sync"),
-    ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song same_scene tape"),
+    ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song same_scene tape cores"),
     ("firmware/src/dsp/scales", "scales"), ("firmware/src/dsp/tuning", "tuning apx scales"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),
     ("firmware/src/modules/", "modules organ file_drums"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
     ("firmware/tests/test_main.cpp", "TESTS"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
