@@ -285,7 +285,7 @@ The project, with its steps, scenes, tapes, song, effects and modulators, is sav
 
 ## Where next
 
-- [A whole track](16-a-whole-track.md) is a song from an empty project to the finished recording, with audio at each stage. [BREAK-IN](19-break-in.md) is a loud one, built on the slicers.
+- [A downtempo track](16-a-whole-track.md) is a song from an empty project to the finished recording, with audio at each stage. [BREAK TECHNO](19-break-in.md) is a loud one, built on the slicers.
 - [Navigation](04-navigation.md) has every screen in full: the arp, GEN, Flex Beat, recording, MIDI and the settings pages.
 - [Hardware and labels](02-hardware.md) maps every printed label, SHIFT jobs included.
 - [Write a synth](14-tutorial-synth.md) or [an effect](15-tutorial-effect.md) of your own. No experience needed.

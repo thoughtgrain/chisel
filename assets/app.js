@@ -167,7 +167,7 @@
       var t = at();
       head.style.left = (t / LONG * 100) + '%'; range.value = t; range.setAttribute('aria-valuetext', clock(t) + ', ' + part(t)); time.textContent = clock(t) + ' / ' + clock(LONG);
     }
-    function look() { box.classList.toggle('on', on); go.setAttribute('aria-label', (on ? 'Pause' : 'Play') + ' BREAK-IN'); }
+    function look() { box.classList.toggle('on', on); go.setAttribute('aria-label', (on ? 'Pause' : 'Play') + ' BREAK TECHNO'); }
     function halt() { playing.forEach(function (s) { s.onended = null; try { s.stop(); } catch (e) {} }); playing = []; }
     function stop() { if (on) from = at(); on = wanted = false; halt(); look(); show(); }
     function start() {

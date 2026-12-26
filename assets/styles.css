@@ -408,3 +408,17 @@ tbody tr:last-child > * { border-bottom: 0; }
 .fold.older .release:first-of-type { border-top: 0; }
 #watch .fold { margin-top: 28px; }
 #watch .fold > summary { font-size: 18px; min-height: 56px; }
+
+/* ---------- what you can write ---------- */
+#make .fold { margin-top: 28px; }
+#make .fold > summary, #hands .fold > summary { font-size: 18px; min-height: 56px; }
+.kinds { margin-top: 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kinds article { display: flex; flex-direction: column; align-items: flex-start; }
+.kinds h4 { margin: 0 0 8px; font: 600 20px/1.2 var(--display); letter-spacing: -0.01em; }
+.kinds p { flex: 1; font-size: 16px; }
+.kinds .hear { margin-top: 18px; padding: 10px 14px 10px 12px; text-align: left; line-height: 1.2; }
+.kinds .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-weight: 500; }
+.goals.three { margin-top: 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .goals.three { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .kinds { grid-template-columns: 1fr; } }

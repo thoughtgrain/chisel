@@ -1,6 +1,6 @@
-# 16 · A whole track, start to finish
+# 16 · A downtempo track, start to finish
 
-**It's on the card.** Open **WHOLE-TRACK** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart.
+**It's on the card.** Open **DOWNTEMPO** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart. (Up to v0.7.2 it was called WHOLE-TRACK.)
 
 I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song. Every press is here, in order, and every screen is what I saw.
 

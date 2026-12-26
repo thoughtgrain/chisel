@@ -18,11 +18,11 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 13. [Your own synths, effects and drums](13-modules.md): the `.syn`, `.efx` and `.drm` files, and everything they can say
 14. [Tutorial: write a synth](14-tutorial-synth.md)
 15. [Tutorial: write an effect](15-tutorial-effect.md)
-16. [A whole track, start to finish](16-a-whole-track.md): a song, press by press, with the audio
+16. [A downtempo track, start to finish](16-a-whole-track.md): a song, press by press, with the audio
 17. [How PHASE BEND is built](17-phase-bend.md): a phase distortion synth, line by line
 18. [How DUCK ECHO is built](18-duck-echo.md): an echo that waits for you, line by line
 19. [A techno track, start to finish](19-break-in.md): a second song, built on the slicers
-20. [A smoky one in twelve, and the band it needed](20-blue-magpie.md): a third song, with an organ, a bass, a shaker and a brush written on the way
+20. [A jazz blues, and the band it needed](20-blue-magpie.md): a third song, with an organ, a bass, a shaker and a brush written on the way
 
 ## Data
 
