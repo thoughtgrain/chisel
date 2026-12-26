@@ -45,18 +45,18 @@ The pads play the track, exactly as on SOUND. While KNOB FX is held they're the 
 | **5–8** | Slot 5 | Slot 6 | Slot 7 | Slot 8 |
 | **1–4** | The engine | Slot 2 | Slot 3 | Slot 4 |
 
-Tap a slot to select it, or the white pad after the last one to add an effect. Hold one and tap another to move it there. ERASE + pad removes it. Tap a modulator to edit it; hold it and turn a knob to map it. While a SEQ modulator's STEPS are open, pads 1–12 are its values, and how hard you hit sets each one.
+Tap a slot to select it, or the white pad after the last one to add an effect. Hold one and tap another to move it there. ERASE + pad removes it. Three is the most. Tap a modulator to edit it; hold it and turn a knob to map it. While a SEQ modulator's STEPS are open, pads 1–12 are its values, and how hard you hit sets each one.
 
 ## PERFORM · PAD FX
 
 | | Col 1 | Col 2 | Col 3 | Col 4 |
 | --- | --- | --- | --- | --- |
 | **13–16** | Action △ | Action □ | Action ⬡ | Action ○ |
-| **9–12** | Macro 9 | Macro 10 | Macro 11 | Macro 12 |
-| **5–8** | Macro 5 | Macro 6 | Macro 7 | Macro 8 |
-| **1–4** | Macro 1 | Macro 2 | Macro 3 | Macro 4 |
+| **9–12** | Effect 9 | Effect 10 | Effect 11 | Effect 12 |
+| **5–8** | Effect 5 | Effect 6 | Effect 7 | Effect 8 |
+| **1–4** | Effect 1 | Effect 2 | Effect 3 | Effect 4 |
 
-Pressure sets a macro. The actions are the engine's own:
+Press harder for more. What they are is up to the set, which B3 picks. CLASSIC, for one, is grains, pitch, resonator, drive; delay, feedback, spray, ringing; scatter, more feedback, crush, reverb. The actions are the engine's own:
 
 | Engine | △ | □ | ⬡ | ○ |
 | --- | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ Pressure sets a macro. The actions are the engine's own:
 | LOOPER | LOAD | REVERSE | MONITOR | REC / OVERDUB |
 | SAMPLER | LOAD | LOOP MODE | — | TRIG |
 | STRETCH | LOAD | FREEZE | REVERSE | TRIG |
-| STRIKE | VOICE | STEP | FILL | TRIG |
+| STRIKE | DRUM | STEP | FILL | TRIG |
 | LATTICE | MODEL | TUNING | HOLD | TRIG |
 | WAVETABLE, SWARM | TABLE | TUNING | HOLD | TRIG |
 
@@ -72,7 +72,7 @@ With SHIFT + PAD FX, **Flex Beat**: pads 1–4 repeat 1/4, 1/8, 1/16 and 1/32, t
 
 ## SCENES · SEQ
 
-Pads 1–16 are the scenes of this bank, and PAD BANK A–H has eight of them, so bank C pad 1 is scene 33. Full is playing, mid is stored or cued, low is empty. ERASE + pad clears one.
+Pads 1–16 are the scenes of this bank, and PAD BANK A–H has eight of them, so bank C pad 1 is scene 33. Full is playing, mid is stored or cued, low is empty. ERASE + pad clears one. From any other screen, hold SEQ and the pads are these.
 
 ## MIX · MUTE
 

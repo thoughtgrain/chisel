@@ -118,7 +118,7 @@ Track 4, **LEADS**, BIG SAW. Hold three pads and it's a chord. I play E minor th
 
 It goes round in four bars, and **the second bar is empty**. The chords ask, the bass answers. The third bar asks again and ends higher, on G. The fourth waits for most of its length and then steps from A minor back to F.
 
-![Four bars of chords: a full one, an empty one, another, and two at the very end](img/rave-stab-steps.png)
+![The chords in STEPS: all four bars in the strip along the top, with two chords at the very end](img/rave-stab-steps.png)
 
 Its **EQ** cuts below 370 Hz, because there's no room left down there, and above 6.5 kHz, because nine saws make plenty of fizz. ECHO with SLAP puts it in a small hard room.
 

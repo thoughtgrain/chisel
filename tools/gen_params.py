@@ -159,8 +159,8 @@ def norm(unit, lo, hi, v):
 
 def spec_for(dev, label, value, lists):
     key = (dev["id"], label)
-    if label == "VOICE" and dev["id"] == "strike":
-        return ("enum", [f"{v['n']} {v['name']}" for v in dev["voices"]])
+    if label == "DRUM" and dev["id"] == "strike":
+        return ("enum", [v["name"] for v in dev["voices"]])
     if label == "MODEL" and dev["id"] == "strike":
         return ("enum", dev["voices"][0]["models"])  # per-voice lists are applied in the firmware
     if label in DEVICE_ENUMS:
@@ -257,18 +257,10 @@ def emit():
     out.append("};")
     out.append(f"inline constexpr int kDeviceCount = {len(devices)};")
     # default project and lane rules
-    out.append("inline constexpr const char* kDefaultLanes[4][7] = {")
-    for t in m["defaultProject"]["tracks"]:
-        lane = t["lane"] + [""] * (7 - len(t["lane"]))
-        out.append("  {" + ", ".join(json.dumps(x) for x in lane) + "},")
-    out.append("};")
-    out.append("inline constexpr const char* kDefaultBypass[4][4] = {")
-    for t in m["defaultProject"]["tracks"]:
-        b = t["bypass"] + [""] * (4 - len(t["bypass"]))
-        out.append("  {" + ", ".join(json.dumps(x) for x in b) + "},")
-    out.append("};")
+    out.append("inline constexpr const char* kDefaultSources[4] = {" + ", ".join(json.dumps(t["lane"][0]) for t in m["defaultProject"]["tracks"]) + "};")
+    out.append("inline constexpr const char* kClassicEffects[] = {" + ", ".join(json.dumps(x) for x in m["lane"]["classicOrder"][1:]) + "};")
     out.append(f"inline constexpr int kLaneMax = {m['lane']['maxSlots']};")
-    out.append(f"inline constexpr int kInsertMax = {m['lane']['maxInserts']};")
+    out.append(f"inline constexpr int kFxMax = {m['lane']['maxEffects']};  // to add another; a file may hold more")
     out.append(f"inline constexpr int kBudget = {m['lane']['budget']['limit']};")
     tun = next(d for d in m["devices"] if d["id"] == "lattice")
     out.append("inline constexpr const char* kTuningNames[] = {" + ", ".join(json.dumps(x) for x in tun["tunings"]) + "};")

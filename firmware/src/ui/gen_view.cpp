@@ -1,5 +1,6 @@
 // GEN on STEPS (SHIFT + B3): 24 settings on four pages of six. K1-K3 and SHIFT + K1-K3 reach
-// the page's six; B1, the ENCODER or −/+ turn the page. Hold a step and turn a knob
+// the page's six. B1 is NOTES, which ones there are, and B2 FEEL, how they're played; the lit one again
+// is its next page, and the ENCODER or −/+ go through them all. Hold a step and turn a knob
 // to lock a GEN setting on that step.
 //
 //   1 MODE    STEPS    PULSES   ROTATE   ROOT     CHORD
@@ -84,7 +85,8 @@ void App::gen_model(screen::Model& m) {
   m.device = locking ? "STEP " + std::to_string(held_step_ + 1) + " · GEN" : std::string(src ? src->spec().name : "");
   m.page = std::to_string(gen_page_n_ + 1) + "/" + std::to_string(gen_pages());
   const bool sh = shift();
-  m.b = {"PAGE −", "PAGE +", sh ? "PRINT" : "NEW"};
+  m.b = {"NOTES", "FEEL", sh ? "PRINT" : "NEW"};  // tabs, as on the steps: the lit one again is its next page
+  m.b_on = std::min(gen_page_n_, gen_pages() - 1) >= gen_split() ? 1 : 0;
   m.right = g.on() ? "ON" : "OFF";
   m.acts_wide = !g.on() ? "OFF · TURN ANY KNOB AND IT STARTS" : !e_.playing() ? "ON · PRESS PLAY · SEQ: BACK TO STEPS" : "HOLD A STEP + KNOB: THERE ONLY · SEQ: BACK";
   // the rhythm of the cycle that's playing, and the notes GEN played

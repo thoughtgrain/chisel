@@ -184,12 +184,12 @@ inline constexpr ParamSpec kParams_crumbs[] = {
   {"MID HZ", Unit::Hz, 100.0f, 10000.0f, 1000.0f, nullptr, 0, 94},
   {"HIGH CUT", Unit::Hz, 1000.0f, 20000.0f, 20000.0f, nullptr, 0, 95},
 };
-inline constexpr const char* kEnum16[] = {"1 BD", "2 SD", "3 TOM", "4 RIM", "5 HH C", "6 HH O", "7 CLAP", "8 PERC"};
+inline constexpr const char* kEnum16[] = {"BD", "SD", "TOM", "RIM", "HH C", "HH O", "CLAP", "PERC"};
 inline constexpr const char* kEnum17[] = {"ANALOG", "FM", "808", "SUB"};
 inline constexpr const char* kEnum18[] = {"OFF", "2", "3", "4"};
 inline constexpr const char* kEnum19[] = {"OFF", "HATS", "ALL"};
 inline constexpr ParamSpec kParams_strike[] = {
-  {"VOICE", Unit::Enum, 0, 7, 0, kEnum16, 8, 0},
+  {"DRUM", Unit::Enum, 0, 7, 0, kEnum16, 8, 0},
   {"MODEL", Unit::Enum, 0, 3, 0, kEnum17, 4, 1},
   {"TUNE", Unit::Semi, -24.0f, 24.0f, 0.0f, nullptr, 0, 2},
   {"DECAY", Unit::Ms, 10.0f, 4000.0f, 420.0f, nullptr, 0, 3},
@@ -588,7 +588,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"shuffle", "SHUFFLE", DeviceKind::Source, 3, 3, kParams_shuffle, 20, {"LOAD", "NEW SEED", "AS IT WAS", "TRIG"}, "slices"},
   {"mosaic", "MOSAIC", DeviceKind::Source, 4, 3, kParams_mosaic, 19, {"LOAD", "\u2014", "\u2014", "TRIG"}, "slices"},
   {"crumbs", "CRUMBS", DeviceKind::Source, 5, 4, kParams_crumbs, 23, {"LOAD", "FREEZE", "\u2014", "TRIG"}, "slices"},
-  {"strike", "STRIKE", DeviceKind::Source, 4, 3, kParams_strike, 22, {"VOICE", "STEP", "FILL", "TRIG"}, "voices"},
+  {"strike", "STRIKE", DeviceKind::Source, 4, 3, kParams_strike, 22, {"DRUM", "STEP", "FILL", "TRIG"}, "voices"},
   {"lattice", "LATTICE", DeviceKind::Source, 5, 4, kParams_lattice, 24, {"MODEL", "TUNING", "HOLD", "TRIG"}, "tuning"},
   {"wavetable", "WAVETABLE", DeviceKind::Source, 5, 4, kParams_wavetable, 24, {"TABLE", "TUNING", "HOLD", "TRIG"}, "wavetable"},
   {"swarm", "SWARM", DeviceKind::Source, 7, 4, kParams_swarm, 26, {"TABLE", "TUNING", "HOLD", "TRIG"}, "swarm"},
@@ -622,20 +622,10 @@ inline constexpr DeviceSpec kDevices[] = {
   {"ambient", "AMBIENT", DeviceKind::Insert, 4, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
 inline constexpr int kDeviceCount = 40;
-inline constexpr const char* kDefaultLanes[4][7] = {
-  {"strike", "grains", "resonator", "drive", "echo", "", ""},
-  {"empty", "grains", "resonator", "drive", "echo", "", ""},
-  {"empty", "grains", "resonator", "drive", "echo", "", ""},
-  {"empty", "grains", "resonator", "drive", "echo", "", ""},
-};
-inline constexpr const char* kDefaultBypass[4][4] = {
-  {"grains", "resonator", "drive", "echo"},
-  {"grains", "resonator", "drive", "echo"},
-  {"grains", "resonator", "drive", "echo"},
-  {"grains", "resonator", "drive", "echo"},
-};
+inline constexpr const char* kDefaultSources[4] = {"strike", "empty", "empty", "empty"};
+inline constexpr const char* kClassicEffects[] = {"grains", "resonator", "drive", "echo"};
 inline constexpr int kLaneMax = 7;
-inline constexpr int kInsertMax = 2;
+inline constexpr int kFxMax = 3;  // to add another; a file may hold more
 inline constexpr int kBudget = 100;
 inline constexpr const char* kTuningNames[] = {"12-TET", "JUST 5-LIMIT", "PYTHAGOREAN", "19-EDO", "22-EDO", "24-EDO", "31-EDO", "BOHLEN-PIERCE", "PELOG", "SLENDRO", "HARMONIC 16", "USER .SCL"};
 inline constexpr const char* kTuningShort[] = {"12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO", "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"};

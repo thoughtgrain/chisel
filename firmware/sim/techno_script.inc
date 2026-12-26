@@ -1,6 +1,6 @@
 // the second song: a break cut up over a techno kick, E Phrygian at 138
 auto engine_is = [&](const char* name, const char* shot = nullptr) { if (h.app.model().view != "SOUND") h.press(Button::Sample); h.calm(); if (h.app.model().vis != screen::Model::Vis::List) h.press(Button::B3); h.wait(0.3); h.choose(name, false); h.wait(0.2); if (shot) h.shot(shot); h.press(Button::EncoderPush); h.wait(0.3); };
-auto steps_view = [&] { for (int k = 0; k < 3 && h.app.model().view != "STEP"; ++k) h.press(Button::Seq); h.calm(); };
+auto steps_view = [&] { for (int k = 0; k < 3 && h.app.model().view.find("STEP") == std::string::npos; ++k) h.press(Button::Seq); h.calm(); };
 auto scenes = [&] { for (int k = 0; k < 3 && h.app.model().view != "SCENES"; ++k) h.press(Button::Seq); h.calm(); };
 auto mix_view = [&] { h.press(Button::Mute); for (int k = 0; k < 4 && h.app.model().view != "MIX"; ++k) h.press(Button::B1); h.calm(); };
 auto mute = [&](std::vector<int> ts) { mix_view(); for (int t : ts) { track(t); h.press(Button::B3); h.calm(); } };
@@ -55,7 +55,7 @@ scenes(); h.pad(1); h.calm(); h.pad(8); h.calm(); mute({1, 4}); h.shot("stripped
 scenes(); h.pad(1); h.calm(); h.pad(4); h.calm(); mute({2});
 track(1); h.press(Button::Sample); h.calm(); engine_is("CRUMBS"); preset("FROZEN", "frozen-presets"); h.dial(0, 0, "4"); h.dial(0, 1, "200"); h.dial(1, 1, "2"); h.calm();
 recording(64, {{1, {3}, 10, 110, 1, "frozen-held"}, {17, {5}, 10, 110, 1, nullptr}, {33, {3}, 10, 110, 1, nullptr}, {49, {9}, 10, 112, 1, nullptr}});
-h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); h.press(Button::B3); h.calm(); to_effect("ECHO"); preset("HALL"); h.press(Button::Sample); h.calm(); h.pad_on(3); h.wait(1.4); h.shot("frozen"); h.pad_off(3); h.calm();
+h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); to_effect("ECHO"); preset("HALL"); h.press(Button::Sample); h.calm(); h.pad_on(3); h.wait(1.4); h.shot("frozen"); h.pad_off(3); h.calm();
 track(3); h.with(Button::Erase, Button::Seq); h.calm(); recording(32, {{1, {8}, 15, 112, 1, nullptr}, {17, {9}, 10, 112, 1, nullptr}}, true); h.shot("bass-bare");
 track(4); h.press(Button::Sample); h.calm(); engine_is("MOSAIC"); preset("ONE EVERY BEAT"); h.with(Button::Erase, Button::Seq); h.calm();
 recording(64, {{33, {8}, 14, 90, 0, nullptr}, {49, {15}, 14, 100, 1, nullptr}}, true);
@@ -80,7 +80,7 @@ h.record("9-last-drop", 4);
 // 9. the song, and the file
 scenes(); h.press(Button::B1); auto bars = [&](const char* n) { for (int k = 0; k < 4 && h.app.model().rows[0][0].value != n; ++k) h.dial(0, 0, n); };
 bars("4"); h.pad(3); h.pad(7); bars("8"); h.pad(2); h.pad(1); bars("4"); h.pad(8); bars("8"); h.pad(1); h.pad(4); bars("4"); h.pad(5); bars("8"); h.pad(6); h.pad(9); bars("4"); h.pad(8); h.pad(3); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
-h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm();
+h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm(); h.press(Button::B3); h.calm();
 h.with(Button::Shift, Button::EncoderPush); h.choose("EXPORT THE SONG"); h.calm(); h.shot("export"); h.press(Button::EncoderPush);
 for (int k = 0; k < 9000 && h.app.model().progress < 0.4f; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(3)); h.wait(0.05); } h.shot("exporting");
 for (int k = 0; k < 30000 && h.app.overlay().find("SAVED") == std::string::npos; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); h.wait(0.05); } h.shot("exported");

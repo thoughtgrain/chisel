@@ -522,7 +522,9 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
   {
     auto g = e.lock();
     const auto macros = e.macros();
+    const int pads = e.pad_set();
     g.unlock();
+    if (pads) o << "pads " << engine::kPadSets[pads].name << "\n";  // before the macros: it puts their amounts back to the set's own
     for (size_t m = 0; m < macros.size(); ++m) {
       o << "macro " << m << " " << macros[m].value;
       for (const auto& tg : macros[m].targets) o << " " << tg.amount;
@@ -634,6 +636,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     return a;
   };
   e.main_tone = {}; e.main_name = "FLAT";
+  { auto pads = engine::Engine::make_pads(0); e.swap_pads(pads); }  // what they all played before there was a choice
   e.song.clear(); e.song_on = false; e.key_root = -1;
   for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
   while (std::getline(f, line)) {
@@ -656,6 +659,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     else if (key == "scales") new_scales = true;
     else if (key == "key") { in >> e.key_root; e.key_root = std::clamp(e.key_root, -1, 11); }
     else if (key == "scale" && t >= 0 && t < engine::kTracks && !sc) { std::string cell; in >> cell; for (int k = 0; k < dsp::kScaleCount; ++k) if (cell == dsp::scale(k).cell) e.track(t).scale = k; }
+    else if (key == "pads") { std::string set; std::getline(in >> std::ws, set); auto pads = engine::Engine::make_pads(engine::pad_set_named(set)); e.swap_pads(pads); }
     else if (key == "macro") { size_t m = 99; in >> m; if (m < e.macros().size()) { in >> e.macros()[m].value; for (auto& tg : e.macros()[m].targets) in >> tg.amount; } }
     else if (key == "scene") {
       int i = -1; in >> i;

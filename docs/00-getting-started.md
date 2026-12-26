@@ -113,15 +113,15 @@ This page is **ENVELOPE**, a note's loudness from start to finish. K1 picks what
 
 **Press KNOB FX.**
 
-![EFFECTS: the chain along the top, LATTICE on and the rest off, with GRAINS picked; B3 says TURN ON](img/start-15-effects.png)
+![EFFECTS with nothing in the chain yet: LATTICE, then + ADD; B1 says CHAINS and B3 ADD](img/start-15-effects.png)
 
-**EFFECTS** is the track's chain: the engine first, then GRAINS, RESONATOR, DRIVE and ECHO. The chain is along the top: a filled square is on, a hollow one off. They all start off. A track should sound like its engine until you decide otherwise.
+**EFFECTS** is the track's chain: the engine first, then up to three effects. There are none to begin with. A track should sound like its engine until you decide otherwise.
 
-**Turn the ENCODER to ECHO and press B3.**
+**Press B3, turn to ECHO and push.**
 
-![ECHO, filled in on the chain, with its taps drawn below; ECHO IS ON](img/start-16-echo-on.png)
+![ECHO in the chain after LATTICE, with its taps drawn below](img/start-16-echo-on.png)
 
-The ENCODER walks the chain, and B3 switches the selected effect on or off. The pads still play the track, so you can hear what you're turning. To jump straight to a slot, hold KNOB FX and tap its pad.
+The chain is along the top: a filled square is on, a hollow one off. The ENCODER walks it, and B3 switches the effect you're on off and on. The pads still play the track, so you can hear what you're turning. To jump straight to a slot, hold KNOB FX and tap its pad.
 
 ## 8. Add an effect
 
@@ -129,7 +129,7 @@ The ENCODER walks the chain, and B3 switches the selected effect on or off. The 
 
 ![+ ADD AN EFFECT: push the ENCODER to pick one](img/start-17-add.png)
 
-Past the last slot is **+ ADD**.
+Past the last one is **+ ADD**. If you'd rather not choose one at a time, B1 here is **CHAINS**: two or three effects that already work together, played to you as you turn.
 
 **Push, and turn to CHORUS.**
 
@@ -137,9 +137,9 @@ Past the last slot is **+ ADD**.
 
 **Push again.**
 
-![6 CHORUS with its three voices drawn as waves; RATE, DEPTH, DELAY](img/start-19-chorus.png)
+![3 CHORUS with its three voices drawn as waves; RATE, DEPTH, DELAY](img/start-19-chorus.png)
 
-CHORUS lands at the end of the chain as slot 6. To move it, hold the ENCODER's push and turn; to remove it, hold ERASE and push.
+CHORUS lands at the end of the chain as slot 3. To move it, hold the ENCODER's push and turn; to remove it, hold ERASE and push.
 
 ## 9. Give it movement: a modulator
 
@@ -189,25 +189,25 @@ PAD BANK changes track from any screen, so you never have to go home to switch. 
 
 **Push the ENCODER to set step 1. Turn four clicks and push, four more and push, three more and push.**
 
-![STEPS for LATTICE: steps 1, 5, 9 and 12 filled in, TIMBRE on each step below, and the sound's own six settings](img/start-26-steps.png)
+![STEPS for LATTICE: steps 1, 5, 9 and 12 filled in, and the sound's own six settings](img/start-26-steps.png)
 
-That's a four-step pattern, written with the ENCODER alone. The pads do the same thing faster (each pad is a step), but nothing here needs them. On STRIKE it opens on the drum you hit last: hit the snare, press SEQ, and the pads are the snare's sixteen steps. The knobs still shape the sound, just as they did on SOUND. B3 switches them to the step's NOTE, VEL and LENGTH.
+That's a four-step pattern, written with the ENCODER alone. The pads do the same thing faster (each pad is a step), but nothing here needs them. On STRIKE it opens on the drum you hit last: hit the snare, press SEQ, and the pads are the snare's sixteen steps. The knobs still shape the sound, just as they did on SOUND. The three buttons above the screen are tabs: B1 **NOTE** is one step's note, B2 **SOUND** is what you see here, and B3 **VALUES** is one setting across the steps.
 
 **Hold the ENCODER's push and turn K2.**
 
-![STEP 12: TIMBRE has a star, and a taller bar on step 12 of the sixteen](img/start-27-lock.png)
+![STEP 12, with its note in the title: TIMBRE has a star, and a taller bar on step 12 of the sixteen](img/start-27-lock.png)
 
-While a step is held (by its pad, or the push), the same knobs change **only that step**. The `*` marks a setting that's its own here, and the bars show that setting on all sixteen. Up to eight a step.
+While a step is held (by its pad, or the push), the title says what's on it, and the same knobs change **only that step**. The `*` marks a setting that's its own here, and the bars show that setting on all sixteen. Up to eight a step.
 
 For chords, press SEQ RECORD while it's stopped, play one, let go, and play the next: each goes in the next step. Hold a chord and turn the ENCODER for how many steps it lasts.
 
 ![STEPS with REC on: a chord is held, and LASTS 4 STEPS](img/flow-write.png)
 
-Press SEQ RECORD again and the pads are steps. **Press B3 twice for VALUES**, one setting across every step: K1 picks which, a pad picks the step, K2 sets it.
+Press SEQ RECORD again and the pads are steps. **Press B3 for VALUES**, one setting across every step: K1 picks which, a pad picks the step, K2 sets it. A solid block under a bar means something plays there. A dash means nothing does, so there's nothing to set.
 
-![VALUES for LATTICE TIMBRE: sixteen bars, four with values of their own and step 9 picked](img/flow-values.png)
+![VALUES: sixteen steps, with a bar and a solid block where something plays, and one of them picked](img/flow-values.png)
 
-**Press B3 once more** for the sound again.
+**Press B2** for the sound again.
 
 **Let go, hold SHIFT and press SEQ** (STEP EDIT is printed under it).
 
@@ -217,7 +217,9 @@ Press SEQ RECORD again and the pads are steps. **Press B3 twice for VALUES**, on
 
 ## 13. Press it to tape
 
-To play it in instead, press SEQ RECORD, then PLAY, and play the pads. On a synth the pattern gets longer as you go, up to 8 bars, and SEQ RECORD again ends it at 1, 2, 4 or 8. On drums it goes round at the length it has, so you can pile hits up. How you leaned on each note is written too.
+Played something good without recording? While the song plays, **hold SEQ and press LOOP**, and what you just played becomes steps. ([Capture](04-navigation.md#steps--seq) has the rest.)
+
+To play it in on purpose, press SEQ RECORD, then PLAY, and play the pads. On a synth the pattern gets longer as you go, up to 8 bars, and SEQ RECORD again ends it at 1, 2, 4 or 8. On drums it goes round at the length it has, so you can pile hits up. How you leaned on each note is written too.
 
 **Press SAMPLE to come home, let the pattern play for a bar or two, and press LOOP twice.** The first opens RECORD, so you can see what the second does.
 

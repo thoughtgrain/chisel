@@ -71,8 +71,8 @@ std::string App::try_module(const std::string& file, const std::string& text) {
   else {
     int at = -1;
     for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) at = static_cast<int>(i);
-    if (at < 0 && !e_.has_room(t_)) for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->spec().kind == params::DeviceKind::Insert) at = static_cast<int>(i);  // full: in place of the last one added
-    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS TWO ADDED EFFECTS ALREADY: REMOVE ONE";
+    if (at < 0 && !e_.has_room(t_)) for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->spec().kind != params::DeviceKind::Source) at = static_cast<int>(i);  // full: in place of the last one added
+    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS THREE EFFECTS ALREADY: REMOVE ONE";
     for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) pos_ = static_cast<int>(i);
     view_ = View::Effects;
   }
@@ -211,6 +211,7 @@ void App::audition(int64_t ms) {  // engine lock held
 
 void App::hear_preset() {  // engine lock held: the list moved
   if (list_.mode != ListState::Mode::Presets || !preset_was_) return;
+  if (chain_locks_) { hear_chain(); return; }
   e_.restore(*preset_was_);
   e_.track(t_).mix.send = preset_sends_;
   if (list_.index <= 0 && !(found_.size() > 0 && found_[0])) return;  // the first line is the sound I came with
@@ -226,6 +227,15 @@ void App::keep_preset() {  // engine lock held
   u.sound = preset_was_;
   u.sends = preset_sends_;
   u.what = "PRESET";
+  if (chain_locks_) {  // a chain: the steps' own values for the old effects went with them, so they come back too
+    const auto& tr = e_.track(u.t);
+    u.pattern = std::make_shared<engine::Pattern>(tr.pattern);
+    u.pattern->locks = chain_locks_->locks;
+    u.gen = std::make_shared<engine::Gen>(tr.gen);
+    u.mix = std::make_shared<engine::Mix>(tr.mix);
+    u.what = "CHAIN";
+    chain_locks_.reset();
+  }
   undo_.push_back(std::move(u));
   if (undo_.size() > 64) undo_.erase(undo_.begin());
   redo_.clear();
@@ -234,7 +244,7 @@ void App::keep_preset() {  // engine lock held
   for (auto& k : knob_) k = Pickup{};
 }
 
-void App::save_preset() {  // engine lock held
+void App::save_preset(const std::string& name) {  // engine lock held
   auto& tr = e_.track(t_);
   const auto pos = static_cast<size_t>(preset_pos_);
   if (pos >= tr.lane.size()) return;
@@ -254,11 +264,9 @@ void App::save_preset() {  // engine lock held
       }
   };
   auto& d = *tr.lane[pos];
-  std::string stem = caps(std::string(d.id()));
-  stem = stem.substr(0, stem.find('.'));
-  const std::string file = files::free_name(files::presets_dir(), stem + "-", ".preset"), name = file.substr(0, file.rfind('.'));
+  const std::string file = name + ".preset";
   std::ostringstream o;
-  o << "# A sound saved on the unit. Change the name to anything up to 20 letters.\nfrom " << d.id() << "\nname " << name << "\n";
+  o << "# A sound saved on the unit.\nfrom " << d.id() << "\nname " << name << "\n";
   settings(o, d);
   if (d.has_touch()) for (int i = 0; i < dsp::kTouchParams; ++i) { if (i == dsp::kInto && d.id() == "strike") continue; o << "touch " << kTouch[i] << " " << (i == dsp::kInto ? dsp::kIntoNames[dsp::pick(d.touch[0], dsp::kIntoCount)] : std::to_string(static_cast<int>(std::lround(d.touch[static_cast<size_t>(i)] * 100)))) << "\n"; }
   if (pos == 0) {
@@ -274,7 +282,7 @@ void App::save_preset() {  // engine lock held
   modules::Library::get().scan_presets(files::presets_dir());
   preset_was_.reset();
   list_ = ListState{};
-  say(ok ? "SAVED " + name + " · RENAME IT IN THE FILE" : "CAN'T WRITE TO THE CARD", 2200);
+  say(ok ? "SAVED " + name : "CAN'T WRITE TO THE CARD", 2200);
 }
 
 }  // namespace magpie

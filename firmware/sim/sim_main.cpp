@@ -130,7 +130,7 @@ int run_tour(const std::filesystem::path& out) {
   };
   int n = 0;
   parser.feed(press(Button::Play));
-  // Sources, with every core effect bypassed so the source is heard and seen alone.
+  // Sources, with no effects, so the source is heard and seen alone.
   for (int i = 0; i < P::kDeviceCount; ++i) {
     const auto& d = P::kDevices[i];
     if (d.kind != P::DeviceKind::Source) continue;
@@ -152,33 +152,12 @@ int run_tour(const std::filesystem::path& out) {
   }
   for (int i = 0; i < P::kDeviceCount; ++i) {
     const auto& d = P::kDevices[i];
-    if (d.kind != P::DeviceKind::Core) continue;
+    if (d.kind == P::DeviceKind::Source) continue;
     int pos = -1;
     {
       auto g = engine.lock();
       auto& tr = engine.track(0);
-      for (size_t k = 1; k < tr.lane.size(); ++k) {
-        bool me = tr.lane[k]->id() == d.id;
-        tr.bypass[k] = !me;
-        if (me) pos = static_cast<int>(k);
-      }
-    }
-    if (pos < 0) { std::printf("no %s in the lane\n", d.id); continue; }
-    focus(pos);
-    play(2.4, false);
-    shot(++n, d.id);
-  }
-  for (int i = 0; i < P::kDeviceCount; ++i) {
-    const auto& d = P::kDevices[i];
-    if (d.kind != P::DeviceKind::Insert) continue;
-    int pos = -1;
-    {
-      auto g = engine.lock();
-      auto& tr = engine.track(0);
-      while (engine.insert_count(0) > 0) {
-        for (size_t k = tr.lane.size() - 1; k >= 1; --k) if (engine.remove(0, static_cast<int>(k))) break;
-      }
-      for (size_t k = 1; k < tr.bypass.size(); ++k) tr.bypass[k] = true;
+      while (engine.fx_count(0) > 0) engine.remove(0, static_cast<int>(tr.lane.size()) - 1);
       if (!engine.add(0, d.id)) { std::printf("could not add %s (budget %d)\n", d.id, engine.project_cost()); continue; }
       pos = static_cast<int>(tr.lane.size()) - 1;
       tweak(tr.lane.back().get());
@@ -412,9 +391,8 @@ int run_guide(const std::filesystem::path& out) {
   for (int v : {80, 40, 0}) feed(cc(16, static_cast<uint8_t>(v)));
   for (int k = 0; k < 4; ++k) feed(press(Button::B2));
   run(1.0);
-  feed(press(Button::KnobFx)); calm(); shot("effects");               // the chain, all off
-  for (int i = 0; i < 3; ++i) feed(cw);
-  feed(press(Button::B3)); run(0.3); shot("echo-on");
+  feed(press(Button::KnobFx)); calm(); shot("effects");               // no effects yet
+  feed(press(Button::B3)); pick("ECHO"); feed(press(Button::EncoderPush)); run(0.3); calm(); shot("echo-on");
   feed(cw); calm(); shot("add");                                       // + ADD
   feed(press(Button::EncoderPush)); pick("CHORUS"); shot("add-list");
   feed(press(Button::EncoderPush)); run(2.5); shot("chorus");
@@ -445,9 +423,9 @@ int run_guide(const std::filesystem::path& out) {
     for (int p : {1, 5, 9, 13}) { on(p); feed(cc(17, 64)); feed(cc(17, static_cast<uint8_t>(40 + p * 5))); run(0.1); off(p); }
     calm(); shot("+sound");
     on(5); run(0.3); shot("+hold"); off(5); calm();
-    feed(press(Button::B3)); calm(); shot("+note");
+    feed(press(Button::B1)); calm(); shot("+note");
     feed(press(Button::B3)); calm(); for (int k = 0; k < 4; ++k) feed(cw); feed(cc(17, 90)); feed(cc(17, 120)); calm(); shot("+values");
-    feed(press(Button::B3)); feed(press(Button::Sample)); calm();
+    feed(press(Button::B2)); feed(press(Button::Sample)); calm();
     feed(shifted(press(Button::B2))); feed(cc(17, 60)); feed(cc(17, 90)); calm(); shot("+map"); feed(press(Button::B2)); calm(); shot("+marks");
     feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
   }
@@ -456,11 +434,15 @@ int run_guide(const std::filesystem::path& out) {
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
   feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
+  feed(press(Button::KnobFx)); feed(ccw); feed(ccw); feed(ccw); feed(press(Button::B3)); calm(); pick("SHIMMER"); run(1.5); shot("+chains"); feed(press(Button::B1)); calm();
+  feed(press(Button::PadFx)); calm(); shot("+perform");
+  feed(press(Button::B3)); calm(); pick("GLITCH"); run(0.3); shot("+sets"); feed(press(Button::B1)); calm();
+  feed(press(Button::Mute)); calm();
   feed(shifted(press(Button::EncoderPush))); shot("menu");
   feed(press(Button::EncoderPush)); feed(cc(17, 64)); shot("help");   // HELP: what K2 does here
   feed(shifted(press(Button::EncoderPush))); calm();
   feed(shifted(pad(16))); shot("project");
-  feed(press(Button::EncoderPush)); run(0.1); shot("saved");
+  feed(press(Button::EncoderPush)); calm(); shot("+naming"); feed(press(Button::B3)); run(0.1); shot("saved");
   return 0;
 }
 

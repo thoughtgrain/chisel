@@ -78,7 +78,9 @@ std::unique_ptr<Pcm> Pcm::open(int card, int device, bool capture, int period, i
   sw.tstamp_mode = SNDRV_PCM_TSTAMP_NONE;
   sw.period_step = 1;
   sw.avail_min = static_cast<snd_pcm_uframes_t>(period);
-  sw.start_threshold = capture ? 1 : static_cast<snd_pcm_uframes_t>(period);
+  // Three periods ready before the first is heard. Input and output run in step, so whatever is ready then stays
+  // ready: with one, anything that held the audio up for 2.9 ms was heard as a click. This costs 5.8 ms.
+  sw.start_threshold = capture ? 1 : static_cast<snd_pcm_uframes_t>(period * std::min(3, periods));
   sw.stop_threshold = buffer;
   sw.boundary = buffer;
   while (sw.boundary * 2 <= static_cast<snd_pcm_uframes_t>(LONG_MAX) - buffer) sw.boundary *= 2;

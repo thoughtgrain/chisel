@@ -20,8 +20,8 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | MPC label | SHIFT label | MAGPIE |
 | --- | --- | --- |
 | **SAMPLE** | INPUT CONFIG | **SOUND**: the pads play the track, the knobs shape its engine. SHIFT: input, gain and monitoring |
-| **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. SHIFT: **STEP EDIT**, one step in detail |
-| **PAD FX** | FLEX BEAT | **PERFORM**: 12 pressure macros and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate |
+| **SEQ** | STEP EDIT | **STEPS**: this track's pattern. Again: **SCENES**. Held: jump to a scene, or with LOOP, keep what you just played. SHIFT: **STEP EDIT**, one step in detail |
+| **PAD FX** | FLEX BEAT | **PERFORM**: 12 effects under pressure and the engine's actions. SHIFT: repeats, reverse, half speed, tape stop, gate |
 | **KNOB FX** | FX SELECT | **EFFECTS**: the chain and four modulators. SHIFT: what's in the selected slot. Akai's own plugins only run in the stock app |
 | **MUTE** | UNMUTE ALL | **MIX**: mute, solo, level, pan, filter, sends, and the whole mix's EQ and OTT |
 | **16 LEVELS** | TYPE | The pads as a scale. SHIFT: SCALE, VELOCITY or TUNE |
@@ -31,7 +31,7 @@ The rule here is simple: **a button does what's printed on it, and SHIFT + a con
 | **PAD BANK** | (previous) | The track, A–D; scene banks in SCENES (on stock, it changes the bank of pads) |
 | **ERASE** | COPY | Clear or reset; SHIFT copies, again on the target pastes |
 | **SAMPLE SELECT** | SAVE SAMPLE | **BROWSE** the card's WAVs; SHIFT saves the track's sample |
-| **TAP TEMPO** | METRONOME | Tap tempo, hold + ENCODER sets it. SHIFT: click, level, count-in, rec quantize |
+| **TAP TEMPO** | METRONOME | Tap tempo, hold + ENCODER sets it. SHIFT: click, count-in, recording and steps |
 | **SAMPLE RECORD** | RECALL | **RECORD** into a track. SHIFT: the last 25 s of input |
 | **SEQ RECORD** | (main) | Record the sequencer; SHIFT records the main output to a file |
 | **PLAY** | CONTINUE | Play from the top (with COUNT-IN when armed); SHIFT plays from where it stopped |

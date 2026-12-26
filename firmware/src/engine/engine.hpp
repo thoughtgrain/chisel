@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "engine/racks.hpp"
 #include "dsp/device.hpp"
 #include "engine/tape.hpp"
 #include "engine/arp.hpp"
@@ -159,6 +160,7 @@ struct MacroTarget { std::string device; int param = -1; float amount = 0; int t
 struct Macro {
   float value = 0;
   bool latched = false;
+  int on_track = -1;  // audio thread: where it was pressed
   std::array<MacroTarget, 4> targets{};
 };
 
@@ -178,7 +180,12 @@ struct Leaning { bool on = false; int note = 0; double at = 0, len = 1; Step s; 
 // scenes hold the settings, so changing scene is a matter of moving a few pointers.
 struct Spare { std::unique_ptr<dsp::Device> d; bool stale = false; };  // stale: it may still hold an echo from when it last played
 
+// An effect that's switched off, in the chain while a PERFORM pad is held.
+struct Lent { const dsp::Device* d = nullptr; int cost = 0; float want = 0, send = 0; int rung = 0; int quiet = 0; };
 struct Track {
+  std::array<Lent, params::kLaneMax + kPadFxMax> lent{};
+  std::vector<std::unique_ptr<dsp::Device>> pad_fx;  // the PAD FX set's own effects: heard while a pad is held, never in the chain
+  std::array<int, 16> direct = [] { std::array<int, 16> a{}; a.fill(kNoNote); return a; }();  // notes begun without the arp, so they end without it
   std::vector<Spare> spare;
   // Echoes and reverbs only the last scene had, ringing out. The devices are in spare; these point at them, in chain order.
   struct Tail { dsp::Device* d = nullptr; int age = 0; };
@@ -206,6 +213,7 @@ struct Track {
   Pattern pattern;
   std::array<Modulator, kMods> mods = fresh_mods();
   LeanSet lean{};
+  std::array<bool, kLeanTargets> lean_added{};  // set_lean put the effect there, so it takes it out again
   std::array<float, kLeanTargets> lean_put{};  // what set_lean turned up to have something to let in, to put back at 0
   float lean_now = 0;                        // how hard this track is leaned on, 0-1, smoothed
   std::array<float, kMixSend + kTracks> mix_mod{};
@@ -297,7 +305,7 @@ class Engine {
   static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler" || id.ends_with(".syn"); }
   bool set_second(int t, std::string_view id);
   float join_age(int t, float* press) const;  // the newest held note, for the picture; -1: none
-  int insert_count(int t) const;
+  int fx_count(int t) const;      // effects in the chain, on or off
   bool has_room(int t) const;
 
   // from_midi: a note that arrived over MIDI, so it isn't sent back out
@@ -335,6 +343,14 @@ class Engine {
   // How long a first take is: AUTO loops the pattern for drums and runs on for the rest.
   enum { kRecAuto = 0, kRecLoop, kRecPlayed };
   int rec_length = kRecAuto;
+  // CAPTURE: what was played on the focused track while the song went by, remembered without recording. It forgets
+  // when I move to another track, when PLAY starts again, when the scene or the sound changes, and once it's kept.
+  int capture_count() const { return static_cast<int>(cap_.notes.size()); }
+  int capture_track() const { return cap_.t; }
+  bool capture_held() const { for (const auto& n : cap_.notes) if (n.off < 0) return true; return false; }
+  int64_t capture_changes() const { return cap_.changes; }
+  void capture_forget();
+  int capture(int t);          // into the track's steps, as if SEQ RECORD had been on. How many notes; 0: nothing to keep
   bool runs_on(int t) const;   // would a take started now on this track run on?
   void end_take(int t);        // it's as long as what was played: 1, 2, 4 or 8 bars
   void hear_locks(int t, int step) { apply_locks(track(t), step); }  // a step held while stopped: its own sound
@@ -369,6 +385,20 @@ class Engine {
   void set_playing_scene(int i) { playing_scene_ = i; }
   std::vector<SongPart> song;            // at most kSongMax; plays when song_on
   bool song_on = false;
+  bool song_loop = false;                // the part that's playing goes round
+  int song_begin = 0;                    // the part the next PLAY begins with
+  void song_jump(int part);              // from the next bar, or where the next PLAY begins
+  int song_jumping() const { return song_jump_; }  // -1: nowhere
+  void song_edit(int at, bool gone);     // a part was put in at this place, or taken out
+  float song_seconds(bool left) const;   // the whole song, or what's left of it
+  int focus = 0;                         // the track the panel is on: where a macro may switch an effect in
+  int macro_works(int m) const;          // 0 there's no DSP left for it, 1 it comes in while held, 2 it's on already
+  // The set the PAD FX pads play. Its effects are made without the lock, swapped in with it, and the old ones freed without it.
+  struct PadRack { int set = 0; std::array<std::vector<std::unique_ptr<dsp::Device>>, kTracks> fx; };
+  static PadRack make_pads(int set);
+  void swap_pads(PadRack& r);
+  int pad_set() const { return pad_set_; }
+  int late() const { return late_.load(std::memory_order_relaxed); }  // periods that went silent waiting for the lock
   int song_pos() const { return song_pos_; }
   int song_left() const { return song_left_; }  // bars left of this part
   std::array<dsp::SamplePtr, 32> sweep();  // tapes let go of on the audio thread, to be freed on another
@@ -470,6 +500,10 @@ class Engine {
   bool has_steps(const Track& tr) const;
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
+  // NEW TRACKS: no effects, or the four every track used to have, all off.
+  static inline bool classic_tracks = false;
+  void dress_tracks(bool all = false);   // the setting changed: tracks with no sound yet follow it, or every track without effects
+
  private:
   void init_default_project();
   void run_sequencer(double from, double to);
@@ -501,9 +535,13 @@ class Engine {
   std::array<Macro, kMacros> macros_{};
   int playing_scene_ = 0, cued_scene_ = -1;
   bool morphed_ = false, arrived_ = false;  // arrived_: MORPH got there; the fader has to come back before it leaves again
-  int song_pos_ = 0, song_left_ = 0;
+  int song_pos_ = 0, song_left_ = 0, song_jump_ = -1;
   double top_ = 0;
   void song_start();
+  void lend(Track& tr, std::string_view id, float want);
+  bool lend_this(Track& tr, dsp::Device& d, float want);
+  int pad_set_ = 0;
+  void run_lent(Track& tr, dsp::Device& d, float* l, float* r, int n, const dsp::Ctx& c);
   void song_bar(double at);
   std::array<dsp::SamplePtr, 32> trash_;
   void drop(dsp::SamplePtr& s);
@@ -511,6 +549,11 @@ class Engine {
   static constexpr int kLeanRes = 8;     // pressure readings a step, while recording
   struct RecNote { int t = -1, note = 0, row = 0, step = 0; double start = 0; int n = 0; uint8_t p = 0; std::array<uint8_t, kSteps * kLeanRes> press{}; };
   void hold_press(RecNote& r);
+  struct CapNote { int note = 0; float vel = 0; double on = 0, off = -1; };
+  struct CapPress { size_t which = 0; double at = 0; float p = 0; };
+  struct Captured { int t = -1; int64_t changes = 0; std::vector<CapNote> notes; std::vector<CapPress> press; } cap_;  // room for them is made at the start: forgetting never frees
+  void capture_note(int t, int note, float vel);
+  void capture_off(int t, int note);
   std::array<RecNote, 16> rec_open_{};   // notes being held while recording
   std::array<int64_t, kTracks> rec_k_{};  // the absolute step last written per track (for chords)
   void apply_locks(Track& tr, int step);
@@ -535,6 +578,9 @@ class Engine {
   dsp::Scope main_scope_;
   float main_meter_ = 0;
   std::atomic<float> load_{0};
+  std::atomic<int> late_{0};
+  float end_l_ = 0, end_r_ = 0;  // the last sample out
+  bool back_in_ = false;
   std::array<float, dsp::kBlock> zeros_{};
   static void play_tape(Track& tr, float* l, float* r, int n, double beat, double beats);
   void emit(int t, int note, float vel, bool on, bool by_hand);

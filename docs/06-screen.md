@@ -49,7 +49,7 @@ All line-drawn in ink, with no fills beyond 22% faint:
 | STRIKE | 8 voice columns; the selected voice outlined; the APX amount as a small stepped bar |
 | WAVETABLE | Oscillator A's wave drawn solid and B's dim, crossfaded by BLEND, with a marker for each table position |
 | SWARM | The main wave in full ink with the detuned copies drawn around it, as many as SWARM is set to; NOISE shows as grain over the lines |
-| Insert effects | A small picture of the effect type: filter response, EQ curve, modulation sweep, gate pattern, compression curve, stepped crush, decay with taps |
+| The other effects | A small picture of the effect type: filter response, EQ curve, modulation sweep, gate pattern, compression curve, stepped crush, decay with taps |
 | LATTICE | The tuning table as tick marks across one period, with active notes raised |
 | GRAINS | The 4 s buffer's waveform, with the spray region (where grains come from) in full ink and the rest dim, a solid line at the scan position, and the grains as separate blocks on a lane underneath |
 | RESONATOR | A thin bar for each band |
@@ -81,8 +81,8 @@ Everything above is also available as speech ([Accessibility](09-accessibility.m
 | View | Visual zone shows |
 | --- | --- |
 | SCENES | 4 × 4 scene grid with the bank letter; playing scene inverted, cued scene outlined |
-| PERFORM | 12 macro bars |
+| PERFORM | 12 bars, one a pad, each with its effect's name |
 | EFFECTS, MODS | The modulator's shape and its target list with signed amounts |
 | MIX | 4 meters with text badges (MUTE, SOLO) |
 | 16 LEVELS | The note or voice played, large, with its tuning degree |
-| STEPS | The whole pattern, or all eight STRIKE voices, with the playhead |
+| STEPS | The sixteen on the pads: a synth's notes at their pitch, or all eight STRIKE drums by name. Past sixteen, the whole pattern in a strip above |
