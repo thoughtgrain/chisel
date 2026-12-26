@@ -7755,30 +7755,33 @@ picture right dim line 0 - sqrt(x * (1 - x)) * 1.9
 picture left  dot 0.5 + near_l * 0.48, 0.5 + sin(a + pi / 2) * 0.47
 picture right dot 0.5 + sin(b) * 0.48, 0.5 + sin(b + pi / 2) * 0.47
 )MODULE"},
-  {"shaker.drm", R"MODULE(# A shaker: beads in a tin. How it's built: docs, chapter 20.
+  {"shaker.drm", R"MODULE(# A shaker: seeds in a wooden shell. How it's built: docs, chapter 20.
 name   SHAKER
-about  Beads in a tin
+about  Seeds in a wooden shell
 
-set    DECAY 130
-set    TONE  55
-set    SNAP  45
+set    DECAY 120
+set    TONE  45
+set    SNAP  30
 
-# A shake has two halves. The beads slide away from you, then hit the far side
-throw  = 0.006 + (100 - snap) * 0.0003 + random() * 0.008
-slide  = limit(age / throw, 0, 1) ^ 2 * 0.35 * (age < throw)
+# A shake has two halves. The seeds slide away from you, then land on the far side
+throw  = 0.012 + (100 - snap) * 0.0003 + random() * 0.01
+slide  = limit(age / throw, 0, 1) ^ 2 * 0.4 * (age < throw)
 land   = (age >= throw) * 0.001 ^ ((age - throw) / (decay * (0.8 + random() * 0.4)))
 
 # Lean, and it keeps going round
 stir   = press * (0.3 + 0.2 * sin(age * 40))
-move   = slide + land + stir * held
+move   = smooth(slide + land + stir * held, 4 - snap / 40)
 
-# Beads aren't smooth: a few hundred little knocks and not a hiss
-beads  = hold(noise(), 7000) * 0.5 + noise() * 0.5
-grain  = 0.55 + 0.45 * abs(hold(noise(), 420))
+# Seeds aren't smooth: a few hundred soft knocks and not a hiss
+seeds  = lowpass(noise(), 5000)
+grain  = 0.45 + 0.55 * smooth(abs(hold(noise(), 340)), 1)
 
-# And the tin, a little different every time
-bright = (3200 + tone * 55) * tune * (0.92 + random() * 0.16)
-tin    = bandpass(beads, bright, 18) + bandpass(beads, bright * 1.9, 30) * 0.5
-out    = highpass(tin, 1800) * grain * move * 3
+# What gets through the wall: the wood keeps the top for itself
+wall   = (1500 + tone * 26) * tune * (0.92 + random() * 0.16)
+inside = lowpass(lowpass(bandpass(seeds, wall, 8), wall * 1.5), wall * 1.8)
+
+# And the shell answers at two notes of its own
+shell  = bandpass(seeds, 460 * tune, 35) * 0.5 + bandpass(seeds, 1080 * tune, 35) * 0.45
+out    = highpass(inside + shell, 260) * grain * move * 5
 )MODULE"},
 };

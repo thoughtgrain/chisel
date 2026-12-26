@@ -1,5 +1,6 @@
 // the third song: slow, in twelve, with an organ, a double bass and a shaker from text files
-// A step is one of the twelve small beats in a bar: 100 to the minute at half speed, so eight bars are 96 steps.
+// A step is one of the twelve small beats in a bar: 100 to the minute at half speed, so four bars are 48 steps.
+// The organ and the vibraphone are on 1X, which is twice as fine, so they can run and play between the beats.
 auto to_track = track;
 auto on_track = [&](int t) { if (h.app.model().view == "SCENES") h.press(Button::Sample); to_track(t); };  // in SCENES, PAD BANK is the next sixteen scenes
 auto scenes = [&] { for (int k = 0; k < 3 && h.app.model().view != "SCENES"; ++k) h.press(Button::Seq); h.calm(); };
@@ -49,13 +50,13 @@ auto steps_long = [&](int n) {  // 128 lengths on one knob: a hair back and fort
   if (h.app.model().rows[0][0].value != std::to_string(n)) std::printf("  !! LENGTH ISN'T %d\n", n);
 };
 // Clear the track, play it, keep it. The first one in a scene says how long the scene is.
-auto play_in = [&](int t, const std::vector<Note>& notes, int bars, double late, double loose, const char* played = nullptr, const char* ask = nullptr, const char* kept = nullptr) {
+auto play_in = [&](int t, const std::vector<Note>& notes, int bars, double late, double loose, bool fine = false, const char* played = nullptr, const char* ask = nullptr, const char* kept = nullptr) {
   on_track(t); h.with(Button::Erase, Button::Seq); h.wait(0.3);
-  scenes(); h.dial(0, 1, "1/2X"); sound_view();
+  scenes(); h.dial(0, 1, fine ? "1X" : "1/2X"); sound_view();
   live(notes, late, loose, played);
   h.down(Button::Seq); h.wait(0.2); if (ask) h.shot(ask); h.press(Button::Loop); h.up(Button::Seq); h.wait(0.2); h.press(Button::Stop); h.wait(0.2);
   if (kept) h.shot(kept);
-  scenes(); steps_long(bars * 12); sound_view();
+  scenes(); steps_long(bars * (fine ? 24 : 12)); sound_view();
 };
 auto add = [](std::vector<Note>& to, std::vector<Note> more) { to.insert(to.end(), more.begin(), more.end()); };
 
@@ -87,113 +88,169 @@ auto drums = [&](int bars, auto full, int stop_after) {
   }
   return d;
 };
-play_in(1, drums(8, [](int bar) { return bar == 4 ? 0.75f : bar > 7 ? 0.6f : 0.55f; }, 86), 8, 0.0, 0.022);
+play_in(1, drums(4, [](int bar) { return bar == 4 ? 0.75f : 0.55f; }, 48), 4, 0.0, 0.022);
 steps_view(); h.down(Button::Sample); h.pad(8); h.up(Button::Sample); h.calm(); h.shot("drums");
 h.press(Button::B1); h.calm(); for (int s = 2, done = 0; s <= 16 && done < 5; ++s) if (s % 3 != 1) { h.pad_on(s, 80); h.wait(0.5); if (h.app.model().rows[1][0].value.find("%") != std::string::npos) { h.dial(1, 0, "50"); if (++done == 3) h.shot("chance"); } h.pad_off(s); h.wait(0.3); } sound_view();
 h.record("2-drums", 6);
 // 2. a double bass
 on_track(2); h.press(Button::Sample); h.pad(1); sound("BASSES", "WOODEN BASS", "basses"); h.calm(); h.shot("upright"); octave(-2);
-const std::vector<Note> walk = {{1, 1, {13}, 5, 104, 30}, {1, 7, {8}, 4, 88}, {1, 12, {11}, 1, 70}, {2, 1, {13}, 7, 98, 40}, {2, 10, {16}, 1, 84}, {2, 11, {15}, 1, 78}, {2, 12, {11}, 1, 74},
-  {3, 1, {9}, 5, 104, 30}, {3, 7, {16}, 4, 86}, {3, 12, {9}, 1, 72}, {4, 1, {8}, 5, 102, 30}, {4, 7, {15}, 3, 88}, {4, 11, {12}, 1, 80}, {4, 12, {8}, 1, 74},
-  {5, 1, {13}, 3, 106}, {5, 4, {13}, 1, 70}, {5, 7, {16}, 3, 92}, {5, 10, {15}, 2, 84}, {6, 1, {14}, 6, 106, 40}, {6, 7, {9}, 4, 88}, {6, 12, {14}, 1, 68}, {7, 1, {6}, 5, 104, 30}, {7, 7, {8}, 3, 96}, {7, 10, {12}, 2, 90}, {8, 1, {13}, 4, 104, 20}};
-play_in(2, walk, 8, 0.02, 0.014); steps_view(); h.shot("bass-steps"); sound_view();
+// It knows where each chord is and makes up how to get there. BUSY is 0 to 1
+struct Chord { int root, fifth, other, into; };  // INTO is the half step or the fifth that leads to the next one
+const Chord Cm{13, 8, 16, 11}, Ab{9, 16, 13, 9}, G{8, 15, 12, 12}, Db{14, 9, 6, 7}, Fm{6, 13, 9, 7}, Home{13, 8, 16, 8};
+auto bass = [&](const std::vector<Chord>& bars, double busy) {
+  std::vector<Note> b;
+  for (int k = 0; k < static_cast<int>(bars.size()); ++k) {
+    const auto& c = bars[static_cast<size_t>(k)]; const int bar = k + 1; const double way = hand.uni();
+    b.push_back({bar, 1, {c.root}, way < 0.3 ? 8.0 : 4.5, 100 + static_cast<int>(6 * hand.bi()), 30});
+    if (way >= 0.3) b.push_back({bar, way < 0.6 ? 7.0 : 6.0, {way < 0.75 ? c.fifth : c.other}, way < 0.6 ? 3.5 : 4.0, 86});
+    if (hand.uni() < busy) b.push_back({bar, 11, {hand.uni() < 0.5f ? c.other : c.fifth}, 0.9, 72});
+    if (hand.uni() < 0.35 + busy * 0.6) b.push_back({bar, 12, {c.into}, 0.9, 78});
+    if (hand.uni() < busy * 0.5) b.push_back({bar, 4, {c.root}, 0.4, 56});
+  }
+  return b;
+};
+play_in(2, bass({Cm, Cm, Ab, G}, 0.7), 4, 0.02, 0.016); steps_view(); h.shot("bass-steps"); sound_view();
 h.record("3-bass", 6);
 // 3. the organ carries the tune
 on_track(3); h.press(Button::Sample); h.pad(1); sound("KEYS", "HOUSE ORGAN", "keys"); h.calm(); octave(0);
 h.take("4-house-organ", [&] { for (int k = 0; k < 2; ++k) { for (int p : {4, 8, 11, 15}) h.pad_on(p, 96); h.wait(k ? 1.6 : 0.35); for (int p : {4, 8, 11, 15}) h.pad_off(p); h.wait(0.3); } h.wait(0.6); });
 h.press(Button::B3); h.wait(0.3); h.choose("TONEWHEEL", false); h.wait(0.3); h.shot("engine"); h.press(Button::EncoderPush); h.calm(); h.shot("organ");
-preset("JAZZ TRIO", "registrations"); h.press(Button::B2); h.calm(); h.shot("drawbars"); h.press(Button::B1); h.calm(); octave(1);
+preset("NIGHT SHIFT", "registrations"); h.press(Button::B2); h.calm(); h.dial(0, 0, "5"); h.shot("drawbars"); h.press(Button::B1); h.calm(); octave(0);
 h.press(Button::KnobFx); h.calm(); to_effect("ROTARY"); preset("SLOW TURN"); h.calm(); h.shot("rotary"); to_effect("ROOM"); preset("STUDIO"); h.calm(); h.shot("room");
 h.clicks(-8); h.press(Button::B3); h.calm(); h.shot("save-chain"); h.press(Button::EncoderPush); h.wait(0.3); spell("LATE NIGHT", "naming"); h.shot("chain-saved"); h.calm(); to_effect("ROTARY");
 h.take("35-speaker", [&] { for (int p : {4, 8, 11, 15}) h.pad_on(p, 100); h.wait(2.2); h.turn(0, 127); h.wait(3.6); h.turn(0, 0); h.wait(3); for (int p : {4, 8, 11, 15}) h.pad_off(p); h.wait(0.8); }); h.dial(0, 0, "0"); h.calm(); sound_view();
-const std::vector<Note> tune = {{1, 5, {8}, 1, 84}, {1, 6, {11}, 1, 90}, {1, 7, {13}, 4, 106, 70}, {1, 11, {16}, 1, 100}, {1, 12, {15}, 1, 90}, {2, 1, {13}, 5, 100, -90}, {2, 7, {11}, 1, 84}, {2, 8, {8}, 4, 92, 50},
-  {3, 4, {8}, 1, 86}, {3, 5, {11}, 1, 92}, {3, 6, {13}, 1, 96}, {3, 7, {15}, 5.5, 110, 100}, {4, 1, {16}, 3, 108, 60}, {4, 4, {15}, 2, 94}, {4, 6, {12}, 1, 88}, {4, 7, {9}, 5, 96, -80},
-  {5, 1, {8}, 2, 92}, {5, 5, {8}, 1, 86}, {5, 6, {11}, 1, 92}, {5, 7, {13}, 2, 104}, {5, 9, {16}, 3.6, 112, 100}, {6, 1, {9, 13}, 5, 106, 80}, {6, 7, {9}, 2, 90}, {6, 9, {6}, 3, 90, 40},
-  {7, 1, {8}, 3, 98, 40}, {7, 4, {9}, 2, 94}, {7, 6, {11}, 1, 92}, {7, 7, {12}, 3, 104, 70}, {7, 10, {15}, 2, 104}, {8, 1, {4, 8, 13}, 3, 108, 60}};
-play_in(3, tune, 8, 0.045, 0.018, "played", "capture-ask", "captured"); steps_view(); h.shot("tune"); sound_view();
+// Nobody wrote this down: a small idea, bent every time it comes back. The .5s are between the beats, and the gaps are for the others
+const std::vector<Note> talk1 = {{1, 1, {8, 13}, 0.8, 100}, {1, 2.5, {8, 13}, 0.8, 92}, {1, 4, {7, 13}, 0.45, 96}, {1, 4.5, {6, 11}, 0.9, 90}, {1, 5.5, {4, 8}, 2.4, 94, 30}, {1, 9.5, {13}, 0.45, 88}, {1, 10, {15}, 0.45, 94}, {1, 10.5, {16}, 2.4, 108, 80},
+  {2, 5, {11}, 0.45, 84}, {2, 5.5, {12}, 0.45, 86}, {2, 6, {13}, 1.4, 98, 40}, {2, 7.5, {11}, 0.45, 88}, {2, 8, {8}, 0.45, 84}, {2, 8.5, {7}, 0.45, 86}, {2, 9, {6}, 0.45, 82}, {2, 9.5, {4}, 0.9, 80}, {2, 10.5, {1}, 2.2, 86, -40},
+  {3, 2, {1}, 0.45, 76}, {3, 2.5, {4}, 0.45, 80}, {3, 3, {8}, 0.45, 86}, {3, 3.5, {9}, 0.45, 90}, {3, 4, {13}, 0.45, 94}, {3, 4.5, {15}, 0.45, 98}, {3, 5, {16}, 3.4, 110, 90}, {3, 9, {15}, 0.9, 94}, {3, 10, {11}, 0.45, 86}, {3, 10.5, {13}, 2, 92, -50},
+  {4, 1.5, {9, 12}, 1.4, 92}, {4, 3.5, {8, 12, 14}, 2.9, 98, 60}, {4, 9, {8}, 0.45, 80}, {4, 9.5, {9}, 0.45, 84}, {4, 10, {12}, 0.45, 90}, {4, 10.5, {14}, 0.45, 94}, {4, 11, {15}, 0.45, 98}, {4, 11.5, {16}, 0.9, 102}, {4, 12.5, {12}, 0.4, 88}};
+play_in(3, talk1, 4, 0.05, 0.035, true, "played", "capture-ask", "captured"); steps_view(); h.shot("tune"); sound_view();
 h.record("5-tune", 6);
 // 4. a vibraphone that only answers, and a chain of its own
-on_track(4); h.press(Button::Sample); h.pad(1); sound("KEYS", "ELECTRIC PIANO"); h.press(Button::B3); h.wait(0.3); h.choose("LATTICE"); h.calm(); preset("VIBRAPHONE", "vibes"); octave(2);
-const std::vector<Note> answers = {{1, 1, {4, 11}, 4, 56}, {2, 10, {16}, 1, 62}, {2, 11, {11}, 1, 56}, {2, 12, {8}, 2, 64}, {3, 1, {3, 8}, 5, 60}, {4, 1, {6, 12}, 3, 54}, {4, 10, {9}, 1, 58}, {4, 11, {12}, 1, 64}, {4, 12, {15}, 2, 72},
-  {5, 2, {3, 11}, 3, 60}, {6, 1, {6, 13}, 4, 60}, {6, 11, {13}, 1, 64}, {6, 12, {9}, 2, 58}, {7, 1, {4, 9}, 4, 58}, {7, 8, {6, 12}, 3, 60}, {8, 1, {3, 8}, 2, 66}};
-play_in(4, answers, 8, 0.03, 0.03); steps_view(); h.shot("answers"); sound_view();
+on_track(4); h.press(Button::Sample); h.pad(1); sound("KEYS", "ELECTRIC PIANO"); h.press(Button::B3); h.wait(0.3); h.choose("LATTICE"); h.calm(); preset("VIBRAPHONE", "vibes"); octave(1);
+const std::vector<Note> answers = {{2, 1.5, {16}, 0.5, 66}, {2, 2, {15}, 0.5, 60}, {2, 2.5, {11}, 2, 64}, {3, 6, {3, 8}, 2, 52}, {3, 12, {9}, 0.5, 60}, {4, 1, {12}, 2, 62}, {4, 6.5, {12}, 0.5, 62}, {4, 7, {15}, 0.5, 66}, {4, 7.5, {14}, 2, 70}};
+play_in(4, answers, 4, 0.03, 0.04, true); steps_view(); h.shot("answers"); sound_view();
 h.press(Button::KnobFx); h.calm(); h.clicks(-8); h.press(Button::B3); h.calm(); h.choose("LATE NIGHT", false); h.wait(0.3); h.shot("chain-again"); h.press(Button::EncoderPush); h.calm();
 to_effect("TAPE DLY"); preset("CLEAN HEAD"); h.press(Button::B1); h.calm(); to_effect("WOW"); preset("NEW TAPE"); h.calm(); h.shot("four"); sound_view(); to_page("EQ"); h.dial(1, 0, "250"); h.calm(); sound_view();
 // 5. balance: the organ in front
-mix_view(); level(1, "-4"); level(2, "-5"); level(3, "0"); level(4, "-4"); h.dial(0, 1, "30"); on_track(3); h.dial(0, 1, "-10"); h.press(Button::Play); h.wait(4); h.shot("mix"); h.press(Button::Stop);
+mix_view(); level(1, "-4"); level(2, "-7"); level(3, "4"); level(4, "-4"); h.dial(0, 1, "30"); on_track(3); h.dial(0, 1, "-10"); h.press(Button::Play); h.wait(4); h.shot("mix"); h.press(Button::Stop);
 h.press(Button::B2); h.press(Button::B3); h.calm(); h.choose("WARM", false); h.wait(0.2); h.press(Button::EncoderPush); h.calm(); h.dial(0, 0, "5"); h.dial(0, 1, "5"); h.dial(0, 2, "0"); h.calm(); sound_view();
 h.record("6-all", 12);
-// 6. the first time round: the same tune with less under it
-auto speaker = [&](const char* speed) { on_track(3); h.press(Button::KnobFx); h.calm(); to_effect("ROTARY"); h.dial(0, 0, speed); h.calm(); sound_view(); };
-scenes(); h.pad(2); h.calm();
-play_in(1, drums(8, [](int bar) { return bar < 3 ? 0.15f : bar < 5 ? 0.3f : 0.36f; }, 85), 8, 0.0, 0.03);
-on_track(4); h.with(Button::Erase, Button::Seq); h.calm();
-// the beginning: nobody but the organ, and somebody picks up a shaker
-scenes(); h.pad(3); h.calm();
-play_in(1, drums(4, [](int bar) { return bar == 1 ? 0.0f : bar == 2 ? 0.06f : 0.12f; }, 42), 4, 0.0, 0.04);
-play_in(2, {{3, 1, {13}, 9, 78, 60}, {4, 1, {13}, 5, 84, 40}, {4, 7, {8}, 2, 78}}, 4, 0.03, 0.02);
-play_in(3, {{1, 1, {8}, 11, 70, -35}, {2, 1, {8, 13}, 5, 72, 10}, {2, 7, {11, 15}, 5, 92, -45}, {3, 1, {4, 8, 15}, 10, 86, -70}, {4, 1, {4, 8, 13}, 5, 84, -20}}, 4, 0.05, 0.02);
-on_track(4); h.with(Button::Erase, Button::Seq); h.calm(); h.shot("intro");
-h.record("7-beginning", 6);
-// 7. the climb. It gets louder for seven bars, and then it stops
-scenes(); h.pad(1); h.calm(); h.pad(4); h.calm();
+int here = 1;
+auto go = [&](int from, int to) { scenes(); if (from != here) { h.pad(from); h.calm(); } h.pad(to); h.calm(); here = to; };  // a scene that isn't there yet starts as a copy
+auto silent = [&](int t) { on_track(t); h.with(Button::Erase, Button::Seq); h.calm(); };
+auto bars_organ = [&](const char* name) { on_track(3); h.press(Button::Sample); h.calm(); preset(name); h.dial(1, 2, "0"); h.calm(); };
+// 6. the second half of it: an octave up at last, and into the F minor
+go(1, 2);
+play_in(1, drums(4, [](int bar) { return bar == 4 ? 0.45f : 0.62f; }, 38), 4, 0.0, 0.024);
+play_in(2, bass({Cm, Db, Fm, Home}, 0.6), 4, 0.02, 0.016);
+on_track(3); octave(1);
+play_in(3, {{1, 1.5, {8}, 3.4, 100, 80}, {1, 6, {4}, 0.45, 80}, {1, 6.5, {6}, 0.45, 84}, {1, 7, {7}, 0.45, 88}, {1, 7.5, {8}, 0.45, 90}, {1, 8, {11}, 0.45, 94}, {1, 8.5, {13}, 2.6, 106, 80}, {1, 12, {11}, 0.9, 86},
+  {2, 1, {14}, 0.9, 100}, {2, 2, {13}, 0.45, 94}, {2, 2.5, {9}, 0.45, 88}, {2, 3, {6}, 0.45, 84}, {2, 3.5, {9}, 0.45, 88}, {2, 4, {13}, 1.8, 98, 40}, {2, 9, {6}, 0.45, 82}, {2, 9.5, {4}, 0.45, 80}, {2, 10, {2, 6, 9}, 2.4, 92, 50},
+  {3, 1.5, {9}, 0.45, 86}, {3, 2, {13}, 0.45, 92}, {3, 2.5, {16}, 0.9, 102}, {3, 3.5, {15}, 0.45, 96}, {3, 4, {13}, 0.45, 92}, {3, 4.5, {11}, 0.45, 88}, {3, 5, {9}, 1.4, 90}, {3, 7, {12}, 0.9, 98}, {3, 8.5, {15}, 0.45, 96}, {3, 9, {14}, 0.45, 94}, {3, 9.5, {12}, 0.45, 90}, {3, 10, {9}, 0.45, 88}, {3, 10.5, {8}, 0.45, 86}, {3, 11, {6}, 0.45, 84}, {3, 11.5, {3}, 0.9, 82},
+  {4, 1, {4, 8, 13}, 2.8, 106, 60}}, 4, 0.05, 0.035, true);
+play_in(4, {{1, 5, {11}, 0.5, 60}, {1, 5.5, {15}, 1, 66}, {2, 6, {13}, 0.5, 64}, {2, 6.5, {16}, 0.5, 60}, {2, 7, {9}, 2, 62}, {3, 6.5, {9}, 1, 54}, {4, 2, {3, 8}, 2, 66}}, 4, 0.03, 0.04, true);
+// 7. the first time round: low, and hardly any drums
+go(1, 3); silent(4); on_track(3); octave(0);
+play_in(1, drums(4, [](int bar) { return bar < 3 ? 0.14f : 0.24f; }, 48), 4, 0.0, 0.03);
+play_in(2, bass({Cm, Cm, Ab, G}, 0.15), 4, 0.03, 0.02);
+play_in(3, {{1, 1, {13}, 2.4, 92, 50}, {1, 4.5, {11}, 0.45, 80}, {1, 5, {8}, 1.8, 86}, {1, 8, {7}, 0.45, 80}, {1, 8.5, {6}, 0.45, 78}, {1, 9, {4}, 1.4, 80}, {1, 11, {1}, 1.7, 82, -30},
+  {2, 4, {4}, 0.45, 74}, {2, 4.5, {6}, 0.45, 78}, {2, 5, {7}, 0.45, 82}, {2, 5.5, {8}, 2.4, 90, 40}, {2, 9.5, {11}, 0.45, 84}, {2, 10, {8}, 0.45, 80}, {2, 10.5, {13}, 2.4, 94, 50},
+  {3, 1.5, {15}, 1.8, 98, 30}, {3, 4, {13}, 0.45, 88}, {3, 4.5, {11}, 0.45, 84}, {3, 5, {8}, 0.45, 80}, {3, 5.5, {9}, 3, 88, -40}, {3, 10, {16}, 0.45, 96}, {3, 10.5, {15}, 0.45, 92}, {3, 11, {13}, 0.45, 88}, {3, 11.5, {11}, 0.45, 84}, {3, 12, {9}, 0.45, 82}, {3, 12.5, {8}, 0.45, 80},
+  {4, 1.5, {12}, 1.4, 90}, {4, 3.5, {15}, 1.8, 98, 40}, {4, 6, {12}, 0.45, 86}, {4, 6.5, {9}, 0.45, 82}, {4, 7, {8}, 3, 84, -50}}, 4, 0.06, 0.04, true);
+go(3, 4);
+play_in(1, drums(4, [](int bar) { return bar < 4 ? 0.3f : 0.2f; }, 40), 4, 0.0, 0.03);
+play_in(2, bass({Cm, Db, Fm, Home}, 0.3), 4, 0.03, 0.02);
+play_in(3, {{1, 1, {4, 8}, 0.7, 86}, {1, 2.5, {4, 8}, 0.7, 80}, {1, 5, {8}, 0.45, 82}, {1, 5.5, {11}, 0.45, 86}, {1, 6, {13}, 0.45, 92}, {1, 6.5, {16}, 2.8, 104, 80}, {1, 10, {15}, 0.45, 92}, {1, 10.5, {13}, 0.45, 88}, {1, 11, {11}, 0.45, 84}, {1, 11.5, {8}, 0.45, 80}, {1, 12, {7}, 0.45, 80}, {1, 12.5, {6}, 0.45, 78},
+  {2, 1.5, {9}, 1.8, 90, 40}, {2, 4, {13}, 0.45, 90}, {2, 4.5, {9}, 0.45, 84}, {2, 5, {6}, 0.45, 80}, {2, 5.5, {2}, 2, 80, -30}, {2, 9.5, {4}, 0.45, 78}, {2, 10, {6}, 0.45, 82}, {2, 10.5, {9}, 2.2, 90, 40},
+  {3, 1.5, {8}, 0.9, 88}, {3, 3, {9}, 0.45, 86}, {3, 3.5, {13}, 0.45, 92}, {3, 4, {16}, 0.9, 100}, {3, 5, {15}, 0.45, 94}, {3, 5.5, {13}, 0.45, 90}, {3, 6, {9}, 0.9, 86}, {3, 7.5, {12}, 1, 92}, {3, 9, {14}, 0.45, 92}, {3, 9.5, {12}, 0.45, 88}, {3, 10, {9}, 0.45, 84}, {3, 10.5, {8}, 1.6, 84},
+  {4, 1, {4}, 1.4, 84}, {4, 3, {1, 4, 8}, 3.4, 90, -50}, {4, 10.5, {8}, 0.45, 80}, {4, 11, {11}, 0.45, 84}, {4, 11.5, {12}, 0.45, 88}, {4, 12, {13}, 0.9, 92}}, 4, 0.06, 0.04, true);
+// the beginning: the organ on its own, low down, feeling for it. Somebody picks up a shaker
+go(3, 5); silent(4);
+play_in(1, drums(4, [](int bar) { return bar < 3 ? 0.0f : bar == 3 ? 0.06f : 0.12f; }, 46), 4, 0.0, 0.04);
+play_in(2, {{4, 1, {8}, 5, 76, 40}}, 4, 0.05, 0.02);
+play_in(3, {{1, 1, {1, 8}, 5.6, 70, -35}, {1, 8.5, {8}, 0.45, 72}, {1, 9, {11}, 0.45, 78}, {1, 9.5, {13}, 2.8, 88, 50},
+  {2, 1.5, {7}, 0.45, 76}, {2, 2, {8}, 2.4, 82, 20}, {2, 5.5, {6}, 0.45, 74}, {2, 6, {4}, 0.45, 72}, {2, 6.5, {6}, 0.45, 72}, {2, 7, {3}, 0.45, 70}, {2, 7.5, {1}, 4, 74, -40},
+  {3, 1, {4, 9}, 3, 78, 20}, {3, 5.5, {8}, 0.45, 76}, {3, 6, {11}, 0.45, 80}, {3, 6.5, {13}, 0.45, 84}, {3, 7, {15}, 1.9, 94, 50}, {3, 9.5, {13}, 0.45, 86}, {3, 10, {11}, 0.45, 82}, {3, 10.5, {9}, 0.45, 80}, {3, 11, {8}, 1.6, 80},
+  {4, 1.5, {3, 8, 12}, 4, 84, -50}, {4, 11, {8}, 0.45, 80}, {4, 11.5, {11}, 0.45, 86}, {4, 12, {12}, 0.9, 92}}, 4, 0.06, 0.06, true);
+mix_view(); level(3, "-1"); sound_view(); h.shot("intro"); h.record("7-beginning", 6);
+// 8. the climb. It gets louder for seven bars, and then it stops
+go(1, 6); silent(4); bars_organ("SHOUT"); octave(0);
 {
-  auto d = drums(8, [](int bar) { return 0.4f + 0.09f * static_cast<float>(bar); }, 72);
-  for (int k = 7; k <= 12; ++k) d.push_back({6, static_cast<double>(k), {3}, 0.5, 40 + k * 5});
-  for (int k = 1; k <= 12; ++k) { d.push_back({7, static_cast<double>(k), {k % 3 == 1 ? 2 : 3}, 0.5, 58 + k * 5}); if (k % 3 == 1) d.push_back({7, static_cast<double>(k), {1}, 0.5, 80 + k * 3}); d.push_back({7, static_cast<double>(k), {8}, 0.5, 70 + k * 3}); }
-  for (int p : {1, 2, 6}) d.push_back({8, 1, {p}, 0.5, 122});
-  play_in(1, d, 8, 0.0, 0.018);
+  auto d = drums(4, [](int bar) { return 0.45f + 0.08f * static_cast<float>(bar); }, 48);
+  play_in(1, d, 4, 0.0, 0.02);
 }
-{
-  auto b = walk; b.erase(std::remove_if(b.begin(), b.end(), [](const Note& n) { return n.bar >= 7; }), b.end());
-  for (int k = 1; k <= 6; ++k) b.push_back({7, static_cast<double>(k), {6}, 0.8, 84 + k * 4});
-  for (int k = 7; k <= 12; ++k) b.push_back({7, static_cast<double>(k), {8}, 0.8, 90 + k * 3});
-  b.push_back({8, 1, {13}, 0.8, 122});
-  play_in(2, b, 8, 0.01, 0.012);
-}
-on_track(3); h.press(Button::Sample); h.calm(); preset("SHOUT"); h.dial(1, 2, "0"); h.calm();
-{
-  std::vector<Note> s = {{1, 1, {8}, 1, 90}, {1, 2, {11}, 1, 94}, {1, 3, {13}, 1, 98}, {1, 4, {8}, 1, 88}, {1, 5, {11}, 1, 94}, {1, 6, {13}, 1, 98}, {1, 7, {16}, 3, 110, 60}, {1, 10, {15}, 1, 98}, {1, 11, {13}, 1, 94}, {1, 12, {11}, 1, 90},
-    {2, 1, {13}, 2, 104}, {2, 3, {11}, 1, 90}, {2, 4, {8}, 3, 96, 50}, {2, 8, {7}, 1, 86}, {2, 9, {8}, 4, 98, -80},
-    {3, 1, {8, 13}, 1, 98}, {3, 3, {8, 13}, 1, 90}, {3, 4, {9, 15}, 2, 104}, {3, 7, {11, 16}, 3, 110, 70}, {3, 10, {9, 15}, 1, 98}, {3, 11, {8, 13}, 1, 94}, {3, 12, {6, 11}, 1, 90},
-    {4, 1, {9, 12}, 3, 102, 60}, {4, 4, {12}, 1, 94}, {4, 5, {15}, 1, 98}, {4, 6, {16}, 1, 104}, {4, 7, {15}, 1, 98}, {4, 8, {12}, 1, 94}, {4, 9, {9}, 1, 90}, {4, 10, {8}, 1, 90}, {4, 11, {6}, 1, 88}, {4, 12, {3}, 1, 88}};
-  add(s, {{5, 1, {13}, 11.6, 110, 127}});
-  for (int k = 1; k <= 12; ++k) s.push_back({5, static_cast<double>(k), {k % 2 ? 8 : 4}, 0.8, 84 + k * 2});
-  add(s, {{6, 1, {6, 9, 13, 16}, 11, 112, 127}});
-  for (int k : {1, 2, 3}) s.push_back({7, static_cast<double>(k), {6, 9, 13}, 0.8, 100 + k * 3});
-  add(s, {{7, 4, {6, 9, 15}, 2.6, 114, 90}});
-  for (int k : {7, 8, 9}) s.push_back({7, static_cast<double>(k), {6, 9, 12, 15}, 0.8, 106 + k});
-  for (int k : {10, 11, 12}) s.push_back({7, static_cast<double>(k), {6, 9, 12, 16}, 0.8, 112 + k});
-  add(s, {{8, 1, {4, 8, 13, 16}, 0.9, 127}});
-  play_in(3, s, 8, 0.02, 0.012);
-}
+play_in(2, bass({Cm, Cm, Ab, G}, 1), 4, 0.01, 0.014);
+play_in(3, {{1, 1, {8}, 0.45, 90}, {1, 1.5, {11}, 0.45, 92}, {1, 2, {13}, 0.45, 96}, {1, 2.5, {16}, 1.4, 104, 40}, {1, 4.5, {13}, 0.45, 92}, {1, 5, {11}, 0.45, 90}, {1, 5.5, {13}, 0.45, 92}, {1, 6, {8}, 0.9, 88}, {1, 8, {7}, 0.45, 86}, {1, 8.5, {8}, 0.45, 88}, {1, 9, {11}, 0.45, 92}, {1, 9.5, {8}, 0.45, 88}, {1, 10, {7}, 0.45, 86}, {1, 10.5, {6}, 0.45, 84}, {1, 11, {4}, 0.45, 84}, {1, 11.5, {1}, 0.9, 82},
+  {2, 1.5, {13}, 0.45, 94}, {2, 2, {13}, 0.45, 90}, {2, 2.5, {13}, 0.9, 98}, {2, 4, {16}, 0.45, 100}, {2, 4.5, {13}, 0.45, 94}, {2, 5, {11}, 0.45, 90}, {2, 5.5, {8}, 1.8, 92, 40}, {2, 9, {8, 13}, 0.7, 96}, {2, 10.5, {8, 13}, 0.7, 98}, {2, 12, {8, 15}, 0.9, 102},
+  {3, 1, {9, 16}, 2.4, 108, 70}, {3, 4, {15}, 0.45, 96}, {3, 4.5, {16}, 0.45, 98}, {3, 5, {15}, 0.45, 96}, {3, 5.5, {13}, 0.45, 92}, {3, 6, {11}, 0.45, 90}, {3, 6.5, {9}, 0.45, 88}, {3, 7, {8}, 0.45, 86}, {3, 7.5, {9}, 0.45, 88}, {3, 8, {13}, 0.45, 94}, {3, 8.5, {15}, 0.45, 98}, {3, 9, {16}, 0.45, 102}, {3, 9.5, {13}, 0.45, 94}, {3, 10, {15}, 0.45, 98}, {3, 10.5, {11}, 0.45, 92}, {3, 11, {13}, 1.6, 96, 40},
+  {4, 1, {9, 12}, 1.4, 100, 40}, {4, 3, {9, 12}, 0.7, 98}, {4, 4.5, {9, 15}, 0.7, 104}, {4, 6, {9, 16}, 1.4, 108, 60}, {4, 8, {15}, 0.45, 98}, {4, 8.5, {12}, 0.45, 94}, {4, 9, {9}, 0.45, 90}, {4, 9.5, {12}, 0.45, 94}, {4, 10, {15}, 0.45, 98}, {4, 10.5, {12}, 0.45, 96}, {4, 11, {15}, 0.45, 100}, {4, 11.5, {16}, 1.2, 108, 60}}, 4, 0.03, 0.025, true);
 steps_view(); h.shot("solo"); sound_view();
-on_track(4); h.with(Button::Erase, Button::Seq); h.calm();
+go(6, 7); on_track(3); octave(1);
+{
+  auto d = drums(4, [](int bar) { return 0.75f + 0.08f * static_cast<float>(bar); }, 24);
+  for (int k = 7; k <= 12; ++k) d.push_back({2, static_cast<double>(k), {3}, 0.5, 40 + k * 5});
+  for (int k = 1; k <= 12; ++k) { d.push_back({3, static_cast<double>(k), {k % 3 == 1 ? 2 : 3}, 0.5, 58 + k * 5}); if (k % 3 == 1) d.push_back({3, static_cast<double>(k), {1}, 0.5, 80 + k * 3}); d.push_back({3, static_cast<double>(k), {8}, 0.5, 70 + k * 3}); }
+  for (int p : {1, 2, 6}) d.push_back({4, 1, {p}, 0.5, 122});
+  play_in(1, d, 4, 0.0, 0.018);
+  auto b = bass({Cm, Db}, 1);
+  for (int k = 1; k <= 6; ++k) b.push_back({3, static_cast<double>(k), {6}, 0.8, 84 + k * 4});
+  for (int k = 7; k <= 12; ++k) b.push_back({3, static_cast<double>(k), {8}, 0.8, 90 + k * 3});
+  b.push_back({4, 1, {13}, 0.8, 122});
+  play_in(2, b, 4, 0.01, 0.012);
+  std::vector<Note> o = {{1, 1, {13}, 11.4, 110, 110}};
+  for (int k = 0; k < 22; ++k) if (k % 7 != 6) o.push_back({1, 1 + k * 0.5, {std::vector<int>{4, 8, 11, 8, 7, 8}[static_cast<size_t>(k % 6)]}, 0.45, 82 + k});
+  add(o, {{2, 1, {6, 9, 13}, 5, 108, 90}, {2, 6.5, {13}, 0.45, 96}, {2, 7, {14}, 0.45, 98}, {2, 7.5, {13}, 0.45, 96}, {2, 8, {9}, 0.45, 92}, {2, 8.5, {13}, 0.45, 98}, {2, 9, {14}, 0.45, 100}, {2, 9.5, {16}, 0.45, 104}, {2, 10, {6, 9, 13, 16}, 2.8, 112, 100}});
+  for (int k : {1, 2, 3}) o.push_back({3, static_cast<double>(k), {6, 9, 13}, 0.8, 100 + k * 3});
+  add(o, {{3, 4, {6, 9, 15}, 2.6, 114, 90}});
+  for (int k : {7, 8, 9}) o.push_back({3, static_cast<double>(k), {6, 9, 12, 15}, 0.8, 106 + k});
+  for (int k : {10, 11, 12}) o.push_back({3, static_cast<double>(k), {6, 9, 12, 16}, 0.8, 112 + k});
+  add(o, {{4, 1, {4, 8, 13, 16}, 0.9, 127}});
+  play_in(3, o, 4, 0.02, 0.014, true);
+}
 // the speaker, by hand: recorded while it plays
 on_track(3); h.with(Button::Seq, Button::KnobFx); h.calm(); for (int k = 0; k < 6 && h.app.model().device.find("ROTARY") == std::string::npos; ++k) h.press(Button::B2); h.now("speaker"); h.turn(0, 2); h.turn(0, 0);
 h.press(Button::SeqRecord); h.down(Button::Play); h.up(Button::Play);
-while (h.e.beat() < 23.5) h.wait(0.01);
-h.turn(0, 127); while (h.e.beat() < 34) h.wait(0.01); h.shot("spinning"); while (h.e.beat() < 47.5) h.wait(0.01);
+while (h.e.beat() < 1.5) h.wait(0.01);
+h.turn(0, 127); while (h.e.beat() < 14) h.wait(0.01); h.shot("spinning"); while (h.e.beat() < 19.5) h.wait(0.01);
+h.turn(0, 0); while (h.e.beat() < 23.5) h.wait(0.01);
 h.press(Button::Stop); if (h.e.seq_rec) h.press(Button::SeqRecord); h.calm(); sound_view();
-mix_view(); level(3, "-2"); sound_view();
-h.record("8-climb", 12);
-// 8. after the silence: hardly anything
-scenes(); h.pad(1); h.calm(); h.pad(5); h.calm();
+mix_view(); level(1, "-7"); level(2, "-11"); level(3, "1"); sound_view();
+h.record("8-climb", 6);
+// 9. after the silence: hardly anything
+go(1, 8); on_track(4); octave(1);
 play_in(1, drums(4, [](int bar) { return bar == 1 ? 0.0f : 0.1f; }, 42), 4, 0.0, 0.04);
 play_in(2, {{1, 1, {13}, 10, 80, 50}, {3, 1, {9}, 10, 82, 50}, {4, 1, {8}, 6, 80, 40}}, 4, 0.03, 0.02);
-play_in(3, {{3, 1, {1, 6, 9}, 11, 66, -100}, {4, 1, {6, 9, 12}, 6, 70, -80}}, 4, 0.05, 0.02);
-play_in(4, {{1, 1, {4, 11}, 5, 74}, {1, 7, {13}, 2, 78}, {1, 9, {11}, 3, 70}, {2, 1, {8}, 5, 80}, {2, 8, {4}, 1, 62}, {2, 9, {6}, 3, 72}, {3, 1, {3, 9}, 5, 74}, {3, 7, {13}, 3, 80}, {3, 10, {15}, 2, 84}, {4, 1, {6, 12}, 5, 76}}, 4, 0.05, 0.035);
+on_track(3); octave(0);
+play_in(3, {{3, 6, {1, 4, 9}, 6, 70, -30}, {4, 5, {3, 6, 12}, 5, 72, -30}, {4, 11, {8}, 0.45, 78}, {4, 11.5, {11}, 0.45, 82}, {4, 12, {12}, 0.9, 86}}, 4, 0.05, 0.03, true);
+on_track(4); octave(1);
+play_in(4, {{1, 1, {4, 11}, 4, 74}, {1, 5.5, {13}, 0.5, 70}, {1, 6, {15}, 0.5, 74}, {1, 6.5, {11}, 3, 72}, {2, 1, {8}, 2.5, 80}, {2, 3.5, {7}, 0.5, 66}, {2, 4, {8}, 3, 72}, {2, 9, {4}, 0.5, 62}, {2, 9.5, {6}, 0.5, 66}, {2, 10, {8}, 2, 72}, {3, 1, {3, 9}, 4, 74}, {3, 11, {13}, 0.5, 74}, {3, 11.5, {15}, 1.5, 80}, {4, 2, {6, 12}, 3, 76}}, 4, 0.05, 0.045, true);
 mix_view(); level(4, "-1"); sound_view(); h.shot("quiet");
 h.record("9-quiet", 6);
-// 9. the end: they leave one at a time
-scenes(); h.pad(1); h.calm(); h.pad(6); h.calm();
+// 10. the last time round: what's left of the idea
+go(3, 9); on_track(3); octave(0);
+play_in(1, drums(4, [](int bar) { return bar == 2 ? 0.5f : 0.4f; }, 48), 4, 0.0, 0.028);
+play_in(2, bass({Cm, Cm, Ab, G}, 0.5), 4, 0.03, 0.018);
+play_in(3, {{1, 1, {8, 13}, 1.4, 96, 30}, {1, 4, {7, 13}, 0.45, 90}, {1, 4.5, {6, 11}, 0.9, 88}, {1, 6, {4, 8}, 2.4, 88}, {1, 11, {4}, 0.45, 78}, {1, 11.5, {6}, 0.45, 82}, {1, 12, {7}, 0.45, 84}, {1, 12.5, {8}, 1.4, 90},
+  {2, 3, {11}, 0.45, 88}, {2, 3.5, {13}, 0.45, 92}, {2, 4, {16}, 1.8, 104, 60}, {2, 6.5, {13}, 0.45, 90}, {2, 7, {11}, 0.9, 86}, {2, 8.5, {8}, 3, 86, -40},
+  {3, 2.5, {9}, 0.45, 82}, {3, 3, {13}, 0.45, 88}, {3, 3.5, {15}, 2.8, 98, 60}, {3, 7.5, {11}, 0.45, 86}, {3, 8, {9}, 0.45, 82}, {3, 8.5, {8}, 0.45, 80}, {3, 9, {4}, 2, 80},
+  {4, 1.5, {3, 9, 12}, 1.4, 90}, {4, 5, {3, 8, 12}, 2.4, 90, 30}, {4, 10, {15}, 0.45, 94}, {4, 10.5, {12}, 0.45, 88}, {4, 11, {9}, 0.45, 84}, {4, 11.5, {8}, 1.2, 82}}, 4, 0.07, 0.045, true);
+go(9, 10);
+play_in(1, drums(4, [](int bar) { return bar < 3 ? 0.36f : 0.15f; }, 40), 4, 0.0, 0.03);
+play_in(2, bass({Cm, Db, Fm, Home}, 0.2), 4, 0.04, 0.02);
+play_in(3, {{1, 2.5, {13}, 0.45, 88}, {1, 3, {11}, 0.45, 84}, {1, 3.5, {8}, 2.4, 86, 30}, {1, 9, {7}, 0.45, 80}, {1, 9.5, {8}, 2.8, 84, -30},
+  {2, 1.5, {6, 9}, 2.4, 86, 30}, {2, 7, {9}, 0.45, 80}, {2, 7.5, {6}, 0.45, 78}, {2, 8, {2}, 3, 78, -30},
+  {3, 1.5, {4, 8}, 2, 82}, {3, 5, {9}, 0.45, 82}, {3, 5.5, {8}, 0.9, 80}, {3, 7.5, {3, 6, 12}, 4, 86, -40}, {4, 2, {1, 4, 8}, 6, 80, -50}}, 4, 0.08, 0.05, true);
+// 11. the end: they leave one at a time
+go(10, 11);
 play_in(1, drums(4, [](int bar) { return bar == 1 ? 0.12f : bar == 2 ? 0.07f : 0.0f; }, 20), 4, 0.0, 0.04);
 play_in(2, {{1, 1, {13}, 10, 84, 40}, {2, 1, {9}, 8, 78, 30}, {4, 1, {13}, 10, 76, 40}}, 4, 0.04, 0.02);
-play_in(3, {{1, 1, {8}, 2, 84}, {1, 3, {11}, 2, 88}, {1, 5, {13}, 6, 96, -100}, {2, 7, {11}, 2, 82}, {2, 9, {8}, 4, 80, -60}, {3, 1, {4, 8, 13}, 9, 84, -50}, {4, 1, {4, 8, 11, 15}, 11, 84, -45}}, 4, 0.06, 0.03);
-play_in(4, {{4, 7, {16}, 4, 54}}, 4, 0.05, 0.02);
+play_in(3, {{1, 1.5, {8}, 0.45, 82}, {1, 2, {11}, 0.45, 84}, {1, 2.5, {13}, 5, 92, -40}, {2, 5, {7}, 0.45, 78}, {2, 5.5, {8}, 1.8, 80}, {2, 8.5, {6}, 0.45, 76}, {2, 9, {4}, 0.45, 74}, {2, 9.5, {1}, 3, 76, -30}, {3, 3, {4, 9, 13}, 7, 80, -40}, {4, 1.5, {1, 4, 11, 15}, 10.5, 80, -40}}, 4, 0.06, 0.05, true);
+on_track(4); octave(1);
+play_in(4, {{4, 7, {16}, 4, 54}}, 4, 0.05, 0.02, true);
 h.shot("ending"); h.record("10-ending", 6);
-// 10. the song
-scenes(); h.press(Button::B1); h.dial(0, 0, "6"); h.pad(3); h.dial(0, 0, "12"); h.pad(2); h.pad(1); h.pad(4); h.dial(0, 0, "6"); h.pad(5); h.dial(0, 0, "12"); h.pad(1); h.dial(0, 0, "6"); h.pad(6); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
+// 12. the song
+scenes(); h.press(Button::B1); h.dial(0, 0, "6"); for (int k : {5, 3, 4, 1, 2, 6, 7, 8, 9, 10, 11}) h.pad(k); h.calm(); h.shot("song"); h.press(Button::B1); h.calm();
 h.with(Button::Shift, Button::EncoderPush); h.choose("PROJECT"); h.calm(); h.press(Button::EncoderPush); h.calm(); spell("BLUE MAGPIE"); h.calm();
 h.with(Button::Shift, Button::EncoderPush); h.choose("EXPORT THE SONG"); h.calm(); h.choose("JUST THE MIX", false); h.press(Button::EncoderPush);
 for (int k = 0; k < 30000 && h.app.overlay().find("SAVED") == std::string::npos; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); h.wait(0.05); }

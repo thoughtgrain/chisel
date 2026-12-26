@@ -2519,12 +2519,12 @@ void test_whole_track() {
     std::string err;
     CHECK(files::load_project(e, name, &err));
     CHECK(err.empty());
-    CHECK(e.song_on && e.song.size() == (rave ? 12u : blues ? 7u : 6u));
+    CHECK(e.song_on && e.song.size() == (rave ? 12u : blues ? 11u : 6u));
     int stored = 0, tapes = 0;
     for (int k = 0; k < engine::kScenes; ++k) stored += e.scene(k).stored;
-    CHECK(stored == (rave ? 9 : blues ? 6 : 5));
-    if (blues) {  // 8 bars of twelve and 4 bars of twelve, an organ and a bass from files, and a shaker on the last drum
-      CHECK(e.song[1].bars == 12 && e.song[0].bars == 6 && e.scene(3).steps[2]->length == 96 && e.scene(3).devices[2].front().id == "tonewheel.syn" && e.scene(3).devices[1].front().id == "upright.syn" && e.scene(3).devices[3].size() == 5);
+    CHECK(stored == (rave ? 9 : blues ? 11 : 5));
+    if (blues) {  // eleven scenes of four bars of twelve, an organ and a bass from files, and a shaker on the last drum
+      CHECK(e.song[0].bars == 6 && e.song[0].scene == 4 && e.scene(3).steps[2]->length == 96 && e.scene(3).steps[1]->length == 48 && e.scene(3).devices[2].front().id == "tonewheel.syn" && e.scene(3).devices[1].front().id == "upright.syn" && e.scene(0).devices[3].size() == 5);
       const auto* st = dynamic_cast<const dsp::Strike*>(e.track(0).source()); CHECK(st && st->scripted(7) && !st->scripted(0));
     }
     if (rave) { int cut = 0; for (int k = 0; k < engine::kScenes; ++k) if (e.scene(k).stored) { const auto& d = e.scene(k).devices[0].front(); cut += dsp::cuts_samples(d.id) && d.sample && d.sample->frames() > 100000; } CHECK(cut == 9); }  // its break is in every scene
@@ -5196,7 +5196,7 @@ void test_file_drums() {
   auto m = r.app.model(); const auto it = std::find(m.items.begin(), m.items.end(), "SHAKER"); CHECK(it != m.items.end());
   for (int k = 0, by = static_cast<int>(it - m.items.begin()) - m.index; k < std::abs(by); ++k) r.send({0xB0, 100, static_cast<uint8_t>(by > 0 ? 1 : 127)});
   r.send(tap(Button::EncoderPush)); m = r.app.model();
-  CHECK(on(r.e)->scripted(7) && !on(r.e)->scripted(6) && m.rows[0][1].value == "SHAKER" && m.rows[1][0].value == "130");
+  CHECK(on(r.e)->scripted(7) && !on(r.e)->scripted(6) && m.rows[0][1].value == "SHAKER" && m.rows[1][0].value == "120");
   std::vector<float> a, b; CHECK(loud(r.e, 7, &a) > 0.02f); CHECK(loud(r.e, 7, &b) > 0.02f && a != b);  // it plays, and never twice the same
   std::string err; const std::string id = "DRUMS"; CHECK(files::save_project(r.e, id, &err) && err.empty());
   { engine::Engine e; CHECK(files::load_project(e, id, &err) && err.empty()); CHECK(on(e) && on(e)->scripted(7) && !on(e)->scripted(0)); CHECK(loud(e, 7) > 0.02f); }
