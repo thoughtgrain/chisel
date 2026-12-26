@@ -198,94 +198,6 @@ a:hover { text-decoration-thickness: 2px; }
   font: 700 14px/28px var(--mono); text-align: center;
 }
 
-/* ---------- tables ---------- */
-.table-box { overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--bg); }
-table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 15px; }
-th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--hair); }
-thead th { font: 700 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg-alt); }
-tbody th { white-space: nowrap; }
-tbody tr:last-child > * { border-bottom: 0; }
-.lbl { font: 700 13px/1.4 var(--mono); letter-spacing: 0.02em; white-space: nowrap; }
-.lbl.sh { font-weight: 600; color: var(--muted); }
-.padshift { margin-top: 20px; }
-.padshift summary { cursor: pointer; font: 700 14px var(--mono); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 0; }
-.padshift table { min-width: 520px; }
-@media (max-width: 760px) {  /* a card for each row: nothing off the edge to scroll to */
-  .table-box { overflow: visible; border: 0; background: none; }
-  .table-box table, .padshift table { min-width: 0; display: block; }
-  .table-box thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .table-box tbody { display: grid; gap: 10px; }
-  .table-box tbody tr { display: block; padding: 14px 16px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--bg); }
-  .table-box tbody th, .table-box tbody td { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 5px 0; border: 0; width: auto; }
-  .table-box tbody [data-h]::before { content: attr(data-h); font: 500 12px/1.4 var(--mono, monospace); color: var(--muted); }
-  .table-box tbody [data-h] > * { justify-self: start; }
-}
-
-/* ---------- diagram ---------- */
-.diagram { margin: 0; padding: 28px; background: var(--surface); border-radius: var(--radius); overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 620px; height: auto; font-family: var(--display); }
-.d-box { fill: none; stroke: var(--muted); stroke-width: 1.25; }
-.d-dev rect { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
-.d-line { fill: none; stroke: var(--muted); stroke-width: 1.25; }
-.d-fill { fill: var(--muted); }
-.d-t { fill: var(--ink); font-size: 13px; }
-.d-t.b { font-weight: 700; }
-.d-s { fill: var(--muted); font: 600 11.5px var(--mono); }
-
-/* ---------- explorer ---------- */
-.explorer { background: var(--bg); border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; }
-
-/* fixed left column so the screen is the same size in every view */
-
-
-/* hardware-looking buttons: B1-B3, SHIFT, -/+, PAD BANK, APX target */
-.hw {
-  min-height: 44px; border: 1px solid var(--hw-edge); border-radius: 8px; cursor: pointer;
-  background: var(--hw-btn); color: var(--hw-ink); padding: 0 12px;
-  font: 700 12px var(--mono); letter-spacing: 0.04em;
-}
-.hw:hover:not([aria-pressed="true"]) { background: var(--hw-btn-hover); }
-.hw[aria-pressed="true"] { background: var(--hw-ink); color: #0A0A0A; border-color: var(--hw-ink); }
-.hw:disabled { opacity: 0.45; cursor: default; }
-
-.pad {
-  position: relative; aspect-ratio: 1; min-height: 64px;
-  border: 0; border-radius: 10px; padding: 9px;
-  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
-  text-align: left; cursor: pointer; font-family: var(--display);
-  transition: transform 80ms ease;
-}
-.pad:active { transform: scale(0.96); }
-@media (prefers-reduced-motion: reduce) { .pad { transition: none; } .pad:active { transform: none; } }
-.pad .ps { font: 500 11px/1.2 var(--display); }
-@media (max-width: 520px) { .pad .ps { display: none; } }
-.pad.full { color: #141412; }
-.pad.ring { background: var(--pad-dark); color: #F2F0EA; box-shadow: inset 0 0 0 3px var(--c); }
-.pad.dim { background: var(--pad-dark); color: #B5B2A9; outline: 2px dashed #6A6862; outline-offset: -4px; }
-.pad[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--c, #141412), 0 0 0 3px var(--ink); }
-.pad.full[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
-
-/* ---------- APX demo ---------- */
-.apx-demo { background: var(--scr-bg); color: var(--scr-ink); border: 1px solid var(--hair); border-radius: 14px; padding: 24px; font-family: var(--mono); }
-.apx-head { display: flex; justify-content: space-between; align-items: baseline; }
-.apx-head label { font: 700 14px var(--mono); letter-spacing: 0.1em; color: var(--scr-dim); }
-.apx-head output { font: 700 44px/1 var(--mono); }
-#apx-range { width: 100%; margin: 14px 0 16px; accent-color: #E9E6DC; height: 28px; }
-.apx-which { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
-.apx-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.apx-stages li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 12px; align-items: center; font-size: 12px; }
-.apx-stages b { font-size: 12px; letter-spacing: 0.06em; }
-.apx-stages i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--scr-ink) var(--v), var(--scr-faint) var(--v)); }
-.apx-stages span { grid-column: 2; color: var(--scr-dim); line-height: 1.45; }
-.apx-stages li.off b { color: var(--scr-dim); }
-.apx-now { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: var(--scr-ink); min-height: 3em; }
-
-/* ---------- palette swatches ---------- */
-.swatches { list-style: none; margin: 0 0 32px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.swatches li { display: flex; align-items: center; gap: 12px; font: 500 13px var(--mono); color: var(--muted); }
-.swatches span { width: 36px; height: 36px; border-radius: 6px; flex: none; }
-.swatches b { color: var(--ink); }
-
 /* ---------- the device screen (monochrome) ----------
    Drawn in units of the assumed 320 x 240 panel: --u is one panel pixel,
    so every size below reads as panel pixels and scales with the container. */
@@ -309,16 +221,6 @@ tbody tr:last-child > * { border-bottom: 0; }
 .foot p { max-width: 52em; margin: 0 0 20px; }
 .foot-h { font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); margin: 28px 0 10px; }
 .src { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-
-/* toggles on the dark APX panel: selected = soft-white fill, like an inverted row on the device */
-.apx-demo .hw { background: transparent; color: var(--scr-ink); border-color: #5A5955; }
-.apx-demo .hw:hover:not([aria-pressed="true"]) { background: #1E1E1D; }
-.apx-demo .hw[aria-pressed="true"] { background: var(--scr-ink); color: var(--scr-bg); border-color: var(--scr-ink); }
-
-/* ---------- device drawing ---------- */
-.device-fig { margin: 0 0 32px; max-width: 560px; }
-.device-fig img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--hair); }
-.device-fig figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); }
 
 /* ---------- theme toggle: a circle button, like the site's icon buttons ---------- */
 .theme-btn {
@@ -344,27 +246,20 @@ tbody tr:last-child > * { border-bottom: 0; }
 .latest { display: inline-block; margin-left: 6px; padding: 0 8px; border: 1px solid currentColor; border-radius: 6px; color: var(--ink); }
 .rel-sum { margin: 0; max-width: 34em; font-size: 18px; }
 .release.now .rel-sum { font-size: clamp(20px, 2.4vw, 25px); line-height: 1.35; letter-spacing: -0.01em; }
-.rel-body h4 { margin: 24px 0 10px; font: 600 13px/1.3 var(--mono); color: var(--muted); }
-.rel-body dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; }
-.rel-body dt { font: 600 18px/1.3 var(--display); letter-spacing: -0.01em; }
-.rel-body dd { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
-.rel-body ul { margin: 0; padding: 0 0 0 1.1em; max-width: 42em; font-size: 16px; }
+/* a kind of update to a row, with its name on the left */
+.kind { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 32px; padding: 20px 0; border-top: 1px solid var(--hair); }
+.rel-sum + .kind { margin-top: 28px; }
+.kind h4 { margin: 0; font: 600 18px/1.3 var(--display); letter-spacing: -0.01em; }
+.rel-body dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.rel-body dt { font: 600 16px/1.4 var(--display); }
+.rel-body dd { margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
+.rel-body ul { margin: 0; padding: 0 0 0 1.1em; font-size: 16px; color: var(--muted); }
 .rel-body li { margin: 0 0 6px; }
-.rel-body li::marker { color: var(--muted); }
+@media (max-width: 860px) { .kind { grid-template-columns: 1fr; } .kind h4 { font-size: 20px; } }
 @media (max-width: 860px) { .release { grid-template-columns: 1fr; } .rel-body dl { grid-template-columns: 1fr; } }
 
 /* ---------- device library ---------- */
 .lib-h { margin: 56px 0 0; font: 500 28px/1.15 var(--display); letter-spacing: -0.025em; }
-.library { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
-.lib-group { background: var(--surface); border-radius: var(--radius); padding: 20px 22px; }
-.lib-group h4 { margin: 0 0 10px; font: 400 13px/1.3 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
-.lib-group ul { list-style: none; margin: 0; padding: 0; }
-.lib-group li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--hair); }
-.lib-group li:first-child { border-top: 0; padding-top: 0; }
-.lib-group b { font: 600 13px/1.4 var(--mono); letter-spacing: 0.02em; }
-.lib-group .c { font: 400 13px/1.4 var(--mono); color: var(--muted); }
-.lib-group span.w { grid-column: 1 / -1; font-size: 14px; line-height: 1.45; color: var(--muted); }
-
 /* ---------- knob buttons, fader, help screen ---------- */
 
 
@@ -385,7 +280,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .hear::before { content: ''; width: 14px; height: 14px; flex: none; background: currentColor; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
 .hear[aria-pressed="true"]::before { clip-path: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%); }
 .shot .hear { display: flex; width: fit-content; margin-top: 14px; }
-.ctas.after, .cols.after { margin-top: 56px; }
+.ctas.after, .cols.after, .cards.after { margin-top: 56px; }
 
 /* ---------- songs ---------- */
 .songs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
@@ -410,8 +305,8 @@ tbody tr:last-child > * { border-bottom: 0; }
 #watch .fold > summary { font-size: 18px; min-height: 56px; }
 
 /* ---------- what you can write ---------- */
-#make .fold { margin-top: 28px; }
-#make .fold > summary, #hands .fold > summary { font-size: 18px; min-height: 56px; }
+#make .fold, #a11y .fold { margin-top: 28px; }
+#make .fold > summary, #a11y .fold > summary, #hands .fold > summary { font-size: 18px; min-height: 56px; }
 .kinds { margin-top: 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .kinds article { display: flex; flex-direction: column; align-items: flex-start; }
 .kinds h4 { margin: 0 0 8px; font: 600 20px/1.2 var(--display); letter-spacing: -0.01em; }
@@ -422,3 +317,12 @@ tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 1000px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .goals.three { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .kinds { grid-template-columns: 1fr; } }
+
+/* ---------- a transcript ---------- */
+.talk { max-width: 46em; }
+.talk h3 { margin: 24px 0 4px; font: 600 18px/1.3 var(--display); }
+.talk p { margin: 0 0 12px; color: var(--muted); }
+.talk ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.talk li { padding-left: 64px; position: relative; font-size: 16px; line-height: 1.5; }
+.talk li span { position: absolute; left: 0; font: 400 14px/1.7 var(--mono); color: var(--muted); }
+.foot .unofficial { font-size: 18px; line-height: 1.5; color: var(--ink); max-width: 40em; }
