@@ -831,7 +831,6 @@ void App::b_button(int i) {
   }
   if (list_.mode != ListState::Mode::None) {
     if (list_.mode == ListState::Mode::Pads && i == 0) { list_ = ListState{}; end_pads(false); say(std::string(engine::kPadSets[e_.pad_set()].name) + " IS BACK", 900); return; }
-    if (chain_locks_ && i == 1) return;
     if (i == 1 && (list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main)) { rename_selected(); return; }
     if (i == 0 && list_.mode == ListState::Mode::Main) end_main(false);
     if (i == 0 && list_.mode == ListState::Mode::Recover) say("IT'S IN PROJECT, AS RECOVERED", 2000);
@@ -1718,7 +1717,8 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       break;
     case ListState::Mode::Insert: case ListState::Mode::Add:
       list_.title = "EFFECTS";
-      list_.items.push_back("CHAINS"); list_.ids.push_back("CHAINS"); list_.notes.push_back(std::to_string(engine::kChainCount) + " READY"); list_.flags.push_back(0);
+      scan_chains();
+      list_.items.push_back("CHAINS"); list_.ids.push_back("CHAINS"); list_.notes.push_back(std::to_string(engine::kChainCount + static_cast<int>(own_chains_.size())) + " READY"); list_.flags.push_back(0);
       for (int i = 0; i < params::kDeviceCount; ++i) {
         const auto& s = params::kDevices[i];
         if (s.kind == params::DeviceKind::Source) continue;
@@ -1792,6 +1792,13 @@ void App::list_select() {
     return;
   }
   if (list_.mode == ListState::Mode::Presets) {
+    if (id == "+" && chain_locks_) {
+      std::string stem = files::free_name(files::presets_dir(), "CHAIN-", ".chain");
+      preset_was_.reset();
+      chain_locks_.reset();
+      open_name(Naming::What::SaveChain, stem.substr(0, stem.rfind('.')), "");
+      return;
+    }
     if (id == "+") {
       std::string stem(e_.track(t_).lane[static_cast<size_t>(preset_pos_)]->id());
       for (char& ch : stem) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
@@ -1807,7 +1814,7 @@ void App::list_select() {
       keep_preset();
       view_ = View::Effects;
       land_on_effects();
-      say(i == 0 ? "YOUR OWN CHAIN" : name + " · IT'S YOURS TO CHANGE · SHIFT + − GOES BACK", 1800);
+      say(i == 0 ? "NO EFFECTS" : name + " · IT'S YOURS TO CHANGE · SHIFT + − GOES BACK", 1800);
       return;
     }
     const bool whole = list_.title != "PRESETS";  // picked by kind (BASSES, KITS...): a sound of its own

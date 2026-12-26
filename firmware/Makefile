@@ -10,7 +10,7 @@
 #
 # The device build uses zig as a cross-compiler only: the code is plain C++20.
 
-VERSION   := 0.7.1
+VERSION   := 0.8
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
@@ -76,7 +76,7 @@ guide: build/host/magpie-sim
 	python3 ../tools/guide_images.py build/guide ../docs/img
 
 # a whole song, played through the panel: the screens and audio in docs/16-a-whole-track.md (needs ffmpeg)
-build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc $(HDRS)
+build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc sim/blues_script.inc $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
 
@@ -86,6 +86,7 @@ journey: build/host/magpie-journey
 	rm -rf build/kit && ./build/host/magpie-journey build/kit kit
 	rm -rf build/cut && ./build/host/magpie-journey build/cut slicers
 	rm -rf build/techno && ./build/host/magpie-journey build/techno techno
+	rm -rf build/blues && ./build/host/magpie-journey build/blues blues
 	python3 ../tools/journey_media.py build/journey build/files ../docs
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts

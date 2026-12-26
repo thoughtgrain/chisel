@@ -4,6 +4,7 @@
 // moves along them, a push plays from there, and B2 goes round one part. Hold SEQ on any screen and the pads
 // and the ENCODER pick a scene instead.
 #include <cmath>
+#include <iterator>
 
 #include "ui/app.hpp"
 
@@ -16,7 +17,9 @@ std::string clock_text(float seconds) {
   return std::to_string(s / 60) + (s % 60 < 10 ? ":0" : ":") + std::to_string(s % 60);
 }
 std::string bars_text(int n) { return std::to_string(n) + (n == 1 ? " BAR" : " BARS"); }
-float bars_at(int bars) { return (std::log2(static_cast<float>(std::clamp(bars, 1, 32))) + 0.5f) / 6; }
+constexpr int kLengths[] = {1, 2, 3, 4, 6, 8, 12, 16, 24, 32};  // 12, because a blues is twelve bars
+constexpr int kLengthCount = static_cast<int>(std::size(kLengths));
+float bars_at(int bars) { int i = 0; while (i + 1 < kLengthCount && kLengths[i + 1] <= bars) ++i; return (static_cast<float>(i) + 0.5f) / static_cast<float>(kLengthCount); }
 }  // namespace
 
 /* ---------------------------------------------------------------- picking a scene */
@@ -131,7 +134,7 @@ void App::song_push() {  // engine lock held
 
 void App::song_knob(int k, float pos01) {  // engine lock held
   const int n = static_cast<int>(e_.song.size());
-  const int bars = 1 << std::clamp(static_cast<int>(pos01 * 5.99f), 0, 5);
+  const int bars = kLengths[std::clamp(static_cast<int>(pos01 * static_cast<float>(kLengthCount)), 0, kLengthCount - 1)];
   if (k == 0 && song_sel_ >= n) song_bars_ = bars;
   if (song_sel_ >= n) return;
   auto& part = e_.song[static_cast<size_t>(song_sel_)];
@@ -170,7 +173,7 @@ void App::song_model(screen::Model& m) {
   for (int i = 0; i < n; ++i) {
     const auto& p = e_.song[static_cast<size_t>(i)];
     m.items.push_back(std::to_string(p.scene + 1));
-    m.notes.push_back(bars_text(p.bars));
+    m.notes.push_back(p.bars > 9 ? std::to_string(p.bars) + "BARS" : bars_text(p.bars));  // a box is seven letters wide, just
     m.flags.push_back(p.bars * 4 + (playing && i == e_.song_pos() ? 1 : 0) + (i == e_.song_jumping() ? 2 : 0));
   }
   m.items.push_back("+ ADD"); m.notes.push_back(""); m.flags.push_back(0);

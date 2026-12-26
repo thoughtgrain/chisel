@@ -670,12 +670,12 @@ screen::Model App::view_model() {  // engine lock held
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
     const auto li = static_cast<size_t>(std::max(0, list_.index));
     const bool mine = (list_.mode == ListState::Mode::Project && li < list_.ids.size() && list_.ids[li] != "+" && list_.ids[li] != "SD") || (list_.mode == ListState::Mode::Presets && li < found_.size() && found_[li] && found_[li]->yours) ||
-                      (list_.mode == ListState::Mode::Main && li > 0 && li <= mains_.size() && !mains_[li - 1].file.empty());
+                      (chain_locks_ && li > 0 && li <= own_chains_.size()) || (list_.mode == ListState::Mode::Main && li > 0 && li <= mains_.size() && !mains_[li - 1].file.empty());
     m.b = {"BACK", mine ? "RENAME" : "—", list_.mode == ListState::Mode::Pads ? "KEEP" : list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { m.b = {"BACK", "TO: " + load_name(load_to_), "LOAD"}; }
     m.b_on = -1;
     if (chain_locks_ || list_.mode == ListState::Mode::Pads) for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};  // nothing here for a knob to turn
-    m.acts_wide = chain_locks_ ? "TURN TO HEAR THEM · PUSH KEEPS" : list_.mode == ListState::Mode::Pads ? "TURN TO HEAR THEM · HOLD PADS 1-12" : "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
+    m.acts_wide = chain_locks_ && list_.index == 0 && list_.ids[0] == "+" ? "PUSH · NAME IT AND KEEP IT" : chain_locks_ ? "TURN TO HEAR THEM · PUSH KEEPS" : list_.mode == ListState::Mode::Pads ? "TURN TO HEAR THEM · HOLD PADS 1-12" : "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
     if (list_.mode == ListState::Mode::Export) {
       m.view = "EXPORT"; m.device.clear(); m.page.clear();
       m.b = {"BACK", "—", "CHOOSE"};
@@ -725,7 +725,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
     {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},
-    {"RESET", "Every pad back to nothing."}, {"SETS", "What the twelve pads do: pick a set, and hear it as you turn."}, {"CHAINS", "Two or three effects at once, set up to work together. Yours to change after."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
+    {"RESET", "Every pad back to nothing."}, {"SETS", "What the twelve pads do: pick a set, and hear it as you turn."}, {"CHAINS", "Two or three effects at once, set up to work together. The first line saves your own."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
     {"PRESS", "Press the last bars this track played onto its tape. The steps come off the engine, so it's free for another layer."},
     {"ADD", "Pick an effect to add at the end of the chain."}, {"DONE", "Finish what's open: the locks, or the song. PLAY starts it from the top; it stops at the end."}, {"LIFT", "Take the last layer off the tape, and put its steps back. ERASE + B2 wipes the tape."},
     {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: 2ND", "Where the file goes: the second sound, which comes in when a note is held or leaned on."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},

@@ -12,11 +12,22 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ## What's new
 
-### v0.7.1 · December 2026
+### v0.8 · December 2026
+
+**New**
+
+- **[TONEWHEEL](docs/20-blue-magpie.md#3-the-organ-that-wasnt-there), an organ:** nine bars, a knock, a click, and valves that growl when you lean. **ROTARY** is the spinning speaker to go with it. Both are text files you can open and change.
+- **[BLUE MAGPIE](docs/20-blue-magpie.md):** a jazz blues made with them, press by press, and on the card to take apart.
+- **[Your own chains](docs/04-navigation.md#effects--knob-fx):** SAVE THIS CHAIN, name it, and it's there on every track and in every project.
 
 **Changed**
 
-- **Four effects on a track**, up from three. Every chain leaves room for at least one of your own after it.
+- A track can have four effects, up from three.
+- Song parts can be 3, 6, 12 or 24 bars too, so a blues fits.
+
+**Fixed**
+
+- Capturing a solo over twelve bars made it sixteen.
 
 ### v0.7 · December 2026
 

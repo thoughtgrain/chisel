@@ -1,0 +1,42 @@
+# A speaker cabinet with a horn and a drum that go round. How it's built: docs, chapter 20.
+name   ROTARY
+about  A horn and a drum, going round
+
+knob   SPEED  0 to 100    start 0    %
+knob   DEPTH  0 to 100    start 70   %
+knob   VALVE  0 to 100    start 20   %
+knob   HORN   0 to 100    start 55   %
+knob   SPREAD 0 to 100    start 80   %
+knob   TAKES  200 to 4000 start 900  ms
+
+# The amplifier, and the split: treble to the horn, bass to the drum
+warm   = soft(in * (1 + valve / 20)) / (1 + valve / 45)
+bass   = lowpass(lowpass(warm, 800), 800)
+treble = highpass(highpass(warm, 800), 800)
+
+# Two motors. The drum is heavy, so it takes longer to get there
+horn_s = mix(0.8, 6.7, smooth(speed, takes))
+drum_s = mix(0.65, 5.8, smooth(speed, takes * 2.5))
+a      = 2 * pi * ramp(horn_s)
+b      = 2 * pi * ramp(drum_s)
+wide   = spread / 100 * pi / 2
+deep   = depth / 100
+
+# Coming towards you it's early and loud, and going away it's late and quiet
+near_l = sin(a)
+near_r = sin(a + wide)
+h_l    = delay(treble, 0.002 - near_l * 0.00035 * deep) * (1 + near_l * 0.45 * deep)
+h_r    = delay(treble, 0.002 - near_r * 0.00035 * deep) * (1 + near_r * 0.45 * deep)
+d_l    = bass * (1 + sin(b) * 0.3 * deep)
+d_r    = bass * (1 + sin(b + wide) * 0.3 * deep)
+
+left   = d_l * (1.5 - horn / 100) + h_l * (0.5 + horn / 100)
+right  = d_r * (1.5 - horn / 100) + h_r * (0.5 + horn / 100)
+
+# On the screen: the horn on the left and the drum on the right, and where they're pointing
+picture left  dim line sqrt(x * (1 - x)) * 1.9
+picture left  dim line 0 - sqrt(x * (1 - x)) * 1.9
+picture right dim line sqrt(x * (1 - x)) * 1.9
+picture right dim line 0 - sqrt(x * (1 - x)) * 1.9
+picture left  dot 0.5 + near_l * 0.48, 0.5 + sin(a + pi / 2) * 0.47
+picture right dot 0.5 + sin(b) * 0.48, 0.5 + sin(b + pi / 2) * 0.47

@@ -2509,24 +2509,25 @@ void test_whole_track() {
   namespace fs = std::filesystem;
   const std::string old_root = std::getenv("MAGPIE_ROOT") ? std::getenv("MAGPIE_ROOT") : "";
   const fs::path root = fs::temp_directory_path() / "magpie-whole-track";
-  for (const char* name : {"WHOLE-TRACK", "RENAMED", "BREAK-IN"}) {
-    const bool rave = std::string_view(name) == "BREAK-IN";
+  for (const char* name : {"WHOLE-TRACK", "RENAMED", "BREAK-IN", "BLUE MAGPIE"}) {
+    const bool rave = std::string_view(name) == "BREAK-IN", blues = std::string_view(name) == "BLUE MAGPIE";
     fs::remove_all(root);
     fs::create_directories(root / "MAGPIE/projects");
-    fs::copy(rave ? "projects/BREAK-IN" : "projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
+    fs::copy(rave ? "projects/BREAK-IN" : blues ? "projects/BLUE MAGPIE" : "projects/WHOLE-TRACK", root / "MAGPIE/projects" / name, fs::copy_options::recursive);
     setenv("MAGPIE_ROOT", root.c_str(), 1);
     engine::Engine e;
     std::string err;
     CHECK(files::load_project(e, name, &err));
     CHECK(err.empty());
-    CHECK(e.song_on && e.song.size() == (rave ? 12u : 6u));
+    CHECK(e.song_on && e.song.size() == (rave ? 12u : blues ? 5u : 6u));
     int stored = 0, tapes = 0;
     for (int k = 0; k < engine::kScenes; ++k) stored += e.scene(k).stored;
     CHECK(stored == (rave ? 9 : 5));
+    if (blues) CHECK(e.song[1].bars == 12 && e.scene(3).devices[3].front().id == "tonewheel.syn" && e.scene(3).devices[2].size() == 5 && e.scene(3).steps[3]->length == 96);  // two organs, four effects, twelve bars
     if (rave) { int cut = 0; for (int k = 0; k < engine::kScenes; ++k) if (e.scene(k).stored) { const auto& d = e.scene(k).devices[0].front(); cut += dsp::cuts_samples(d.id) && d.sample && d.sample->frames() > 100000; } CHECK(cut == 9); }  // its break is in every scene
     for (int k = 0; k < engine::kScenes; ++k) for (const auto& tp : e.scene(k).tape) tapes += !tp.empty();
     for (int k = 0; k < engine::kTracks; ++k) tapes += !e.track(k).tape.empty();
-    CHECK(tapes >= (rave ? 1 : 2));
+    CHECK(tapes >= (blues ? 0 : rave ? 1 : 2));
     e.play();
     float l[dsp::kBlock], r[dsp::kBlock], loud = 0;
     for (int k = 0; k < 44100 * 20 / dsp::kBlock; ++k) { e.render(l, r, nullptr, nullptr, dsp::kBlock); for (float x : l) { loud = std::max(loud, std::fabs(x)); } }
@@ -4979,6 +4980,39 @@ void test_effects_rework() {
       CHECK(n >= 2 && n < params::kFxMax);  // and room for one of your own
     }
   }
+  {  // a chain of my own: saved, named, heard on another track, renamed; and one that needs what isn't here
+    const CardFor own("chains");
+    Rig r;
+    r.app.start();
+    { auto g = r.e.lock(); r.e.replace(1, 0, "lattice"); CHECK(r.e.add(0, "wow") && r.e.add(0, "echo") && r.e.add(0, "room") && r.e.add(0, "eq")); r.e.track(0).lane[1]->set(0, 0.77f); r.e.track(0).lane[2]->set(2, 0.31f); r.e.toggle_bypass(0, 3); }
+    auto choose = [&](const std::string& name) { for (int i = 0; i < 40 && r.app.model().items[static_cast<size_t>(r.app.model().index)] != name; ++i) r.send(turn(1)); CHECK(r.app.model().items[static_cast<size_t>(r.app.model().index)] == name); };
+    r.send(tap(Button::KnobFx)); r.send(turn(-1)); r.send(turn(-1)); r.send(tap(Button::B3));
+    auto m = r.app.model();
+    CHECK(m.device == "CHAINS" && m.items[0] == "SAVE THIS CHAIN" && m.b[2] == "SAVE" && m.b[1] == "—");
+    r.send(tap(Button::EncoderPush));
+    CHECK(r.app.model().view == "NAME THE NEW CHAIN" && r.app.model().items[0] == "CHAIN-1");
+    r.send(tap(Button::B3));
+    CHECK(r.app.overlay().find("SAVED CHAIN-1") != std::string::npos && r.app.view() == View::Effects && r.e.fx_count(0) == 4);
+    r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)})); if (r.app.view() != View::Effects) r.send(tap(Button::KnobFx)); if (r.app.model().device != "+ ADD") r.send(turn(1)); r.send(tap(Button::B1));
+    m = r.app.model();
+    CHECK(m.device == "CHAINS" && m.items[0] == "NO EFFECTS" && m.items[1] == "CHAIN-1" && m.notes[1] == "YOURS");
+    choose("CHAIN-1");
+    auto same = [&] { auto g = r.e.lock(); auto &a = r.e.track(0), &b = r.e.track(1); if (a.lane.size() != b.lane.size()) return false; bool ok = true; for (size_t i = 1; i < a.lane.size(); ++i) { ok &= a.lane[i]->id() == b.lane[i]->id() && a.bypass[i] == b.bypass[i]; for (int k = 0; k < a.lane[i]->spec().count; ++k) ok &= std::fabs(a.lane[i]->get(k) - b.lane[i]->get(k)) < 0.012f; } return ok; };
+    CHECK(same() && r.app.model().b[1] == "RENAME");
+    r.send(tap(Button::B2));
+    CHECK(r.app.model().view == "RENAME THE CHAIN" && r.e.fx_count(1) == 0);
+    r.send(tap(Button::Minus)); r.send(turn(1)); r.send(tap(Button::B3));
+    m = r.app.model();
+    CHECK(m.device == "CHAINS" && m.items[static_cast<size_t>(m.index)] == "CHAIN-2" && same());
+    r.send(tap(Button::EncoderPush)); CHECK(same() && r.app.view() == View::Effects);
+    r.send(join({down(Button::Shift), tap(Button::Minus), up(Button::Shift)})); CHECK(r.e.fx_count(1) == 0);
+    std::ofstream(files::presets_dir() + "/LOST.chain") << "name LOST\neffect echo\neffect nothere.efx\n";
+    std::ofstream(files::presets_dir() + "/ODD.chain") << "name ODD\r\nset DRIVE 5\neffect drive\nset NOPE 3\nset DRIVE 9999\neffect drive\n effect strike\n";
+    if (r.app.model().device != "+ ADD") r.send(turn(1));
+    r.send(tap(Button::B1)); choose("LOST");
+    CHECK(r.e.fx_count(1) == 0 && r.app.model().notes[static_cast<size_t>(r.app.model().index)] == "NEEDS NOTHERE.EFX");
+    r.send(tap(Button::B1)); CHECK(r.e.fx_count(1) == 0);
+  }
   {  // PAD FX on a track with no effects: every pad of every set does something, and none of it shows in the chain
     for (int s = 0; s < engine::kPadSetCount; ++s)
       for (int p = 0; p < engine::kPadCount; ++p) {
@@ -5058,6 +5092,53 @@ void test_effects_rework() {
     CHECK(e.add(0, "eq") && e.add(0, "comb") && e.add(0, "room") && e.add(0, "plate"));
     CHECK(!e.set_lean(0, engine::kLeanEcho, 0.5f) && e.track(0).lean[engine::kLeanEcho] == 0);
   }
+}
+
+// A form that isn't 4, 8 or 16 bars: a blues is twelve.
+void test_twelve_bars() {
+  Rig r;
+  r.app.start();
+  { auto g = r.e.lock(); r.e.replace(1, 0, "lattice"); for (int t : {0, 1}) { r.e.track(t).pattern = engine::Pattern{}; r.e.track(t).pattern.speed = 1; } CHECK(std::fabs(r.e.track(0).pattern.step_beats() - 0.5f) < 1e-6f);
+    auto& p = r.e.track(0).pattern; p.length = 96; for (int s = 0; s < 96; s += 4) p.rows[0][static_cast<size_t>(s)].on = true; }
+  r.send(join({down(Button::PadBank), pad(2), up(Button::PadBank)})); r.send(tap(Button::Sample));
+  { auto g = r.e.lock(); r.e.play(); }
+  std::vector<float> l(dsp::kBlock), rr(dsp::kBlock);
+  auto to = [&](double beat) { while (r.e.beat() < beat) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); };
+  auto note = [&](double at) { to(at); r.send({0x99, surface::kPadNotes[3], 100}, 0); to(at + 0.3); r.send({0x89, surface::kPadNotes[3], 0}, 0); };
+  for (int bar = 0; bar < 11; ++bar) note(bar * 4 + 1.0);
+  { auto g = r.e.lock(); CHECK(r.e.capture(1) == 11); CHECK(r.e.track(1).pattern.length == 96); }  // as long as the drums, and not 128
+  // and SONG can ask for twelve
+  r.send(tap(Button::Stop)); r.send(tap(Button::Seq)); while (r.app.view() != View::Scene) r.send(tap(Button::Seq));
+  { auto g = r.e.lock(); r.e.store_scene(0); }
+  r.send(tap(Button::B1));
+  std::set<std::string> seen;
+  for (int v = 0; v < 255; ++v) { r.send({0xB0, 16, static_cast<uint8_t>(v < 128 ? v : 254 - v)}, 20); seen.insert(r.app.model().rows[0][0].value); }
+  CHECK(seen == (std::set<std::string>{"1", "2", "3", "4", "6", "8", "12", "16", "24", "32"}));
+}
+
+// The organ and its speaker, both from files.
+void test_organ() {
+  auto play = [](const char* bars, float press, bool speaker, float speed) {
+    HeapEngine h; auto& e = *h;
+    { auto g = e.lock(); e.replace(0, 0, "tonewheel.syn"); auto* d = e.track(0).source(); CHECK(d->id() == "tonewheel.syn");
+      for (int i = 0; i < 9; ++i) { const std::string label = "BAR" + std::to_string(i + 1); const int k = params::param_index(d->spec(), label); CHECK(k >= 0); d->set(k, static_cast<float>(bars[i] - '0') / 8); }
+      for (const char* off : {"KNOCK", "CLICK", "SCAN", "GROWL"}) d->set(params::param_index(d->spec(), off), 0);
+      if (speaker) { CHECK(e.add(0, "rotary.efx")); e.track(0).lane[1]->set(0, speed); }
+      e.note_on(0, 0, 0.8f); e.pressure(0, 0, press); }
+    std::vector<float> l(dsp::kBlock), r(dsp::kBlock), out; int wrong = 0;
+    for (int k = 0; k < 3 * 44100 / dsp::kBlock; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (size_t i = 0; i < l.size(); ++i) { if (!std::isfinite(l[i]) || std::fabs(l[i]) > 1) ++wrong; out.push_back(l[i]); } }
+    CHECK(!wrong);
+    return out;
+  };
+  auto at = [](const std::vector<float>& x, double hz) { double a = 0, b = 0; const size_t from = 44100; for (size_t i = from; i < from + 44100; ++i) { a += x[i] * std::cos(6.283185307 * hz * static_cast<double>(i) / 44100); b += x[i] * std::sin(6.283185307 * hz * static_cast<double>(i) / 44100); } return std::hypot(a, b) / 22050; };
+  const double c3 = 130.8128;
+  const auto sub = play("800000000", 0, false, 0), top = play("000000008", 0, false, 0);
+  CHECK(at(sub, c3 / 2) > 0.02 && at(sub, c3 * 8) < 0.002);  // each bar is its own wheel
+  CHECK(at(top, c3 * 8) > 0.02 && at(top, c3 / 2) < 0.002);
+  auto rms = [](const std::vector<float>& x) { double s = 0; for (size_t i = 44100; i < x.size(); ++i) s += static_cast<double>(x[i]) * x[i]; return std::sqrt(s / static_cast<double>(x.size() - 44100)); };
+  CHECK(rms(play("888000000", 1, false, 0)) > 1.25 * rms(play("888000000", 0, false, 0)));  // leaning is the pedal
+  auto wobble = [](const std::vector<float>& x) { std::vector<double> e; for (size_t i = 66150; i + 2018 < x.size(); i += 2018) { double s = 0; for (size_t k = 0; k < 2018; ++k) s += std::fabs(x[i + k]); e.push_back(s); } int turns = 0; double mean = 0; for (double v : e) mean += v / static_cast<double>(e.size()); for (size_t i = 1; i < e.size(); ++i) turns += (e[i] > mean) != (e[i - 1] > mean); return turns; };
+  CHECK(wobble(play("008888888", 0, true, 1)) > wobble(play("008888888", 0, true, 0)) + 4);  // and the speaker goes faster at 100
 }
 
 // What's on a step, on every tab; and CAPTURE.
@@ -5141,7 +5222,7 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  const std::map<std::string, void (*)()> some = {{"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

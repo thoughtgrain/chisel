@@ -1573,6 +1573,90 @@ set WIDTH 20
 set WET 40
 
 )PRESET",
+  R"PRESET(# ROTARY: SPEED is the switch on the organ, and TAKES is how long the motors need to get there.
+from ROTARY.EFX
+
+)PRESET"
+  R"PRESET(name SLOW TURN
+set SPEED 0
+set DEPTH 70
+set VALVE 20
+set HORN 55
+set SPREAD 80
+set TAKES 900
+set MIX 100
+
+)PRESET"
+  R"PRESET(name FULL SPIN
+set SPEED 100
+set DEPTH 70
+set VALVE 20
+set HORN 55
+set SPREAD 80
+set TAKES 900
+set MIX 100
+
+)PRESET"
+  R"PRESET(name STAGE CABINET
+set SPEED 0
+set DEPTH 85
+set VALVE 55
+set HORN 60
+set SPREAD 90
+set TAKES 1200
+set MIX 100
+
+)PRESET"
+  R"PRESET(name OVERDRIVEN
+set SPEED 100
+set DEPTH 75
+set VALVE 90
+set HORN 65
+set SPREAD 80
+set TAKES 700
+set MIX 100
+
+)PRESET"
+  R"PRESET(name CLOSE MIC
+set SPEED 0
+set DEPTH 100
+set VALVE 30
+set HORN 75
+set SPREAD 100
+set TAKES 900
+set MIX 100
+
+)PRESET"
+  R"PRESET(name FROM THE BACK
+set SPEED 0
+set DEPTH 45
+set VALVE 10
+set HORN 35
+set SPREAD 50
+set TAKES 1500
+set MIX 100
+
+)PRESET"
+  R"PRESET(name HALFWAY
+set SPEED 45
+set DEPTH 60
+set VALVE 20
+set HORN 50
+set SPREAD 80
+set TAKES 900
+set MIX 100
+
+)PRESET"
+  R"PRESET(name GUITAR SWIRL
+set SPEED 72
+set DEPTH 55
+set VALVE 0
+set HORN 70
+set SPREAD 100
+set TAKES 900
+set MIX 100
+
+)PRESET",
   R"PRESET(# SHAPER
 from SHAPER
 
@@ -6409,6 +6493,262 @@ touch HOLD 40
 touch PRESS 40
 
 )PRESET",
+  R"PRESET(# TONEWHEEL: ways to pull the bars out. The nine numbers players write down are BAR1 to BAR9.
+from TONEWHEEL.SYN
+
+)PRESET"
+  R"PRESET(name JAZZ TRIO
+is KEYS
+# 88 8000 000
+set KNOCK 70
+set AT 3RD
+set CLICK 35
+set GROWL 20
+set SCAN 40
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name FUNKY
+is KEYS
+# 88 8600 000
+set KNOCK 55
+set AT 2ND
+set CLICK 55
+set GROWL 45
+set SCAN 25
+set FADES 180
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 6
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name SOUL STEW
+is KEYS
+# 86 8800 004
+set KNOCK 40
+set AT 3RD
+set CLICK 45
+set GROWL 60
+set SCAN 30
+set FADES 200
+set BAR1 8
+set BAR2 6
+set BAR3 8
+set BAR4 8
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 4
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name SUNDAY
+is KEYS
+# 88 8888 888
+set KNOCK 0
+set AT 3RD
+set CLICK 20
+set GROWL 35
+set SCAN 45
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 8
+set BAR5 8
+set BAR6 8
+set BAR7 8
+set BAR8 8
+set BAR9 8
+set LEVEL -3
+
+)PRESET"
+  R"PRESET(name AMEN
+is KEYS
+# 86 8600 568
+set KNOCK 0
+set AT 3RD
+set CLICK 20
+set GROWL 20
+set SCAN 60
+set FADES 220
+set BAR1 8
+set BAR2 6
+set BAR3 8
+set BAR4 6
+set BAR5 0
+set BAR6 0
+set BAR7 5
+set BAR8 6
+set BAR9 8
+set LEVEL -2
+
+)PRESET"
+  R"PRESET(name SHOUT
+is KEYS
+# 88 8000 008
+set KNOCK 45
+set AT 3RD
+set CLICK 50
+set GROWL 65
+set SCAN 20
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 8
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name BALLAD
+is KEYS
+# 00 8400 000
+set KNOCK 0
+set AT 2ND
+set CLICK 10
+set GROWL 10
+set SCAN 75
+set FADES 300
+set BAR1 0
+set BAR2 0
+set BAR3 8
+set BAR4 4
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 3
+
+)PRESET"
+  R"PRESET(name WHISTLE
+is KEYS
+# 80 0000 568
+set KNOCK 0
+set AT 2ND
+set CLICK 15
+set GROWL 5
+set SCAN 50
+set FADES 220
+set BAR1 8
+set BAR2 0
+set BAR3 0
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 5
+set BAR8 6
+set BAR9 8
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name SEASIDE
+is KEYS
+# 60 0808 006
+set KNOCK 0
+set AT 2ND
+set CLICK 10
+set GROWL 10
+set SCAN 95
+set FADES 220
+set BAR1 6
+set BAR2 0
+set BAR3 0
+set BAR4 8
+set BAR5 0
+set BAR6 8
+set BAR7 0
+set BAR8 0
+set BAR9 6
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name BURNT VALVES
+is KEYS
+# 88 8400 000
+set KNOCK 30
+set AT 3RD
+set CLICK 60
+set GROWL 100
+set SCAN 30
+set FADES 220
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 4
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name NIGHT SHIFT
+is KEYS
+# 83 8000 000
+set KNOCK 50
+set AT 2ND
+set CLICK 20
+set GROWL 15
+set SCAN 65
+set FADES 420
+set BAR1 8
+set BAR2 3
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 1
+
+)PRESET"
+  R"PRESET(name LEFT HAND
+is BASS
+# 84 8000 000
+set KNOCK 15
+set AT 2ND
+set CLICK 30
+set GROWL 30
+set SCAN 0
+set FADES 160
+set BAR1 8
+set BAR2 4
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 1
+
+)PRESET",
   R"PRESET(# WAVETABLE: two tables, moving.
 from WAVETABLE
 
@@ -7156,6 +7496,60 @@ picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05
 
 out    = highpass(one + two * blend / 100, 15) * 0.5
 )MODULE"},
+  {"tonewheel.syn", R"MODULE(# An organ with spinning wheels: nine plain tones a key, and a bar to pull out for each.
+# How it's built: docs, chapter 20.
+name   TONEWHEEL
+about  Nine bars, a click and a knock
+voices 8
+
+knob   KNOCK  0 to 100    start 60   %
+choice AT     2ND, 3RD    start 3RD
+knob   CLICK  0 to 100    start 35   %
+knob   GROWL  0 to 100    start 25   %
+knob   SCAN   0 to 100    start 40   %
+knob   FADES  60 to 900   start 220  ms
+
+knob   BAR1   0 to 8    start 8    whole
+knob   BAR2   0 to 8    start 8    whole
+knob   BAR3   0 to 8    start 8    whole
+knob   BAR4   0 to 8    start 0    whole
+knob   BAR5   0 to 8    start 0    whole
+knob   BAR6   0 to 8    start 0    whole
+knob   BAR7   0 to 8    start 0    whole
+knob   BAR8   0 to 8    start 0    whole
+knob   BAR9   0 to 8    start 0    whole
+
+# The nine wheels a key turns. The highest ones fold back an octave when they run out
+top    = if(note * 8 > 6000, 0.5, 1)
+low    = sine(note * 0.5) * bar1 + sine(note * 1.5) * bar2 + sine(note) * bar3
+mid    = sine(note * 2) * bar4 + sine(note * 3) * bar5 + sine(note * 4) * bar6
+high   = sine(note * 5 * top) * bar7 + sine(note * 6 * top) * bar8 + sine(note * 8 * top) * bar9
+wheels = (low + mid + high) / 8
+
+# The knock: one more wheel, only at the start of the note
+away   = 0.001 ^ (age * 1000 / fades)
+thud   = sine(note * pick(at, 2, 3)) * away * knock / 100 * (0.5 + hit)
+
+# The click: nine contacts that never close at quite the same moment
+tick   = bandpass(noise(), 2600, 20) * 0.001 ^ (age / 0.012) * click / 100
+
+# The scanner: the sound against a copy that keeps sliding a little early and a little late
+all    = wheels + thud + tick
+slid   = delay(all, 0.0015 + sin(2 * pi * 6.9 * time) * scan * 0.000007)
+sung   = mix(all, slid, scan / 2)
+
+# Leaning is the pedal: louder, and into the valves
+push   = 0.6 + press * 0.7
+hot    = 1 + growl / 100 * 3 * push
+valve  = soft(sung * push * hot * 0.5) / (0.5 + hot * 0.3)
+
+out    = valve * envelope(2, 100, 100, 30)
+
+# On the screen: the wave your bars add up to, and the pedal
+way    = 2 * pi
+picture line (sin(way * x) * bar1 + sin(way * 3 * x) * bar2 + sin(way * 2 * x) * bar3 + sin(way * 4 * x) * bar4 + sin(way * 6 * x) * bar5 + sin(way * 8 * x) * bar6 + sin(way * 10 * x) * bar7 + sin(way * 12 * x) * bar8 + sin(way * 16 * x) * bar9) / 24
+picture bar press
+)MODULE"},
   {"duckecho.efx", R"MODULE(# An echo that gets out of the way while you play, and comes up in the gaps.
 # How it's built: docs, chapter 18.
 name   DUCK ECHO
@@ -7183,5 +7577,48 @@ picture dim min(loud * 4, 1) over 3 seconds  height 0 to 1
 picture quiet over 3 seconds  height 0 to 1
 
 out    = in + echo * smooth(quiet, 8)
+)MODULE"},
+  {"rotary.efx", R"MODULE(# A speaker cabinet with a horn and a drum that go round. How it's built: docs, chapter 20.
+name   ROTARY
+about  A horn and a drum, going round
+
+knob   SPEED  0 to 100    start 0    %
+knob   DEPTH  0 to 100    start 70   %
+knob   VALVE  0 to 100    start 20   %
+knob   HORN   0 to 100    start 55   %
+knob   SPREAD 0 to 100    start 80   %
+knob   TAKES  200 to 4000 start 900  ms
+
+# The amplifier, and the split: treble to the horn, bass to the drum
+warm   = soft(in * (1 + valve / 20)) / (1 + valve / 45)
+bass   = lowpass(lowpass(warm, 800), 800)
+treble = highpass(highpass(warm, 800), 800)
+
+# Two motors. The drum is heavy, so it takes longer to get there
+horn_s = mix(0.8, 6.7, smooth(speed, takes))
+drum_s = mix(0.65, 5.8, smooth(speed, takes * 2.5))
+a      = 2 * pi * ramp(horn_s)
+b      = 2 * pi * ramp(drum_s)
+wide   = spread / 100 * pi / 2
+deep   = depth / 100
+
+# Coming towards you it's early and loud, and going away it's late and quiet
+near_l = sin(a)
+near_r = sin(a + wide)
+h_l    = delay(treble, 0.002 - near_l * 0.00035 * deep) * (1 + near_l * 0.45 * deep)
+h_r    = delay(treble, 0.002 - near_r * 0.00035 * deep) * (1 + near_r * 0.45 * deep)
+d_l    = bass * (1 + sin(b) * 0.3 * deep)
+d_r    = bass * (1 + sin(b + wide) * 0.3 * deep)
+
+left   = d_l * (1.5 - horn / 100) + h_l * (0.5 + horn / 100)
+right  = d_r * (1.5 - horn / 100) + h_r * (0.5 + horn / 100)
+
+# On the screen: the horn on the left and the drum on the right, and where they're pointing
+picture left  dim line sqrt(x * (1 - x)) * 1.9
+picture left  dim line 0 - sqrt(x * (1 - x)) * 1.9
+picture right dim line sqrt(x * (1 - x)) * 1.9
+picture right dim line 0 - sqrt(x * (1 - x)) * 1.9
+picture left  dot 0.5 + near_l * 0.48, 0.5 + sin(a + pi / 2) * 0.47
+picture right dot 0.5 + sin(b) * 0.48, 0.5 + sin(b + pi / 2) * 0.47
 )MODULE"},
 };

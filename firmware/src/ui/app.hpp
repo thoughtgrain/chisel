@@ -332,6 +332,10 @@ class App {
   void open_presets();
   void open_chains();
   void hear_chain();
+  struct OwnChain { std::string name, file; std::vector<engine::SceneDevice> fx; std::string missing; };  // missing: an effect it needs that isn't on this card
+  std::vector<OwnChain> own_chains_;
+  void scan_chains();
+  void save_chain(const std::string& name);
   void open_pads();
   void hear_pads();
   void end_pads(bool keep);
@@ -370,7 +374,7 @@ class App {
   void save_preset(const std::string& name);
   // Naming (name_view.cpp)
   struct Naming {
-    enum class What { SaveProject, RenameProject, SavePreset, RenamePreset, SaveMain, RenameMain } what = What::SaveProject;
+    enum class What { SaveProject, RenameProject, SavePreset, RenamePreset, SaveMain, RenameMain, SaveChain, RenameChain } what = What::SaveProject;
     std::string text, from;  // from: the file or folder being renamed
     size_t at = 0;
     bool fresh = false;      // nobody's touched it: the first turn starts over
