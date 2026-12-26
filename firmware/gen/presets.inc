@@ -7795,7 +7795,7 @@ set    SNAP  30
 
 # It arrives rather than hits, and never at quite the same speed
 grow   = 0.018 + random() * 0.014
-fall   = 0.001 ^ (age * 1000 / (decay * (0.85 + random() * 0.3)))
+fall   = 0.001 ^ (age / (decay * (0.85 + random() * 0.3)))
 drag   = limit(age / grow, 0, 1) * fall
 
 # A hundred wires over a rough skin

@@ -2,7 +2,7 @@
 
 A synth, an effect or a single drum in MAGPIE can be a text file. Drop `something.syn`, `something.efx` or `something.drm` into **MAGPIE/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
 
-If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
+If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md), [write a drum](21-tutorial-drum.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
 Seven of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)**, **TONEWHEEL**, an organ, and **UPRIGHT**, a double bass, the effects **[DUCK ECHO](18-duck-echo.md)** and **ROTARY**, a spinning speaker, and two drums, **[SHAKER and SWISH](#one-drum)**. The organ, the bass, the speaker and the drums are all in [JAZZ BLUES](20-blue-magpie.md).
 
@@ -283,6 +283,8 @@ More ideas for a second sample: `mix(play(a, note), play(b, note), blend)` to fa
 
 ## One drum
 
+New to this? [The drum tutorial](21-tutorial-drum.md) builds one a line at a time.
+
 A `.drm` is **one of STRIKE's eight drums**, and not a whole kit. That's on purpose: STRIKE already has the levels, the accents, the steps for each drum and the envelope, so a file only has to make one hit. It also means you can swap one drum in a kit you like and leave the other seven alone.
 
 **To use one:** on a STRIKE track, hit the drum you want to replace, then **B3 ENGINE**. The files are in the list, marked **ONE DRUM**. Push, and MODEL has the file's name on that drum. MODEL turns it back into one of STRIKE's own.
@@ -294,7 +296,7 @@ about  A wooden block
 set    DECAY 90
 set    TONE  40
 
-ring   = 0.001 ^ (age * 1000 / decay)
+ring   = 0.001 ^ (age / decay)
 wood   = sine(900 * tune) + sine(1480 * tune) * tone / 100
 knock  = noise() * 0.001 ^ (age / 0.004) * snap / 100
 out    = (wood * ring + knock) * 0.4
@@ -305,7 +307,7 @@ There are no knobs to write, because the drum has STRIKE's. You read them by nam
 | Name | What it is |
 | --- | --- |
 | `tune` | TUNE, as something to multiply by: 1 is as written, 2 an octave up |
-| `decay` | DECAY, in milliseconds |
+| `decay` | How long DECAY is set to, in seconds, the same as `age` |
 | `tone`, `snap` | TONE and SNAP, 0 to 100 |
 | `hit`, `press`, `held`, `age` | The same as in a synth |
 

@@ -300,8 +300,8 @@
       <h2 id="make-title">Write your own instruments</h2>
       <p class="intro">You can add your own synths, sample instruments, drums and effects to MAGPIE. Each one is a short text file, so there’s nothing to compile and nothing to install.</p>
       <video class="film" controls playsinline preload="none" poster="assets/video/write-your-own.jpg" width="1920" height="1080" aria-label="Writing a synth, a sample instrument, a drum and an effect">
-        <source src="assets/video/write-your-own.mp4?v=2" type="video/mp4">
-        <a href="assets/video/write-your-own.mp4?v=2">Download the video</a>
+        <source src="assets/video/write-your-own.mp4?v=3" type="video/mp4">
+        <a href="assets/video/write-your-own.mp4?v=3">Download the video</a>
       </video>
       <p class="aside">1:26, with sound. The file is on the left, and MAGPIE playing it is on the right.</p>
       <details class="fold" id="make-words">
@@ -349,7 +349,7 @@ out  = lowpass(play(body, note, from), tone)</code></pre>
           <dl><dt>On screen</dt><dd>A drum file, three sums long. The kit’s bars jump as pads light up.</dd><dt>You hear</dt><dd>The new drum twice, a hollow wooden knock. Then it plays with a kick, snare and hats for four bars.</dd></dl>
           <pre tabindex="0" aria-label="tock.drm"><code>name  TOCK
 
-ring = 0.001 ^ (age * 1000 / decay)
+ring = 0.001 ^ (age / decay)
 wood = sine(900 * tune)
 out  = wood * ring * 0.5</code></pre>
           <h3>0:57 Make an effect</h3>
@@ -375,7 +375,7 @@ myecho.efx     an effect</code></pre>
       <div class="cards kinds">
         <article><h4>Synths</h4><p>Start from a wave, shape it, and give it knobs. You can play it from one line.</p><a class="hear" href="docs/audio/blue-smooth-chord.mp3">Hear an organ</a><a class="more" href="spec/14-tutorial-synth/">Write a synth</a></article>
         <article><h4>Sample instruments</h4><p>Put a recording under every pad, in tune, or blend several into one new sound.</p><a class="hear" href="docs/audio/ex-three-samples.mp3">Hear a marimba turn into a choir</a><a class="more" href="spec/13-modules/#samples">Use your samples</a></article>
-        <article><h4>Drums</h4><p>One file is one drum. Swap it into any kit, and leave the other seven alone.</p><a class="hear" href="docs/audio/blue-shaker.mp3">Hear a shaker</a><a class="more" href="spec/13-modules/#one-drum">Write a drum</a></article>
+        <article><h4>Drums</h4><p>One file is one drum. Swap it into any kit, and leave the other seven alone.</p><a class="hear" href="docs/audio/blue-shaker.mp3">Hear a shaker</a><a class="more" href="spec/21-tutorial-drum/">Write a drum</a></article>
         <article><h4>Effects</h4><p>Take what a track is playing and change it. DUCK ECHO is an echo that gets out of the way while you play, and <a href="spec/18-duck-echo/">its page</a> goes through it line by line.</p><a class="hear" href="docs/audio/own-duck-on.mp3">Hear DUCK ECHO</a><a class="more" href="spec/15-tutorial-effect/">Write an effect</a></article>
       </div>
       <h3 class="lib-h">How it works</h3>
@@ -387,7 +387,7 @@ myecho.efx     an effect</code></pre>
       <p class="ctas"><a class="btn primary" href="spec/14-tutorial-synth/">Write your first synth</a><a class="btn" href="play/">Open the browser version</a></p>
       <div class="cols after">
         <div class="prose"><h3 class="lib-h tight">Never written code?</h3><p>The tutorial starts from nothing and explains every word. All the sounds above are files that come with MAGPIE, so you can open them and see how they’re made.</p></div>
-        <div class="prose"><h3 class="lib-h tight">AI can help</h3><p>Describe the sound you want, and an AI chatbot can write the file. It hasn’t seen MAGPIE’s language before, so the docs have the rules ready to paste, for <a href="spec/14-tutorial-synth/#the-other-way-with-ai">a synth</a> or <a href="spec/15-tutorial-effect/#the-other-way-with-ai">an effect</a>, and what to do when it isn’t right.</p></div>
+        <div class="prose"><h3 class="lib-h tight">AI can help</h3><p>Describe the sound you want, and an AI chatbot can write the file. It hasn’t seen MAGPIE’s language before, so the docs have the rules ready to paste, for <a href="spec/14-tutorial-synth/#the-other-way-with-ai">a synth</a>, <a href="spec/21-tutorial-drum/#the-other-way-with-ai">a drum</a> or <a href="spec/15-tutorial-effect/#the-other-way-with-ai">an effect</a>, and what to do when it isn’t right.</p></div>
       </div>
     </div>
   </section>
@@ -498,7 +498,7 @@ myecho.efx     an effect</code></pre>
           <p class="rel-sum">An organ, a wooden bass, drums you can write, and cleaner chords.</p>
           <div class="kind"><h4>Synths</h4><dl><div><dt>TONEWHEEL</dt><dd>An organ with nine bars and a pluck. <a href="spec/20-blue-magpie/#3-the-organ-that-wasnt-there">How it was made</a>.</dd></div><div><dt>UPRIGHT</dt><dd>A double bass, with the wood ringing round the string.</dd></div></dl></div>
           <div class="kind"><h4>Drums</h4><dl><div><dt>Drums from text files</dt><dd><a href="spec/13-modules/#one-drum">Swap any one of STRIKE’s drums</a> for one you wrote.</dd></div><div><dt>SHAKER and SWISH</dt><dd>Seeds in a wooden shell, and a wire brush. Both are files to start from.</dd></div></dl></div>
-          <div class="kind"><h4>Effects</h4><dl><div><dt>ROTARY</dt><dd>The spinning speaker that goes with the organ.</dd></div><div><dt>Your own chains</dt><dd>Save the effects you like together, and use them <a href="spec/04-navigation/#effects--knob-fx">on any track</a>.</dd></div><div><dt>Four on a track</dt><dd>Up from three.</dd></div></dl></div>
+          <div class="kind"><h4>Effects</h4><dl><div><dt>ROTARY</dt><dd>The spinning speaker that goes with the organ.</dd></div><div><dt>Your own chains</dt><dd>Save the effects you like together, and use them <a href="spec/04-navigation/#effects--knob-fx">on any track</a>.</dd></div><div><dt>Four on a track again</dt><dd>v0.7 cut a track to three effects, and three turned out to be one shy of enough. There was never room for a reverb on the end. So it’s back to four.</dd></div></dl></div>
           <div class="kind"><h4>Mix</h4><dl><div><dt>LIMIT</dt><dd>How early the output starts to round things off. At 0%, chords stay clean.</dd></div></dl></div>
           <div class="kind"><h4>Songs and scenes</h4><dl><div><dt>JAZZ BLUES</dt><dd><a href="spec/20-blue-magpie/">A third song</a>, on the card to play and take apart.</dd></div><div><dt>Scenes ask first</dt><dd>The pad of the scene you’re in undoes your changes, so now it takes two presses. An empty pad keeps them as a new scene.</dd></div><div><dt>More lengths</dt><dd>A part of a song can be 3, 6, 12 or 24 bars too.</dd></div></dl></div>
           <div class="kind fixes"><h4>Bug fixes</h4><dl><div><dt>Rough chords</dt><dd>The last step before the output rounded every sound off, however quiet. On one note you wouldn’t notice, but several at once turned gritty. In a new project it now leaves the sound alone until it’s nearly full.</dd></div><div><dt>Lost changes in a song</dt><dd>When the next part of a song used the same scene, the scene was loaded again and undid what you’d changed. Now it carries on.</dd></div><div><dt>Captured solos</dt><dd>Capture could only make patterns of certain lengths, so a twelve-bar solo came out as sixteen, with four empty bars. Now twelve stays twelve.</dd></div></dl></div>

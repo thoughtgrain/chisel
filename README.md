@@ -37,7 +37,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 - The pad of the scene you're in puts its sound and mix back, so it asks first. Press again to undo your changes, or tap an empty pad to keep them as a new scene.
 - A song part that stays on the same scene keeps what you've changed.
-- A track can have four effects, up from three.
+- A track can have four effects again. v0.7 cut it to three, and that turned out to be one shy of enough: there was never room for a reverb on the end.
 - Song parts can be 3, 6, 12 or 24 bars too.
 - ROOM has a simpler picture.
 
