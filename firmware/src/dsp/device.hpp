@@ -106,7 +106,11 @@ struct Ctx {
   const float* in_l = nullptr;     // the audio input, for recording and monitoring
   const float* in_r = nullptr;
   float key = 60;                  // the track's latest note, as a MIDI note: what KEYTRK follows
-  const float* side[4] = {};       // each track's mono output last period (compressor sidechain)
+  const float* side[4] = {};       // each track's mono output (compressor sidechain): this period's for the tracks before this one, last period's for the rest
+  void (*wait_for)(const void*, int) = nullptr;  // with the tracks on several cores, an earlier one may still be playing
+  const void* cores = nullptr;
+  int self = 0;
+  const float* heard(int t) const { if (wait_for && t < self) wait_for(cores, t); return side[t]; }
   float samples_per_beat() const { return kSr * 60.0f / bpm; }
 };
 

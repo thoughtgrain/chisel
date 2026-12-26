@@ -1297,6 +1297,116 @@ int Engine::macro_works(int m) const {
 
 /* ---------------------------------------------------------------- render */
 
+/* ---------------------------------------------------------------- one track, or four at once */
+
+void Engine::pin(bool one) {
+#if defined(__linux__)
+  one ? stay_on(1, 1) : stay_on(1, 3);  // the helpers have 2 and 3
+#else
+  (void)one;
+#endif
+}
+
+void Engine::set_cores(int n) {
+  std::unique_ptr<Cores> fresh = n > 1 ? std::make_unique<Cores>() : nullptr;  // starting threads takes longer than a period
+  auto g = lock();
+  if ((n > 1) == (cores_ != nullptr)) { g.unlock(); return; }
+  cores_.swap(fresh);
+  g.unlock();
+}
+
+// Everything a track does in a period, from its engine to its fader. With several cores two of these run at once, so
+// nothing in here may write to another track or to the engine.
+void Engine::render_track(int t, const Turn& u) {
+  dsp::Ctx c = u.c;
+  c.self = t;
+  for (int k = 0; k < kTracks; ++k) c.side[k] = u.shared && k >= t ? was_[static_cast<size_t>(k)].mono.data() : tracks_[static_cast<size_t>(k)].mono.data();
+  const float *in_l = u.in_l, *in_r = u.in_r;
+  const int n = u.n;
+  const double beats = u.beats;
+  const bool counting = u.counting, any_solo = u.any_solo;
+  auto& tr = tracks_[static_cast<size_t>(t)];
+  float* l = tr.out_l.data();
+  float* r = tr.out_r.data();
+  std::fill_n(l, n, 0.0f); std::fill_n(r, n, 0.0f);
+  if (!tr.lane.empty()) {
+    // RESAMPLE: the source hears another track or the main mix instead of the input. Tracks
+    // before this one are this period's audio, the rest (and MAIN) the previous period's: 2.9 ms.
+    if (tr.rec_from >= 1 && tr.rec_from <= kTracks && tr.rec_from != t + 1) {
+      const int f = tr.rec_from - 1;
+      if (f < t && c.wait_for) c.wait_for(c.cores, f);
+      const bool then = u.shared && f > t;  // it may have started already, so what it was
+      c.in_l = then ? was_[static_cast<size_t>(f)].tap_l.data() : tracks_[static_cast<size_t>(f)].tap_l.data();
+      c.in_r = then ? was_[static_cast<size_t>(f)].tap_r.data() : tracks_[static_cast<size_t>(f)].tap_r.data();
+    } else if (tr.rec_from == kFromMain) {
+      c.in_l = main_prev_l_.data(); c.in_r = main_prev_r_.data();
+    }
+    tr.lane[0]->process(l, r, n, c);
+    tr.lane[0]->tone(l, r, n);  // before the tape, so a press keeps it
+    if (auto* two = tr.second(); two && !tr.bypass[1]) {
+      const float was = tr.join_gain * two->join[dsp::kJoinLevel], f0 = tr.first_gain;
+      run_second(tr, n);
+      const float now = tr.join_gain * two->join[dsp::kJoinLevel], f1 = tr.first_gain;
+      std::array<float, kBlock> l2{}, r2{};
+      two->process(l2.data(), r2.data(), n, c);
+      two->tone(l2.data(), r2.data(), n);
+      for (int s = 0; s < n; ++s) {
+        const float x = static_cast<float>(s) / static_cast<float>(n), up = dsp::lerp(was, now, x), f = dsp::lerp(f0, f1, x);
+        l[s] = l[s] * f + l2[static_cast<size_t>(s)] * up; r[s] = r[s] * f + r2[static_cast<size_t>(s)] * up;
+      }
+    }
+    c.in_l = in_l ? in_l : zeros_.data(); c.in_r = in_r ? in_r : zeros_.data();
+  }
+  if (tr.hush > 0) {  // just pressed: the tape has it now
+    for (int s = 0; s < n; ++s) { const float h = static_cast<float>(std::max(0, tr.hush--)) / kTapeFade; l[s] *= h; r[s] *= h; }
+    if (tr.hush <= 0) { tr.hush = 0; tr.lane[0]->kill(); if (auto* two = tr.second()) two->kill(); for (auto& j : tr.joining) j.on = false; }
+  }
+  if (playing_ && !counting) {
+    if (n == kBlock) tr.heard.add(l, r, beat_ - top_, beats);
+    play_tape(tr, l, r, n, beat_ - top_, beats);
+  }
+  for (int s = 0; s < n; ++s) { l[s] += tr.route_l[static_cast<size_t>(s)]; r[s] += tr.route_r[static_cast<size_t>(s)]; }
+  if (tr.mix.monitor && in_l) for (int s = 0; s < n; ++s) { l[s] += in_l[s]; r[s] += in_r[s]; }
+  c.key = tr.key;
+  for (size_t i = tr.second() ? 2 : 1; i < tr.lane.size(); ++i)
+    if (!tr.bypass[i]) tr.lane[i]->process(l, r, n, c);
+    else run_lent(tr, *tr.lane[i], l, r, n, c);
+  for (auto& d : tr.pad_fx) run_lent(tr, *d, l, r, n, c);
+  if (tr.tails[0].d) run_tails(tr, l, r, n, c);
+  if (tr.joined && n > 0) { tr.seam_l = tr.last_l - l[0]; tr.seam_r = tr.last_r - r[0]; tr.joined = false; }  // carry on from the last sound's final sample, and let the difference die away in 3 ms
+  if (std::fabs(tr.seam_l) + std::fabs(tr.seam_r) > 1e-5f)
+    for (int s = 0; s < n; ++s) { l[s] += tr.seam_l; r[s] += tr.seam_r; tr.seam_l *= 0.98f; tr.seam_r *= 0.98f; }
+  if (n > 0) { tr.last_l = l[n - 1]; tr.last_r = r[n - 1]; }
+  std::copy_n(l, n, tr.tap_l.data()); std::copy_n(r, n, tr.tap_r.data());  // before the fader: a muted track can still be resampled
+  // mixer: DJ filter, pan, level, mute
+  // LEAN closes the lowpass at rest and opens it to where FILTER is
+  const bool moving = tr.lean[kLeanFilter] != 0 || tr.mix_mod[kMixFilter] != 0;  // then it stays in line even fully open, so it can't click in and out
+  float f = std::clamp(tr.mix.filter * (1 - tr.lean_filter) - tr.lean_filter * 0.72f + tr.mix_mod[kMixFilter], -1.0f, 1.0f);
+  if (std::fabs(f) <= 0.02f && moving) f = -0.001f;
+  if (std::fabs(f) > 0.02f || moving) {
+    float hz = f < 0 ? 18000.0f * std::exp2(f * 9.0f) : 20.0f * std::exp2(f * 9.0f);
+    tr.dj_l.set(hz, 0.9f); tr.dj_r.set(hz, 0.9f);
+    for (int s = 0; s < n; ++s) {
+      tr.dj_l.tick(l[s]); tr.dj_r.tick(r[s]);
+      l[s] = f < 0 ? tr.dj_l.lp : tr.dj_l.hp; r[s] = f < 0 ? tr.dj_r.lp : tr.dj_r.hp;
+    }
+  }
+  const float gain = tr.mix.mute || (any_solo && !tr.mix.solo) ? 0.0f : params::db_to_gain(std::min(6.0f, tr.mix.level_db + 30.0f * tr.mix_mod[kMixLevel]));
+  const float gain_from = tr.gain_was;
+  tr.gain_was = gain;
+  const float pan = std::clamp(tr.mix.pan + tr.mix_mod[kMixPan], -1.0f, 1.0f);
+  const float pl = std::sqrt(0.5f * (1 - pan)) * 1.414f, pr = std::sqrt(0.5f * (1 + pan)) * 1.414f;
+  float peak = 0;
+  for (int s = 0; s < n; ++s) {
+    const float gs = dsp::lerp(gain_from, gain, static_cast<float>(s + 1) / static_cast<float>(n));
+    l[s] *= gs * std::min(1.0f, pl); r[s] *= gs * std::min(1.0f, pr);
+    if (!dsp::finite(l[s]) || !dsp::finite(r[s])) { l[s] = r[s] = 0; }
+    tr.mono[static_cast<size_t>(s)] = (l[s] + r[s]) * 0.5f;
+    peak = std::max(peak, std::fabs(tr.mono[static_cast<size_t>(s)]));
+  }
+  tr.meter = std::max(peak, tr.meter * 0.9f);
+}
+
 void Engine::render(float* out_l, float* out_r, const float* in_l, const float* in_r, int n) {
   std::unique_lock<std::mutex> g(m_, std::try_to_lock);
 #if defined(__linux__)
@@ -1382,95 +1492,27 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   }
   apply_modulation(n);
 
-  dsp::Ctx c;
-  c.frames = n; c.bpm = bpm_; c.playing = playing_; c.beat = beat_;
-  c.in_l = in_l ? in_l : zeros_.data();
-  c.in_r = in_r ? in_r : zeros_.data();
-  for (int t = 0; t < kTracks; ++t) c.side[t] = tracks_[static_cast<size_t>(t)].mono.data();
-
   std::array<float, kBlock> ml{}, mr{};
-  bool any_solo = false;
-  for (const auto& tk : tracks_) any_solo |= tk.mix.solo;
-  for (int t = 0; t < kTracks; ++t) {
-    auto& tr = tracks_[static_cast<size_t>(t)];
-    float* l = tr.out_l.data();
-    float* r = tr.out_r.data();
-    std::fill_n(l, n, 0.0f); std::fill_n(r, n, 0.0f);
-    if (!tr.lane.empty()) {
-      // RESAMPLE: the source hears another track or the main mix instead of the input. Tracks
-      // before this one are this period's audio, the rest (and MAIN) the previous period's: 2.9 ms.
-      if (tr.rec_from >= 1 && tr.rec_from <= kTracks && tr.rec_from != t + 1) {
-        const auto& from = tracks_[static_cast<size_t>(tr.rec_from - 1)];
-        c.in_l = from.tap_l.data(); c.in_r = from.tap_r.data();
-      } else if (tr.rec_from == kFromMain) {
-        c.in_l = main_prev_l_.data(); c.in_r = main_prev_r_.data();
-      }
-      tr.lane[0]->process(l, r, n, c);
-      tr.lane[0]->tone(l, r, n);  // before the tape, so a press keeps it
-      if (auto* two = tr.second(); two && !tr.bypass[1]) {
-        const float was = tr.join_gain * two->join[dsp::kJoinLevel], f0 = tr.first_gain;
-        run_second(tr, n);
-        const float now = tr.join_gain * two->join[dsp::kJoinLevel], f1 = tr.first_gain;
-        std::array<float, kBlock> l2{}, r2{};
-        two->process(l2.data(), r2.data(), n, c);
-        two->tone(l2.data(), r2.data(), n);
-        for (int s = 0; s < n; ++s) {
-          const float x = static_cast<float>(s) / static_cast<float>(n), up = dsp::lerp(was, now, x), f = dsp::lerp(f0, f1, x);
-          l[s] = l[s] * f + l2[static_cast<size_t>(s)] * up; r[s] = r[s] * f + r2[static_cast<size_t>(s)] * up;
-        }
-      }
-      c.in_l = in_l ? in_l : zeros_.data(); c.in_r = in_r ? in_r : zeros_.data();
-    }
-    if (tr.hush > 0) {  // just pressed: the tape has it now
-      for (int s = 0; s < n; ++s) { const float h = static_cast<float>(std::max(0, tr.hush--)) / kTapeFade; l[s] *= h; r[s] *= h; }
-      if (tr.hush <= 0) { tr.hush = 0; tr.lane[0]->kill(); if (auto* two = tr.second()) two->kill(); for (auto& j : tr.joining) j.on = false; }
-    }
-    if (playing_ && !counting) {
-      if (n == kBlock) tr.heard.add(l, r, beat_ - top_, beats);
-      play_tape(tr, l, r, n, beat_ - top_, beats);
-    }
-    for (int s = 0; s < n; ++s) { l[s] += tr.route_l[static_cast<size_t>(s)]; r[s] += tr.route_r[static_cast<size_t>(s)]; }
-    if (tr.mix.monitor && in_l) for (int s = 0; s < n; ++s) { l[s] += in_l[s]; r[s] += in_r[s]; }
-    c.key = tr.key;
-    for (size_t i = tr.second() ? 2 : 1; i < tr.lane.size(); ++i)
-      if (!tr.bypass[i]) tr.lane[i]->process(l, r, n, c);
-      else run_lent(tr, *tr.lane[i], l, r, n, c);
-    for (auto& d : tr.pad_fx) run_lent(tr, *d, l, r, n, c);
-    if (tr.tails[0].d) run_tails(tr, l, r, n, c);
-    if (tr.joined && n > 0) { tr.seam_l = tr.last_l - l[0]; tr.seam_r = tr.last_r - r[0]; tr.joined = false; }  // carry on from the last sound's final sample, and let the difference die away in 3 ms
-    if (std::fabs(tr.seam_l) + std::fabs(tr.seam_r) > 1e-5f)
-      for (int s = 0; s < n; ++s) { l[s] += tr.seam_l; r[s] += tr.seam_r; tr.seam_l *= 0.98f; tr.seam_r *= 0.98f; }
-    if (n > 0) { tr.last_l = l[n - 1]; tr.last_r = r[n - 1]; }
-    std::copy_n(l, n, tr.tap_l.data()); std::copy_n(r, n, tr.tap_r.data());  // before the fader: a muted track can still be resampled
-    // mixer: DJ filter, pan, level, mute
-    // LEAN closes the lowpass at rest and opens it to where FILTER is
-    const bool moving = tr.lean[kLeanFilter] != 0 || tr.mix_mod[kMixFilter] != 0;  // then it stays in line even fully open, so it can't click in and out
-    float f = std::clamp(tr.mix.filter * (1 - tr.lean_filter) - tr.lean_filter * 0.72f + tr.mix_mod[kMixFilter], -1.0f, 1.0f);
-    if (std::fabs(f) <= 0.02f && moving) f = -0.001f;
-    if (std::fabs(f) > 0.02f || moving) {
-      float hz = f < 0 ? 18000.0f * std::exp2(f * 9.0f) : 20.0f * std::exp2(f * 9.0f);
-      tr.dj_l.set(hz, 0.9f); tr.dj_r.set(hz, 0.9f);
-      for (int s = 0; s < n; ++s) {
-        tr.dj_l.tick(l[s]); tr.dj_r.tick(r[s]);
-        l[s] = f < 0 ? tr.dj_l.lp : tr.dj_l.hp; r[s] = f < 0 ? tr.dj_r.lp : tr.dj_r.hp;
-      }
-    }
-    const float gain = tr.mix.mute || (any_solo && !tr.mix.solo) ? 0.0f : params::db_to_gain(std::min(6.0f, tr.mix.level_db + 30.0f * tr.mix_mod[kMixLevel]));
-    const float gain_from = tr.gain_was;
-    tr.gain_was = gain;
-    const float pan = std::clamp(tr.mix.pan + tr.mix_mod[kMixPan], -1.0f, 1.0f);
-    const float pl = std::sqrt(0.5f * (1 - pan)) * 1.414f, pr = std::sqrt(0.5f * (1 + pan)) * 1.414f;
-    float peak = 0;
-    for (int s = 0; s < n; ++s) {
-      const float gs = dsp::lerp(gain_from, gain, static_cast<float>(s + 1) / static_cast<float>(n));
-      l[s] *= gs * std::min(1.0f, pl); r[s] *= gs * std::min(1.0f, pr);
-      if (!dsp::finite(l[s]) || !dsp::finite(r[s])) { l[s] = r[s] = 0; }
-      tr.mono[static_cast<size_t>(s)] = (l[s] + r[s]) * 0.5f;
-      peak = std::max(peak, std::fabs(tr.mono[static_cast<size_t>(s)]));
-      ml[static_cast<size_t>(s)] += l[s]; mr[static_cast<size_t>(s)] += r[s];
-    }
-    tr.meter = std::max(peak, tr.meter * 0.9f);
+  Turn u;
+  u.c.frames = n; u.c.bpm = bpm_; u.c.playing = playing_; u.c.beat = beat_;
+  u.in_l = in_l; u.in_r = in_r; u.beats = beats; u.n = n; u.counting = counting;
+  u.c.in_l = in_l ? in_l : zeros_.data();
+  u.c.in_r = in_r ? in_r : zeros_.data();
+  for (const auto& tk : tracks_) u.any_solo |= tk.mix.solo;
+  if (cores_) {  // the same sound to the sample as one after another (test_cores), only sooner
+    if (!pinned_) { pin(true); pinned_ = true; }
+    u.shared = true;
+    for (size_t t = 0; t < kTracks; ++t) { was_[t].mono = tracks_[t].mono; was_[t].tap_l = tracks_[t].tap_l; was_[t].tap_r = tracks_[t].tap_r; }
+    u.c.cores = cores_.get();
+    u.c.wait_for = [](const void* p, int t) { static_cast<const Cores*>(p)->wait_for(t); };
+    std::pair<Engine*, const Turn*> with{this, &u};
+    cores_->run([](void* p, int t) { auto& w = *static_cast<std::pair<Engine*, const Turn*>*>(p); w.first->render_track(t, *w.second); }, &with);
+  } else {
+    if (pinned_) { pin(false); pinned_ = false; }
+    for (int t = 0; t < kTracks; ++t) render_track(t, u);
   }
+  for (const auto& tr : tracks_)
+    for (size_t s = 0; s < static_cast<size_t>(n); ++s) { ml[s] += tr.out_l[s]; mr[s] += tr.out_r[s]; }
   // ROUTE: sends arrive in the other lanes next period
   for (auto& tr : tracks_) { tr.route_l.fill(0); tr.route_r.fill(0); }
   for (int a = 0; a < kTracks; ++a)
@@ -1593,6 +1635,8 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   float used = std::chrono::duration<float>(std::chrono::steady_clock::now() - t_start).count();
   float period = static_cast<float>(n) / kSr;
   load_.store(load_.load() * 0.95f + 0.05f * used / period);
+  const float share = used / period;
+  tally.sum += static_cast<double>(share); ++tally.periods; tally.worst = std::max(tally.worst, share); tally.over += share > 1.0f;
 }
 
 void Engine::flex(int mode) {

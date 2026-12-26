@@ -341,6 +341,7 @@ void App::tick(int64_t now) {
   export_tick();
   autosave_tick();
   measure_next();
+  compare_next();
   speak_next();
   update_lights();
 }

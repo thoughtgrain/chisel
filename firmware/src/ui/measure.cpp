@@ -87,4 +87,46 @@ void App::speak_next() {
   out.push_back(0xF7);
 }
 
+// COMPARE CORES: whatever's playing, ten seconds on one core and ten on three. AVERAGE is how much of each period the
+// sound needed, WORST the longest, LATE how many ran out of time (each one a click), and it's all kept in MAGPIE/cores.txt.
+void App::compare_cores() {
+  if (comparing_ >= 0) return;
+  if (!e_.playing()) { say("PRESS PLAY FIRST · IT MEASURES YOUR SONG", 2000); return; }
+  compared_from_ = e_.cores();
+  comparing_ = 0;
+  compare_at_ = now_;
+}
+
+void App::compare_next() {
+  if (comparing_ < 0) return;
+  constexpr int64_t kSettle = 1500, kLook = 10000;
+  if (!e_.playing()) { comparing_ = -1; e_.set_cores(compared_from_); say("STOPPED COMPARING", 1500); return; }
+  const int which = comparing_ / 2;  // 0: one core, 1: three
+  if (comparing_ % 2 == 0) {
+    if (now_ < compare_at_) return;
+    e_.set_cores(which ? 3 : 1);
+    { auto g = e_.lock(); e_.tally = {}; }
+    say(which ? "NOW ON THREE CORES" : "ON ONE CORE · KEEP IT PLAYING", 2500);
+    compare_at_ = now_ + kSettle;
+    ++comparing_;
+    return;
+  }
+  if (now_ < compare_at_) { auto g = e_.lock(); e_.tally = {}; return; }  // the change itself doesn't count
+  if (now_ < compare_at_ + kLook) return;
+  engine::Engine::Tally y;
+  { auto g = e_.lock(); y = e_.tally; }
+  char b[96];
+  std::snprintf(b, sizeof b, "%d%% · WORST %d%% · LATE %d", static_cast<int>(std::lround(100 * y.sum / std::max(1, y.periods))), static_cast<int>(std::lround(100 * y.worst)), y.over);
+  compared_[static_cast<size_t>(which)] = b;
+  ++comparing_;
+  compare_at_ = now_;
+  if (which == 0) return;
+  comparing_ = -1;
+  e_.set_cores(compared_from_);
+  const std::string was = files::load_text(files::sd_root() + "/MAGPIE/cores.txt");
+  const bool ok = files::save_text(files::sd_root() + "/MAGPIE/cores.txt", was + "DSP LISTED " + std::to_string(e_.project_cost()) + "%\n  1 core:  " + compared_[0] + "\n  3 cores: " + compared_[1] + "\n");
+  std::fprintf(stderr, "magpie: cores · one %s · three %s\n", compared_[0].c_str(), compared_[1].c_str());
+  say("1 CORE " + compared_[0] + " · 3 CORES " + compared_[1] + (ok ? "" : " · NOT SAVED"), 9000);
+}
+
 }  // namespace magpie

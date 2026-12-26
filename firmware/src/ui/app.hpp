@@ -290,6 +290,11 @@ class App {
   int64_t input_at_ = 0, spoke_at_ = 0;
   void measure_next();  // MEASURE DSP: one device a tick, so the panel keeps answering
   int measuring_ = -1;
+  void compare_cores();  // COMPARE CORES: the song on one core, then on three, and how long each took
+  void compare_next();
+  int comparing_ = -1, compared_from_ = 1;
+  int64_t compare_at_ = 0;
+  std::array<std::string, 2> compared_{};
   std::string measured_;
   void draw_wave();
   void envelope_picture(screen::Model& m);

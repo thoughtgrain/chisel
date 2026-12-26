@@ -294,8 +294,9 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
   const float knee = V("KNEE", 6), makeup = params::db_to_gain(V("MAKEUP", 3)), mix = PCT("MIX", 100);
   const int side = vi(p("SIDECH"));
   fol_.set(V("ATTACK", 10), V("RELEASE", 120));
+  const float* other = side > 0 ? c.heard(side - 1) : nullptr;
   for (int s = 0; s < n; ++s) {
-    float key = side > 0 && c.side[side - 1] ? c.side[side - 1][s] : (l[s] + r[s]) * 0.5f;
+    float key = other ? other[s] : (l[s] + r[s]) * 0.5f;
     float lvl = 20.0f * std::log10(fol_.tick(key) + 1e-6f);
     float over = lvl - thresh, gr = 0;
     if (over > knee * 0.5f) gr = over * (1 - 1 / ratio);

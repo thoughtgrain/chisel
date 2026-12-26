@@ -3068,6 +3068,48 @@ void test_random_mod() {
   }
 }
 
+// Three cores give the very same sound as one: every sample, with tracks listening to and recording each other
+void test_cores() {
+  engine::Engine one, three;
+  three.set_cores(3); CHECK(three.cores() == 3 && one.cores() == 1);
+  auto dress = [](engine::Engine& e) {
+    auto g = e.lock();
+    e.replace(1, 0, "wavetable"); e.replace(2, 0, "swarm"); e.replace(3, 0, "looper");
+    CHECK(e.add(0, "drive")); CHECK(e.add(0, "comp")); CHECK(e.add(1, "comp")); CHECK(e.add(1, "echo")); CHECK(e.add(2, "comp")); CHECK(e.add(2, "grains")); CHECK(e.add(3, "reverb"));
+    auto listen = [&](int t, int to) { for (auto& d : e.track(t).lane) if (d->id() == "comp") { const int sc = params::param_index(d->spec(), "SIDECH"), th = params::param_index(d->spec(), "THRESH"); d->set(sc, params::to_norm(d->spec().params[static_cast<size_t>(sc)], static_cast<float>(to))); d->set(th, 0.15f); } };
+    listen(0, 3);  // a track that comes later: last period's
+    listen(1, 1);  // one before: this period's, so it waits
+    listen(2, 2);
+    e.track(3).rec_from = 2;
+    e.track(1).mix.send[2] = 0.4f; e.track(2).mix.send[0] = 0.3f;
+    for (int t : {1, 2}) for (int s = 0; s < 16; s += 3) { auto& x = e.track(t).pattern.rows[0][static_cast<size_t>(s)]; x.on = true; x.note = s % 7; x.vel = 0.8f; x.span = 2; }
+    e.play();
+  };
+  dress(one); dress(three);
+  std::array<float, dsp::kBlock> a{}, b{}, c{}, d{};
+  int differ = 0; float peak = 0;
+  for (int k = 0; k < 3000; ++k) {
+    if (k == 300) for (auto* e : {&one, &three}) { auto g = e->lock(); e->track(3).source()->action(3, true, 1); }  // LOOPER starts recording track 2
+    if (k == 1500) for (auto* e : {&one, &three}) { auto g = e->lock(); e->track(3).source()->action(3, true, 1); e->track(3).rec_from = 4; e->track(0).rec_from = 3; }
+    one.render(a.data(), b.data(), nullptr, nullptr, dsp::kBlock); three.render(c.data(), d.data(), nullptr, nullptr, dsp::kBlock);
+    for (size_t s = 0; s < a.size(); ++s) { differ += a[s] != c[s] || b[s] != d[s]; peak = std::max(peak, std::fabs(a[s])); }
+    if (k == 2000) { three.set_cores(1); three.set_cores(3); }  // changed in the middle of the song
+  }
+  if (differ) std::printf("%d samples differ\n", differ);
+  CHECK(differ == 0); CHECK(peak > 0.05f); CHECK(three.tally.periods == 3000);
+  // the menu: one or three, and COMPARE only while something plays
+  Rig r;
+  auto pick = [&](const std::string& name) {
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)}), 400);
+    const auto m = r.app.model();
+    const auto at = std::find(m.items.begin(), m.items.end(), name) - m.items.begin();
+    for (auto k = static_cast<std::ptrdiff_t>(m.index); k < at; ++k) r.send({0xB0, 100, 1}, 30);
+    r.send(tap(Button::EncoderPush), 400);
+  };
+  pick("SOUND CORES: 1 OR 3"); CHECK(r.e.cores() == 3); pick("SOUND CORES: 1 OR 3"); CHECK(r.e.cores() == 1);
+  pick("COMPARE CORES"); CHECK(r.e.cores() == 1 && r.app.model().overlay.find("PRESS PLAY") != std::string::npos);
+}
+
 void test_lean() {
   const Classic four;
   std::vector<float> l(dsp::kBlock), r(dsp::kBlock);
@@ -5355,7 +5397,7 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  const std::map<std::string, void (*)()> some = {{"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"cores", test_cores}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

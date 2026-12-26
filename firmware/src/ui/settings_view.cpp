@@ -33,7 +33,7 @@ constexpr MenuItem kMenu[] = {
     {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
     {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"STEPS FOLLOW", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
     {"SOUND TO FILE", "", 131}, {"TAPE TO KIT", "RECORD,S+B3", 132}, {"SLICES TO STEPS", "", 137}, {"EXPORT THE SONG", "", 136}, {"RECORD THE SONG", "S+SEQ REC", 133}, {"STEMS", "", 134},      {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
-    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120},
+    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"SOUND CORES: 1 OR 3", "", 138}, {"COMPARE CORES", "", 139},
     {"CLEAR TRACK", "ERASE+BANK", 124}, {"CLEAR STEPS", "ERASE+SEQ", 125}, {"SCENES", "SEQ AGAIN", 122}, {"STEP EDIT", "S+SEQ", 123}, {"SWITCH OFF", "POWER", 135}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
 };
 }  // namespace
@@ -214,6 +214,13 @@ void App::menu_select(int i) {
     case 127: open_eq(); break;
     case 128: case 129: case 130: set_view(View::Mix); { auto g = e_.lock(); mix_page_ = code == 130 ? 3 : 2; if (code == 129) open_main_presets(); } break;
     case 118: case 119: { auto g = e_.lock(); open_list(code == 118 ? ListState::Mode::Tuning : ListState::Mode::Table); break; }
+    case 138: {  // not remembered: MAGPIE always starts on one, so if three ever goes wrong, switching off and on is the way out
+      if (comparing_ >= 0) { say("COMPARING · WAIT A MOMENT", 1200); break; }
+      e_.set_cores(e_.cores() == 1 ? 3 : 1);
+      say(e_.cores() == 3 ? "THE TRACKS SHARE THREE CORES NOW · TRYING IT OUT" : "ALL THE SOUND IS ON ONE CORE", 2400);
+      break;
+    }
+    case 139: compare_cores(); break;
     case 120: measuring_ = 0; measured_.clear(); say("MEASURING · THIS TAKES A FEW SECONDS", 1500); break;
     case 113: open_lean(); break;
     case 112: open_second(); break;
