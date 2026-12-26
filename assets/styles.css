@@ -351,3 +351,38 @@ tbody tr:last-child > * { border-bottom: 0; }
 .code:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .prose code { font: 400 0.9em var(--mono); }
 .cols + .screens, .cards + .screens, .ctas + .screens { margin-top: 56px; }
+
+/* ---------- the video ---------- */
+.film { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); background: #1A1A1A; }
+.said { margin: 0; padding: 0 0 0 1.6em; display: grid; gap: 10px; max-width: 46em; color: var(--muted); font-size: 16px; }
+.said b { color: var(--ink); font-weight: 600; }
+
+/* ---------- hear it: a link to a recording, and a play button once the script is here ---------- */
+.hear { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; padding: 0 16px 0 12px; border: 1.5px solid currentColor; border-radius: 999px; background: none; color: var(--ink); font: 500 15px/1 var(--display); text-decoration: none; cursor: pointer; }
+.hear:hover { background: var(--surface); text-decoration: none; }
+.hear::before { content: ''; width: 14px; height: 14px; flex: none; background: currentColor; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
+.hear[aria-pressed="true"]::before { clip-path: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%); }
+.shot .hear { display: flex; width: fit-content; margin-top: 14px; }
+.ctas.after { margin-top: 56px; }
+
+/* ---------- songs ---------- */
+.songs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.songs li { display: flex; flex-direction: column; gap: 14px; padding-top: 20px; border-top: 2px solid var(--rule); }
+.songs h3 { margin: 0; font: 500 28px/1.1 var(--display); letter-spacing: -0.025em; }
+.songs p { margin: 0; color: var(--muted); flex: 1; }
+.songs audio { width: 100%; height: 44px; }
+@media (max-width: 860px) { .songs { grid-template-columns: 1fr; gap: 32px; } }
+
+/* ---------- folded away until it's wanted ---------- */
+.fold { border-top: 1px solid var(--hair); }
+.fold:last-of-type { border-bottom: 1px solid var(--hair); }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 72px; padding: 16px 0; cursor: pointer; list-style: none; font: 500 22px/1.25 var(--display); letter-spacing: -0.015em; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; width: 18px; height: 18px; flex: none; background: linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 18px no-repeat; }
+.fold[open] > summary::after { background: linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat; }
+.fold > summary:hover { text-decoration: underline; text-underline-offset: 5px; }
+.fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
+.fold[open] { padding-bottom: 40px; }
+.fold.older .release:first-of-type { border-top: 0; }
+#watch .fold { margin-top: 28px; }
+#watch .fold > summary { font-size: 18px; min-height: 56px; }
