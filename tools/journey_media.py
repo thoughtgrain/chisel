@@ -2,19 +2,20 @@
 """The song's screens (doubled, pixels kept sharp) and recordings (as MP3), from
 `make journey` into docs/img and docs/audio for the song and for the pages about synths and effects from files. Only what the pages use.
 
-Usage: python3 tools/journey_media.py build/journey build/files docs"""
+Usage: python3 tools/journey_media.py build/journey docs blues     one or more of track files kit slicers techno blues"""
 import re
 import subprocess
 import sys
 from pathlib import Path
 from PIL import Image
 
-song, files, docs = (Path(a) for a in sys.argv[1:4])
+made, docs, only = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
 (docs / "audio").mkdir(exist_ok=True)
-SETS = [("track", song, ["16-a-whole-track.md"]), ("own", files, ["13-modules.md", "17-phase-bend.md", "18-duck-echo.md"]), ("kit", files.parent / "kit", ["04-navigation.md", "08-instruments.md"]), ("rave", files.parent / "techno", ["19-break-in.md"]), ("blue", files.parent / "blues", ["20-blue-magpie.md"]), ("cut", files.parent / "cut", ["04-navigation.md", "08-instruments.md"])]
-for prefix, src, pages in SETS:
-    if not src.exists():
+SETS = [("track", "track", ["16-a-whole-track.md"]), ("own", "files", ["13-modules.md", "17-phase-bend.md", "18-duck-echo.md"]), ("kit", "kit", ["04-navigation.md", "08-instruments.md"]), ("rave", "techno", ["19-break-in.md"]), ("blue", "blues", ["20-blue-magpie.md"]), ("cut", "slicers", ["04-navigation.md", "08-instruments.md"])]
+for prefix, name_of, pages in SETS:
+    if name_of not in only:  # the others stay exactly as they are
         continue
+    src = made / name_of
     page = "".join((docs / p).read_text() for p in pages)
     keep = {"own-phase-four.png"}  # made below
     for old in [*docs.glob(f"img/{prefix}-*.png"), *docs.glob(f"audio/{prefix}-*.mp3")]:
@@ -29,8 +30,9 @@ for prefix, src, pages in SETS:
     for name in sorted(set(re.findall(rf"audio/{prefix}-([\w-]+)\.mp3", page))):
         [wav] = [w for w in src.glob("*.wav") if re.fullmatch(rf"\d+-{name}", w.stem)]
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "192k", docs / "audio" / f"{prefix}-{name}.mp3"], check=True)
+files = made / "files"
 waves = [files / f for n in ("saw", "square", "pulse", "reso") for f in sorted(p.name for p in files.glob(f"own-[0-9][0-9]-phase-{n}.png"))]
-if len(waves) == 4:  # PHASE BEND's four, only the pictures, two by two
+if "files" in only and len(waves) == 4:  # PHASE BEND's four, only the pictures, two by two
     box = (4, 42, 316, 108)
     w, h, gap = (box[2] - box[0]) * 2, (box[3] - box[1]) * 2, 24
     sheet = Image.new("RGB", (w * 2 + gap * 3, h * 2 + gap * 3), "#0A0A0A")

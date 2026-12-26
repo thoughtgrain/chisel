@@ -48,6 +48,11 @@ def edited(diff: str) -> list[str]:
 def main() -> int:
     args = sys.argv[1:]
     diff = ""
+    if args == ["--songs"]:  # which of the songs in sim/ I've been working on, for `make journey`
+        files = subprocess.run(["git", "status", "--porcelain", "--", str(Path(__file__).parent.parent / "sim")], capture_output=True, text=True, check=True).stdout
+        songs = {"journey_script.inc": "track", "files_script.inc": "files", "kit_script.inc": "kit", "slicer_script.inc": "slicers", "techno_script.inc": "techno", "blues_script.inc": "blues"}
+        print(" ".join(song for file, song in songs.items() if file in files))
+        return 0
     if args and args[0] == "--since":
         root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
         run = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, check=True).stdout.split("\n")
