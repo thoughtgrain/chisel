@@ -5196,7 +5196,7 @@ void test_file_drums() {
   auto m = r.app.model(); const auto it = std::find(m.items.begin(), m.items.end(), "SHAKER"); CHECK(it != m.items.end());
   for (int k = 0, by = static_cast<int>(it - m.items.begin()) - m.index; k < std::abs(by); ++k) r.send({0xB0, 100, static_cast<uint8_t>(by > 0 ? 1 : 127)});
   r.send(tap(Button::EncoderPush)); m = r.app.model();
-  CHECK(on(r.e)->scripted(7) && !on(r.e)->scripted(6) && m.rows[0][1].value == "SHAKER" && m.rows[1][0].value == "120");
+  CHECK(on(r.e)->scripted(7) && !on(r.e)->scripted(6) && m.rows[0][1].value == "SHAKER" && m.rows[1][0].value == "130");
   std::vector<float> a, b; CHECK(loud(r.e, 7, &a) > 0.02f); CHECK(loud(r.e, 7, &b) > 0.02f && a != b);  // it plays, and never twice the same
   std::string err; const std::string id = "DRUMS"; CHECK(files::save_project(r.e, id, &err) && err.empty());
   { engine::Engine e; CHECK(files::load_project(e, id, &err) && err.empty()); CHECK(on(e) && on(e)->scripted(7) && !on(e)->scripted(0)); CHECK(loud(e, 7) > 0.02f); }

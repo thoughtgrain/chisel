@@ -7759,9 +7759,9 @@ picture right dot 0.5 + sin(b) * 0.48, 0.5 + sin(b + pi / 2) * 0.47
 name   SHAKER
 about  Seeds in a wooden shell
 
-set    DECAY 120
-set    TONE  45
-set    SNAP  30
+set    DECAY 130
+set    TONE  50
+set    SNAP  40
 
 # A shake has two halves. The seeds slide away from you, then land on the far side
 throw  = 0.012 + (100 - snap) * 0.0003 + random() * 0.01
@@ -7772,16 +7772,17 @@ land   = (age >= throw) * 0.001 ^ ((age - throw) / (decay * (0.8 + random() * 0.
 stir   = press * (0.3 + 0.2 * sin(age * 40))
 move   = smooth(slide + land + stir * held, 4 - snap / 40)
 
-# Seeds aren't smooth: a few hundred soft knocks and not a hiss
-seeds  = lowpass(noise(), 5000)
-grain  = 0.45 + 0.55 * smooth(abs(hold(noise(), 340)), 1)
+# The rush of all of them together, with most of its top still there
+grain  = 0.5 + 0.5 * abs(hold(noise(), 420))
+wall   = (2300 + tone * 34) * tune * (0.92 + random() * 0.16)
+rush   = lowpass(bandpass(noise(), wall, 12) * grain, wall * 1.7)
 
-# What gets through the wall: the wood keeps the top for itself
-wall   = (1500 + tone * 26) * tune * (0.92 + random() * 0.16)
-inside = lowpass(lowpass(bandpass(seeds, wall, 8), wall * 1.5), wall * 1.8)
+# And the ones you can pick out: now and then a single seed knocks on the wood
+knock  = if(noise() > 0.994, noise(), 0)
+seeds  = bandpass(knock, wall * 1.1, 50) * 22 + bandpass(knock, 2300 * tune, 55) * 22
 
-# And the shell answers at two notes of its own
-shell  = bandpass(seeds, 460 * tune, 35) * 0.5 + bandpass(seeds, 1080 * tune, 35) * 0.45
-out    = highpass(inside + shell, 260) * grain * move * 5
+# The shell answers at two notes of its own, under everything
+shell  = bandpass(noise() * 0.35 + knock * 3, 520 * tune, 35) * 0.35 + bandpass(noise() * 0.35 + knock * 3, 1180 * tune, 35) * 0.5
+out    = highpass(rush * 0.75 + seeds + shell, 300) * move * 2.7
 )MODULE"},
 };
