@@ -14,7 +14,7 @@ files = FIRST + sorted(p.name for p in (ROOT / "modules").iterdir() if p.name no
 
 def label(text, name):
     m = re.search(r"^name\s+(.+)$", text, re.M)
-    return (m[1].strip().capitalize() if m else name) + (" (effect)" if name.endswith(".efx") else "")
+    return (m[1].strip().capitalize() if m else name) + {".efx": " (effect)", ".drm": " (one drum)"}.get(Path(name).suffix, "")
 
 
 items = []

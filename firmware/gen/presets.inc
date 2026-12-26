@@ -1580,7 +1580,7 @@ from ROTARY.EFX
   R"PRESET(name SLOW TURN
 set SPEED 0
 set DEPTH 70
-set VALVE 20
+set VALVE 0
 set HORN 55
 set SPREAD 80
 set TAKES 900
@@ -1590,7 +1590,7 @@ set MIX 100
   R"PRESET(name FULL SPIN
 set SPEED 100
 set DEPTH 70
-set VALVE 20
+set VALVE 0
 set HORN 55
 set SPREAD 80
 set TAKES 900
@@ -1600,7 +1600,7 @@ set MIX 100
   R"PRESET(name STAGE CABINET
 set SPEED 0
 set DEPTH 85
-set VALVE 55
+set VALVE 40
 set HORN 60
 set SPREAD 90
 set TAKES 1200
@@ -1620,7 +1620,7 @@ set MIX 100
   R"PRESET(name CLOSE MIC
 set SPEED 0
 set DEPTH 100
-set VALVE 30
+set VALVE 8
 set HORN 75
 set SPREAD 100
 set TAKES 900
@@ -1630,7 +1630,7 @@ set MIX 100
   R"PRESET(name FROM THE BACK
 set SPEED 0
 set DEPTH 45
-set VALVE 10
+set VALVE 0
 set HORN 35
 set SPREAD 50
 set TAKES 1500
@@ -1640,7 +1640,7 @@ set MIX 100
   R"PRESET(name HALFWAY
 set SPEED 45
 set DEPTH 60
-set VALVE 20
+set VALVE 0
 set HORN 50
 set SPREAD 80
 set TAKES 900
@@ -2160,22 +2160,6 @@ set LEVEL -6
 touch INTO BRIGHT
 touch HOLD 30
 touch PRESS 70
-
-)PRESET"
-  R"PRESET(name WOODEN BASS
-is BASS
-set MODEL PLUCK
-set COLOR 12
-set MORPH 0
-set DECAY 500
-set RELEASE 180
-set APX 0
-set DETUNE 0
-set GLIDE 12
-set LEVEL 6
-touch HOLD 0
-touch PRESS 50
-touch INTO GROWL
 
 )PRESET"
   R"PRESET(name FM BASS
@@ -6500,12 +6484,12 @@ from TONEWHEEL.SYN
   R"PRESET(name JAZZ TRIO
 is KEYS
 # 88 8000 000
-set KNOCK 70
+set PLUCK 80
 set AT 3RD
-set CLICK 35
-set GROWL 20
-set SCAN 40
-set FADES 220
+set FADES 200
+set SCAN 45
+set CLICK 8
+set GROWL 0
 set BAR1 8
 set BAR2 8
 set BAR3 8
@@ -6521,12 +6505,12 @@ set LEVEL 0
   R"PRESET(name FUNKY
 is KEYS
 # 88 8600 000
-set KNOCK 55
+set PLUCK 90
 set AT 2ND
-set CLICK 55
-set GROWL 45
+set FADES 150
 set SCAN 25
-set FADES 180
+set CLICK 16
+set GROWL 18
 set BAR1 8
 set BAR2 8
 set BAR3 8
@@ -6542,12 +6526,12 @@ set LEVEL 0
   R"PRESET(name SOUL STEW
 is KEYS
 # 86 8800 004
-set KNOCK 40
+set PLUCK 70
 set AT 3RD
-set CLICK 45
-set GROWL 60
+set FADES 190
 set SCAN 30
-set FADES 200
+set CLICK 12
+set GROWL 25
 set BAR1 8
 set BAR2 6
 set BAR3 8
@@ -6563,12 +6547,12 @@ set LEVEL -1
   R"PRESET(name SUNDAY
 is KEYS
 # 88 8888 888
-set KNOCK 0
+set PLUCK 0
 set AT 3RD
-set CLICK 20
-set GROWL 35
-set SCAN 45
 set FADES 220
+set SCAN 45
+set CLICK 5
+set GROWL 0
 set BAR1 8
 set BAR2 8
 set BAR3 8
@@ -6578,18 +6562,18 @@ set BAR6 8
 set BAR7 8
 set BAR8 8
 set BAR9 8
-set LEVEL -3
+set LEVEL -4
 
 )PRESET"
   R"PRESET(name AMEN
 is KEYS
 # 86 8600 568
-set KNOCK 0
+set PLUCK 0
 set AT 3RD
-set CLICK 20
-set GROWL 20
-set SCAN 60
 set FADES 220
+set SCAN 60
+set CLICK 5
+set GROWL 0
 set BAR1 8
 set BAR2 6
 set BAR3 8
@@ -6605,12 +6589,12 @@ set LEVEL -2
   R"PRESET(name SHOUT
 is KEYS
 # 88 8000 008
-set KNOCK 45
+set PLUCK 75
 set AT 3RD
-set CLICK 50
-set GROWL 65
-set SCAN 20
-set FADES 220
+set FADES 200
+set SCAN 25
+set CLICK 12
+set GROWL 20
 set BAR1 8
 set BAR2 8
 set BAR3 8
@@ -6626,12 +6610,12 @@ set LEVEL -1
   R"PRESET(name BALLAD
 is KEYS
 # 00 8400 000
-set KNOCK 0
+set PLUCK 20
 set AT 2ND
-set CLICK 10
-set GROWL 10
+set FADES 320
 set SCAN 75
-set FADES 300
+set CLICK 3
+set GROWL 0
 set BAR1 0
 set BAR2 0
 set BAR3 8
@@ -6644,15 +6628,36 @@ set BAR9 0
 set LEVEL 3
 
 )PRESET"
+  R"PRESET(name SMOKE
+is KEYS
+# 80 8000 000
+set PLUCK 85
+set AT 3RD
+set FADES 380
+set SCAN 65
+set CLICK 5
+set GROWL 0
+set BAR1 8
+set BAR2 0
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL 2
+
+)PRESET"
   R"PRESET(name WHISTLE
 is KEYS
 # 80 0000 568
-set KNOCK 0
+set PLUCK 0
 set AT 2ND
-set CLICK 15
-set GROWL 5
-set SCAN 50
 set FADES 220
+set SCAN 50
+set CLICK 4
+set GROWL 0
 set BAR1 8
 set BAR2 0
 set BAR3 0
@@ -6668,12 +6673,12 @@ set LEVEL 0
   R"PRESET(name SEASIDE
 is KEYS
 # 60 0808 006
-set KNOCK 0
+set PLUCK 0
 set AT 2ND
-set CLICK 10
-set GROWL 10
-set SCAN 95
 set FADES 220
+set SCAN 95
+set CLICK 4
+set GROWL 0
 set BAR1 6
 set BAR2 0
 set BAR3 0
@@ -6689,12 +6694,12 @@ set LEVEL 0
   R"PRESET(name BURNT VALVES
 is KEYS
 # 88 8400 000
-set KNOCK 30
+set PLUCK 50
 set AT 3RD
-set CLICK 60
-set GROWL 100
-set SCAN 30
 set FADES 220
+set SCAN 30
+set CLICK 25
+set GROWL 100
 set BAR1 8
 set BAR2 8
 set BAR3 8
@@ -6710,12 +6715,12 @@ set LEVEL -1
   R"PRESET(name NIGHT SHIFT
 is KEYS
 # 83 8000 000
-set KNOCK 50
+set PLUCK 70
 set AT 2ND
-set CLICK 20
-set GROWL 15
-set SCAN 65
 set FADES 420
+set SCAN 65
+set CLICK 5
+set GROWL 0
 set BAR1 8
 set BAR2 3
 set BAR3 8
@@ -6731,12 +6736,12 @@ set LEVEL 1
   R"PRESET(name LEFT HAND
 is BASS
 # 84 8000 000
-set KNOCK 15
+set PLUCK 35
 set AT 2ND
-set CLICK 30
-set GROWL 30
-set SCAN 0
 set FADES 160
+set SCAN 0
+set CLICK 10
+set GROWL 10
 set BAR1 8
 set BAR2 4
 set BAR3 8
@@ -6747,6 +6752,76 @@ set BAR7 0
 set BAR8 0
 set BAR9 0
 set LEVEL 1
+
+)PRESET",
+  R"PRESET(# UPRIGHT: a double bass from a file.
+from UPRIGHT.SYN
+
+)PRESET"
+  R"PRESET(name WOODEN BASS
+is BASS
+set WARMTH 70
+set WOOD 60
+set FINGER 42
+set RING 1500
+set BRIGHT 30
+set MWAH 45
+set LEVEL 2
+
+)PRESET"
+  R"PRESET(name LATE UPRIGHT
+is BASS
+set WARMTH 85
+set WOOD 75
+set FINGER 30
+set RING 2100
+set BRIGHT 20
+set MWAH 60
+set LEVEL 2
+
+)PRESET"
+  R"PRESET(name GUT STRINGS
+is BASS
+set WARMTH 60
+set WOOD 65
+set FINGER 70
+set RING 700
+set BRIGHT 15
+set MWAH 20
+set LEVEL 3
+
+)PRESET"
+  R"PRESET(name SMALL ROOM
+is BASS
+set WARMTH 55
+set WOOD 100
+set FINGER 45
+set RING 1300
+set BRIGHT 35
+set MWAH 40
+set LEVEL 1
+
+)PRESET"
+  R"PRESET(name SOLO BASS
+is BASS
+set WARMTH 60
+set WOOD 50
+set FINGER 55
+set RING 2600
+set BRIGHT 60
+set MWAH 85
+set LEVEL 1
+
+)PRESET"
+  R"PRESET(name THUMB
+is BASS
+set WARMTH 90
+set WOOD 40
+set FINGER 20
+set RING 900
+set BRIGHT 8
+set MWAH 15
+set LEVEL 3
 
 )PRESET",
   R"PRESET(# WAVETABLE: two tables, moving.
@@ -7499,15 +7574,15 @@ out    = highpass(one + two * blend / 100, 15) * 0.5
   {"tonewheel.syn", R"MODULE(# An organ with spinning wheels: nine plain tones a key, and a bar to pull out for each.
 # How it's built: docs, chapter 20.
 name   TONEWHEEL
-about  Nine bars, a click and a knock
+about  Nine bars and a pluck
 voices 8
 
-knob   KNOCK  0 to 100    start 60   %
+knob   PLUCK  0 to 100    start 70   %
 choice AT     2ND, 3RD    start 3RD
-knob   CLICK  0 to 100    start 35   %
-knob   GROWL  0 to 100    start 25   %
-knob   SCAN   0 to 100    start 40   %
-knob   FADES  60 to 900   start 220  ms
+knob   FADES  60 to 900   start 200  ms
+knob   SCAN   0 to 100    start 45   %
+knob   CLICK  0 to 100    start 8    %
+knob   GROWL  0 to 100    start 0    %
 
 knob   BAR1   0 to 8    start 8    whole
 knob   BAR2   0 to 8    start 8    whole
@@ -7519,36 +7594,95 @@ knob   BAR7   0 to 8    start 0    whole
 knob   BAR8   0 to 8    start 0    whole
 knob   BAR9   0 to 8    start 0    whole
 
-# The nine wheels a key turns. The highest ones fold back an octave when they run out
+# Nine wheels a key. They never stop turning, so two keys that need the same one share it,
+# and they're tuned like the keys are. The highest ones fold back an octave when they run out
 top    = if(note * 8 > 6000, 0.5, 1)
-low    = sine(note * 0.5) * bar1 + sine(note * 1.5) * bar2 + sine(note) * bar3
-mid    = sine(note * 2) * bar4 + sine(note * 3) * bar5 + sine(note * 4) * bar6
-high   = sine(note * 5 * top) * bar7 + sine(note * 6 * top) * bar8 + sine(note * 8 * top) * bar9
-wheels = (low + mid + high) / 8
+fifth  = semitones(7)
+third  = semitones(4)
 
-# The knock: one more wheel, only at the start of the note
+# Every key you add takes a little from the others, and most from the low bars, or a chord growls
+more   = limit((keys - 1) / 3, 0, 1)
+bottom = 1 - more * (1 - limit(note / 330, 0.25, 1))
+quint  = bottom * (1 - more * 0.6)
+share  = 1 / (1 + (keys - 1) * 0.22)
+
+low    = wheel(note * 0.5) * bar1 * bottom + wheel(note * fifth) * bar2 * quint + wheel(note) * bar3
+mid    = wheel(note * 2) * bar4 + wheel(note * 2 * fifth) * bar5 + wheel(note * 4) * bar6
+high   = wheel(note * 4 * third * top) * bar7 + wheel(note * 4 * fifth * top) * bar8 + wheel(note * 8 * top) * bar9
+wheels = (low + mid + high) / 8 * share
+
+# The pluck: one more wheel, only at the start of the note, with a shorter one an octave over it
 away   = 0.001 ^ (age * 1000 / fades)
-thud   = sine(note * pick(at, 2, 3)) * away * knock / 100 * (0.5 + hit)
+bite   = 0.001 ^ (age / 0.045)
+struck = note * pick(at, 2, 2 * fifth)
+thud   = (wheel(struck) * away + wheel(struck * 2) * bite * 0.4) * pluck / 42 * (0.6 + hit * 0.7) * share
 
-# The click: nine contacts that never close at quite the same moment
-tick   = bandpass(noise(), 2600, 20) * 0.001 ^ (age / 0.012) * click / 100
+# The click: nine contacts that never close at quite the same moment. A little goes a long way
+tick   = lowpass(noise(), 3000) * 0.001 ^ (age / 0.007) * click / 100 * share
 
 # The scanner: the sound against a copy that keeps sliding a little early and a little late
-all    = wheels + thud + tick
-slid   = delay(all, 0.0015 + sin(2 * pi * 6.9 * time) * scan * 0.000007)
+all    = lowpass(wheels * (1 + bite * pluck / 140) + thud + tick, 5200)
+slid   = delay(all, 0.0015 + wheel(6.9) * scan * 0.000007)
 sung   = mix(all, slid, scan / 2)
 
-# Leaning is the pedal: louder, and into the valves
-push   = 0.6 + press * 0.7
-hot    = 1 + growl / 100 * 3 * push
-valve  = soft(sung * push * hot * 0.5) / (0.5 + hot * 0.3)
+# Leaning is the pedal: louder. GROWL is the valves, and at 0 they aren't there at all
+pedal  = sung * (0.6 + press * 0.7)
+hot    = 1 + growl / 100 * 3 * (0.6 + press * 0.7)
+valve  = soft(pedal * hot * 0.5) / (0.5 + hot * 0.3)
+clean  = pedal * 0.62
 
-out    = valve * envelope(2, 100, 100, 30)
+out    = mix(clean, valve, growl * 4) * envelope(6, 100, 100, 55)
 
 # On the screen: the wave your bars add up to, and the pedal
 way    = 2 * pi
 picture line (sin(way * x) * bar1 + sin(way * 3 * x) * bar2 + sin(way * 2 * x) * bar3 + sin(way * 4 * x) * bar4 + sin(way * 6 * x) * bar5 + sin(way * 8 * x) * bar6 + sin(way * 10 * x) * bar7 + sin(way * 12 * x) * bar8 + sin(way * 16 * x) * bar9) / 24
 picture bar press
+)MODULE"},
+  {"upright.syn", R"MODULE(# A double bass: a string, the finger that pulls it, and a big box of wood. How it's built: docs, chapter 20.
+name   UPRIGHT
+about  A string, a finger and a big wooden box
+voices 3
+
+knob   WARMTH 0 to 100    start 65   %
+knob   WOOD   0 to 100    start 55   %
+knob   FINGER 0 to 100    start 40   %
+knob   RING   200 to 4000 start 1500 ms
+knob   BRIGHT 0 to 100    start 35   %
+knob   MWAH   0 to 100    start 45   %
+
+# The string. Each part of it dies away sooner than the one below
+t      = age * 1000 / ring
+bend   = 1 + 0.012 * hit * 0.001 ^ (age / 0.05) + press * 0.004 * sin(age * 33)
+s1     = sine(note * bend) * 0.05 ^ t
+s2     = sine(note * 2.001 * bend) * 0.03 ^ (t * 1.5)
+s3     = sine(note * 3.004 * bend) * 0.03 ^ (t * 2.4)
+s4     = sine(note * 4.01 * bend) * 0.03 ^ (t * 3.6)
+s5     = sine(note * 5.02 * bend) * 0.03 ^ (t * 5)
+
+# MWAH: with no frets the string touches the board, and the middle of the sound opens up a moment late
+opens  = 1 + mwah / 70 * (1 - 0.001 ^ (age / 0.35)) * 0.2 ^ t
+light  = bright / 100 * (0.5 + hit * 0.7)
+string = s1 * (0.7 + warmth / 160) + (s2 * 0.9 + s3 * 0.6 * opens) * (0.5 + light) + (s4 * 0.6 + s5 * 0.45) * light * opens
+
+# The finger: flesh leaving the string, and the thump that goes through the box
+skin   = bandpass(noise(), 750 + bright * 14, 10) * 0.001 ^ (age / 0.05) * finger / 22
+thump  = lowpass(noise(), 160) * 0.001 ^ (age / 0.12) * finger / 8
+
+# The box: four places where the wood rings
+into   = string * 0.5 + thump + skin * 0.6
+box    = bandpass(into, 98, 45) * 0.8 + bandpass(into, 196, 45) * 1.2 + bandpass(into, 345, 35) * 1.4
+
+# The knock of the wood, which comes back quieter and quieter, at a different moment on each side
+knock  = bandpass(thump * 3 + skin + string * 0.8, 410, 55) + bandpass(skin + string * 0.6, 760, 50) * 0.8
+near   = delay(knock, 0.023, 55) * wood / 28
+far    = delay(knock, 0.037, 60) * wood / 28
+
+body   = (string + skin * 0.5 + box * (0.3 + warmth / 90) + knock * wood / 90)
+shape  = envelope(3, 100, 100, 130)
+left   = lowpass(soft(body * 0.8) + near, 5200) * shape * 0.8
+right  = lowpass(soft(body * 0.8) + far, 5200) * shape * 0.8
+
+picture line (sin(6.283 * x) * s1 + sin(12.57 * x) * s2 + sin(18.85 * x) * s3 + sin(25.1 * x) * s4)
 )MODULE"},
   {"duckecho.efx", R"MODULE(# An echo that gets out of the way while you play, and comes up in the gaps.
 # How it's built: docs, chapter 18.
@@ -7584,13 +7718,13 @@ about  A horn and a drum, going round
 
 knob   SPEED  0 to 100    start 0    %
 knob   DEPTH  0 to 100    start 70   %
-knob   VALVE  0 to 100    start 20   %
+knob   VALVE  0 to 100    start 0    %
 knob   HORN   0 to 100    start 55   %
 knob   SPREAD 0 to 100    start 80   %
 knob   TAKES  200 to 4000 start 900  ms
 
-# The amplifier, and the split: treble to the horn, bass to the drum
-warm   = soft(in * (1 + valve / 20)) / (1 + valve / 45)
+# The amplifier, which stays out of it at 0, and the split: treble to the horn, bass to the drum
+warm   = mix(in, soft(in * (1 + valve / 20)) / (1 + valve / 45), valve * 4)
 bass   = lowpass(lowpass(warm, 800), 800)
 treble = highpass(highpass(warm, 800), 800)
 
@@ -7620,5 +7754,57 @@ picture right dim line sqrt(x * (1 - x)) * 1.9
 picture right dim line 0 - sqrt(x * (1 - x)) * 1.9
 picture left  dot 0.5 + near_l * 0.48, 0.5 + sin(a + pi / 2) * 0.47
 picture right dot 0.5 + sin(b) * 0.48, 0.5 + sin(b + pi / 2) * 0.47
+)MODULE"},
+  {"shaker.drm", R"MODULE(# A shaker: seeds in a wooden shell. How it's built: docs, chapter 20.
+name   SHAKER
+about  Seeds in a wooden shell
+
+set    DECAY 130
+set    TONE  50
+set    SNAP  40
+
+# A shake has two halves. The seeds slide away from you, then land on the far side
+throw  = 0.018 + (100 - snap) * 0.0003 + random() * 0.01
+slide  = limit(age / throw, 0, 1) ^ 2 * 0.6 * (age < throw)
+land   = (age >= throw) * 0.001 ^ ((age - throw) / (decay * (0.8 + random() * 0.4)))
+
+# Lean, and it keeps going round
+stir   = press * (0.3 + 0.2 * sin(age * 40))
+move   = smooth(slide + land + stir * held, 12 - snap / 12)
+
+# The rush of all of them together, with most of its top still there
+grain  = 0.7 + 0.3 * smooth(abs(hold(noise(), 420)), 1)
+wall   = (2300 + tone * 34) * tune * (0.92 + random() * 0.16)
+rush   = lowpass(bandpass(noise(), wall, 4) * grain, wall * 1.6)
+
+# And the ones you can pick out: now and then a single seed knocks on the wood
+knock  = if(noise() > 0.994, noise(), 0)
+seeds  = bandpass(knock, wall * 1.1, 45) * 11 + bandpass(knock, 2300 * tune, 50) * 11
+
+# The shell answers at two notes of its own, under everything
+shell  = bandpass(noise() * 0.35 + knock * 3, 520 * tune, 35) * 0.35 + bandpass(noise() * 0.35 + knock * 3, 1180 * tune, 35) * 0.5
+out    = highpass(rush * 1.35 + seeds + shell, 300) * move * 1.75
+)MODULE"},
+  {"swish.drm", R"MODULE(# A wire brush on a coated head: a soft tap, then the wires drag. Quiet hits are nearly all wire
+name   SWISH
+about  A wire brush, dragged
+
+set    DECAY 260
+set    TONE  40
+set    SNAP  30
+
+# It arrives rather than hits, and never at quite the same speed
+grow   = 0.018 + random() * 0.014
+fall   = 0.001 ^ (age * 1000 / (decay * (0.85 + random() * 0.3)))
+drag   = limit(age / grow, 0, 1) * fall
+
+# A hundred wires over a rough skin
+rough  = 0.75 + 0.25 * smooth(abs(hold(noise(), 700)), 1)
+wires  = lowpass(highpass(noise(), 600), (2200 + tone * 45) * tune) * rough
+
+# The tap at the front, and a trace of the drum
+tap    = lowpass(noise(), 2200 * tune) * 0.001 ^ (age / 0.018) * snap / 100
+skin   = sine(178 * tune) * 0.001 ^ (age / 0.06) * 0.08
+out    = (wires * drag + tap + skin) * 0.9
 )MODULE"},
 };

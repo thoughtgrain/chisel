@@ -4,13 +4,13 @@ about  A horn and a drum, going round
 
 knob   SPEED  0 to 100    start 0    %
 knob   DEPTH  0 to 100    start 70   %
-knob   VALVE  0 to 100    start 20   %
+knob   VALVE  0 to 100    start 0    %
 knob   HORN   0 to 100    start 55   %
 knob   SPREAD 0 to 100    start 80   %
 knob   TAKES  200 to 4000 start 900  ms
 
-# The amplifier, and the split: treble to the horn, bass to the drum
-warm   = soft(in * (1 + valve / 20)) / (1 + valve / 45)
+# The amplifier, which stays out of it at 0, and the split: treble to the horn, bass to the drum
+warm   = mix(in, soft(in * (1 + valve / 20)) / (1 + valve / 45), valve * 4)
 bass   = lowpass(lowpass(warm, 800), 800)
 treble = highpass(highpass(warm, 800), 800)
 

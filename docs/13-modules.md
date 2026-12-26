@@ -1,10 +1,10 @@
-# 13 · Your own synths and effects
+# 13 · Your own synths, effects and drums
 
-A synth or an effect in MAGPIE can be a text file. Drop `something.syn` or `something.efx` into **MAGPIE/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
+A synth, an effect or a single drum in MAGPIE can be a text file. Drop `something.syn`, `something.efx` or `something.drm` into **MAGPIE/modules** on the SD card, and it's in the list with the built-in ones. No compiler, no toolchain, nothing to install.
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
-Four of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)** and **[TONEWHEEL](20-blue-magpie.md#3-the-organ-that-wasnt-there)**, an organ, and the effects **[DUCK ECHO](18-duck-echo.md)** and **[ROTARY](20-blue-magpie.md#the-speaker-that-goes-round)**, a spinning speaker.
+Seven of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)**, **TONEWHEEL**, an organ, and **UPRIGHT**, a double bass, the effects **[DUCK ECHO](18-duck-echo.md)** and **ROTARY**, a spinning speaker, and two drums, **[SHAKER and SWISH](#one-drum)**. The organ, the bass, the speaker and the drums are all in [BLUE MAGPIE](20-blue-magpie.md).
 
 ## Why text files
 
@@ -18,6 +18,7 @@ So MAGPIE reads the text and turns it into a short list of audio operations. Not
 | --- | --- |
 | Synths | `MAGPIE/modules/name.syn`: in the engine list (**B3** on SOUND) |
 | Effects | `MAGPIE/modules/name.efx`: in the effects list (**push** on a slot in EFFECTS) |
+| Drums | `MAGPIE/modules/name.drm`: in the engine list, on a **STRIKE** track |
 | File names | 11 letters at most before the dot |
 | After adding one while MAGPIE runs | MENU → **READ MODULES AGAIN** |
 
@@ -78,6 +79,7 @@ Capitals don't matter. A knob's name is up to 8 letters, and one with a space in
 | `press` | synths | How hard it's being leaned on now, 0 to 1 |
 | `held` | synths | 1 while the pad is down, 0 after |
 | `age` | synths | Seconds since the note began |
+| `keys` | synths | How many pads are down, 1 or more. It glides, so you can turn each note down a little as you add more |
 | `in` | effects | The sound coming in |
 | `left`, `right` | effects | The same, one side at a time |
 | `time` | both | Seconds, always going up |
@@ -91,6 +93,7 @@ Sound goes from −1 to 1, and percentages from 0 to 100.
 | Making sound | |
 | --- | --- |
 | `sine(hz)`, `triangle(hz)` | Soft, plain waves |
+| `wheel(hz)` | A sine that was already turning before the note began, so two notes that need the same one are exactly in step. It's what keeps TONEWHEEL's chords smooth. It's for organs, and for a vibrato every note shares |
 | `saw(hz)` | Bright and buzzy. The best thing to put through a filter |
 | `square(hz, width)` | Hollow, like an old game. Width is 50 if you leave it out |
 | `ramp(hz)` | Not a sound: how far through a wave you are, from 0 up to 1 and round again. For making waves of your own ([PHASE BEND](17-phase-bend.md) is built on it) |
@@ -277,6 +280,40 @@ It starts from `MAGPIE/samples`, so this is `MAGPIE/samples/KEYS/PIANO.wav`. You
 [SOUND TO FILE](04-navigation.md#sound-to-file) writes files like this. Open one: it's eleven notes end to end in one recording, and three lines work out which to play. `hold(..., 0)` is the useful trick in there. At 0 Hz it takes its value once, when the note begins, and keeps it.
 
 More ideas for a second sample: `mix(play(a, note), play(b, note), blend)` to fade between two, `play(a, note) * play(b, note)` for a ring of the two, or `if(hit > 0.7, play(hard, note), play(soft, note))` to switch on how hard you hit.
+
+## One drum
+
+A `.drm` is **one of STRIKE's eight drums**, and not a whole kit. That's on purpose: STRIKE already has the levels, the accents, the steps for each drum and the envelope, so a file only has to make one hit. It also means you can swap one drum in a kit you like and leave the other seven alone.
+
+**To use one:** on a STRIKE track, hit the drum you want to replace, then **B3 ENGINE**. The files are in the list, marked **ONE DRUM**. Push, and MODEL has the file's name on that drum. MODEL turns it back into one of STRIKE's own.
+
+```drm
+name   TOCK
+about  A wooden block
+
+set    DECAY 90
+set    TONE  40
+
+ring   = 0.001 ^ (age * 1000 / decay)
+wood   = sine(900 * tune) + sine(1480 * tune) * tone / 100
+knock  = noise() * 0.001 ^ (age / 0.004) * snap / 100
+out    = (wood * ring + knock) * 0.4
+```
+
+There are no knobs to write, because the drum has STRIKE's. You read them by name:
+
+| Name | What it is |
+| --- | --- |
+| `tune` | TUNE, as something to multiply by: 1 is as written, 2 an octave up |
+| `decay` | DECAY, in milliseconds |
+| `tone`, `snap` | TONE and SNAP, 0 to 100 |
+| `hit`, `press`, `held`, `age` | The same as in a synth |
+
+**`set` says where the knobs start** when the drum is picked: `set DECAY 90`. TUNE, DECAY, TONE and SNAP can be set.
+
+**Make it a little different every time.** Two hits exactly alike, one after the other, are what makes a drum machine sound like one. `random()` gives a new number for each hit, and SHAKER uses it in three places: how long the shake takes, how long it rings and how bright the tin is.
+
+A drum's file can't use `delay`, `reverb`, `glitch`, samples, a picture, or `left` and `right`, and it can be about a third as long as a synth's. All eight can sound at once, on top of everything else the unit is doing, and effects are one press away on the track. A kit you save keeps its file drums, and so does a project.
 
 ## A preset as a file
 

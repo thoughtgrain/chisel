@@ -10,7 +10,7 @@
 #
 # The device build uses zig as a cross-compiler only: the code is plain C++20.
 
-VERSION   := 0.8
+VERSION   := 0.7.2
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
@@ -20,7 +20,7 @@ SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/au
 HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
-HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
+HOST_DBG  := -O1 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
 
 .PHONY: test check ready walk sim guide journey touch tour device package fonts params clean web web-check
 
@@ -44,23 +44,25 @@ build/host/magpie-sim: $(SRC) sim/sim_main.cpp $(HDRS)
 #   make check                what's different from the last commit
 #   make check SINCE=main~3   or from any other
 #   make check ONLY="steps screens:steps"   or just these
+#   make check PART=2/3       the second third of the tests, or PART=walk for the random sessions: GitHub runs each on its own machine
 SINCE ?= HEAD
-check: build/host/magpie-tests build/host/magpie-walk
+PART  ?=
+check: $(if $(filter walk,$(PART)),,build/host/magpie-tests) $(if $(filter-out walk,$(PART)),,build/host/magpie-walk)
 	@set -e; plan="$(if $(ONLY),$(ONLY) |,$$(python3 tests/changed.py --since $(SINCE)))"; t="$${plan%%|*}"; w="$${plan#*|}"; \
 	echo "tests: $${t:-none}"; echo "random sessions: $${w:-none}"; \
-	case "$$t" in ALL*) python3 tests/run.py build/host/magpie-tests ;; *[a-z]*) python3 tests/run.py build/host/magpie-tests $$t ;; esac; \
-	for id in $$w; do for how in shaky hands; do ./build/host/magpie-walk $$id 20000 $$how 2>/dev/null; done; done
+	if [ "$(PART)" != walk ]; then case "$$t" in *[a-z]*) python3 tests/run.py $(if $(PART),--part $(PART)) build/host/magpie-tests $$t ;; esac; fi; \
+	if [ "$(PART)" = walk ] || [ -z "$(PART)" ]; then case "$$w" in *[a-z]*) python3 tests/run.py --walk build/host/magpie-walk $$w ;; esac; fi
 
 # everything
 test: build/host/magpie-tests
-	python3 tests/run.py build/host/magpie-tests
+	python3 tests/run.py $(if $(PART),--part $(PART)) build/host/magpie-tests
 
 # long random sessions on every engine: the screen may only move for a reason, and nothing may crash
 build/host/magpie-walk: $(SRC:%.cpp=build/host/opt/%.o) build/host/opt/tests/walk.o
 	$(CXX) $^ -o $@ -lpthread
 
-# everything GitHub runs before a release, so it's found here and not there
-ready: test walk package web-check
+# what a push gets on GitHub: the tests for what's changed since the last one, and both builds. `make test walk` is all of them
+ready: check package web-check
 	python3 ../tools/release_notes.py v$(VERSION) build/package/magpie-$(VERSION)-sd.zip > build/notes.md
 	@echo "v$(VERSION) is ready"
 

@@ -1,157 +1,188 @@
-# 20 · A jazz blues, and the organ it needed
+# 20 · A smoky one in twelve, and the band it needed
 
 **It's on the card.** Open **BLUE MAGPIE** in PROJECT (SHIFT + pad 16) and press PLAY, then take it apart.
 
-[The first song](16-a-whole-track.md) was slow and [the second](19-break-in.md) was loud. This one swings. It's a twelve-bar blues in C with brushes, a walking bass, a vibraphone and an organ. MAGPIE didn't have a good organ, so halfway through I stopped and wrote one. That part is [here](#3-the-organ-that-wasnt-there), and it's a text file you can open and change.
+[The first song](16-a-whole-track.md) was slow and [the second](19-break-in.md) was loud. This one is late at night. It's in C minor, with an organ out in front, a double bass, a vibraphone that only answers, and brushes that drag a little behind everyone.
 
-[Listen: the whole song, 1:39](audio/blue-whole-song.mp3)
+MAGPIE didn't have an organ I liked, or a wooden bass, or a shaker, or a soft enough brush. So I wrote all four as text files while I made the song. Those parts are on this page too, and the files are on the card for you to change.
+
+[Listen: the whole song, 2:39](audio/blue-whole-song.mp3)
 
 > **How this was made.** The same way as the other two. Every press was played in the simulator, which runs the same code as the unit, and the audio is MAGPIE's own [export](04-navigation.md#exporting-without-the-sound) with nothing added. `make journey` plays it all again.
 
 ## The plan
 
-A blues is twelve bars that go round. Everybody knows where they are, so everybody can take a turn. This is the jazz version, which takes a few more chords to get to the same places:
+My first go was a twelve-bar blues. It was correct, and it was dull: everyone played all the time, at the same volume, until it stopped. So before touching anything I wrote down what should *happen*.
 
-| | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| **Bars 1–4** | C7 | F7 | C7 | C7 |
-| **Bars 5–8** | F7 | F♯dim | C7 | A7 |
-| **Bars 9–12** | Dm7 | G7 | C7, A7 | Dm7, G7 |
+| Part | What happens | Scene |
+|---|---|---|
+| Beginning | The organ alone and low down, with a soft shuffle under it | 5 |
+| First time round | The tune, still low. The bass comes in | 3, 4 |
+| Second time | Everyone. The vibraphone answers, and the organ goes up an octave at last | 1, 2 |
+| The climb | Eight bars that get louder, a hit, and then **nothing at all** | 6, 7 |
+| After it | Vibraphone, brushes, and a lot of air | 8 |
+| Last time | What's left of the tune | 9, 10 |
+| End | One chord, going away | 11 |
 
-One time round is a *chorus*. A small jazz group plays the tune, takes solos over the same twelve bars, and plays the tune again. So that's the song, and each chorus is a scene:
+Each scene is four bars, and no scene is used twice. That's why it doesn't sound like a loop.
 
-| Part | Bars | What's playing | Scene |
-|---|---|---|---|
-| Intro | 4 | Brushes and bass | 2 |
-| The tune | 12 | Everyone, with the vibraphone in front | 1 |
-| Vibes solo | 12 | The band stops for four bars, then comes back | 3 |
-| Organ solo | 12 | The speaker speeds up near the end | 4 |
-| The tune again | 12 | With an ending | 5 |
+## 1. Drums that drag
 
-## 1. Make room for twelve bars
+**Hold ERASE and press SEQ** for a clean start, then **hold TAP TEMPO and turn the ENCODER** to 100.
 
-**Hold ERASE and press SEQ** for a clean start, and **hold TAP TEMPO and turn the ENCODER** to 140.
+### Twelve in a bar
 
-A track holds 128 steps. At four steps to a beat that's eight bars, and I need twelve. But a jazz rhythm section thinks in eighths, not sixteenths, so I only need two steps to a beat. In **SCENES** (SEQ, SEQ), K2 is SPEED. At **1/2X**, a step is an eighth note and twelve bars are 96 steps.
+This isn't counted in fours. Each beat splits into *three*, so a bar is twelve small beats: **1** 2 3 **4** 5 6 **7** 8 9 **10** 11 12. Play the first and third of every three, long then short, and that's a shuffle. You don't need SWING for it, because the swing is already in the counting.
 
-K3 is SWING, and that's the other half of it. Swung eighths aren't even. The first of each pair is long and the second is late and short, like a heartbeat. 50 is straight and 67 would be exact triplets. I set 64, which leans that way without marching.
+In **SCENES** (SEQ, SEQ), K2 is SPEED. At **1/2X** a step is one of those small beats, so four bars are **48** steps. Set LENGTH to that first. A new drum track keeps the length it has, which is 16, and I lost most of a take finding that out.
 
-![SCENES with SPEED at 1/2X, SWING at 64 and the tempo at 140](img/blue-half-speed.png)
+![SCENES with SPEED at 1/2X and the tempo at 100](img/blue-half-speed.png)
 
-### Brushes
+### A shaker that wasn't there
 
-**B3, KITS**, BRUSH TRIO.
+**B3, KITS**, BRUSH TRIO is a good start, but it has no shaker. Hit pad 8, press **B3 ENGINE**, and there's one in the list marked **ONE DRUM**.
 
-![The list of kits with BRUSH TRIO highlighted](img/blue-kits.png)
+![The engine list on a drum track, with SHAKER marked ONE DRUM](img/blue-shaker-list.png)
 
-The open hat is the ride cymbal, and it plays the oldest pattern in jazz: *ding, ding-a, ding, ding-a*. The closed hat is the drummer's left foot, on 2 and 4. The kick is on 1 and 3, but so quietly you'd only miss it if it stopped. Drummers call that feathering. The brush on the snare goes wherever it likes, never in the same place two bars running.
+It replaces that one drum and leaves the other seven alone. It's a text file, `shaker.drm`, and I wrote it in three tries:
 
-![STEPS: a steady pattern on the open hat, with the closed hat on two and four, and a few soft kicks and snares](img/blue-brushes.png)
+1. **Just noise.** It sounded like a drum machine.
+2. **Noise inside a box.** I put it behind a wooden wall, and lost the shaker along with the hiss.
+3. **Lots of small things.** That's what a shaker is. There's a soft *rush*, which is all the beads together, and a few single beads you can pick out on top.
 
-[Listen: brushes](audio/blue-brushes.mp3)
+```drm
+rush   = lowpass(bandpass(noise(), wall, 4) * grain, wall * 1.6)
+knock  = if(noise() > 0.994, noise(), 0)
+```
 
-## 2. A bass that walks
+The second line is the beads. `noise()` is a new random number every sample, between −1 and 1. It's only above 0.994 about three times in a thousand, so what's left is a click now and then. Put those through a narrow filter and each one rings like a seed hitting wood.
 
-Track 2, **BASSES**, WOODEN BASS. **16 LEVELS**, SCALE on CHROM so every pad is a half step, and **B1** for an octave down.
+It also uses `random()`, which picks a new number for each hit. How long the shake takes, how long it rattles and how bright it is all move a little, so no two are the same.
 
-A walking bass plays one note on every beat and never repeats itself much. The trick is to stop thinking about chords and think about the *next* one. Beat 1 is the note the chord is named after. Beat 4 is one step away from wherever the next bar starts. The two in between only have to get from one to the other. Bar 9 goes D, F, A, A♭, because bar 10 begins on G and A♭ falls straight into it.
+[Listen: the shaker](audio/blue-shaker.mp3)
 
-![The bass in STEPS: a line that climbs and falls, with a note on every beat](img/blue-walking.png)
+### A brush made of wire
 
-In five places there's an extra soft note on the "and". A bass player's hand does that by itself.
+The kit's own brush has a lot of drum in it, and at this speed the drum hummed under everything. **SWISH** is a second file for pad 2, and it's nearly all wire. The main idea is one line:
 
-[Listen: with the bass](audio/blue-walking.mp3)
+```drm
+drag   = limit(age / grow, 0, 1) * fall
+```
+
+A stick hits, so its sound starts at its loudest. A brush *arrives*. `grow` is about 25 thousandths of a second, and that short ramp is the whole difference between a tap and a swish.
+
+![STRIKE with SWISH on the second drum](img/blue-swish.png)
+
+### Behind the beat
+
+**SHIFT + TAP TEMPO** opens METRONOME, and REC QUANTIZE goes to OFF. Then I played it by hand.
+
+Lazy isn't slow. The kick is nearly on time, the ride and shaker are a hair late, and the brush on beats two and four is the latest of all, by about 35 thousandths of a second. If everyone's late together, that's only a slower start. It's the *difference* that leans back.
+
+![STEPS: the shaker on every step, the brush on two and four, a ride in between and a few soft kicks](img/blue-drums.png)
+
+The lightest shaker notes are the ones between the long and the short. I held each of those steps and set **CHANCE** to 50%, so about half of them play each time round.
+
+![A step held, with CHANCE at 50%](img/blue-chance.png)
+
+[Listen: the shuffle](audio/blue-drums.mp3)
+
+## 2. A bass made of wood
+
+Track 2, **BASSES**, WOODEN BASS. That's **UPRIGHT**, another file. A string on its own is a dull sound. What you hear in a double bass is the box, so most of the file is about that: four places where the wood rings, and a knock that comes back a moment later, at a different time on each side.
+
+![UPRIGHT: WARMTH, WOOD and FINGER, with RING, BRIGHT and MWAH below](img/blue-upright.png)
+
+WOOD is how much of the box you hear. MWAH is the string touching the fingerboard, which makes the middle of the note open up late.
+
+**16 LEVELS** with SCALE on CHROM makes every pad a half step, and **B1** twice takes it down two octaves. A bass line has one job, which is to get to the next chord. So the first note of each bar is the chord's own, and the last is a half step or a fifth away from wherever it's going. The rest is taste, and it's different in every scene.
+
+![The bass in STEPS: long notes, with a few short ones leading into the next bar](img/blue-bass-steps.png)
+
+[Listen: with the bass](audio/blue-bass.mp3)
 
 ## 3. The organ that wasn't there
 
-Track 3 needs an organ. I went through what's there. **KEYS**, HOUSE ORGAN is a good one, for house.
+Track 3 needs an organ. **KEYS**, HOUSE ORGAN is a good one, for house.
 
 [Listen: HOUSE ORGAN on the chord I wanted](audio/blue-house-organ.mp3)
 
-It's a wave that sounds like an organ, held still. The sound I had in my head growls when you push it, clicks when you touch it, and goes round and round. So I [wrote one](14-tutorial-synth.md). It took five steps, and each made more difference than I expected.
+It's a wave that sounds like an organ, held still. The sound I had in my head is smooth and round, has a small pluck at the front, and turns slowly in the air. So I [wrote one](14-tutorial-synth.md).
 
 ### One wheel
 
 Inside an electric organ from the 1950s there's a long axle with about ninety steel wheels on it, turning all the time. Each has bumps round its edge, and each spins past a magnet, which makes one plain tone. There are no other sounds in there.
 
 ```syn
-name   ORGAN 1
-voices 8
-out    = sine(note) * 0.5 * envelope(2, 100, 100, 30)
+out    = sine(note) * 0.5 * envelope(6, 100, 100, 55)
 ```
 
-`envelope(2, 100, 100, 30)` is about as simple as an envelope gets: on in 2 ms, stay at 100, off in 30. An organ note doesn't fade while you hold it. The wheel's still turning.
+An organ note doesn't fade while you hold it, so the envelope is on in 6 ms, stays at 100, and is off in 55.
 
-[Listen: one wheel a key](audio/blue-one-wheel.mp3)
+[Listen: one wheel](audio/blue-one-wheel.mp3)
 
-### Nine wheels
+### Nine bars
 
 Every key is connected to nine wheels, not one. A bar for each, pulled out from 0 to 8, says how loud that wheel is. That's the whole idea of the instrument: you build the tone by adding.
 
-| Bar | Wheel | What it adds |
+| Bar | Where it is | What it adds |
 | --- | --- | --- |
-| BAR1 | `note * 0.5` | An octave below: weight |
-| BAR2 | `note * 1.5` | A fifth up: the hollow, woody part |
-| BAR3 | `note` | The note |
-| BAR4 | `note * 2` | An octave up |
-| BAR5 | `note * 3` | An octave and a fifth |
-| BAR6 | `note * 4` | Two octaves |
-| BAR7, BAR8, BAR9 | `* 5`, `* 6`, `* 8` | Sparkle, then whistle, then a scream |
+| BAR1 | An octave below | Weight |
+| BAR2 | A fifth up | The hollow, woody part |
+| BAR3 | The note | The note |
+| BAR4 | An octave up | Edge |
+| BAR5 | An octave and a fifth | A reed |
+| BAR6 | Two octaves | Shine |
+| BAR7, BAR8, BAR9 | Higher still | Sparkle, then whistle, then a scream |
 
-```syn
-low    = sine(note * 0.5) * bar1 + sine(note * 1.5) * bar2 + sine(note) * bar3
-```
+The first three are most of the sound of jazz organ. This is all three, all the way out.
 
-and two more lines like it, for the other six. Players write a setting as nine digits. The first three all the way out and the rest in is `888000000`, and it's on more jazz records than anyone could count. Mine is `888600000`, with a bit of the octave for edge.
+[Listen: three bars](audio/blue-three-bars.mp3)
 
-[Listen: the same riff with the bars out](audio/blue-bars.mp3)
+### The pluck
 
-### A knock and a click
-
-Two accidents make it an instrument.
-
-**The click.** Each key closes nine tiny switches, never all at once, and every one makes a spark of noise. The engineers thought it was a fault and tried for years to get rid of it. Players wouldn't let them, because it tells your ear exactly when the note began.
-
-```syn
-tick   = bandpass(noise(), 2600, 20) * 0.001 ^ (age / 0.012) * click / 100
-```
-
-`0.001 ^ (age / 0.012)` is a fade. It starts at 1, and 12 thousandths of a second later it's a thousandth of that. Swap in another number and it takes longer.
-
-**The knock.** One more wheel, higher up, that plays only as the note starts and dies in a fifth of a second. On the real thing it's called percussion. It's why a fast organ line sounds like it was hit and not switched on.
+One more wheel, higher up, plays only as the note starts and is gone in a fifth of a second. On the real thing it's called percussion. It's why an organ line sounds like it was played and not switched on.
 
 ```syn
 away   = 0.001 ^ (age * 1000 / fades)
-thud   = sine(note * pick(at, 2, 3)) * away * knock / 100 * (0.5 + hit)
 ```
 
-`pick(at, 2, 3)` is the choice between an octave up and an octave and a fifth up. The 3RD is smoother and the 2ND is funkier.
+`0.001 ^ (something)` is a fade. It starts at 1, and by the time that something reaches 1, it's a thousandth of what it was. Swap in another number and it takes longer.
 
-[Listen: with the knock and the click](audio/blue-knock.mp3)
+[Listen: with the pluck](audio/blue-pluck.mp3)
 
-### Valves, and a foot
+### Why my chords were dirty
 
-An organ has no idea how hard you hit it. A player's right foot is on a volume pedal the whole time, and that's where the expression is. It also pushes the amplifier: the louder you ask for, the more it breaks up.
+One note sounded right. Four together sounded like a fight.
 
-There's no pedal on an MPC. There's pressure, which is better, because it's in the hand that's playing.
+[Listen: a chord, the first way](audio/blue-rough-chord.mp3)
+
+I found three things wrong, and each one is something the real machine gets right by accident.
+
+**Every key had its own wheels.** On the real one there's a single wheel for each pitch, and every key that needs it uses that one. Mine each started their own when I pressed the key, a little out of step and a little out of tune with each other, so they beat. The fix is `wheel()`. It's a sine that was already turning before the note began, so two notes that need the same one are exactly together.
 
 ```syn
-push   = 0.6 + press * 0.7
-hot    = 1 + growl / 100 * 3 * push
-valve  = soft(sung * push * hot * 0.5) / (0.5 + hot * 0.3)
+fifth  = semitones(7)
+low    = wheel(note * 0.5) * bar1 * bottom + wheel(note * fifth) * bar2 * quint + wheel(note) * bar3
 ```
 
-`press` is how hard you're leaning. It makes the sound louder, and because `hot` uses it too, it drives it harder into `soft`, which rounds off what doesn't fit. The division at the end takes back most of the extra level. Without that, more growl would only mean more volume.
+The tuning is in there too. A perfect fifth is 1.5 times the note, but the G on a keyboard isn't *quite* 1.5 times the C. `semitones(7)` is the keyboard's.
 
-[Listen: leaning on the last chord](audio/blue-valves.mp3)
+**Every key was as loud as the first.** A real organ sags a little as you add notes. `keys` is how many are down, and each one takes a bit from the others. Most of it comes off the low bars, because low notes close together are what growls.
 
-There's one more line in the file that you'll barely notice until it's gone. **SCAN** is the organ's own vibrato: the sound mixed with a copy of itself that slides a little early and a little late, about seven times a second.
+```syn
+share  = 1 / (1 + (keys - 1) * 0.22)
+```
+
+**The way out was bending it.** MAGPIE rounded everything off at the output, however quiet. That's fine for one sound. With four at once it makes new notes out of the gaps between them, and nobody played those. This wasn't the organ's fault at all, so it's fixed for everything. Now it leaves the sound alone until it's nearly full, and there's a [LIMIT](04-navigation.md#mix--mute) knob if you want the old way back.
+
+[Listen: the same chord now](audio/blue-smooth-chord.mp3)
 
 ### The speaker that goes round
 
 Half of that sound was never the organ. It's a wooden cabinet the size of a washing machine, with a horn on top for the treble and a drum below for the bass, and both of them *spin*. As the horn turns towards you the note is louder and a hair sharp, and as it turns away it's quieter and a hair flat. It's the same thing an ambulance does going past.
 
-That belongs in an effect, because one speaker plays every note at once. It's a second file, `rotary.efx`.
+That belongs in an effect, because one speaker plays every note at once. It's another file, `rotary.efx`.
 
 ```efx
 h_l    = delay(treble, 0.002 - near_l * 0.00035 * deep) * (1 + near_l * 0.45 * deep)
@@ -159,153 +190,184 @@ h_l    = delay(treble, 0.002 - near_l * 0.00035 * deep) * (1 + near_l * 0.45 * d
 
 `near_l` goes from −1 to 1 as the horn turns. The delay is the distance: closer means the sound arrives sooner, and a delay that's *getting* shorter raises the pitch for as long as it's changing. You don't have to work out the pitch. It happens by itself, for the same reason it does in the room.
 
-The best part is the switch. There are two speeds, and the motors take a moment to get from one to the other.
-
-```efx
-horn_s = mix(0.8, 6.7, smooth(speed, takes))
-drum_s = mix(0.65, 5.8, smooth(speed, takes * 2.5))
-```
-
-The horn is light plastic and the drum is heavy wood, so the drum takes two and a half times as long. For a second or two they disagree, and that's the swoosh organ players use to finish a solo. The picture shows both of them turning.
+There are two speeds, and the motors take a moment to get from one to the other. The horn is light and the drum is heavy, so for a second or two they disagree. That's the swoosh.
 
 ![ROTARY: two ovals, the horn and the drum, each with a dot for where it's pointing](img/blue-rotary.png)
 
 [Listen: slow, then fast, then slow again](audio/blue-speaker.mp3)
 
-### It's in MAGPIE now
+### They're all in MAGPIE now
 
-Both are built in: **TONEWHEEL** in the engine list and **ROTARY** in the effects. The files are on the card too, in `MAGPIE/modules`, for when you want a tenth bar.
+**TONEWHEEL** and **UPRIGHT** are in the engine list, **ROTARY** is in the effects, and **SHAKER** and **SWISH** are in the list on any STRIKE drum.
 
 ![The list of engines with TONEWHEEL highlighted, marked FILE](img/blue-engine.png)
 
-**SHIFT + B3** has twelve ways to pull the bars out. I took FUNKY, and the bars are on the second page. The picture is the wave they add up to.
+I started from the preset NIGHT SHIFT, and pushed BAR1 all the way in on the second page. The bass is already down there, and two things in the same place only hide each other.
 
-![The first six bars at 8, 8, 8, 6, 0 and 0, with the wave they make](img/blue-drawbars.png)
+![The first six bars at 0, 3, 8, 0, 0 and 0, with the wave they make](img/blue-drawbars.png)
 
-[The whole organ](#the-whole-file) is at the end of the page.
+## 4. A tune nobody wrote down
 
-## 4. Chords that stay out of the way
+I had one small idea, which is two notes together, *dah, dah*, falling a half step at a time. I didn't want to write a tune out of it a step at a time. I also didn't want to press record, because then I'd play like someone being recorded.
 
-An organ player behind a soloist is there to *comp*, which is short for accompany. Short chords, off the beat, in the gaps. And no root notes, because the bass has those.
+So I pressed PLAY and just played. The bottom line keeps count.
 
-So for C7 I play E, A, B♭ and D. There's no C in it, and next to the bass it's more C than a chord with a C would be. The next one, for F7, is E♭, G, A and C. Every finger moves one or two pads. Nothing jumps, so the ear follows the tune and not my hand.
+![SOUND, with the bottom line: SEQ + LOOP: KEEP 44 NOTES YOU PLAYED](img/blue-played.png)
 
-![The organ in STEPS: short chords, mostly off the beat](img/blue-comping.png)
+**Hold SEQ, press LOOP**, and it's in the steps, with the timing and how long each note was held. That's [Capture](04-navigation.md#steps--seq).
 
-[Listen: comping](audio/blue-comping.mp3)
+![The captured take: 44 notes are steps now](img/blue-captured.png)
 
-## 5. The tune
+Three things made it sound played and not typed:
 
-Track 4, LATTICE with VIBRAPHONE. A phrase, then the same phrase again, then something else to finish: that's how blues words work, and tunes too. It climbs G, A, C to E♭, the note between the major and minor that the blues lives on.
+- **The organ is on 1X**, twice as fine as the drums, with a LENGTH of 96. That's room for quick runs between the small beats.
+- **It stops.** There's a gap in nearly every bar. A player has to breathe, even an organist.
+- **It's different every time.** I played a new take for each scene. The idea comes back bent, or backwards, or only half of it.
 
-![The tune in STEPS: a phrase that climbs to E flat and falls back](img/blue-head.png)
+![The organ in STEPS: pairs of notes, a run, and a gap](img/blue-tune.png)
+
+[Listen: the tune](audio/blue-tune.mp3)
+
+## 5. A vibraphone that waits
+
+Track 4, LATTICE with VIBRAPHONE. It has one rule, which is to play only when the organ doesn't. The first bar is empty.
 
 ### A chain worth keeping
 
-It was too clean. The other three sound like they're in a bar, and this sounded like a computer in a bar. I added three effects:
-
-1. **DRIVE**, WARMTH. A little rounding.
-2. **WOW**, NEW TAPE. The pitch drifts a tiny amount, as it does on tape.
-3. **ROOM**, STUDIO. Walls.
-
-![DRIVE, WOW and ROOM on the vibraphone](img/blue-three.png)
-
-That was the sound of the whole record, so I wanted it on the organ too. On the engine's slot, **B3 is CHAINS**, and the first line is **SAVE THIS CHAIN**. Push, turn for each letter, push for the next, and B3 when it's done.
+The organ had ROTARY and then a small **ROOM**, and together they sounded like a place. I wanted the vibraphone in the same place. On the engine's slot, **B3 is CHAINS**, and the first line is **SAVE THIS CHAIN**. Push, turn for each letter, push for the next, and B3 when it's done.
 
 ![CHAINS with SAVE THIS CHAIN at the top of the list](img/blue-save-chain.png)
 
 ![Naming it: LATE NIGHT, a letter at a time](img/blue-naming.png)
 
-Then track 3, CHAINS, and there it is. It takes the place of what was there, so I put ROTARY back after it. **That's four effects**, which is as many as a track can have.
+Then track 4, CHAINS, and there it is, marked YOURS. After it I added **TAPE DLY** and **WOW**, for a sound that's a bit further away and a bit worn. **That's four effects**, which is as many as a track can have.
 
-![The organ with four effects: DRIVE, WOW, ROOM and ROTARY](img/blue-four.png)
+![The vibraphone with four effects: ROTARY, ROOM, TAPE DLY and WOW](img/blue-four.png)
 
-Balance is mostly turning the organ down. It's 3 dB below everything else, a bit to the left, with the vibraphone a bit to the right. MAIN has WARM on it. My first mix had the tracks too hot, so every drum was squashed on its way into the main output. I took all four down 6 dB and turned LEVEL back up at the very end, and the cymbal came back.
+Balance was one decision: the organ is the singer. It's at +4 and everything else is under it.
 
-[Listen: the tune](audio/blue-head.mp3)
+![MIX with the organ at plus 4](img/blue-mix.png)
 
-## 6. Stop time
+[Listen: all four](audio/blue-all.mp3)
 
-Scene 2 is the intro: the organ and the vibraphone muted. Scene 3 is where someone takes a solo.
+## 6. Less, then more, then nothing
 
-There's an old trick for that. The band plays *one note* at the start of each bar and then shuts up. All the space in between belongs to whoever's brave enough. After four bars they come back in, and it feels like a door opening. In STEPS I took everything out of the first 32 steps except the first of each bar.
+Every other scene is a copy with something changed. **Tap an empty pad in SCENES** and it keeps where you are as a new one.
 
-![The bass in STEPS with only one note at the start of each bar](img/blue-stop-time.png)
+**The beginning** is the organ an octave down on its own, with the shuffle barely there. If the start is already the loudest, highest thing in the song, there's nowhere to go.
 
-### Playing it before I thought about it
+[Listen: the beginning](audio/blue-beginning.mp3)
 
-I didn't want to write a solo a step at a time. I also didn't want to press record, because then I'd play like someone being recorded.
-
-So I cleared the track, pressed PLAY and just played. The bottom line keeps count.
-
-![SOUND, with the bottom line: SEQ + LOOP: KEEP 67 NOTES YOU PLAYED](img/blue-played.png)
-
-It was a good one. **Hold SEQ, press LOOP**, and it's in the steps, with the timing and how long each note was held. That's [Capture](04-navigation.md#steps--seq).
-
-![The captured solo: 67 notes are steps now](img/blue-captured.png)
-
-[Listen: stop time, and the solo](audio/blue-stop-time.mp3)
-
-## 7. The organ takes one
-
-Scene 4. Track 4 becomes a second TONEWHEEL, on SHOUT (`888000008`, the first three and the very last), with its own ROTARY. The other organ keeps comping underneath, 5 dB lower.
-
-I captured this one the same way. Bars 5 and 6 are something only an organ can do: one hand holds a high C for two whole bars and leans on it, while the other plays underneath.
-
-![The organ solo in STEPS](img/blue-solo.png)
-
-Then the switch. **SEQ + KNOB FX** puts the effect's knobs on the steps. With **SEQ RECORD** on, I pressed PLAY and turned SPEED up as the last four bars came round, then let it down again at the end. Each step keeps the value it had.
+**The climb** uses the preset SHOUT, and the bass plays every small beat. The speaker speeds up too. **SEQ + KNOB FX** puts the effect's knobs on the steps, and with **SEQ RECORD** on, I turned SPEED up as it played and let it down at the end. Each step keeps the value it had.
 
 ![Turning SPEED while it records: the steps under it fill in](img/blue-spinning.png)
 
-[Listen: the organ's chorus](audio/blue-organ.mp3)
+Then one hit, and most of a bar of silence. I left every step after it empty, on every track. The ROOM rings for a moment and then there's nothing, and that's the loudest part of the song.
 
-## 8. Get out
+[Listen: the climb, and the stop](audio/blue-climb.mp3)
 
-Scene 5 is the tune again, and it needs to end. In the last bar I took everything out and wrote one chord on the first beat, held until it dies.
+**After it**, nobody shouts. The vibraphone comes back by itself with the brushes.
 
-![The last bar: one long chord](img/blue-ending.png)
+[Listen: after the stop](audio/blue-quiet.mp3)
 
-In SCENES, **B1 is SONG**. BARS is 4 for the intro and 12 for the rest, and I tapped the scenes in order.
+## 7. Let it go
 
-![The song: 4 bars, then four choruses of 12](img/blue-song.png)
+The last chord bothered me. An organ doesn't fade. It's on until you let go, so it hung there at full volume and then fell off a cliff.
 
-SAVE AS NEW asks for a name now, so I gave it one.
+So I faded it by hand. LEVEL is on the organ's third page. With **SEQ RECORD** on, I waited for the chord and turned it down over about four seconds, slowly at first. Afterwards, with recording off, I put LEVEL back, because the steps before the chord follow the knob.
 
-### And one to play with
+![LEVEL turned all the way down while it records](img/blue-fading.png)
 
-This isn't in the song. **PAD FX**, then **B3 SETS**, and DUB. Each of the twelve pads is an effect for as long as you hold it, on whichever track you're on, even though this one's chain is full of other things.
+[Listen: the ending](audio/blue-ending.mp3)
 
-![PAD FX SETS with DUB highlighted](img/blue-dub-set.png)
+In SCENES, **B1 is SONG**. BARS is 6 for each, because four of *my* bars are six of MAGPIE's, which always counts in fours. Then I tapped the scenes in order.
 
-[Listen: the tune, with a hand on the DUB pads](audio/blue-dub.mp3)
-
-It took 1,039 presses, which includes every note.
+![The song: eleven parts of six bars](img/blue-song.png)
 
 ## What I found on the way
 
-- **A song couldn't have a twelve-bar part.** BARS went 1, 2, 4, 8, 16, 32. That's fine until you play the most common form there is. It has 3, 6, 12 and 24 now.
-- **Capture rounded the solo up to sixteen bars.** It doubled the length until the notes fitted, so a solo over twelve bars came out four too long. If the other tracks are going round in twelve, that's what you get now.
-- **You couldn't save a chain.** Single effects, yes, and a whole project. Not three effects you like together.
-- **PAD BANK does something else in SCENES.** It's the next sixteen scenes there, not the track. It says so in the corner, but I spent a while wondering where my scenes had gone. Press SAMPLE first.
+- **Chords were rough on every synth**, not only this one. That was the output, and it's why there's a LIMIT now.
+- **Capture on a new drum track only kept 16 steps.** That's on purpose, because a drum loop usually is that long. Set LENGTH first if yours isn't.
+- **Pressing the pad of the scene I was in threw away my mix.** It puts the scene back the way it was, which is handy if you meant it. It asks first now.
+- **You couldn't save a chain.** Single effects, yes, and a whole project. Not a few effects you like together.
 
-## The whole file
+## The files
 
-This is `tonewheel.syn`. [Every word it uses](13-modules.md) is on its own page.
+[Every word they use](13-modules.md) is on its own page. This is the shaker, `shaker.drm`:
+
+```drm
+# A shaker: seeds in a wooden shell. How it's built: docs, chapter 20.
+name   SHAKER
+about  Seeds in a wooden shell
+
+set    DECAY 130
+set    TONE  50
+set    SNAP  40
+
+# A shake has two halves. The seeds slide away from you, then land on the far side
+throw  = 0.018 + (100 - snap) * 0.0003 + random() * 0.01
+slide  = limit(age / throw, 0, 1) ^ 2 * 0.6 * (age < throw)
+land   = (age >= throw) * 0.001 ^ ((age - throw) / (decay * (0.8 + random() * 0.4)))
+
+# Lean, and it keeps going round
+stir   = press * (0.3 + 0.2 * sin(age * 40))
+move   = smooth(slide + land + stir * held, 12 - snap / 12)
+
+# The rush of all of them together, with most of its top still there
+grain  = 0.7 + 0.3 * smooth(abs(hold(noise(), 420)), 1)
+wall   = (2300 + tone * 34) * tune * (0.92 + random() * 0.16)
+rush   = lowpass(bandpass(noise(), wall, 4) * grain, wall * 1.6)
+
+# And the ones you can pick out: now and then a single seed knocks on the wood
+knock  = if(noise() > 0.994, noise(), 0)
+seeds  = bandpass(knock, wall * 1.1, 45) * 11 + bandpass(knock, 2300 * tune, 50) * 11
+
+# The shell answers at two notes of its own, under everything
+shell  = bandpass(noise() * 0.35 + knock * 3, 520 * tune, 35) * 0.35 + bandpass(noise() * 0.35 + knock * 3, 1180 * tune, 35) * 0.5
+out    = highpass(rush * 1.35 + seeds + shell, 300) * move * 1.75
+```
+
+The brush, `swish.drm`:
+
+```drm
+# A wire brush on a coated head: a soft tap, then the wires drag. Quiet hits are nearly all wire
+name   SWISH
+about  A wire brush, dragged
+
+set    DECAY 260
+set    TONE  40
+set    SNAP  30
+
+# It arrives rather than hits, and never at quite the same speed
+grow   = 0.018 + random() * 0.014
+fall   = 0.001 ^ (age * 1000 / (decay * (0.85 + random() * 0.3)))
+drag   = limit(age / grow, 0, 1) * fall
+
+# A hundred wires over a rough skin
+rough  = 0.75 + 0.25 * smooth(abs(hold(noise(), 700)), 1)
+wires  = lowpass(highpass(noise(), 600), (2200 + tone * 45) * tune) * rough
+
+# The tap at the front, and a trace of the drum
+tap    = lowpass(noise(), 2200 * tune) * 0.001 ^ (age / 0.018) * snap / 100
+skin   = sine(178 * tune) * 0.001 ^ (age / 0.06) * 0.08
+out    = (wires * drag + tap + skin) * 0.9
+```
+
+The organ, `tonewheel.syn`:
 
 ```syn
 # An organ with spinning wheels: nine plain tones a key, and a bar to pull out for each.
 # How it's built: docs, chapter 20.
 name   TONEWHEEL
-about  Nine bars, a click and a knock
+about  Nine bars and a pluck
 voices 8
 
-knob   KNOCK  0 to 100    start 60   %
+knob   PLUCK  0 to 100    start 70   %
 choice AT     2ND, 3RD    start 3RD
-knob   CLICK  0 to 100    start 35   %
-knob   GROWL  0 to 100    start 25   %
-knob   SCAN   0 to 100    start 40   %
-knob   FADES  60 to 900   start 220  ms
+knob   FADES  60 to 900   start 200  ms
+knob   SCAN   0 to 100    start 45   %
+knob   CLICK  0 to 100    start 8    %
+knob   GROWL  0 to 100    start 0    %
 
 knob   BAR1   0 to 8    start 8    whole
 knob   BAR2   0 to 8    start 8    whole
@@ -317,31 +379,44 @@ knob   BAR7   0 to 8    start 0    whole
 knob   BAR8   0 to 8    start 0    whole
 knob   BAR9   0 to 8    start 0    whole
 
-# The nine wheels a key turns. The highest ones fold back an octave when they run out
+# Nine wheels a key. They never stop turning, so two keys that need the same one share it,
+# and they're tuned like the keys are. The highest ones fold back an octave when they run out
 top    = if(note * 8 > 6000, 0.5, 1)
-low    = sine(note * 0.5) * bar1 + sine(note * 1.5) * bar2 + sine(note) * bar3
-mid    = sine(note * 2) * bar4 + sine(note * 3) * bar5 + sine(note * 4) * bar6
-high   = sine(note * 5 * top) * bar7 + sine(note * 6 * top) * bar8 + sine(note * 8 * top) * bar9
-wheels = (low + mid + high) / 8
+fifth  = semitones(7)
+third  = semitones(4)
 
-# The knock: one more wheel, only at the start of the note
+# Every key you add takes a little from the others, and most from the low bars, or a chord growls
+more   = limit((keys - 1) / 3, 0, 1)
+bottom = 1 - more * (1 - limit(note / 330, 0.25, 1))
+quint  = bottom * (1 - more * 0.6)
+share  = 1 / (1 + (keys - 1) * 0.22)
+
+low    = wheel(note * 0.5) * bar1 * bottom + wheel(note * fifth) * bar2 * quint + wheel(note) * bar3
+mid    = wheel(note * 2) * bar4 + wheel(note * 2 * fifth) * bar5 + wheel(note * 4) * bar6
+high   = wheel(note * 4 * third * top) * bar7 + wheel(note * 4 * fifth * top) * bar8 + wheel(note * 8 * top) * bar9
+wheels = (low + mid + high) / 8 * share
+
+# The pluck: one more wheel, only at the start of the note, with a shorter one an octave over it
 away   = 0.001 ^ (age * 1000 / fades)
-thud   = sine(note * pick(at, 2, 3)) * away * knock / 100 * (0.5 + hit)
+bite   = 0.001 ^ (age / 0.045)
+struck = note * pick(at, 2, 2 * fifth)
+thud   = (wheel(struck) * away + wheel(struck * 2) * bite * 0.4) * pluck / 42 * (0.6 + hit * 0.7) * share
 
-# The click: nine contacts that never close at quite the same moment
-tick   = bandpass(noise(), 2600, 20) * 0.001 ^ (age / 0.012) * click / 100
+# The click: nine contacts that never close at quite the same moment. A little goes a long way
+tick   = lowpass(noise(), 3000) * 0.001 ^ (age / 0.007) * click / 100 * share
 
 # The scanner: the sound against a copy that keeps sliding a little early and a little late
-all    = wheels + thud + tick
-slid   = delay(all, 0.0015 + sin(2 * pi * 6.9 * time) * scan * 0.000007)
+all    = lowpass(wheels * (1 + bite * pluck / 140) + thud + tick, 5200)
+slid   = delay(all, 0.0015 + wheel(6.9) * scan * 0.000007)
 sung   = mix(all, slid, scan / 2)
 
-# Leaning is the pedal: louder, and into the valves
-push   = 0.6 + press * 0.7
-hot    = 1 + growl / 100 * 3 * push
-valve  = soft(sung * push * hot * 0.5) / (0.5 + hot * 0.3)
+# Leaning is the pedal: louder. GROWL is the valves, and at 0 they aren't there at all
+pedal  = sung * (0.6 + press * 0.7)
+hot    = 1 + growl / 100 * 3 * (0.6 + press * 0.7)
+valve  = soft(pedal * hot * 0.5) / (0.5 + hot * 0.3)
+clean  = pedal * 0.62
 
-out    = valve * envelope(2, 100, 100, 30)
+out    = mix(clean, valve, growl * 4) * envelope(6, 100, 100, 55)
 
 # On the screen: the wave your bars add up to, and the pedal
 way    = 2 * pi
@@ -349,7 +424,7 @@ picture line (sin(way * x) * bar1 + sin(way * 3 * x) * bar2 + sin(way * 2 * x) *
 picture bar press
 ```
 
-And `rotary.efx`:
+And the speaker, `rotary.efx`:
 
 ```efx
 # A speaker cabinet with a horn and a drum that go round. How it's built: docs, chapter 20.
@@ -358,13 +433,13 @@ about  A horn and a drum, going round
 
 knob   SPEED  0 to 100    start 0    %
 knob   DEPTH  0 to 100    start 70   %
-knob   VALVE  0 to 100    start 20   %
+knob   VALVE  0 to 100    start 0    %
 knob   HORN   0 to 100    start 55   %
 knob   SPREAD 0 to 100    start 80   %
 knob   TAKES  200 to 4000 start 900  ms
 
-# The amplifier, and the split: treble to the horn, bass to the drum
-warm   = soft(in * (1 + valve / 20)) / (1 + valve / 45)
+# The amplifier, which stays out of it at 0, and the split: treble to the horn, bass to the drum
+warm   = mix(in, soft(in * (1 + valve / 20)) / (1 + valve / 45), valve * 4)
 bass   = lowpass(lowpass(warm, 800), 800)
 treble = highpass(highpass(warm, 800), 800)
 
@@ -396,8 +471,11 @@ picture left  dot 0.5 + near_l * 0.48, 0.5 + sin(a + pi / 2) * 0.47
 picture right dot 0.5 + sin(b) * 0.48, 0.5 + sin(b + pi / 2) * 0.47
 ```
 
+`upright.syn` is on the card with them, in `MAGPIE/modules`.
+
 Some things to try:
 
-- Change `0.5`, `1.5` and the rest to other numbers. They don't have to be neat, and a wheel at `2.7` isn't an organ any more, it's a bell.
-- Give `tick` a longer fade. At 0.2 it's not a click, it's breath.
+- Change `0.994` in the shaker to `0.98`. That's more beads. At `0.9995` it's a rain stick.
+- Give SWISH a DECAY of 900 and hit it once a bar.
+- Change the numbers inside `wheel()`. They don't have to be neat, and a wheel at `note * 2.7` isn't an organ any more, it's a bell.
 - Put ROTARY on something that isn't an organ. It's lovely on a guitar, and strange on drums.

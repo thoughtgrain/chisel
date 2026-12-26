@@ -59,23 +59,35 @@ jobs:
           if-no-files-found: error
 
   test:
-    name: Tests, with memory checks
+    name: Tests, with memory checks (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    permissions:
+      actions: read # to find the last one that passed
+      contents: read
+    strategy: # four machines at once. On one, it took ten minutes
+      fail-fast: false
+      matrix:
+        part: ["1/3", "2/3", "3/3", walk]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0 # to compare with what was there before
-      # A push or pull request runs the tests for the screens it touches (tests/changed.py).
+      # A push or pull request runs the tests for what it changes (tests/changed.py), and no others. A push
+      # is compared with the last one that passed, so nothing is missed if a build failed or was replaced.
       - name: What this change touches
         if: github.event_name != 'workflow_dispatch'
         env:
-          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
-          make -j4 check SINCE="$BEFORE"
+          SINCE="$BASE"
+          for sha in $([ -n "$BASE" ] || gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --branch main --status success --limit 10 --json headSha --jq '.[].headSha'); do
+            if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then SINCE="$sha"; break; fi
+          done
+          make -j4 check SINCE="${SINCE:-HEAD~1}" PART="${{ matrix.part }}"
       # The "Run workflow" button runs all of it.
       - name: Everything
         if: github.event_name == 'workflow_dispatch'
-        run: make -j4 test walk
+        run: ${{ matrix.part == 'walk' && 'make -j4 walk' || format('make -j4 test PART={0}', matrix.part) }}

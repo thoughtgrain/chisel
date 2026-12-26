@@ -1,4 +1,4 @@
-# MAGPIE documentation · v0.8
+# MAGPIE documentation · v0.7.2
 
 MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and samples, played with your hands and carved with effects. New here? Start with [Getting started](00-getting-started.md), or follow [a whole track](16-a-whole-track.md) from an empty project to a finished song.
 
@@ -15,14 +15,14 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 10. [Open questions](10-open-questions.md)
 11. [Building it](11-building.md): the real hardware, how MAGPIE runs from RAM, how it gets onto a unit, and the build order
 12. [Sources](sources.md)
-13. [Your own synths and effects](13-modules.md): the `.syn` and `.efx` files, and everything they can say
+13. [Your own synths, effects and drums](13-modules.md): the `.syn`, `.efx` and `.drm` files, and everything they can say
 14. [Tutorial: write a synth](14-tutorial-synth.md)
 15. [Tutorial: write an effect](15-tutorial-effect.md)
 16. [A whole track, start to finish](16-a-whole-track.md): a song, press by press, with the audio
 17. [How PHASE BEND is built](17-phase-bend.md): a phase distortion synth, line by line
 18. [How DUCK ECHO is built](18-duck-echo.md): an echo that waits for you, line by line
 19. [A techno track, start to finish](19-break-in.md): a second song, built on the slicers
-20. [A jazz blues, and the organ it needed](20-blue-magpie.md): a third song, and a synth and a speaker written on the way
+20. [A smoky one in twelve, and the band it needed](20-blue-magpie.md): a third song, with an organ, a bass, a shaker and a brush written on the way
 
 ## Data
 

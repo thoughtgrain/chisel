@@ -48,11 +48,11 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <img class="bird" src="assets/magpie.svg?v=606ef7c1fe" width="96" height="96" alt="">
-        <p class="kicker">Firmware · v0.8 · December 2026</p>
+        <img class="bird" src="assets/magpie.svg" width="96" height="96" alt="">
+        <p class="kicker">Firmware · v0.7.2 · December 2026</p>
         <h1 id="hero-title"><span class="box">MAGPIE</span><span class="desc">sculpting<br>synth +<br>sampler<br>firmware</span></h1>
         <p class="lede">Another firmware for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. Four tracks of synths, samples and loops, played with your hands and carved with effects, on the buttons the MPC already has.</p>
-        <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="spec/00-getting-started/">Take the tour</a></p>
+        <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="https://github.com/thoughtgrain/magpie/releases/latest">Download for the MPC Sample</a><a class="btn" href="spec/00-getting-started/">Take the tour</a></p>
         <p class="note">I own two S-4s, and if you like what this does, I recommend supporting Torso and getting the real thing. This is just my take on how those ideas could live on different hardware. MAGPIE runs from the SD card and leaves Akai's own OS alone. It's early, and it's unofficial, so running it on a unit is at your own risk.</p>
       </div>
       <figure class="hero-pads" aria-hidden="true">
@@ -311,20 +311,22 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
       <p class="num">08</p>
       <h2 id="new-title">What's new, by version</h2>
       <div class="release now">
-        <div class="rel-head"><h3>v0.8</h3><p>December 2026 <span class="latest">Latest</span></p></div>
+        <div class="rel-head"><h3>v0.7.2</h3><p>December 2026 <span class="latest">Latest</span></p><p><a href="https://github.com/thoughtgrain/magpie/releases/latest">Download it from GitHub</a></p></div>
         <div class="rel-body">
-          <p class="rel-sum">An organ, a speaker that spins, and a blues to play on them.</p>
+          <p class="rel-sum">An organ, a wooden bass, drums you can write, and cleaner chords.</p>
           <h4>New</h4>
           <dl>
-            <div><dt>TONEWHEEL</dt><dd>An organ with nine bars, a knock, a click, and valves that <a href="spec/20-blue-magpie/#3-the-organ-that-wasnt-there">growl when you lean</a>.</dd></div>
-            <div><dt>ROTARY</dt><dd>A speaker with a horn and a drum that go round, and take a moment to change speed.</dd></div>
-            <div><dt>A third song</dt><dd><a href="spec/20-blue-magpie/">BLUE MAGPIE</a>, a jazz blues, on the card to play and take apart.</dd></div>
+            <div><dt>TONEWHEEL and ROTARY</dt><dd>An organ with nine bars and a pluck, and <a href="spec/20-blue-magpie/#3-the-organ-that-wasnt-there">the spinning speaker</a> that goes with it.</dd></div>
+            <div><dt>UPRIGHT</dt><dd>A double bass, with the wood ringing round the string.</dd></div>
+            <div><dt>Drums from text files</dt><dd><a href="spec/13-modules/#one-drum">Swap any one of STRIKE's drums</a> for your own. There's a shaker and a wire brush to start from.</dd></div>
+            <div><dt>LIMIT</dt><dd>How early the output starts to round things off. At 0%, chords stay clean.</dd></div>
             <div><dt>Your own chains</dt><dd>Save the effects you like together, and use them <a href="spec/04-navigation/#effects--knob-fx">on any track</a>.</dd></div>
+            <div><dt>A third song</dt><dd><a href="spec/20-blue-magpie/">BLUE MAGPIE</a>, slow and smoky, on the card to play and take apart.</dd></div>
           </dl>
           <h4>Changed</h4>
           <dl>
+            <div><dt>Scenes ask first</dt><dd>The pad of the scene you're in undoes your changes, so now it takes two presses. An empty pad keeps them as a new scene.</dd></div>
             <div><dt>Four effects</dt><dd>A track can have four, up from three.</dd></div>
-            <div><dt>Twelve bars</dt><dd>Song parts can be 3, 6, 12 or 24 bars long too.</dd></div>
           </dl>
         </div>
       </div>

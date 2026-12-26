@@ -51,7 +51,7 @@ SongCopy copy_song(engine::Engine& from) {
   x.macros() = from.macros();
   x.key_root = from.key_root;
   x.set_bpm(from.bpm());
-  x.main_db = from.main_db; x.main_comp = from.main_comp; x.main_tone = from.main_tone;  // not MAIN VOLUME: that's how loud the room is
+  x.main_db = from.main_db; x.main_comp = from.main_comp; x.main_limit = from.main_limit; x.main_tone = from.main_tone;  // not MAIN VOLUME: that's how loud the room is
   x.song = std::move(parts);
   x.song_on = true;
   for (const auto& p : x.song) c.beats += p.bars * 4.0;

@@ -1,0 +1,45 @@
+# A double bass: a string, the finger that pulls it, and a big box of wood. How it's built: docs, chapter 20.
+name   UPRIGHT
+about  A string, a finger and a big wooden box
+voices 3
+
+knob   WARMTH 0 to 100    start 65   %
+knob   WOOD   0 to 100    start 55   %
+knob   FINGER 0 to 100    start 40   %
+knob   RING   200 to 4000 start 1500 ms
+knob   BRIGHT 0 to 100    start 35   %
+knob   MWAH   0 to 100    start 45   %
+
+# The string. Each part of it dies away sooner than the one below
+t      = age * 1000 / ring
+bend   = 1 + 0.012 * hit * 0.001 ^ (age / 0.05) + press * 0.004 * sin(age * 33)
+s1     = sine(note * bend) * 0.05 ^ t
+s2     = sine(note * 2.001 * bend) * 0.03 ^ (t * 1.5)
+s3     = sine(note * 3.004 * bend) * 0.03 ^ (t * 2.4)
+s4     = sine(note * 4.01 * bend) * 0.03 ^ (t * 3.6)
+s5     = sine(note * 5.02 * bend) * 0.03 ^ (t * 5)
+
+# MWAH: with no frets the string touches the board, and the middle of the sound opens up a moment late
+opens  = 1 + mwah / 70 * (1 - 0.001 ^ (age / 0.35)) * 0.2 ^ t
+light  = bright / 100 * (0.5 + hit * 0.7)
+string = s1 * (0.7 + warmth / 160) + (s2 * 0.9 + s3 * 0.6 * opens) * (0.5 + light) + (s4 * 0.6 + s5 * 0.45) * light * opens
+
+# The finger: flesh leaving the string, and the thump that goes through the box
+skin   = bandpass(noise(), 750 + bright * 14, 10) * 0.001 ^ (age / 0.05) * finger / 22
+thump  = lowpass(noise(), 160) * 0.001 ^ (age / 0.12) * finger / 8
+
+# The box: four places where the wood rings
+into   = string * 0.5 + thump + skin * 0.6
+box    = bandpass(into, 98, 45) * 0.8 + bandpass(into, 196, 45) * 1.2 + bandpass(into, 345, 35) * 1.4
+
+# The knock of the wood, which comes back quieter and quieter, at a different moment on each side
+knock  = bandpass(thump * 3 + skin + string * 0.8, 410, 55) + bandpass(skin + string * 0.6, 760, 50) * 0.8
+near   = delay(knock, 0.023, 55) * wood / 28
+far    = delay(knock, 0.037, 60) * wood / 28
+
+body   = (string + skin * 0.5 + box * (0.3 + warmth / 90) + knock * wood / 90)
+shape  = envelope(3, 100, 100, 130)
+left   = lowpass(soft(body * 0.8) + near, 5200) * shape * 0.8
+right  = lowpass(soft(body * 0.8) + far, 5200) * shape * 0.8
+
+picture line (sin(6.283 * x) * s1 + sin(12.57 * x) * s2 + sin(18.85 * x) * s3 + sin(25.1 * x) * s4)

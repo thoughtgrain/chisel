@@ -1,0 +1,62 @@
+# UPRIGHT: a double bass from a file.
+from UPRIGHT.SYN
+
+name WOODEN BASS
+is BASS
+set WARMTH 70
+set WOOD 60
+set FINGER 42
+set RING 1500
+set BRIGHT 30
+set MWAH 45
+set LEVEL 2
+
+name LATE UPRIGHT
+is BASS
+set WARMTH 85
+set WOOD 75
+set FINGER 30
+set RING 2100
+set BRIGHT 20
+set MWAH 60
+set LEVEL 2
+
+name GUT STRINGS
+is BASS
+set WARMTH 60
+set WOOD 65
+set FINGER 70
+set RING 700
+set BRIGHT 15
+set MWAH 20
+set LEVEL 3
+
+name SMALL ROOM
+is BASS
+set WARMTH 55
+set WOOD 100
+set FINGER 45
+set RING 1300
+set BRIGHT 35
+set MWAH 40
+set LEVEL 1
+
+name SOLO BASS
+is BASS
+set WARMTH 60
+set WOOD 50
+set FINGER 55
+set RING 2600
+set BRIGHT 60
+set MWAH 85
+set LEVEL 1
+
+name THUMB
+is BASS
+set WARMTH 90
+set WOOD 40
+set FINGER 20
+set RING 900
+set BRIGHT 8
+set MWAH 15
+set LEVEL 3

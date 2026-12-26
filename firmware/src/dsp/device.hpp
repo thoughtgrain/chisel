@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "core/params.hpp"
@@ -37,8 +38,23 @@ class CutsBox {  // filled by the app's thread, read by the audio thread, and on
   mutable std::atomic<bool> ready_{false};
 };
 
+// A drum from a text file (.drm, see src/modules). It goes wherever a drum's sample can go, so
+// projects, scenes, undo and copying all carry it without knowing what it is.
+struct DrumNow { float tune = 1, decay = 0.2f, tone = 50, snap = 50, press = 0, bpm = 120; bool held = false; };
+struct DrumVoice {
+  virtual ~DrumVoice() = default;
+  virtual void strike(float hit) = 0;
+  virtual void render(float* out, int n, const DrumNow& now) = 0;
+};
+struct DrumScript {
+  virtual ~DrumScript() = default;
+  virtual std::unique_ptr<DrumVoice> voice() const = 0;
+  virtual const char* name() const = 0;
+  virtual const std::vector<std::pair<std::string, float>>& starts() const = 0;  // the settings it begins on
+};
 struct Sample {
   std::vector<float> l, r;
+  std::shared_ptr<const DrumScript> drum;  // instead of audio
   std::string path;  // where it came from, for saving projects
   CutsBox cuts;
   size_t frames() const { return l.size(); }

@@ -27,6 +27,16 @@ float bars_at(int bars) { int i = 0; while (i + 1 < kLengthCount && kLengths[i +
 // Engine lock held. Says what happens next, because with something playing it isn't heard at once.
 void App::go_to_scene(int s) {
   const bool song = e_.song_on && !e_.song.empty();
+  if (s == e_.playing_scene() && !song) {  // the one I'm in: it would undo my tweaks, so ask first
+    scene_cur_ = s; scene_bank_ = s / 16;
+    if (e_.cued_scene() >= 0 && e_.cued_scene() != s) { e_.uncue(); say("STAYING ON SCENE " + std::to_string(s + 1), 1200); return; }
+    if (e_.cued_scene() != s && e_.scene_changed() && !(back_scene_ == s && now_ - back_at_ < 5000)) {
+      back_scene_ = s; back_at_ = now_;
+      say("PRESS AGAIN TO UNDO YOUR SOUND AND MIX CHANGES · AN EMPTY PAD KEEPS THEM", 5000);
+      return;
+    }
+  }
+  back_scene_ = -1;
   e_.cue_scene(s);
   scene_cur_ = s; scene_bank_ = s / 16;
   static constexpr const char* kWhen[] = {" FROM THE NEXT BAR", " FROM THE NEXT BEAT", ""};
@@ -193,11 +203,12 @@ void App::song_model(screen::Model& m) {
 }
 
 // SCENES' bottom line: what a push will do to the scene under the cursor.
-std::string App::scene_text() const {
+std::string App::scene_text() {
   const int s = scene_cur_;
   const std::string name = "SCENE " + std::to_string(s + 1);
   if (e_.cued_scene() >= 0) return "SCENE " + std::to_string(e_.cued_scene() + 1) + " COMES IN AT THE NEXT " + (e_.launch_quantize == 1 ? "BEAT" : "BAR");
   if (!e_.scene_stored(s)) return "PUSH OR PAD · KEEP THIS AS " + name;
+  if (s == e_.playing_scene() && !(e_.song_on && !e_.song.empty()) && e_.scene_changed()) return name + " IS OPEN · AN EMPTY PAD COPIES IT";
   if (!e_.playing()) return "PUSH OR PAD · OPEN " + name;
   if (e_.song_on && !e_.song.empty()) return "PUSH OR PAD · LEAVE THE SONG FOR " + name;
   return "PUSH OR PAD · PLAY " + name + " NEXT";

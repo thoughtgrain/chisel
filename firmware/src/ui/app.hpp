@@ -11,6 +11,7 @@
 // three; B1/B2, the ENCODER and −/+ turn pages or step through things.
 // CHOP, 16 LEVELS and NOTE REPEAT light up and change how the pads play.
 #pragma once
+#include <cctype>
 #include <atomic>
 #include <set>
 #include <thread>
@@ -36,6 +37,8 @@ namespace magpie {
 enum class View { Sound, Effects, Perform, Scene, Step, Mix, Record, Project, Browser };
 // What the knobs show on the SOUND screen while a pad-play mode is lit.
 enum class Panel { None, Chop, Levels, Arp };
+
+inline std::string shouted(std::string s) { for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); return s; }  // for the screen
 
 class App {
  public:
@@ -402,7 +405,7 @@ class App {
   void song_knob(int k, float pos01);
   std::optional<KnobTarget> song_target(int k);
   void song_model(screen::Model& m);
-  std::string scene_text() const;
+  std::string scene_text();
   int song_sel_ = 0;                  // the part under the cursor; one past the last is + ADD
   bool seq_steps_ = false;            // SEQ held: SAMPLE or KNOB FX said what the steps should show
   void steps_of(bool effects);
@@ -412,6 +415,7 @@ class App {
   bool quick_used_ = false;           // SEQ held: a scene was picked, so letting go does nothing more
   std::array<bool, 16> quick_pad_{};  // pads that went down picking one
   void set_view_quietly();
+  bool put_drum(const std::string& file);
   void scan_modules();                  // reads MAGPIE/modules and MAGPIE/presets
   int preset_pos_ = 0;
   std::shared_ptr<engine::SceneSound> preset_was_;
@@ -607,6 +611,7 @@ class App {
   const dsp::Sample* wave_of_ = nullptr;  // whose peaks wave_ holds
   std::array<float, 150> wave_{};
   bool chop_gate_ = true;        // CHOP NOTE ON: slices play while held (or to the end)
+  int back_scene_ = -1; int64_t back_at_ = 0;  // asked whether to put this scene back, and when
   int scene_cur_ = 0;            // SCENES: the cell the ENCODER points at
   bool fx_add_ = false;          // EFFECTS: the ENCODER is past the last slot, on + ADD
   bool push_held_ = false, push_used_ = false;  // ENCODER PUSH held: a turn while held is a move or a lock

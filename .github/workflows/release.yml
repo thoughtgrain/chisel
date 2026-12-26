@@ -1,11 +1,9 @@
 # Makes a release. On GitHub: Actions, Release, "Run workflow". There's nothing to type: the version is
 # the one in firmware/Makefile, and the notes are README's "What's new" for it.
 #
-# It builds the SD card zip and runs every test first. The tag and the release are only made if all of
-# it passes, so a release can't be out there without its zip.
-#
-# Pushing a version tag, or publishing a release by hand, still works. Then the release is up before the
-# tests have run, and it stays empty if one fails. Run the workflow again after the fix and it's filled in.
+# It doesn't test anything again. Every push has already run the tests for what it changed (build.yml),
+# so this only makes sure that the Build for this very commit is green. Then it builds the SD card zip,
+# and only then makes the tag and the release, so one can't be out there without its zip.
 name: Release
 
 on:
@@ -28,12 +26,16 @@ jobs:
     name: Which version
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      actions: read # to look at how Build went
+      contents: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # to compare with the commits Build passed on
       - id: tag
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,6 +51,15 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = branch ] && gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.zip$'; then
             echo "::error::$tag is already released. Change the version in firmware/Makefile for the next one"; exit 1
           fi
+          # a green Build of exactly this code. A commit that only touches the docs doesn't start one, so an earlier one counts if nothing else has changed since
+          green=
+          for sha in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --branch main --status success --limit 20 --json headSha --jq '.[].headSha'); do
+            if git cat-file -e "$sha^{commit}" 2>/dev/null && git diff --quiet "$sha" HEAD -- . ../tools; then green=$sha; break; fi
+          done
+          if [ -z "$green" ]; then
+            echo "::error::Build hasn't passed for this code yet. Wait for it to go green, or fix it, then run this again"; exit 1
+          fi
+          echo "Build passed for this code at $green"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   package:
@@ -84,21 +95,9 @@ jobs:
           path: firmware/build/release
           if-no-files-found: error
 
-  test:
-    name: Every test, with memory checks
-    needs: version
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: make -j4 test
-      - run: make -j4 walk
-
   publish:
     name: Make the release
-    needs: [version, package, test]
+    needs: [version, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

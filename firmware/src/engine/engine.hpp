@@ -405,6 +405,8 @@ class Engine {
   // Record the main output from the next PLAY; STOP, or the song's end, finishes it.
   bool main_armed = false;
   void morph(float t);                     // 0 = playing scene, 1 = cued scene; at 1 the cue takes over
+  bool scene_changed();                    // would opening the scene I'm in undo anything?
+  void uncue() { cued_scene_ = -1; }       // stay on this one
   bool scene_stored(int i) const { return scenes_[static_cast<size_t>(i)].stored; }
   int playing_scene() const { return playing_scene_; }
   int cued_scene() const { return cued_scene_; }
@@ -432,7 +434,7 @@ class Engine {
   std::array<std::array<float, dsp::kBlock>, kTracks> stem_l{}, stem_r{};
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
-  float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
+  float main_db = 0, main_comp = 0.2f, main_limit = 0, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
   dsp::MainTone main_tone;     // MIX, MAIN: EQ, bass, width and warmth on everything
   std::string main_name = "FLAT";  // the preset it came from
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
@@ -516,6 +518,7 @@ class Engine {
   void run_lean(Track& tr, int n);
   void set_lane(Track& tr, const std::vector<SceneDevice>& want);
   void change_scene(int i, double at);
+  void song_scene(int i, double at);  // the song's own: a part that uses the scene I'm in keeps what I've changed
   void song_at(double beat);
   void grow_take(Track& tr, int64_t k);
   void lean(Track& tr, const Step& s, int note, double at, double len);
@@ -570,6 +573,7 @@ class Engine {
   int64_t taps_[4] = {};
   int ntaps_ = 0;
   dsp::Follower main_env_;
+  float limit_now_ = 0;
   dsp::MainEq main_eq_;
   dsp::MixTrace trace_;
   std::array<dsp::Ott, kTracks> stem_ott_;

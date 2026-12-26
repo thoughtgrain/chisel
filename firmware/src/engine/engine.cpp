@@ -1497,12 +1497,14 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   main_eq_.aim(main_tone);
   main_eq_.run(ml.data(), mr.data(), n, tr_mix);
   const float mg = params::db_to_gain(main_db) * main_volume * main_volume;
+  limit_now_ += (main_limit - limit_now_) * 0.1f;
+  const float from = 0.7f * (1 - std::clamp(limit_now_, 0.0f, 1.0f));  // LIMIT: where it starts to round
   float peak = 0;
   for (int s = 0; s < n; ++s) {
     float e = main_env_.tick((ml[static_cast<size_t>(s)] + mr[static_cast<size_t>(s)]) * 0.5f);
     float g2 = e > 0.3f ? 1.0f / (1.0f + main_comp * 4.0f * (e - 0.3f)) : 1.0f;
-    out_l[s] = dsp::softclip(ml[static_cast<size_t>(s)] * g2 * mg);
-    out_r[s] = dsp::softclip(mr[static_cast<size_t>(s)] * g2 * mg);
+    out_l[s] = dsp::ceiling(ml[static_cast<size_t>(s)] * g2 * mg, from);
+    out_r[s] = dsp::ceiling(mr[static_cast<size_t>(s)] * g2 * mg, from);
     if (tr_mix) trace_.last[static_cast<size_t>(s)] = {dsp::MixTrace::times(out_l[s], ml[static_cast<size_t>(s)], g2 * mg), dsp::MixTrace::times(out_r[s], mr[static_cast<size_t>(s)], g2 * mg)};
     peak = std::max(peak, std::fabs(out_l[s]));
     main_scope_.add((out_l[s] + out_r[s]) * 0.5f);
@@ -1993,6 +1995,41 @@ void Engine::apply_scene(const Scene& a, const Scene* b, float t) {
 
 void Engine::recall_scene(int i) { change_scene(i, beat_); }
 
+void Engine::song_scene(int i, double at) {
+  if (i == playing_scene_) keep_scene();
+  change_scene(i, at);
+}
+
+// Only what change_scene would put back: knobs and the mix. Steps and engines stay as they are.
+bool Engine::scene_changed() {
+  const auto& sc = scenes_[static_cast<size_t>(playing_scene_)];
+  if (!sc.stored || morphed_ || temp_.stored || temp_fading_) return false;
+  auto off = [](float a, float b) { return std::fabs(a - b) > 1e-4f; };
+  dsp::Settings now;
+  for (size_t t = 0; t < kTracks; ++t) {
+    auto& tr = tracks_[t];
+    if (tr.home != -1) continue;
+    const Mix &a = tr.mix, &b = sc.mix[t];
+    if (off(a.level_db, b.level_db) || off(a.filter, b.filter) || off(a.pan, b.pan) || a.mute != b.mute) return true;
+    for (size_t k = 0; k < a.send.size(); ++k) if (off(a.send[k], b.send[k])) return true;
+    for (auto& d : tr.lane) {
+      const bool first = d.get() == tr.source(), engine = d->spec().kind == params::DeviceKind::Source;
+      const auto& ds = sc.devices[t];
+      for (size_t i = 0; i < ds.size(); ++i) {
+        if (ds[i].id != d->id() || (engine && (i == 0) != first)) continue;
+        now = dsp::Settings{};
+        d->read(now);
+        const auto& was = ds[i].s;
+        for (int k = 0; k < d->count(); ++k) if (!d->per_drum(k) && off(now.v[static_cast<size_t>(k)], was.v[static_cast<size_t>(k)])) return true;
+        auto differ = [&](const auto& x, const auto& y) { for (size_t k = 0; k < x.size(); ++k) if (off(x[k], y[k])) return true; return false; };
+        if (differ(now.touch, was.touch) || differ(now.into, was.into) || differ(now.drums, was.drums) || differ(now.join, was.join)) return true;
+        break;
+      }
+    }
+  }
+  return false;
+}
+
 // at: the beat it happens on. Going to another scene starts it from the top of that bar.
 void Engine::change_scene(int i, double at) {
   capture_forget();  // what I played belongs to the scene I played it on
@@ -2062,7 +2099,7 @@ void Engine::song_start() {
   song_jump_ = -1;
   song_left_ = song.empty() ? 0 : song[static_cast<size_t>(song_pos_)].bars;
   cued_scene_ = -1;
-  if (!song.empty()) recall_scene(song[static_cast<size_t>(song_pos_)].scene);
+  if (!song.empty()) song_scene(song[static_cast<size_t>(song_pos_)].scene, beat_);
 }
 void Engine::song_bar(double at) {  // a bar has gone by
   if (--song_left_ > 0 && song_jump_ < 0) return;
@@ -2071,7 +2108,7 @@ void Engine::song_bar(double at) {  // a bar has gone by
   song_jump_ = -1;
   if (song_pos_ >= static_cast<int>(song.size())) { song_pos_ = 0; stop(); return; }  // the end
   song_left_ = song[static_cast<size_t>(song_pos_)].bars;
-  change_scene(song[static_cast<size_t>(song_pos_)].scene, at);
+  song_scene(song[static_cast<size_t>(song_pos_)].scene, at);
   top_ = std::floor((at + 1e-9) / 4.0) * 4.0;
   for (auto& tr : tracks_) if (tr.from < top_) { tr.from = top_; tr.lock_k = -1; tr.heard.forget(); }  // the same scene twice still starts again
 }
@@ -2099,7 +2136,7 @@ void Engine::song_at(double beat) {  // told where to be by an outside clock: th
     if (bar < song[i].bars || i + 1 == song.size()) {
       song_pos_ = static_cast<int>(i);
       song_left_ = std::max(1, song[i].bars - bar);
-      change_scene(song[i].scene, start * 4.0);
+      song_scene(song[i].scene, start * 4.0);
       top_ = start * 4.0;
       for (auto& tr : tracks_) tr.from = top_;
       return;

@@ -1,15 +1,15 @@
 # An organ with spinning wheels: nine plain tones a key, and a bar to pull out for each.
 # How it's built: docs, chapter 20.
 name   TONEWHEEL
-about  Nine bars, a click and a knock
+about  Nine bars and a pluck
 voices 8
 
-knob   KNOCK  0 to 100    start 60   %
+knob   PLUCK  0 to 100    start 70   %
 choice AT     2ND, 3RD    start 3RD
-knob   CLICK  0 to 100    start 35   %
-knob   GROWL  0 to 100    start 25   %
-knob   SCAN   0 to 100    start 40   %
-knob   FADES  60 to 900   start 220  ms
+knob   FADES  60 to 900   start 200  ms
+knob   SCAN   0 to 100    start 45   %
+knob   CLICK  0 to 100    start 8    %
+knob   GROWL  0 to 100    start 0    %
 
 knob   BAR1   0 to 8    start 8    whole
 knob   BAR2   0 to 8    start 8    whole
@@ -21,31 +21,44 @@ knob   BAR7   0 to 8    start 0    whole
 knob   BAR8   0 to 8    start 0    whole
 knob   BAR9   0 to 8    start 0    whole
 
-# The nine wheels a key turns. The highest ones fold back an octave when they run out
+# Nine wheels a key. They never stop turning, so two keys that need the same one share it,
+# and they're tuned like the keys are. The highest ones fold back an octave when they run out
 top    = if(note * 8 > 6000, 0.5, 1)
-low    = sine(note * 0.5) * bar1 + sine(note * 1.5) * bar2 + sine(note) * bar3
-mid    = sine(note * 2) * bar4 + sine(note * 3) * bar5 + sine(note * 4) * bar6
-high   = sine(note * 5 * top) * bar7 + sine(note * 6 * top) * bar8 + sine(note * 8 * top) * bar9
-wheels = (low + mid + high) / 8
+fifth  = semitones(7)
+third  = semitones(4)
 
-# The knock: one more wheel, only at the start of the note
+# Every key you add takes a little from the others, and most from the low bars, or a chord growls
+more   = limit((keys - 1) / 3, 0, 1)
+bottom = 1 - more * (1 - limit(note / 330, 0.25, 1))
+quint  = bottom * (1 - more * 0.6)
+share  = 1 / (1 + (keys - 1) * 0.22)
+
+low    = wheel(note * 0.5) * bar1 * bottom + wheel(note * fifth) * bar2 * quint + wheel(note) * bar3
+mid    = wheel(note * 2) * bar4 + wheel(note * 2 * fifth) * bar5 + wheel(note * 4) * bar6
+high   = wheel(note * 4 * third * top) * bar7 + wheel(note * 4 * fifth * top) * bar8 + wheel(note * 8 * top) * bar9
+wheels = (low + mid + high) / 8 * share
+
+# The pluck: one more wheel, only at the start of the note, with a shorter one an octave over it
 away   = 0.001 ^ (age * 1000 / fades)
-thud   = sine(note * pick(at, 2, 3)) * away * knock / 100 * (0.5 + hit)
+bite   = 0.001 ^ (age / 0.045)
+struck = note * pick(at, 2, 2 * fifth)
+thud   = (wheel(struck) * away + wheel(struck * 2) * bite * 0.4) * pluck / 42 * (0.6 + hit * 0.7) * share
 
-# The click: nine contacts that never close at quite the same moment
-tick   = bandpass(noise(), 2600, 20) * 0.001 ^ (age / 0.012) * click / 100
+# The click: nine contacts that never close at quite the same moment. A little goes a long way
+tick   = lowpass(noise(), 3000) * 0.001 ^ (age / 0.007) * click / 100 * share
 
 # The scanner: the sound against a copy that keeps sliding a little early and a little late
-all    = wheels + thud + tick
-slid   = delay(all, 0.0015 + sin(2 * pi * 6.9 * time) * scan * 0.000007)
+all    = lowpass(wheels * (1 + bite * pluck / 140) + thud + tick, 5200)
+slid   = delay(all, 0.0015 + wheel(6.9) * scan * 0.000007)
 sung   = mix(all, slid, scan / 2)
 
-# Leaning is the pedal: louder, and into the valves
-push   = 0.6 + press * 0.7
-hot    = 1 + growl / 100 * 3 * push
-valve  = soft(sung * push * hot * 0.5) / (0.5 + hot * 0.3)
+# Leaning is the pedal: louder. GROWL is the valves, and at 0 they aren't there at all
+pedal  = sung * (0.6 + press * 0.7)
+hot    = 1 + growl / 100 * 3 * (0.6 + press * 0.7)
+valve  = soft(pedal * hot * 0.5) / (0.5 + hot * 0.3)
+clean  = pedal * 0.62
 
-out    = valve * envelope(2, 100, 100, 30)
+out    = mix(clean, valve, growl * 4) * envelope(6, 100, 100, 55)
 
 # On the screen: the wave your bars add up to, and the pedal
 way    = 2 * pi

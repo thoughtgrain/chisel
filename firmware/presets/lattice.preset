@@ -265,21 +265,6 @@ touch INTO BRIGHT
 touch HOLD 30
 touch PRESS 70
 
-name WOODEN BASS
-is BASS
-set MODEL PLUCK
-set COLOR 12
-set MORPH 0
-set DECAY 500
-set RELEASE 180
-set APX 0
-set DETUNE 0
-set GLIDE 12
-set LEVEL 6
-touch HOLD 0
-touch PRESS 50
-touch INTO GROWL
-
 name FM BASS
 is BASS
 set MODEL FM
