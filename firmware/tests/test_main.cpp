@@ -5083,6 +5083,7 @@ void test_steps_and_capture() {
       CHECK(m.strip.size() == 40 && m.strip_page == 1 && (m.strip[0] & 2) && (m.strip[20] & 2) && m.strip[1] == 0 && m.steps_left == 34 && m.right == "17-32");
       if (b == Button::B3) CHECK(m.lane.size() == 16 && m.lane[4] >= 0 && m.lane[0] < 0); else CHECK(m.grid_rows == 1 && m.grid.size() == 16 && (m.grid[4] & 15) == 2 && (m.grid[0] & 15) == 0);
     }
+    r.send(join({down(Button::Shift), tap(Button::TapTempo), up(Button::Shift)})); { const auto m = r.app.model(); CHECK(m.view == "METRONOME" && m.strip.empty() && m.right.rfind("DSP", 0) == 0); } r.send(tap(Button::B1)); CHECK(!r.app.model().strip.empty());  // a list over them has no strip
     { auto g = r.e.lock(); r.e.track(0).pattern.length = 16; } const auto m = r.app.model(); CHECK(m.strip.empty() && m.steps_left == 34 && m.view == "STEP 16");
   }
   {  // drums: every one on the step, the one I'm on first

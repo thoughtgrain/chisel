@@ -1,6 +1,7 @@
 # MAGPIE firmware
 #
 #   make test     host build with ASan/UBSan, runs the tests
+#   make ready    all of what GitHub checks before a release
 #   make sim      host simulator: renders a scripted session to build/sim/*.png
 #   make device   static AArch64 binary for the MPC Sample (needs zig: pip install ziglang)
 #   make package  the SampleBoot folder and zip in build/package
@@ -9,6 +10,7 @@
 #
 # The device build uses zig as a cross-compiler only: the code is plain C++20.
 
+VERSION   := 0.7
 CXX       ?= g++
 ZIG       ?= python3 -m ziglang
 SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/audio.cpp src/ui/text.cpp src/ui/screen.cpp src/ui/pictures.cpp \
@@ -20,7 +22,7 @@ WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: test check walk sim guide journey touch tour device package fonts params clean web web-check
+.PHONY: test check ready walk sim guide journey touch tour device package fonts params clean web web-check
 
 build/host/magpie-tests: $(SRC) tests/test_main.cpp $(HDRS)
 	@mkdir -p $(@D)
@@ -49,6 +51,11 @@ test: build/host/magpie-tests
 build/host/magpie-walk: $(SRC) tests/walk.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -O2 $(SRC) tests/walk.cpp -o $@ -lpthread
+
+# everything GitHub runs before a release, so it's found here and not there
+ready: test walk package web-check
+	python3 ../tools/release_notes.py v$(VERSION) build/package/magpie-$(VERSION)-sd.zip > build/notes.md
+	@echo "v$(VERSION) is ready"
 
 walk: build/host/magpie-walk
 	for id in strike lattice wavetable swarm sampler stretch looper stream; do ./build/host/magpie-walk $$id 30000 hands 2>/dev/null && ./build/host/magpie-walk $$id 30000 shaky 2>/dev/null && ./build/host/magpie-walk $$id 30000 2>/dev/null || exit 1; done
@@ -94,7 +101,7 @@ package: build/device/magpie build/host/magpie-sim
 	rm -rf build/package && mkdir -p build/package
 	./build/host/magpie-sim --title build/package/title.png
 	sh -n packaging/autorun.sh && sh -n packaging/card-autorun.sh
-	python3 ../tools/make_package.py build/device/magpie packaging build/package/title.png build/package 0.7
+	python3 ../tools/make_package.py build/device/magpie packaging build/package/title.png build/package $(VERSION)
 
 # The browser prototype: the same engine, UI and screen code as WebAssembly (WASI),
 # single-threaded. web/index.html draws the panel around it.
