@@ -35,7 +35,6 @@ namespace {
 screen::Cell cell(std::string label, std::string value, float bar = -1) { return {std::move(label), std::move(value), bar}; }
 std::string signed_num(int v) { return (v > 0 ? "+" : "") + std::to_string(v); }
 constexpr const char* kGateNames[engine::kGateCount] = {"1/8", "1/4", "1/2", "3/4", "90%", "1", "1.5", "2", "3", "4", "6", "8", "12", "16", "24", "32", "48", "64"};
-constexpr const char* kNotePages[3] = {"NOTE", "MORE", "PRESSURE"};
 std::string length_text(const engine::Step& st) { return st.span > 0 ? std::to_string(st.span) : kGateNames[std::clamp(st.gate, 0, engine::kGateCount - 1)]; }
 }  // namespace
 
@@ -541,6 +540,7 @@ void App::step_b(int i) {
     return;
   }
   if (sh && i == 0) { e_.fill = !e_.fill; say(e_.fill ? "FILL ON" : "FILL OFF"); return; }
+  if (sh && i == 1 && e_.track(t_).source()->id() != "strike") { say("ROWS IS FOR STRIKE'S DRUMS", 900); return; }
   if (sh && i == 1) {  // ROWS: fewer, larger rows
     static constexpr int kZoom[] = {0, 4, 2, 1};
     int k = 0;
@@ -625,6 +625,7 @@ void App::follow_steps() {  // engine lock held
   if (at < 0 || at / engine::kPageSteps == step_page_) return;
   flip_from_ = step_page_; flip_at_ = now_;
   step_page_ = at / engine::kPageSteps;
+  if (step_note_ || step_vals_) { step_sel_ = std::min(step_page_ * engine::kPageSteps + step_sel_ % engine::kPageSteps, e_.track(t_).pattern.length - 1); for (auto& k : knob_) k = Pickup{}; }  // the step I'm on is always one I can see
 }
 bool App::following() const { return follow_ && e_.playing() && e_.track(t_).pattern.length > engine::kPageSteps && !step_edit_ && !busy_with_steps(); }
 
@@ -683,6 +684,7 @@ void App::step_model(screen::Model& m) {
   const bool strike = src->id() == "strike";
   const int pages = (pat.length + engine::kPageSteps - 1) / engine::kPageSteps;
   step_page_ = std::clamp(step_page_, 0, pages - 1);
+  step_sel_ = std::clamp(step_sel_, 0, pat.length - 1);
   m.acts = {"—", "—", "—", "—"};
   const int at = lock_step();
   auto* d = dev();
@@ -695,7 +697,7 @@ void App::step_model(screen::Model& m) {
   m.device = one ? step_text(looking) : sound;  // which tab it is, the tabs say
   m.page = step_note_ ? std::to_string(step_more_ + 1) + "/3" : std::to_string(pg_now + 1) + "/" + std::to_string(n_pages);
   const bool sh = shift();
-  m.b = {sh ? (e_.fill ? "FILL ON" : "FILL") : "NOTE", sh ? (step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL")) : pos_ > 0 ? std::string(d->spec().name) : strike ? drum : "SOUND",
+  m.b = {sh ? (e_.fill ? "FILL ON" : "FILL") : "NOTE", sh ? (!strike ? std::string("—") : step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL")) : pos_ > 0 ? std::string(d->spec().name) : strike ? drum : "SOUND",
          sh ? (tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN")) : "VALUES"};
   m.b_on = sh ? -1 : step_vals_ ? 2 : step_note_ ? 0 : 1;
   m.right = e_.fill ? "FILL" : pages > 1 ? std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16)) + (e_.playing() && follow_ && !following() ? " STAY" : "") : "";  // REC shows in red in the status bar
@@ -711,8 +713,8 @@ void App::step_model(screen::Model& m) {
     const auto& st0 = pat.rows[static_cast<size_t>(step_row())][static_cast<size_t>(looking)];
     if (st0.on && st0.steps() > 1.0f) m.right = length_text(st0) + " LONG";
   }
-  // The grid shows more than the page under your fingers: every page of a synth
-  // pattern (four to a screen, or eight once it's longer than that), or all eight STRIKE voices on the current page.
+  // Every tab has the sixteen steps that are on the pads, in the same columns, and STRIKE has all its drums there.
+  // The whole pattern is the strip above them.
   m.vis = screen::Model::Vis::Grid;
   const int row = step_row(), ph = e_.track_step(t_);
   const bool gen_on = tr.gen.on() && tr.gen.v[0] != engine::kGenAnd && tr.gen.v[0] != engine::kGenMask;
@@ -731,7 +733,12 @@ void App::step_model(screen::Model& m) {
     if (st.on && st.lean > 0) v += 32;  // leaned on
     return v;
   };
-  m.grid.clear(); m.grid_labels.clear(); m.grid_notes.clear(); m.grid_lo.clear(); m.grid_hi.clear();
+  m.grid.clear(); m.grid_labels.clear(); m.grid_notes.clear(); m.grid_lo.clear(); m.grid_hi.clear(); m.strip.clear();
+  m.steps_left = 34;
+  if (pages > 1 && !(step_note_ && step_more_ == 2)) {
+    m.strip_page = step_page_;
+    for (int k = 0; k < pat.length; ++k) m.strip.push_back((step_plays(k, 0) ? 2 : step_plays(k, 1) ? 1 : 0) | (k == ph ? 4 : 0));
+  }
   // The setting under the grid is there when there's something to see: a step held, or steps with values
   // of their own. Until then the pattern has the room.
   int lane_idx = -1;
@@ -753,15 +760,10 @@ void App::step_model(screen::Model& m) {
     }
     m.grid_row_sel = row - first;
   } else {
-    const int pages_all = engine::kSteps / engine::kPageSteps;
-    const int n = step_rows_ ? std::min(step_rows_, pages_all) : pages > pages_all / 2 ? pages_all : pages;  // only the pages there are
-    const int first = std::clamp(step_page_ - (n - 1) / 2, 0, std::max(0, pages - n));
+    const int n = 1, first = step_page_;  // the sixteen on the pads: the strip has the rest
     m.grid_rows = n;
-    for (int pg = first; pg < first + n; ++pg) {
-      if (n <= 4) m.grid_labels.push_back(std::to_string(pg * engine::kPageSteps + 1));
-      for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(0, pg * engine::kPageSteps + i, true));
-    }
-    m.grid_row_sel = step_page_ - first;
+    for (int i = 0; i < engine::kPageSteps; ++i) m.grid.push_back(state_of(0, first * engine::kPageSteps + i, true));
+    m.grid_row_sel = 0;
     if (src->id() != "stretch") {  // the tune: each note as high as it is among the ones in the pattern
       int lo = 999, hi = -999;
       auto each = [](const engine::Step& st, auto f) { f(0, st.note); for (size_t c = 0; c < st.chord.size() && c < 4; ++c) if (st.chord[c] != engine::kNoNote) f(c + 1, st.chord[c]); };
@@ -774,7 +776,7 @@ void App::step_model(screen::Model& m) {
           if (sounding) each(*sounding, [&](size_t c, int x) { at_height[c] = static_cast<int8_t>(hi == lo ? 50 : (x - lo) * 100 / (hi - lo)); });
           m.grid_notes.push_back(at_height);
         }
-        if (n == 1) { m.grid_labels.clear(); m.grid_lo = note_name(lo); m.grid_hi = hi == lo ? "" : note_name(hi); }
+        { m.grid_lo = note_name(lo); m.grid_hi = hi == lo ? "" : note_name(hi); }
       }
     }
   }

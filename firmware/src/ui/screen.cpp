@@ -512,26 +512,55 @@ void naming(Canvas& c, const Model& m) {
   }
 }
 
+// The whole pattern, sixteen columns wide however long it is, with a box round the sixteen below it.
+void strip(Canvas& c, const Model& m) {
+  const int w = (kVw - m.steps_left) / 16 * 16, x0 = kVx + m.steps_left, y = kVisualY + 2, n = static_cast<int>(m.strip.size());
+  text::draw(c, kVx, y + 7 - text::ascent(Font::Label), std::to_string(n), P::kDim, Font::Label);
+  for (int k = 0; k < n; ++k) {
+    const int a = x0 + k * w / n, b = x0 + (k + 1) * w / n, cw = std::max(1, b - a - (n > 64 ? 1 : 2)), st = m.strip[static_cast<size_t>(k)];
+    const bool here = k / 16 == m.strip_page;
+    if (st & 4) c.fill({a, y - 1, std::max(2, cw), 8}, P::kInk);
+    else if (st & 2) c.fill({a, y, cw, 6}, here ? P::kInk : P::kDim);
+    else if (st & 1) c.fill({a, y + 2, cw, 2}, P::kDim);
+    else if (n <= 64 || k % 4 == 0) c.fill({a + cw / 2, y + 3, 1, 1}, P::kDim);
+  }
+  const int from = m.strip_page * 16, to = std::min(n, from + 16), a = x0 + from * w / n, b = x0 + to * w / n;
+  rect_outline(c, {a - 2, y - 2, b - a + 2, 10}, P::kInk);
+}
+
+// Every fourth step's number, over the columns. Where the columns begin after them.
+int step_numbers(Canvas& c, const Model& m, int cw, int y) {
+  if (m.strip.empty() || kVh < 60) return 0;
+  for (int i = 0; i < 16; i += 4) if (const int s = m.strip_page * 16 + i; s < static_cast<int>(m.strip.size())) text::draw(c, kVx + m.steps_left + i * cw, y + 8 - text::ascent(Font::Label), std::to_string(s + 1), P::kDim, Font::Label);
+  return 11;
+}
+
 // STEP view's grid: every row of 16 at once. A mark above the selected column and
 // beside the selected row cross at the selected step; the playing step is outlined.
 // Off = faint outline, on = dim, accent = full ink, a notch = locks, a dot = locks only.
 void step_grid(Canvas& c, const Model& m) {
   const int rows = std::max(1, m.grid_rows);
-  int left = 8;
+  int left = std::max(8, m.steps_left);
   for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
   for (const auto* l : {&m.grid_lo, &m.grid_hi}) left = std::max(left, text::width(Font::Label, *l) + 6);
   const bool tight = rows > 4 && !m.grid_labels.empty();  // STRIKE's eight, each with its name: a row is as tall as its capitals
-  const int top = tight ? 1 : 6;
-  const int cw = (kVw - left) / 16, pitch = (kVh - top) / rows, ch = std::max(3, pitch - (rows > 4 ? 2 : 4));
+  const int cw = (kVw - left) / 16;
+  const int top = tight ? 1 : rows == 1 ? std::max(6, step_numbers(c, m, cw, kVy) + 3) : 6;
+  const int pitch = (kVh - top) / rows, ch = std::max(3, pitch - (rows > 4 ? 2 : 4));
+  if (tight && m.grid_row_sel >= 0 && m.grid_row_sel < static_cast<int>(m.grid_labels.size())) {
+    const int y = kVy + top + m.grid_row_sel * pitch + ch;
+    c.fill({kVx - 3, y - 9, left, 10}, P::kInk);
+    text::draw(c, kVx, y - text::ascent(Font::Label), m.grid_labels[static_cast<size_t>(m.grid_row_sel)], P::kBg, Font::Label);
+  }
   for (int r = 0; r < rows; ++r) {
     const int y = kVy + top + r * pitch;
     const bool sel = r == m.grid_row_sel;
     if (!m.grid_labels.empty() && r < static_cast<int>(m.grid_labels.size()) && pitch >= 14)
       text::draw(c, kVx, y + (ch - 16) / 2, m.grid_labels[static_cast<size_t>(r)], sel ? P::kInk : P::kDim, Font::Label);
     else if (tight && r < static_cast<int>(m.grid_labels.size())) {
-      if (sel) c.fill({kVx - 3, y - 1, left, ch + 2}, P::kInk);
-      text::draw(c, kVx, y + ch - text::ascent(Font::Label), m.grid_labels[static_cast<size_t>(r)], sel ? P::kBg : P::kDim, Font::Label);
+      if (!sel) text::draw(c, kVx, y + ch - text::ascent(Font::Label), m.grid_labels[static_cast<size_t>(r)], P::kDim, Font::Label);
     }
+    else if (!m.grid_lo.empty() && ch < 24) {}  // too short for two names
     else if (!m.grid_lo.empty()) { text::draw(c, kVx, y + ch - 14, m.grid_lo, P::kDim, Font::Label); if (!m.grid_hi.empty()) text::draw(c, kVx, y - 3, m.grid_hi, P::kDim, Font::Label); }
     else if (sel) c.fill({kVx, y, 4, ch}, P::kInk);
     for (int i = 0; i < 16; ++i) {
@@ -564,13 +593,13 @@ void step_grid(Canvas& c, const Model& m) {
       if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk);
     }
   }
-  if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, tight ? kVy - 4 : kVy, cw - 2, 3}, P::kInk);
+  if (m.grid_col_sel >= 0) c.fill({kVx + left + m.grid_col_sel * cw, tight ? kVy - (m.strip.empty() ? 4 : 2) : kVy + top - 4, cw - 2, tight && !m.strip.empty() ? 2 : 3}, P::kInk);
 }
 
 // One setting across the steps, lined up under the grid's columns. A solid bar is a step's own
 // value; the line it stands beside is what the other steps have.
 void lane_bars(Canvas& c, const Model& m, int y, int h) {
-  int left = 8;
+  int left = std::max(8, m.steps_left);
   for (const auto* l : {&m.grid_lo, &m.grid_hi}) left = std::max(left, text::width(Font::Label, *l) + 6);
   for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
   const int cw = (kVw - left) / 16;
@@ -589,14 +618,14 @@ void lane_bars(Canvas& c, const Model& m, int y, int h) {
 // VALUES: the same bars as tall as they go. Under each, a block where a step plays; the picked one is
 // boxed, and the one playing has a line over it.
 void value_bars(Canvas& c, const Model& m) {
-  const int cw = kVw / 16, y = kVy + 4, h = kVh - 18;
+  const int cw = (kVw - m.steps_left) / 16, up = step_numbers(c, m, cw, kVy), y = kVy + 4 + up, h = kVh - 18 - up;
   const int base = std::max(1, static_cast<int>(std::clamp(m.lane_base, 0.0f, 1.0f) * static_cast<float>(h)));
   for (size_t i = 0; i < m.lane.size() && i < 16; ++i) {
-    const int x = kVx + static_cast<int>(i) * cw, w = cw - 4, st = m.states[i];
+    const int x = kVx + m.steps_left + static_cast<int>(i) * cw, w = cw - 2, st = m.states[i];
     if (m.lane[i] < -1.5f) c.fill({x + w / 2 - 1, y + h - 1, 3, 1}, P::kFaint);
     else if (m.lane[i] < 0) c.fill({x, y + h - base, w, 2}, P::kDim);
     else { const int hh = std::max(2, static_cast<int>(std::clamp(m.lane[i], 0.0f, 1.0f) * static_cast<float>(h))); c.fill({x, y + h - hh, w, hh}, st & 8 ? P::kInk : P::kDim); }
-    if (st & 1) c.fill({x, y + h + 4, w, 8}, P::kInk); else if (st & 4) c.fill({x - 4, y + h + 6, w + 4, 4}, P::kDim); else c.fill({x + w / 2 - 2, y + h + 8, 4, 1}, P::kDim);  // a full block: something plays. A dash: nothing does
+    if (st & 1) c.fill({x, y + h + 4, w, 8}, P::kInk); else if (st & 4) c.fill({x - 2, y + h + 6, w + 2, 4}, P::kDim); else c.fill({x + w / 2 - 2, y + h + 8, 4, 1}, P::kDim);  // a full block: something plays. A dash: nothing does
     if (st & 8) rect_outline(c, {x - 2, y - 2, w + 4, h + 16}, P::kInk);
     if (st & 2) c.fill({x, y - 4, w, 2}, P::kInk);
   }
@@ -729,7 +758,8 @@ void help(Canvas& c, const Model& m) {
 void visual(Canvas& c, const Model& m) {
   struct Area { int y = kVy, h = kVh; ~Area() { kVy = y; kVh = h; } } whole;  // put back when this is drawn
   if (!m.chain.empty()) { chain(c, m); kVy = kVisualY + 23; kVh = 63; }
-  if (!m.lane.empty() && m.vis != Model::Vis::Values) { kVh = 38; lane_bars(c, m, whole.y + 57, 26); }
+  if (!m.strip.empty()) { strip(c, m); const int by = m.grid_rows > 4 && !m.grid_labels.empty() ? 8 : 11; kVy += by; kVh -= by; }
+  if (!m.lane.empty() && m.vis != Model::Vis::Values) { kVh = 38 - (kVy - whole.y); lane_bars(c, m, whole.y + 57, 26); }
   switch (m.vis) {
     case Model::Vis::Device: device_picture(c, m.dv); return;
     case Model::Vis::Tape: {  // the loop, its bars, and where it's playing

@@ -5074,6 +5074,17 @@ void test_steps_and_capture() {
     r.send(turn(4)); m = r.app.model(); CHECK(m.view == "STEP 10" && m.device == "EMPTY" && m.rows[0][1].value == "—" && m.acts_wide.find("NOTHING PLAYS HERE") == 0);
     r.send(tap(Button::EncoderPush)); m = r.app.model(); CHECK(m.device != "EMPTY" && m.rows[0][1].value != "—");
   }
+  {  // longer than sixteen: every tab has the sixteen on the pads, in the same place, under a strip of the whole pattern
+    Rig r; r.app.start();
+    { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; p.length = 40; p.rows[0][0].on = p.rows[0][20].on = true; p.rows[0][20].note = 7; }
+    r.send(tap(Button::Seq)); r.send(tap(Button::Plus));
+    for (const Button b : {Button::B1, Button::B2, Button::B3}) {
+      r.send(tap(b)); const auto m = r.app.model();
+      CHECK(m.strip.size() == 40 && m.strip_page == 1 && (m.strip[0] & 2) && (m.strip[20] & 2) && m.strip[1] == 0 && m.steps_left == 34 && m.right == "17-32");
+      if (b == Button::B3) CHECK(m.lane.size() == 16 && m.lane[4] >= 0 && m.lane[0] < 0); else CHECK(m.grid_rows == 1 && m.grid.size() == 16 && (m.grid[4] & 15) == 2 && (m.grid[0] & 15) == 0);
+    }
+    { auto g = r.e.lock(); r.e.track(0).pattern.length = 16; } const auto m = r.app.model(); CHECK(m.strip.empty() && m.steps_left == 34 && m.view == "STEP 16");
+  }
   {  // drums: every one on the step, the one I'm on first
     Rig r; r.app.start();
     r.send(tap(Button::Seq)); r.send(tap(Button::B1)); r.send(turn(4));
