@@ -334,3 +334,5 @@ a:hover { text-decoration-thickness: 2px; }
 .talk pre { margin: 0 0 12px; padding: 16px; overflow-x: auto; background: #111111; color: #EDEDED; border-radius: 12px; font: 400 14px/1.6 var(--mono); }
 .after .hear { margin-top: 24px; }
 @media (max-width: 600px) { .talk dl { grid-template-columns: 1fr; gap: 0; } .talk dd { margin-bottom: 8px; } }
+.shot .more { display: flex; width: fit-content; }
+.hear { text-align: left; line-height: 1.25; padding-top: 8px; padding-bottom: 8px; }

@@ -5222,6 +5222,14 @@ void test_file_drums() {
   wrong("name X\nout = reverb(noise(), 1)\n", "EFFECT");
   wrong("name X\nset DECAY\nout = noise()\n", "");
   CHECK(modules::compile("x.drm", "name X\nset DECAY 200\nout = sine(200 * tune) * 0.001 ^ (age / decay)\n", &p));
+  {  // decay is in seconds, like age: a drum from the docs rings for as long as DECAY says, and so does the brush that's built in
+    CHECK(modules::Library::get().add("tock.drm", "name TOCK\nset DECAY 90\nring = 0.001 ^ (age / decay)\nout = sine(900 * tune) * ring * 0.4\n").module);
+    for (const char* file : {"tock.drm", "swish.drm"}) {
+      engine::Engine e; { auto g = e.lock(); for (auto& row : e.track(0).pattern.rows) for (auto& st : row) st.on = false; CHECK(e.replace(0, 0, "strike")); auto* st = dynamic_cast<dsp::Strike*>(e.track(0).source()); st->put_slot(3, modules::Library::get().drum(file)); st->fit(3); st->note_on(3, 0.9f); st->note_off(3); }
+      std::vector<float> l(dsp::kBlock), r(dsp::kBlock); float top = 0, late = 0; for (int k = 0; k < 200; ++k) { e.render(l.data(), r.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) { top = std::max(top, std::fabs(x)); if (k * dsp::kBlock > 44100 * 4 / 100 && k * dsp::kBlock < 44100 * 5 / 100) late = std::max(late, std::fabs(x)); } }
+      CHECK(late > top * 0.01f && late > 0.002f);  // still there after 40 ms
+    }
+  }
   const auto shaker = modules::Library::get().drum("shaker.drm");
   CHECK(shaker && shaker->drum && !modules::Library::get().find("shaker.drm"));
   auto on = [](engine::Engine& e) { return dynamic_cast<dsp::Strike*>(e.track(0).source()); };
