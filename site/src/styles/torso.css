@@ -119,3 +119,12 @@
 .listen { margin: 1.5rem 0; padding: 1rem 1.25rem; border-radius: var(--magpie-radius); background: var(--magpie-card); }
 .listen figcaption { margin-bottom: 0.6rem; font-weight: 600; color: var(--sl-color-white); }
 .listen audio { display: block; width: 100%; margin: 0; }
+
+/* ---------- videos, with their words underneath ---------- */
+.watch { margin: 1.5rem 0 0.75rem; }
+.watch figcaption { margin-bottom: 0.6rem; font-weight: 600; color: var(--sl-color-white); }
+.watch video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--magpie-radius); background: #0a0a0a; }
+.words { margin: 0 0 1.75rem; border-radius: var(--magpie-radius); background: var(--magpie-card); }
+.words summary { padding: 0.9rem 1.25rem; min-height: 2.75rem; cursor: pointer; font-weight: 600; color: var(--sl-color-white); }
+.words > :not(summary) { margin-inline: 1.25rem; }
+.words > :last-child { padding-bottom: 1.25rem; }

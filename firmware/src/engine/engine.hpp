@@ -145,7 +145,7 @@ struct Modulator {
   float glide = 0;
   // state
   int seq_pos = 0;
-  float phase = 0, out = 0, held = 0, env = 0;
+  float phase = 0, out = 0, held = 0, slew = 0, env = 0;  // slew: RANDOM on its way to held
   bool gate = false;
 };
 

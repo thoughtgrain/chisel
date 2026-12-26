@@ -99,6 +99,8 @@ Most instruments only care how hard you hit. MAGPIE keeps listening while your f
 
 This is the **TOUCH** page. A tap is a short pluck. A hold grows into something softer and longer, and pressing harder gets you there faster. **INTO**, on K1, picks what it grows into. If pressing hard isn't comfortable, holding does the same job.
 
+[Watch: Tap, hold and lean, 1:00](video/hold.mp4)
+
 There are three more pages like this one, each a press of B1 further back. Have a look, then come back when you need them:
 
 - **2ND** brings a second sound in beside the first when you hold.
@@ -161,6 +163,8 @@ You've tied a modulator to the chorus's RATE. How far you turned is how far it m
 
 ![MOD △ WAVE: a sine wave, CHORUS RATE +100; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
 
+[Watch: Making something move by itself, 0:49](video/moving.mp4)
+
 Here's the hand itself: a slow wave, in time with the song. K1 changes what kind of movement it is. There are four of them for each track, and the ENCODER goes from one to the next. Tap B2 to go back.
 
 ## 10. Load a sample
@@ -201,6 +205,8 @@ That's a pattern. If you'd rather not use the pads, the ENCODER does it too: tur
 
 ![STEP 12, with its note in the title: TIMBRE has a star, and a taller bar on step 12 of the sixteen](img/start-27-lock.png)
 
+[Watch: Changing one step, 1:00](video/step.mp4)
+
 **Chords go in one after another.** SEQ RECORD is on the right side, just above PLAY. With the song stopped, press it, play a chord, let go, and play the next. Each one lands on the next step. Press SEQ RECORD again when you're done.
 
 ![STEPS with REC on: a chord is held, and LASTS 4 STEPS](img/flow-write.png)
@@ -221,13 +227,17 @@ You can also press a whole track onto **tape**, a loop that sits beside the soun
 
 ![RECORD, PRESSED 1 BAR: the steps are on the tape now, and B2 LIFT brings them back](img/start-29-press.png)
 
-It sounds the same, but the synth is free now. Play something over the loop and press LOOP again for another layer, or pick a different sound and layer that. It's how four tracks can go a long way.
+It sounds the same, but the synth is free now. **Press SAMPLE** to get back to the pads, and play something over the loop. Press LOOP twice again, and that's another layer. Or pick a different sound and play that. It's how four tracks can go a long way.
 
 ![RECORD for track 2: the loop's waveform with the playhead, TAPE 1 BAR 1 LAYER; FROM INPUT, BARS AUTO 1, TAPE 100](img/start-30-tape.png)
+
+[Watch: Pressing a track to tape, 0:58](video/tape.mp4)
 
 Changed your mind? **B2 is LIFT**: it takes the last layer off and gives you the steps back.
 
 ## 14. Make a second section
+
+[Watch: From one scene to a song, 1:11](video/song.mp4)
 
 **Press SEQ twice.** The first press is steps, and the second is **SCENES**.
 

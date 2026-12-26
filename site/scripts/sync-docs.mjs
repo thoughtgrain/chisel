@@ -67,6 +67,14 @@ function rewriteLinks(md) {
       copyFileSync(src, join(PUB, 'audio', basename(path)));
       return `](${BASE}/audio/${basename(path)})`;
     }
+    if (path.startsWith('video/')) {
+      mkdirSync(join(PUB, 'video'), { recursive: true });
+      for (const f of [path, path.replace('.mp4', '.jpg')]) {
+        if (!existsSync(join(DOCS, f))) fail('missing video ' + f);
+        copyFileSync(join(DOCS, f), join(PUB, 'video', basename(f)));
+      }
+      return `](${BASE}/video/${basename(path)})`;
+    }
     const resolved = path.startsWith('../') ? path.slice(3) : 'docs/' + path;
     return `](${REPO}/${resolved}${anchor})`;
   });
@@ -75,6 +83,13 @@ function rewriteLinks(md) {
 // A link to a recording on a line of its own is a player here. GitHub shows the link.
 const players = (md) => md.replace(/^\[([^\]]+)\]\((\/magpie\/spec\/audio\/[^)]+)\)$/gm, (all, name, url) =>
   `<figure class="listen"><figcaption>${name}</figcaption><audio controls preload="none" src="${url}" aria-label="${name}"></audio></figure>`);
+
+// The same for a video, with its transcript and audio description, from the .md beside it, folded up underneath.
+const films = (md) => md.replace(/^\[Watch: ([^\]]+)\]\(\/magpie\/spec\/video\/([^)]+)\.mp4\)$/gm, (all, name, id) => {
+  const words = readFileSync(join(DOCS, 'video', id + '.md'), 'utf8').replace(/^# .+\n/, '').trim();
+  const src = `${BASE}/video/${id}`;
+  return `<figure class="watch"><figcaption>${name}</figcaption><video controls playsinline preload="none" poster="${src}.jpg" width="1920" height="1080" aria-label="${name}"><source src="${src}.mp4" type="video/mp4"><a href="${src}.mp4">Download the video</a></video></figure>\n\n<details class="words">\n<summary>Transcript and audio description: ${name.replace(/, [\d:]+$/, "")}</summary>\n\n${words}\n\n</details>`;
+});
 
 copyFileSync(join(DOCS, '../assets/magpie.svg'), join(PUB, 'favicon.svg'));
 
@@ -119,7 +134,7 @@ for (const file of files) {
   const title = num ? full.replace(/^\d\d · /, '') : full;
   const slug = slugOf(file);
   let body = raw.slice(m[0].length);
-  body = renderMermaid(players(rewriteLinks(plainModules(body))), slug);
+  body = renderMermaid(films(players(rewriteLinks(plainModules(body)))), slug);
   const order = slug === '' ? -1 : num ? Number(num) : 99;  // the overview first, then 00 onward
   const fm = ['---', `title: ${JSON.stringify(slug === '' ? 'MAGPIE spec' : title)}`, `sidebar:`, `  order: ${order}`];
   if (num) fm.push(`  label: ${JSON.stringify(num + ' ' + title)}`);

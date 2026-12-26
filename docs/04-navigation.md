@@ -120,7 +120,7 @@ STRIKE has no 2ND or ENVELOPE, because each of its drums has a decay of its own.
 
 #### TOUCH
 
-Most instruments care about one thing: how hard you hit. A real one goes on listening. A finger can lean on a string, and a hand can stop a bell. TOUCH is that second half.
+Most instruments care about one thing: how hard you hit. A real one goes on listening. A finger can lean on a string, and a hand can stop a bell. TOUCH is that second half. [Watch and hear it](00-getting-started.md#6-hold-a-note-and-lean-on-it).
 
 | | K1 | K2 | K3 |
 | --- | --- | --- | --- |
@@ -290,7 +290,9 @@ You can write your own effects too ([how](15-tutorial-effect.md)). They're in th
 
 A modulator turns a knob for you, over and over. Each track has four, named by shape: △, □, ⬡ and ○.
 
-**To tie one to a setting:** hold B2, the middle button above the screen, and turn the knob you want it to move. How far you turn is how far it goes. If holding is hard, SHIFT and B2 leaves it on, and B2 ends it. **From SOUND**, it's SHIFT and B2, and then the knobs choose settings of the sound itself.
+**To tie one to a setting:** hold B2, the middle button above the screen, and turn the knob you want it to move. How far you turn is how far it goes. If holding is hard, SHIFT and B2 leaves it on, and B2 ends it. [Watch it done](00-getting-started.md#9-make-something-move-by-itself).
+
+**From SOUND**, it's SHIFT and B2, and then the knobs choose settings of the sound itself.
 
 **To change how it moves:** tap B2. TYPE is the kind:
 
@@ -331,7 +333,7 @@ Or turn the ENCODER to one, and push to switch it on and off.
 
 **To get here:** press SEQ twice. It's on the left side: top row, right button.
 
-A scene is a section of a song, like a verse or a chorus. It keeps every track's sound, effects, mix, steps and tape. **You're always in one, and what you change belongs to it.** There are 128, sixteen to a bank, and PAD BANK goes through the banks.
+A scene is a section of a song, like a verse or a chorus. It keeps every track's sound, effects, mix, steps and tape. **You're always in one, and what you change belongs to it.** There are 128, sixteen to a bank, and PAD BANK goes through the banks. [Watch two scenes become a song](00-getting-started.md#14-make-a-second-section).
 
 | To | With the ENCODER | With the pads |
 | --- | --- | --- |
@@ -398,7 +400,7 @@ STREAM and LOOPER have no steps, because they're always playing.
 
 #### Making one step different
 
-**Hold a step and turn a knob.** Only that step changes, and its setting gets a star. With the song stopped you hear the step while you hold it. Turn the ENCODER, still holding, to get to its effects. A step can have up to eight settings of its own. Hold ERASE and turn a knob to put one back.
+**Hold a step and turn a knob.** Only that step changes, and its setting gets a star. With the song stopped you hear the step while you hold it. Turn the ENCODER, still holding, to get to its effects. A step can have up to eight settings of its own. Hold ERASE and turn a knob to put one back. [Watch it done](00-getting-started.md#12-write-a-pattern).
 
 **If holding is hard:** SHIFT and SEQ is **STEP EDIT**. It's the same screen with a step held for you. Pick one with a pad or the ENCODER, and turn.
 
@@ -503,12 +505,12 @@ The mix belongs to the project, not to a scene, because it's the sound of the re
 
 **To get here:** press SAMPLE RECORD, on the right side: just above STOP.
 
-Every track has a **tape**: a loop that plays beside its sound. The idea is to keep something quickly and move on. Play or write a beat, press it to the tape, and it carries on while the engine is free for another layer, or another sound altogether.
+Every track has a **tape**: a loop that plays beside its sound. The idea is to keep something quickly and move on. Play or write a beat, press it to the tape, and it carries on while the engine is free for another layer, or another sound altogether. [Watch it done](00-getting-started.md#13-keep-what-you-just-played).
 
 | Control | What it does |
 | --- | --- |
 | **B3, PRESS** (or LOOP, from SOUND) | Puts the last bars the track played onto the tape. Its steps come off the engine |
-| Again | Adds another layer |
+| Again | Adds another layer. To play one first, press SAMPLE to get back to the pads |
 | **B2, LIFT** | Takes the last layer off, and gives you its steps back |
 | **ERASE and B2** | Wipes the tape. B2 brings it back |
 | **K2, BARS** | How much to take: AUTO, 1, 2, 4 or 8 |
