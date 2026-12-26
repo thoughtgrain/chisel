@@ -861,7 +861,7 @@ void test_first_time() {
       for (int v = 60; v < 80; ++v) r.send({0xB0, 18, static_cast<uint8_t>(v)});  // touching it does
       CHECK(r.app.model().right == "ON"); r.send(tap(Button::Play));
       go(r, 2); { auto g = r.e.lock(); int n = 0; for (const auto& p : r.e.track(0).gen.played()) n += p.k >= 0; CHECK(n >= 3); }
-      r.send(tap(Button::B2)); CHECK(r.app.model().page.rfind("2/", 0) == 0); r.send(tap(Button::B1)); CHECK(r.app.model().page.rfind("1/", 0) == 0);
+      r.send(tap(Button::B1)); CHECK(r.app.model().page.rfind("2/", 0) == 0); r.send(tap(Button::B1)); CHECK(r.app.model().page.rfind("1/", 0) == 0);
       for (int v = 80; v >= 0; --v) r.send({0xB0, 16, static_cast<uint8_t>(v)});
       CHECK(r.app.model().right == "OFF");                                       // MODE turns it off, and it stays off
       r.send(tap(Button::Seq)); CHECK(r.app.model().view == "ALL STEPS");
