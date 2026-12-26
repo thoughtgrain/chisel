@@ -20,7 +20,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Fixed**
 
-- **Accented drums:** pads 9–16 now stand out however hard you hit. Before, a full-strength hit on one was the same as on 1–8. An accent is a small step louder on every drum, and crisper on the snare. ACCENT, on STRIKE's second page, sets how much.
+- **Accented drums:** A hard hit was already at full, so accenting it had nothing left to add, and the kit's compressor flattened the rest. Pads 9–16 now add a small step on top, however hard you hit. ACCENT, on STRIKE's second page, sets how much.
 
 ### v0.7.2 · December 26, 2026
 
@@ -43,8 +43,9 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Fixed**
 
-- Chords sounded rough, on every synth.
-- Capturing a solo over twelve bars made it sixteen.
+- **Rough chords:** The last step before the output rounded every sound off, however quiet. On one note you wouldn't notice, but several at once turned gritty. In a new project it now leaves the sound alone until it's nearly full.
+- **Lost changes in a song:** When the next part of a song used the same scene, the scene was loaded again and undid what you'd changed. Now it carries on.
+- **Captured solos:** Capture could only make patterns of certain lengths, so a twelve-bar solo came out as sixteen, with four empty bars. Now twelve stays twelve.
 
 ### v0.7 · December 25, 2026
 
@@ -67,9 +68,9 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Fixed**
 
-- Clicks and short gaps in the sound, most of them when the unit was busy with the screen or the card.
-- Pads that could stay on after you let go.
-- The end of a long list being cut off.
+- **Clicks and gaps:** Sound was made only just in time. When the unit was busy with the screen or the card, a moment of it could be late. Now a little is always ready in advance.
+- **Stuck pads:** If the arp went on or off while you held a pad, as changing scene can make it do, the note lost track of your finger and kept playing. Now it always ends when you let go.
+- **Long lists:** With a track's effects showing above it, a list's last line was hidden behind the settings. Now it's in view.
 
 ### v0.6 · December 25, 2026
 
@@ -88,8 +89,9 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Fixed**
 
-- **Noise on the synths:** DRIFT hissed on WAVETABLE, SWARM and LATTICE, and LATTICE's FM turned into white noise with MORPH up.
-- A recording that reaches eight minutes is saved, and the song plays on. Before, it could be lost.
+- **Hiss from DRIFT:** DRIFT is meant to wander slowly in pitch. On WAVETABLE, SWARM and LATTICE it jumped far too fast, and that's heard as hiss. Now it drifts.
+- **LATTICE turning to noise:** With MORPH up, a bright FM sound fed back into itself until it stopped being a note. The feedback is now held at a level that stays in tune.
+- **Long recordings:** A recording that reached the eight-minute limit stopped and could be lost. Now it's saved, and the song plays on.
 
 ### v0.5 · December 6, 2026
 
