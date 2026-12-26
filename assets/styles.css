@@ -326,3 +326,5 @@ a:hover { text-decoration-thickness: 2px; }
 .talk li { padding-left: 64px; position: relative; font-size: 16px; line-height: 1.5; }
 .talk li span { position: absolute; left: 0; font: 400 14px/1.7 var(--mono); color: var(--muted); }
 .foot .unofficial { font-size: 18px; line-height: 1.5; color: var(--ink); max-width: 40em; }
+.lib-h.tight { margin: 0 0 10px; font-size: 24px; }
+.lib-h.tight + p { font-size: 17px; }
