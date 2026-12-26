@@ -2,7 +2,7 @@
 //
 //   PAD BANK, SAMPLE   the track: its sound, steps, effects, mix and tape
 //   SEQ                its steps
-//   KNOB FX            its effects, back to the four that come with a track, all off
+//   KNOB FX            its effects, out of the chain
 //   MUTE               its mix, back to normal
 //   SAMPLE RECORD      its tape
 //   a pad on SOUND     every step that plays that drum or note; in STEPS, that step
@@ -32,9 +32,8 @@ void App::keep_track(const char* what) {  // engine lock held
 namespace {
 engine::SceneSound with_fresh_effects(engine::SceneSound s, bool empty) {
   if (empty) { s.devices.clear(); s.devices.push_back({}); s.devices[0].id = "empty"; dsp::make_device("empty")->read(s.devices[0].s); }
-  else s.devices.resize(1);
-  for (const char* id : params::kDefaultLanes[1]) {
-    if (!*id || std::string_view(id) == "empty") continue;
+  else s.devices.resize(s.devices.size() > 1 && params::find(s.devices[1].id) && params::find(s.devices[1].id)->kind == params::DeviceKind::Source ? 2 : 1);
+  if (engine::Engine::classic_tracks) for (const char* id : params::kClassicEffects) {
     engine::SceneDevice d;
     d.id = id; d.bypass = true;
     dsp::make_device(id)->read(d.s);
@@ -74,7 +73,8 @@ void App::clear_effects() {
   auto& tr = e_.track(t_);
   for (size_t p = 1; p < tr.lane.size(); ++p) tr.pattern.replaced_pos(static_cast<int>(p));
   e_.restore(with_fresh_effects(e_.sound_of(t_), false));
-  pos_ = view_ == View::Effects ? 1 : 0;
+  pos_ = 0;
+  if (view_ == View::Effects) land_on_effects();
   for (auto& k : knob_) k = Pickup{};
   say("EFFECTS CLEARED ON TRACK " + std::to_string(t_ + 1) + " · SHIFT + − UNDOES", 1800);
 }

@@ -20,7 +20,7 @@ h.take("2-phase-presets", [&] {
 });
 // DUCK ECHO, on the piano
 load("CZ PIANO"); h.press(Button::KnobFx); h.calm();
-for (int k = 0; k < 12 && h.app.model().vis != screen::Model::Vis::List; ++k) { h.clicks(1); if (h.app.overlay().find("ADD") != std::string::npos) h.press(Button::EncoderPush); }
+add_effect();
 h.calm(); h.choose("DUCK ECHO", false); h.wait(0.3); h.shot("duck-list"); h.press(Button::EncoderPush); h.calm(); h.shot("duck-sound");
 auto phrase = [&] { for (int k = 0; k < 2; ++k) { for (int p : {13, 12, 8, 5, 8}) hold({p}, 0.2, 100, 0.05); h.wait(2.6); } };
 h.dial(0, 2, "0"); h.dial(1, 2, "60"); h.calm(); h.take("3-duck-off", phrase);
@@ -32,5 +32,5 @@ h.press(Button::SampleSelect); h.calm(); h.choose("BOWED.wav"); h.calm(); h.pres
 h.take("5-layers", [&] { for (int p : {1, 5, 8, 12}) hold({p}, 0.9, 100, 0.1); for (int p : {1, 8, 13}) h.pad_on(p, 95); h.wait(0.8); for (int k = 0; k < 20; ++k) { for (int p : {1, 8, 13}) h.feed({0xA9, surface::kPadNotes[static_cast<size_t>(p - 1)], static_cast<uint8_t>(k * 6)}); h.wait(0.06); } h.wait(1.0); for (int p : {1, 8, 13}) h.pad_off(p); h.wait(1.2); });
 // the two the tutorials make
 track(4); h.press(Button::Sample); h.pad(1); h.calm(); h.choose("FIRST SYNTH"); h.calm(); h.pad_on(5); h.wait(0.4); h.shot("first-syn"); h.pad_off(5); h.wait(0.3);
-h.press(Button::KnobFx); h.calm(); for (int k = 0; k < 12 && h.app.model().vis != screen::Model::Vis::List; ++k) { h.clicks(1); if (h.app.overlay().find("ADD") != std::string::npos) h.press(Button::EncoderPush); }
+h.press(Button::KnobFx); h.calm(); add_effect();
 h.calm(); h.choose("FIRST FX"); h.calm(); h.pad_on(5); h.wait(0.6); h.shot("first-efx"); h.pad_off(5); h.wait(0.3);

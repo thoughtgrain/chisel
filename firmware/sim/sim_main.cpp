@@ -130,7 +130,7 @@ int run_tour(const std::filesystem::path& out) {
   };
   int n = 0;
   parser.feed(press(Button::Play));
-  // Sources, with every core effect bypassed so the source is heard and seen alone.
+  // Sources, with no effects, so the source is heard and seen alone.
   for (int i = 0; i < P::kDeviceCount; ++i) {
     const auto& d = P::kDevices[i];
     if (d.kind != P::DeviceKind::Source) continue;
@@ -152,33 +152,12 @@ int run_tour(const std::filesystem::path& out) {
   }
   for (int i = 0; i < P::kDeviceCount; ++i) {
     const auto& d = P::kDevices[i];
-    if (d.kind != P::DeviceKind::Core) continue;
+    if (d.kind == P::DeviceKind::Source) continue;
     int pos = -1;
     {
       auto g = engine.lock();
       auto& tr = engine.track(0);
-      for (size_t k = 1; k < tr.lane.size(); ++k) {
-        bool me = tr.lane[k]->id() == d.id;
-        tr.bypass[k] = !me;
-        if (me) pos = static_cast<int>(k);
-      }
-    }
-    if (pos < 0) { std::printf("no %s in the lane\n", d.id); continue; }
-    focus(pos);
-    play(2.4, false);
-    shot(++n, d.id);
-  }
-  for (int i = 0; i < P::kDeviceCount; ++i) {
-    const auto& d = P::kDevices[i];
-    if (d.kind != P::DeviceKind::Insert) continue;
-    int pos = -1;
-    {
-      auto g = engine.lock();
-      auto& tr = engine.track(0);
-      while (engine.insert_count(0) > 0) {
-        for (size_t k = tr.lane.size() - 1; k >= 1; --k) if (engine.remove(0, static_cast<int>(k))) break;
-      }
-      for (size_t k = 1; k < tr.bypass.size(); ++k) tr.bypass[k] = true;
+      while (engine.fx_count(0) > 0) engine.remove(0, static_cast<int>(tr.lane.size()) - 1);
       if (!engine.add(0, d.id)) { std::printf("could not add %s (budget %d)\n", d.id, engine.project_cost()); continue; }
       pos = static_cast<int>(tr.lane.size()) - 1;
       tweak(tr.lane.back().get());

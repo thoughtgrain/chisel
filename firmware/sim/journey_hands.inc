@@ -1,6 +1,13 @@
 // what both scripts do over and over
 auto to_page = [&](const char* view) { for (int k = 0; k < 8 && h.app.model().view != view; ++k) h.press(Button::B2); if (h.app.model().view != view) std::printf("  !! NO %s PAGE\n", view); };
-auto to_effect = [&](const char* id) { for (int k = 0; k < 12 && h.app.model().device.find(id) == std::string::npos; ++k) h.clicks(k < 6 ? 1 : -1); if (h.app.model().device.find(id) == std::string::npos) std::printf("  !! NO %s\n", id); };
+// The effect, added to the chain if it isn't in it yet.
+auto add_effect = [&] { for (int k = 0; k < 8 && h.app.model().device != "+ ADD"; ++k) h.clicks(1); h.press(Button::B3); h.calm(); };
+auto to_effect = [&](const char* id) {
+  if (h.app.model().device != "+ ADD") h.clicks(-8);
+  for (int k = 0; k < 8 && h.app.model().device != "+ ADD" && h.app.model().device.find(id) == std::string::npos; ++k) h.clicks(1);
+  if (h.app.model().device == "+ ADD") { add_effect(); h.choose(id); h.calm(); }
+  if (h.app.model().device.find(id) == std::string::npos) std::printf("  !! NO %s\n", id);
+};
 auto preset = [&](const char* name, const char* shot = nullptr) { h.with(Button::Shift, Button::B3); h.calm(); h.choose(name, false); h.wait(0.3); if (shot) h.shot(shot); h.press(Button::EncoderPush); h.calm(); };
 auto sound = [&](const char* kind, const char* name, const char* shot = nullptr) { h.choose(kind); h.calm(); h.choose(name, false); h.wait(0.3); if (shot) h.shot(shot); h.press(Button::EncoderPush); h.calm(); };
 auto track = [&](int t) { h.down(Button::PadBank); h.wait(0.1); h.pad(t); h.up(Button::PadBank); h.wait(0.3); };

@@ -55,7 +55,7 @@ scenes(); h.pad(1); h.calm(); h.pad(8); h.calm(); mute({1, 4}); h.shot("stripped
 scenes(); h.pad(1); h.calm(); h.pad(4); h.calm(); mute({2});
 track(1); h.press(Button::Sample); h.calm(); engine_is("CRUMBS"); preset("FROZEN", "frozen-presets"); h.dial(0, 0, "4"); h.dial(0, 1, "200"); h.dial(1, 1, "2"); h.calm();
 recording(64, {{1, {3}, 10, 110, 1, "frozen-held"}, {17, {5}, 10, 110, 1, nullptr}, {33, {3}, 10, 110, 1, nullptr}, {49, {9}, 10, 112, 1, nullptr}});
-h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); h.press(Button::B3); h.calm(); to_effect("ECHO"); preset("HALL"); h.press(Button::Sample); h.calm(); h.pad_on(3); h.wait(1.4); h.shot("frozen"); h.pad_off(3); h.calm();
+h.press(Button::KnobFx); h.calm(); to_effect("DRIVE"); to_effect("ECHO"); preset("HALL"); h.press(Button::Sample); h.calm(); h.pad_on(3); h.wait(1.4); h.shot("frozen"); h.pad_off(3); h.calm();
 track(3); h.with(Button::Erase, Button::Seq); h.calm(); recording(32, {{1, {8}, 15, 112, 1, nullptr}, {17, {9}, 10, 112, 1, nullptr}}, true); h.shot("bass-bare");
 track(4); h.press(Button::Sample); h.calm(); engine_is("MOSAIC"); preset("ONE EVERY BEAT"); h.with(Button::Erase, Button::Seq); h.calm();
 recording(64, {{33, {8}, 14, 90, 0, nullptr}, {49, {15}, 14, 100, 1, nullptr}}, true);

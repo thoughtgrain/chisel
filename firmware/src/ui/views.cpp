@@ -506,17 +506,17 @@ void App::effects_model(screen::Model& m) {
   m.device = std::to_string(pos_ + 1) + " " + d->spec().name + (off ? " OFF" : "");
   m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
   m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
-  m.b = {n > 1 ? "PAGE" : "—", "MODS", shift() ? "PRESETS" : pos_ == 0 ? "—" : off ? "TURN ON" : "TURN OFF"};
+  m.b = {n > 1 ? "PAGE" : "—", "MODS", shift() ? "PRESETS" : pos_ == 0 ? "CHAINS" : off ? "TURN ON" : "TURN OFF"};
   m.b_on = -1;
   if (fx_add_) {
     m.device = "+ ADD";
     m.page.clear();
-    m.b = {"—", "—", "ADD"};
+    m.b = {"CHAINS", "MODS", "ADD"};
     m.b_on = -1;
     m.vis = screen::Model::Vis::Text;
     m.visual_big = "+ ADD AN EFFECT";
-    m.visual_lines = {"Push the ENCODER to pick one.", "Turn back to the chain."};
-    m.acts_wide = "PUSH · PICK AN EFFECT";
+    m.visual_lines = {e_.fx_count(t_) ? "Up to three on a track." : "Up to three. CHAINS puts a set on at once."};
+    m.acts_wide = e_.fx_count(t_) ? "PUSH · PICK AN EFFECT" : "PUSH · PICK ONE · PAD FX WORKS WITHOUT ANY";
     chain_strip(m);
     return;
   }
@@ -555,7 +555,6 @@ screen::Model App::view_model() {  // engine lock held
   m.meter = std::min(4, static_cast<int>(e_.main_meter() * 5.0f));
   m.acts = {"", "", "", ""};
   auto& tr = e_.track(t_);
-  auto* src = tr.source();
   const bool picking = picking_scene();
   switch (picking ? View::Scene : view_) {
     case View::Sound: if (panel_ != Panel::None) panel_model(m); else sound_model(m); break;
@@ -599,14 +598,15 @@ screen::Model App::view_model() {  // engine lock held
         m.acts_wide = "PADS 1-8 · HOLD · ENCODER + PUSH";
         break;
       }
+      const auto& set = engine::kPadSets[e_.pad_set()];
       m.view = "PERFORM";
-      m.device = "MACRO " + std::to_string(macro_sel_ + 1);
-      m.b = {latch_ ? "LATCH ON" : "LATCH", temp_ ? "TEMP ON" : "TEMP", "RESET"};
+      m.device = std::to_string(macro_sel_ + 1) + " " + set.pads[macro_sel_].name;
+      m.right = set.name;
+      m.b = {latch_ ? "LATCH ON" : "LATCH", temp_ ? "TEMP ON" : "TEMP", shift() ? "RESET" : "SETS"};
       m.b_on = latch_ ? 0 : temp_ ? 1 : -1;
       m.vis = screen::Model::Vis::Macros;
       for (int i = 0; i < 12; ++i) {
-        static constexpr const char* kShort[12] = {"GRN", "PCH", "RES", "DRV", "DLY", "FBK", "SPR", "RNG", "SCA", "FB+", "CRS", "RVB"};
-        m.vals[static_cast<size_t>(i)] = e_.macros()[static_cast<size_t>(i)].value; m.items.push_back(kShort[i]); m.flags.push_back(e_.macro_works(i));
+        m.vals[static_cast<size_t>(i)] = e_.macros()[static_cast<size_t>(i)].value; m.items.push_back(set.pads[i].tag); m.flags.push_back(e_.macro_works(i));
       }
       m.index = macro_sel_;
       const auto& mc = e_.macros()[static_cast<size_t>(macro_sel_)];
@@ -614,12 +614,9 @@ screen::Model App::view_model() {  // engine lock held
       const auto* spec = params::find(tg.device);
       fill_six(m, {cell("VALUE", pct(mc.value), mc.value), cell("DEVICE", spec ? spec->name : "—", -1), cell("AMOUNT", bip(tg.amount), tg.amount * 0.5f + 0.5f),
                    cell("PARAM", spec && tg.param >= 0 ? spec->params[tg.param].label : "—", -1)}, 0);
-      std::string acts;
-      for (int i = 0; i < 4; ++i) { std::string a = src ? src->action_label(i) : "—"; if (a != "—") acts += (acts.empty() ? "" : " ") + a; }
       const int works = e_.macro_works(macro_sel_);
       const std::string what = spec ? std::string(spec->name) : "—";
-      m.acts_wide = works == 0 ? "NO " + what + " HERE · KNOB FX ADDS IT" : works == 1 ? what + " IS OFF · ON WHILE THE PAD IS HELD" : what + " IS ON · THE PAD PUSHES IT FURTHER";
-      if (!acts.empty()) m.device += " · 13-16 " + acts;
+      m.acts_wide = works == 0 ? "NOT ENOUGH DSP LEFT FOR " + what : works == 1 ? what + " COMES IN WHILE THE PAD IS HELD" : what + " IS ON · THE PAD PUSHES IT FURTHER";
       break;
     }
     case View::Mix: {
@@ -671,10 +668,11 @@ screen::Model App::view_model() {  // engine lock held
     const auto li = static_cast<size_t>(std::max(0, list_.index));
     const bool mine = (list_.mode == ListState::Mode::Project && li < list_.ids.size() && list_.ids[li] != "+" && list_.ids[li] != "SD") || (list_.mode == ListState::Mode::Presets && li < found_.size() && found_[li] && found_[li]->yours) ||
                       (list_.mode == ListState::Mode::Main && li > 0 && li <= mains_.size() && !mains_[li - 1].file.empty());
-    m.b = {"BACK", mine ? "RENAME" : "—", list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
+    m.b = {"BACK", mine ? "RENAME" : "—", list_.mode == ListState::Mode::Pads ? "KEEP" : list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { m.b = {"BACK", "TO: " + load_name(load_to_), "LOAD"}; }
     m.b_on = -1;
-    m.acts_wide = "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
+    if (chain_locks_ || list_.mode == ListState::Mode::Pads) for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};  // nothing here for a knob to turn
+    m.acts_wide = chain_locks_ ? "TURN TO HEAR THEM · PUSH KEEPS" : list_.mode == ListState::Mode::Pads ? "TURN TO HEAR THEM · HOLD PADS 1-12" : "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
     if (list_.mode == ListState::Mode::Export) {
       m.view = "EXPORT"; m.device.clear(); m.page.clear();
       m.b = {"BACK", "—", "CHOOSE"};
@@ -724,7 +722,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
     {"SONG", "Tap scenes in order to chain them."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},
-    {"RESET", "Every macro back to zero."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
+    {"RESET", "Every pad back to nothing."}, {"SETS", "What the twelve pads do: pick a set, and hear it as you turn."}, {"CHAINS", "Two or three effects at once, set up to work together. Yours to change after."}, {"UNMAP", "Remove this modulator's targets (ERASE + B1 on a SEQ)."}, {"STEPS", "Set the SEQ modulator's values on pads 1-12."},
     {"PRESS", "Press the last bars this track played onto its tape. The steps come off the engine, so it's free for another layer."},
     {"ADD", "Pick an effect to add at the end of the chain."}, {"DONE", "Finish what's open: the locks, or the song. PLAY starts it from the top; it stops at the end."}, {"LIFT", "Take the last layer off the tape, and put its steps back. ERASE + B2 wipes the tape."},
     {"TO: ENGINE", "Where the file goes: the engine, the tape or the disc."}, {"TO: 2ND", "Where the file goes: the second sound, which comes in when a note is held or leaned on."}, {"TO: TAPE", "Where the file goes. Tape: a loop fitted to whole bars."}, {"TO: DISC", "Where the file goes. Disc: played straight from the card, however long."},

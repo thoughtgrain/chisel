@@ -97,7 +97,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Core, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name } mode = Mode::None;
+    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -327,6 +327,14 @@ class App {
   void choose_second(int kind);
   // Presets (preset_view.cpp): the list plays each one as it's turned to.
   void open_presets();
+  void open_chains();
+  void hear_chain();
+  void open_pads();
+  void hear_pads();
+  void end_pads(bool keep);
+  void run_pads();
+  void hear_list();
+  void land_on_effects();
   // MAIN (ui/main_view.cpp): the whole mix
   struct MainPreset { std::string name, says; dsp::MainTone tone; std::string file{}; };  // file: empty for the ones that came with it
   std::vector<MainPreset> mains_;
@@ -397,6 +405,12 @@ class App {
   void scan_modules();                  // reads MAGPIE/modules and MAGPIE/presets
   int preset_pos_ = 0;
   std::shared_ptr<engine::SceneSound> preset_was_;
+  std::shared_ptr<engine::Pattern> chain_locks_;  // CHAINS is open: the steps' own values, which were for the effects I had
+  struct PadsWas { int set = 0; std::array<engine::Macro, engine::kMacros> macros; };
+  std::shared_ptr<PadsWas> pads_was_;             // the list of PAD FX sets is open
+  int pads_want_ = -1;                            // a set to make, without the lock
+  bool pads_back_ = false, pads_demo_ = false;
+  int demo_ = -1; int64_t demo_until_ = 0;        // the pad I'm on, pressed for me so a set can be heard
   std::array<float, engine::kTracks> preset_sends_{};
   void open_slot_list();                // what can go in the selected slot
   void press_tape();

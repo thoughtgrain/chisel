@@ -622,20 +622,10 @@ inline constexpr DeviceSpec kDevices[] = {
   {"ambient", "AMBIENT", DeviceKind::Insert, 4, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
 inline constexpr int kDeviceCount = 40;
-inline constexpr const char* kDefaultLanes[4][7] = {
-  {"strike", "grains", "resonator", "drive", "echo", "", ""},
-  {"empty", "grains", "resonator", "drive", "echo", "", ""},
-  {"empty", "grains", "resonator", "drive", "echo", "", ""},
-  {"empty", "grains", "resonator", "drive", "echo", "", ""},
-};
-inline constexpr const char* kDefaultBypass[4][4] = {
-  {"grains", "resonator", "drive", "echo"},
-  {"grains", "resonator", "drive", "echo"},
-  {"grains", "resonator", "drive", "echo"},
-  {"grains", "resonator", "drive", "echo"},
-};
+inline constexpr const char* kDefaultSources[4] = {"strike", "empty", "empty", "empty"};
+inline constexpr const char* kClassicEffects[] = {"grains", "resonator", "drive", "echo"};
 inline constexpr int kLaneMax = 7;
-inline constexpr int kInsertMax = 2;
+inline constexpr int kFxMax = 3;  // to add another; a file may hold more
 inline constexpr int kBudget = 100;
 inline constexpr const char* kTuningNames[] = {"12-TET", "JUST 5-LIMIT", "PYTHAGOREAN", "19-EDO", "22-EDO", "24-EDO", "31-EDO", "BOHLEN-PIERCE", "PELOG", "SLENDRO", "HARMONIC 16", "USER .SCL"};
 inline constexpr const char* kTuningShort[] = {"12-TET", "JI-5", "PYTHAG", "19-EDO", "22-EDO", "24-EDO", "31-EDO", "BP-13", "PELOG", "SLNDRO", "HARM16", "USER"};

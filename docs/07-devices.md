@@ -4,7 +4,7 @@
 
 Settings are shown six at a time, as on the screen: **K1–K3** turn the top three and **SHIFT + K1–K3** the bottom three. **B1/B2** or the **ENCODER** turn pages. Values are what a new one starts at. Engines that play notes have [LEAN, 2ND and TOUCH](04-navigation.md#sound--sample) after these.
 
-Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. The core effects can be moved and bypassed, and up to two [insert effects](#effects-library) can go anywhere after the source. The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) are covered in depth in [Instruments](08-instruments.md).
+Each track is a sound with up to three effects after it, in any order: GRAINS, RESONATOR, DRIVE and ECHO, or anything from the [effects library](#effects-library). The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) are covered in depth in [Instruments](08-instruments.md).
 
 ## Source
 

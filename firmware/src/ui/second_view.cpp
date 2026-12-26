@@ -161,7 +161,7 @@ void App::open_second() {
 
 void App::open_slot_list() {  // engine lock held
   const auto kind = e_.track(t_).lane[static_cast<size_t>(pos_)]->spec().kind;
-  open_list(kind == params::DeviceKind::Source ? ListState::Mode::Source : kind == params::DeviceKind::Insert ? ListState::Mode::Insert : ListState::Mode::Core);
+  open_list(kind == params::DeviceKind::Source ? ListState::Mode::Source : ListState::Mode::Insert);
 }
 
 }  // namespace magpie

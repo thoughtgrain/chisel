@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "engine/racks.hpp"
 #include "dsp/device.hpp"
 #include "engine/tape.hpp"
 #include "engine/arp.hpp"
@@ -182,7 +183,8 @@ struct Spare { std::unique_ptr<dsp::Device> d; bool stale = false; };  // stale:
 // An effect that's switched off, in the chain while a PERFORM pad is held.
 struct Lent { const dsp::Device* d = nullptr; int cost = 0; float want = 0, send = 0; int rung = 0; int quiet = 0; };
 struct Track {
-  std::array<Lent, 6> lent{};
+  std::array<Lent, params::kLaneMax + kPadFxMax> lent{};
+  std::vector<std::unique_ptr<dsp::Device>> pad_fx;  // the PAD FX set's own effects: heard while a pad is held, never in the chain
   std::array<int, 16> direct = [] { std::array<int, 16> a{}; a.fill(kNoNote); return a; }();  // notes begun without the arp, so they end without it
   std::vector<Spare> spare;
   // Echoes and reverbs only the last scene had, ringing out. The devices are in spare; these point at them, in chain order.
@@ -211,6 +213,7 @@ struct Track {
   Pattern pattern;
   std::array<Modulator, kMods> mods = fresh_mods();
   LeanSet lean{};
+  std::array<bool, kLeanTargets> lean_added{};  // set_lean put the effect there, so it takes it out again
   std::array<float, kLeanTargets> lean_put{};  // what set_lean turned up to have something to let in, to put back at 0
   float lean_now = 0;                        // how hard this track is leaned on, 0-1, smoothed
   std::array<float, kMixSend + kTracks> mix_mod{};
@@ -302,7 +305,7 @@ class Engine {
   static bool can_join(std::string_view id) { return id == "lattice" || id == "wavetable" || id == "swarm" || id == "sampler" || id.ends_with(".syn"); }
   bool set_second(int t, std::string_view id);
   float join_age(int t, float* press) const;  // the newest held note, for the picture; -1: none
-  int insert_count(int t) const;
+  int fx_count(int t) const;      // effects in the chain, on or off
   bool has_room(int t) const;
 
   // from_midi: a note that arrived over MIDI, so it isn't sent back out
@@ -381,7 +384,12 @@ class Engine {
   void song_edit(int at, bool gone);     // a part was put in at this place, or taken out
   float song_seconds(bool left) const;   // the whole song, or what's left of it
   int focus = 0;                         // the track the panel is on: where a macro may switch an effect in
-  int macro_works(int m) const;          // 0 there's no such effect, 1 it comes in while held, 2 it's on already
+  int macro_works(int m) const;          // 0 there's no DSP left for it, 1 it comes in while held, 2 it's on already
+  // The set the PAD FX pads play. Its effects are made without the lock, swapped in with it, and the old ones freed without it.
+  struct PadRack { int set = 0; std::array<std::vector<std::unique_ptr<dsp::Device>>, kTracks> fx; };
+  static PadRack make_pads(int set);
+  void swap_pads(PadRack& r);
+  int pad_set() const { return pad_set_; }
   int late() const { return late_.load(std::memory_order_relaxed); }  // periods that went silent waiting for the lock
   int song_pos() const { return song_pos_; }
   int song_left() const { return song_left_; }  // bars left of this part
@@ -484,6 +492,10 @@ class Engine {
   bool has_steps(const Track& tr) const;
   void cycle_rec_from(int t);  // INPUT → the other tracks → MAIN → INPUT
 
+  // NEW TRACKS: no effects, or the four every track used to have, all off.
+  static inline bool classic_tracks = false;
+  void dress_tracks(bool all = false);   // the setting changed: tracks with no sound yet follow it, or every track without effects
+
  private:
   void init_default_project();
   void run_sequencer(double from, double to);
@@ -519,6 +531,8 @@ class Engine {
   double top_ = 0;
   void song_start();
   void lend(Track& tr, std::string_view id, float want);
+  bool lend_this(Track& tr, dsp::Device& d, float want);
+  int pad_set_ = 0;
   void run_lent(Track& tr, dsp::Device& d, float* l, float* r, int n, const dsp::Ctx& c);
   void song_bar(double at);
   std::array<dsp::SamplePtr, 32> trash_;

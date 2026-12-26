@@ -358,12 +358,13 @@ for d in DEVICES:
 
 LANE = {
     "maxSlots": 7,
-    "maxInserts": 2,
-    "defaultOrder": SLOTS,
+    "maxEffects": 3,
+    "classicOrder": SLOTS,
     "rules": [
         "The source is always first.",
-        "The four core effects (GRAINS, RESONATOR, DRIVE, ECHO) are always in the lane. They can be moved and bypassed, not removed.",
-        "Up to 2 insert effects from the library can go anywhere after the source.",
+        "A new track has no effects. With NEW TRACKS: CLASSIC it has GRAINS, RESONATOR, DRIVE and ECHO, all off.",
+        "A track with fewer than 3 effects can have another, anywhere after the source.",
+        "maxSlots is what a file may hold: projects from before the limit load with all the effects they had.",
         "A device keeps its settings, modulation and macro mappings when it moves.",
     ],
     "budget": {"unit": "percent of DSP", "limit": 100, "note": "costs are estimates until profiled"},
@@ -514,14 +515,13 @@ DOC = {
     "views": VIEWS,
     "voices": {"total": 32, "perTrackDefault": 8, "pool": "shared, with per-track caps"},
     # Lanes list devices in order. Track 1 starts with a sound and a beat (engine.cpp);
-    # tracks 2-4 start EMPTY, waiting for a sound. Every core effect starts bypassed,
-    # so switching one on shows what it does.
+    # tracks 2-4 start EMPTY, waiting for a sound. None has effects: the PAD FX pads bring their own.
     "defaultProject": {
         "tracks": [
-            {"track": "t1", "lane": ["strike", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
-            {"track": "t2", "lane": ["empty", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
-            {"track": "t3", "lane": ["empty", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
-            {"track": "t4", "lane": ["empty", "grains", "resonator", "drive", "echo"], "bypass": ["grains", "resonator", "drive", "echo"]},
+            {"track": "t1", "lane": ["strike"]},
+            {"track": "t2", "lane": ["empty"]},
+            {"track": "t3", "lane": ["empty"]},
+            {"track": "t4", "lane": ["empty"]},
         ]
     },
 }
@@ -560,8 +560,8 @@ def devices_chapter():
            "Settings are shown six at a time, as on the screen: **K1–K3** turn the top three and **SHIFT + K1–K3** the bottom three. "
            "**B1/B2** or the **ENCODER** turn pages. Values are what a new one starts at. Engines that play notes have "
            "[LEAN, 2ND and TOUCH](04-navigation.md#sound--sample) after these.", "",
-           "Each track's lane starts as SOURCE → GRAINS → RESONATOR → DRIVE → ECHO. The core effects can be moved and bypassed, and up to two "
-           "[insert effects](#effects-library) can go anywhere after the source. The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) "
+           "Each track is a sound with up to three effects after it, in any order: GRAINS, RESONATOR, DRIVE and ECHO, or anything from the "
+           "[effects library](#effects-library). The instruments (STRIKE, LATTICE, WAVETABLE, SWARM) "
            "are covered in depth in [Instruments](08-instruments.md).", ""]
     cur = None
     for d in DEVICES:
@@ -621,8 +621,7 @@ if __name__ == "__main__":
     for t in DOC["defaultProject"]["tracks"]:
         lane = t["lane"]
         assert len(lane) <= LANE["maxSlots"], t
-        assert [x for x in lane if x in CORE_EFFECTS] and sorted(x for x in lane if x in CORE_EFFECTS) == sorted(CORE_EFFECTS), t
-        assert sum(1 for x in lane if x not in CORE_EFFECTS and x != lane[0]) <= LANE["maxInserts"], t
+        assert len(lane) - 1 <= LANE["maxEffects"], t
         assert all(x in ids for x in lane), t
     for t in MODULATORS["types"].values():
         for row in t:

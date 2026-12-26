@@ -47,6 +47,7 @@ SongCopy copy_song(engine::Engine& from) {
   }
   for (int i = 0; i < engine::kScenes; ++i) if (!used[static_cast<size_t>(i)]) { x.set_playing_scene(i); break; }  // coming from nowhere, so the first scene is a change
   for (int t = 0; t < engine::kTracks; ++t) { x.track(t).scale = from.track(t).scale; x.track(t).rec_from = from.track(t).rec_from; }
+  { auto pads = engine::Engine::make_pads(from.pad_set()); x.swap_pads(pads); }
   x.macros() = from.macros();
   x.key_root = from.key_root;
   x.set_bpm(from.bpm());
