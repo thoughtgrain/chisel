@@ -1173,8 +1173,8 @@ void Engine::apply_modulation(int n) {
         case Modulator::Lean: v = tr.lean_now * 2 - 1; break;
         case Modulator::Random:
           if (wrapped) m.held = rng_.bi();
-          m.out += (m.held - m.out) * 0.2f;
-          v = m.out;
+          m.slew += (m.held - m.slew) * 0.2f;  // not m.out: that's after UNIPOLAR, and feeding it back stuck it at the top
+          v = m.slew;
           break;
         case Modulator::Follow:
           m.env = std::max(follow, m.env * 0.9f);
