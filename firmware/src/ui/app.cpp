@@ -1680,7 +1680,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
   };
   auto from_files = [&](bool synths, int budget) {  // MAGPIE/modules: yours, after the built-in ones
     for (const auto& en : modules::Library::get().entries()) {
-      if (en.file.ends_with(".syn") != synths) continue;
+      if (en.file.ends_with(".drm") || en.file.ends_with(".syn") != synths) continue;
       if (en.module) {
         bool there = false;
         for (auto& d : tr.lane) there |= d->id() == en.module->spec.id && d.get() != cur;
@@ -1714,6 +1714,13 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       for (int i = 0; i < params::kDeviceCount; ++i) if (params::kDevices[i].kind == params::DeviceKind::Source && (pos_ != 1 || engine::Engine::can_join(params::kDevices[i].id))) add_device(params::kDevices[i], left + freed);
       from_files(true, left + freed);
+      if (pos_ == 0 && cur && cur->id() == "strike")  // and drums from files, for the one I played last
+        for (const auto& en : modules::Library::get().entries()) {
+          if (!en.file.ends_with(".drm")) continue;
+          if (en.module) { list_.items.push_back(en.module->spec.name); list_.ids.push_back("#" + en.file); list_.notes.push_back("ONE DRUM"); }
+          else { list_.items.push_back(shouted(en.file)); list_.ids.push_back("!" + en.file); list_.notes.push_back("LINE " + std::to_string(en.problem.line)); }
+          list_.flags.push_back(0);
+        }
       break;
     case ListState::Mode::Insert: case ListState::Mode::Add:
       list_.title = "EFFECTS";
@@ -1771,6 +1778,22 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
   if (mode == ListState::Mode::Source && cur && cur->id() == "empty") list_.index = 0;  // an empty track: start at the first real sound
   if (mode == ListState::Mode::Source && cur && pos_ == 0)  // and any other at the kinds, or they're out of sight above the engines (the one in use is marked)
     for (size_t i = 0; i < list_.ids.size(); ++i) if (list_.ids[i] == (cur->id() == "strike" ? "?KIT" : cur->slices() ? "?BREAK" : "?BASS")) list_.index = static_cast<int>(i);
+}
+
+// A drum from a file, onto the one that was played last. Everything else about the drum stays STRIKE's.
+bool App::put_drum(const std::string& file) {  // engine lock held
+  auto* st = dynamic_cast<dsp::Strike*>(e_.track(t_).source());
+  const auto drum = modules::Library::get().drum(file);
+  if (!st || !drum) return false;
+  keep_track("A DRUM FROM A FILE");
+  const int k = st->selected();
+  st->kill();
+  st->put_slot(k, drum);
+  st->fit(k);
+  strike_row_ = k;
+  if (view_ != View::Step) view_ = View::Sound;
+  say(std::string(drum->drum->name()) + " IS " + st->slot_name(k) + " NOW · MODEL GOES BACK", 2200);
+  return true;
 }
 
 void App::list_select() {
@@ -1845,6 +1868,7 @@ void App::list_select() {
     case ListState::Mode::Source: case ListState::Mode::Insert:
       if (id[0] == '?') { open_kind(id.substr(1)); return; }
       if (id == "REMOVE") { erase_lane(pos_); break; }
+      if (id[0] == '#') { put_drum(id.substr(1)); break; }
       if (id.size() > 1 && id[0] == '=') {  // a .syn that begins FROM: the engine, with its settings
         for (const auto& en : modules::Library::get().entries()) if (en.preset && en.file == id.substr(1)) { apply_preset(*en.preset, pos_); if (pos_ == 0) sound_first(); say("LOADED " + en.preset->name); break; }
         break;

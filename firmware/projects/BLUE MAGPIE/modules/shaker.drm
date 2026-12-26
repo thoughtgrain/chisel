@@ -1,0 +1,25 @@
+# A shaker: beads in a tin. How it's built: docs, chapter 20.
+name   SHAKER
+about  Beads in a tin
+
+set    DECAY 130
+set    TONE  55
+set    SNAP  45
+
+# A shake has two halves. The beads slide away from you, then hit the far side
+throw  = 0.006 + (100 - snap) * 0.0003 + random() * 0.008
+slide  = limit(age / throw, 0, 1) ^ 2 * 0.35 * (age < throw)
+land   = (age >= throw) * 0.001 ^ ((age - throw) / (decay * (0.8 + random() * 0.4)))
+
+# Lean, and it keeps going round
+stir   = press * (0.3 + 0.2 * sin(age * 40))
+move   = slide + land + stir * held
+
+# Beads aren't smooth: a few hundred little knocks and not a hiss
+beads  = hold(noise(), 7000) * 0.5 + noise() * 0.5
+grain  = 0.55 + 0.45 * abs(hold(noise(), 420))
+
+# And the tin, a little different every time
+bright = (3200 + tone * 55) * tune * (0.92 + random() * 0.16)
+tin    = bandpass(beads, bright, 18) + bandpass(beads, bright * 1.9, 30) * 0.5
+out    = highpass(tin, 1800) * grain * move * 3

@@ -67,6 +67,11 @@ std::string App::try_module(const std::string& file, const std::string& text) {
   set_view_quietly();
   auto& tr = e_.track(t_);
   if (en.preset) { pos_ = 0; apply_preset(*en.preset, 0); return ""; }
+  if (en.module->drum) {
+    if (!dynamic_cast<dsp::Strike*>(tr.source()) && !e_.replace(t_, 0, "strike")) return "0 · NOT ENOUGH DSP LEFT";
+    pos_ = 0;
+    return put_drum(en.file) ? "" : "0 · THAT DIDN'T FIT";
+  }
   const std::string id = en.module->spec.id;
   if (en.module->synth) { pos_ = 0; if (!e_.replace(t_, 0, id)) return "0 · NOT ENOUGH DSP LEFT"; }
   else {
@@ -120,6 +125,11 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
       if (x.part > 0 && x.label == "MODEL") {
         const auto& vm = params::kStrikeVoices[x.part - 1];
         for (int m = 0; m < vm.count; ++m) if (x.value == vm.models[m]) s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = vm.count > 1 ? static_cast<float>(m) / static_cast<float>(vm.count - 1) : 0;
+        if (x.value.ends_with(".DRM")) {  // a drum from a file
+          std::string f = x.value;
+          for (char& c : f) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+          if (const auto drum = modules::Library::get().drum(f)) { d->put_slot(x.part - 1, drum); s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = 1; }
+        }
         continue;
       }
       const float n = position(spec.params[i], x.value);
@@ -327,6 +337,8 @@ void App::save_preset(const std::string& name) {  // engine lock held
           if (!d.per_drum(i)) continue;
           const float x = m[dsp::Strike::drum_at(v, i, params::param_index(spec, "EQ LOW"))];
           const auto& vm = params::kStrikeVoices[v];
+          const auto* st = dynamic_cast<const dsp::Strike*>(&d);
+          if (i == 1 && st && st->scripted(v)) { o << "set MODEL " << shouted((*st->bundle())[static_cast<size_t>(v)]->path) << "\n"; continue; }
           o << "set " << spec.params[i].label << " " << (i == 1 ? std::string(vm.models[std::clamp(static_cast<int>(std::lround(x * static_cast<float>(vm.count - 1))), 0, vm.count - 1)]) : written(spec.params[i], x)) << "\n";
         }
       }

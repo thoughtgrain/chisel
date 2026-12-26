@@ -224,7 +224,9 @@ class Strike final : public Device {
   int slots() const override { return 8; }
   std::string slot_name(int k) const override { return params::kStrikeVoices[std::clamp(k, 0, 7)].name; }
   BundlePtr bundle() const override { return held_; }
-  void set_bundle(BundlePtr b) override { held_ = std::move(b); }
+  void set_bundle(BundlePtr b) override;
+  const DrumScript* script_of(int vx) const { return held_ && static_cast<size_t>(vx) < held_->size() && (*held_)[static_cast<size_t>(vx)] ? (*held_)[static_cast<size_t>(vx)]->drum.get() : nullptr; }
+  bool scripted(int vx) const { return script_of(vx) && model_of(vx) == params::kStrikeVoices[vx].count; }
   const Sample* sample_of(int vx) const {
     if (!held_ || static_cast<size_t>(vx) >= held_->size()) return nullptr;
     const auto* s = (*held_)[static_cast<size_t>(vx)].get();
@@ -253,9 +255,13 @@ class Strike final : public Device {
   bool per_voice(int i) const;
   float pv(int vx, int i) const;
   int model_of(int vx) const;
-  int models(int vx) const { return params::kStrikeVoices[vx].count + (sample_of(vx) ? 1 : 0); }
+  int models(int vx) const { return params::kStrikeVoices[vx].count + (sample_of(vx) || script_of(vx) ? 1 : 0); }
   float voice_sample(int vx, Voice& vc, float* side);
   BundlePtr held_;
+  std::array<std::unique_ptr<DrumVoice>, 8> players_;          // the drums from files
+  std::array<std::shared_ptr<const DrumScript>, 8> playing_;   // which file each is
+  std::array<std::array<float, kBlock>, 8> made_{};            // what they made this period
+  int at_ = 0;                                                 // and how far through it we are
   int voice_, model_, tune_, decay_, tone_, snap_, level_, apx_, accent_, apx_all_, swing_, ratchet_, choke_, drive_, comp_, kit_;
   std::array<float, 8> into_{};  // TOUCH's INTO, one per drum
   float& per(int vx, int i) { return per_[drum_at(vx, i, eq_at_)]; }

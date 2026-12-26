@@ -1,10 +1,10 @@
 // The whole mix: pages 2 to 4 of MIX, after the tracks. Three pages, and presets for all of it.
 //
 //   LEVEL    COMP     WARMTH     then     100 HZ   300 HZ   1 KHZ
-//   BASS     WIDTH    DSP                 3 KHZ    10 KHZ   AMOUNT      and a third: OTT  TIME  COLOR
+//   BASS     WIDTH    DSP                 3 KHZ    10 KHZ   AMOUNT      and a third: OTT  TIME  COLOR  LIMIT
 //
 // B1 and B2 page, and B3 is PRESETS. A preset sets the EQ, BASS, WIDTH and WARMTH and leaves
-// LEVEL and COMP alone. It's a place to start: turn any knob and it's mine, and the list's first
+// LEVEL, COMP and LIMIT alone. It's a place to start: turn any knob and it's mine, and the list's first
 // line saves it to MAGPIE/presets as MAIN-1.main.
 #include <algorithm>
 #include <cmath>
@@ -39,7 +39,7 @@ constexpr Named kMains[] = {  //          100   300    1k    3k   10k   amount b
 };
 std::string signed_db(float x) { char b[12]; std::snprintf(b, sizeof b, "%+.1f", static_cast<double>(x)); return std::fabs(x) < 0.05f ? "0.0" : b; }
 std::string percent(float x) { return std::to_string(static_cast<int>(std::lround(x * 100))) + "%"; }
-constexpr const char* kLabels[15] = {"LEVEL", "COMP", "WARMTH", "BASS", "WIDTH", "DSP", "100 HZ", "300 HZ", "1 KHZ", "3 KHZ", "10 KHZ", "AMOUNT", "OTT", "TIME", "COLOR"};
+constexpr const char* kLabels[16] = {"LEVEL", "COMP", "WARMTH", "BASS", "WIDTH", "DSP", "100 HZ", "300 HZ", "1 KHZ", "3 KHZ", "10 KHZ", "AMOUNT", "OTT", "TIME", "COLOR", "LIMIT"};
 }  // namespace
 
 float* App::main_value(int i, float* lo, float* hi) {
@@ -56,7 +56,8 @@ float* App::main_value(int i, float* lo, float* hi) {
     case 12: return &m.ott;
     case 13: *lo = 0.1f; *hi = 10; return &m.ott_time;
     case 14: *lo = -1; return &m.ott_color;
-    case 15: case 16: case 17: return nullptr;
+    case 15: return &e_.main_limit;
+    case 16: case 17: return nullptr;
     default: *lo = -12; *hi = 12; return &m.eq[static_cast<size_t>(i - 6)];
   }
 }
@@ -76,24 +77,25 @@ void App::main_knob(int k, float pos01) {
   const int i = (mix_page_ - 1) * 6 + k;
   float lo, hi;
   float* x = main_value(i, &lo, &hi);
-  if (i > 14) return;
+  if (i > 15) return;
   if (!x) { say("DSP IN USE: NOTHING TO SET", 900); return; }
   if (erase_) { *x = i == 4 || i == 11 || i == 13 ? 1.0f : i == 1 ? 0.2f : 0.0f; say(std::string(kLabels[i]) + " RESET", 700); return; }
   *x = dsp::lerp(lo, hi, pos01);
   if (i == 13) *x = std::pow(10.0f, pos01 * 2 - 1);
   if (i == 14 && std::fabs(*x) < 0.03f) *x = 0;
   if (i >= 6 && i < 11 && std::fabs(*x) < 0.25f) *x = 0;  // easy to find the middle again
+  if (i == 15 && *x < 0.02f) *x = 0;
   if (i == 4 && std::fabs(*x - 1) < 0.025f) *x = 1;
 }
 
 void App::main_model(screen::Model& m) {  // engine lock held
-  m.device = mix_page_ == 3 ? "OTT" : mix_page_ == 2 ? "EQ" : "MAIN";
+  m.device = mix_page_ == 3 ? "OTT · LIMIT" : mix_page_ == 2 ? "EQ" : "MAIN";
   m.page = std::to_string(mix_page_ + 1) + "/4";
   m.right = e_.main_name + (main_is(e_.main_name) ? "" : "*");
   m.b = {"PAGE −", "PAGE +", "PRESETS"};
   m.b_on = -1;
   std::vector<screen::Cell> cells;
-  for (int k = 0; k < (mix_page_ == 3 ? 3 : 6); ++k) {
+  for (int k = 0; k < (mix_page_ == 3 ? 4 : 6); ++k) {
     const int i = (mix_page_ - 1) * 6 + k;
     float lo, hi;
     const float* x = main_value(i, &lo, &hi);

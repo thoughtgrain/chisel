@@ -667,7 +667,7 @@ std::string Strike::text(int i) const {
   if (i == model_) {
     const auto& vm = params::kStrikeVoices[sel_];
     const int n = models(sel_), idx = std::clamp(static_cast<int>(std::lround(per(sel_, i) * static_cast<float>(n - 1))), 0, n - 1);
-    return idx == vm.count ? "SAMPLE" : vm.models[idx];
+    return idx == vm.count ? (script_of(sel_) ? script_of(sel_)->name() : "SAMPLE") : vm.models[idx];
   }
   if (per_voice(i)) return format(i, per(sel_, i));
   return Device::text(i);
@@ -693,8 +693,27 @@ int Strike::model_of(int vx) const {
   return std::clamp(static_cast<int>(std::lround(b * static_cast<float>(cnt - 1))), 0, cnt - 1);
 }
 
+void Strike::set_bundle(BundlePtr b) {
+  held_ = std::move(b);
+  for (int vx = 0; vx < 8; ++vx) {
+    const auto k = static_cast<size_t>(vx);
+    std::shared_ptr<const DrumScript> now = held_ && k < held_->size() && (*held_)[k] ? (*held_)[k]->drum : nullptr;
+    if (now == playing_[k]) continue;
+    playing_[k] = now;
+    players_[k] = now ? now->voice() : nullptr;
+  }
+}
 void Strike::fit(int vx) {
   vx = std::clamp(vx, 0, 7);
+  if (const auto* s = script_of(vx)) {  // a drum from a file: where it says to begin
+    per(vx, model_) = 1;
+    per(vx, tone_) = per(vx, snap_) = 0.5f;
+    per(vx, tune_) = params::to_norm(spec_.params[tune_], 0);
+    per(vx, decay_) = params::to_norm(spec_.params[decay_], 200);
+    per(vx, apx_) = 0;
+    for (const auto& [label, v] : s->starts()) if (const int i = params::param_index(spec_, label); i > 0 && per_drum(i)) per(vx, i) = params::to_norm(spec_.params[i], v);
+    return;
+  }
   per(vx, model_) = per(vx, decay_) = 1;       // SAMPLE, and all of it
   per(vx, tone_) = per(vx, snap_) = 0.5f;      // the middle of both leaves it alone
   per(vx, tune_) = params::to_norm(spec_.params[tune_], 0);
@@ -843,6 +862,12 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
     if (snap < 0.49f) edge = std::min(1.0f, static_cast<float>(vc.t + 1) / (1.0f + (0.5f - snap) * 0.16f * kSr));
     else if (snap > 0.51f) edge = 1.0f + (snap - 0.5f) * 3.0f * std::exp(-t * 90.0f);
     y = ml * edge * amp; wide = sd * edge * amp;
+  } else if (m == params::kStrikeVoices[vx].count && players_[static_cast<size_t>(vx)]) {
+    // From a file. It looks after its own dying away; a hand on it still stops it.
+    y = made_[static_cast<size_t>(vx)][static_cast<size_t>(at_)];
+    if (vc.t == 0) vc.env = 1;
+    vc.env *= std::exp(-(speed - 1.0f) / (std::max(0.005f, dec) * kSr));
+    y *= vc.env;
   } else switch (vx) {
     case 0: {  // BD: ANALOG FM 808 SUB
       float sweep = std::exp(-t * (40.0f + 80.0f * snap));
@@ -929,6 +954,10 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
   if (smp) {
     if (!working && (over || (t > 0.05f && amp < 0.0005f)) && std::fabs(vc.was_m) + std::fabs(vc.was_s) < 1e-4f) { vc.on = false; vc.was_m = vc.was_s = 0; }
     *side = wide * gain;
+  } else if (m == params::kStrikeVoices[vx].count) {
+    vc.was_s = std::fabs(y) < 1e-4f ? vc.was_s + 1 : 0;  // how long it's been quiet
+    if (!working && !vc.down && vc.was_s > 0.25f * kSr) { vc.on = false; vc.was_s = 0; }
+    if (!vc.down && vc.t > static_cast<int>(20 * kSr)) vc.on = false;
   } else {
     if (!working && t > 0.05f && amp < 0.0005f && vx != 0 && vx != 6) vc.on = false;
     if (!working && t > 6.0f) vc.on = false;
@@ -936,10 +965,25 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
   return vc.apx.process(y * gain);
 }
 
-void Strike::process(float* l, float* r, int n, const Ctx&) {
+void Strike::process(float* l, float* r, int n, const Ctx& c) {
+  for (int vx = 0; vx < 8; ++vx) {
+    auto& vc = voices_[vx];
+    auto* player = players_[static_cast<size_t>(vx)].get();
+    if (!player || !vc.on || model_of(vx) != params::kStrikeVoices[vx].count) continue;
+    const float strength = vc.vel * (vc.gap > 0 ? vc.stroke : 1.0f), hard = touch[kHit] * (vc.vel - 0.7f);
+    if (vc.again) { player->strike(clampf(strength, 0, 1)); vc.again = false; }
+    DrumNow now;
+    now.tune = semis(pv(vx, tune_) + 2 * bend) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
+    now.decay = pv(vx, decay_) * 0.001f * (1.0f + hard * 0.6f);
+    now.tone = clampf(pv(vx, tone_) + hard * 60.0f, 0, 100);
+    now.snap = clampf(pv(vx, snap_) * (1.0f + hard * 1.4f), 0, 100);
+    now.press = vc.down ? vc.press : 0; now.held = vc.down; now.bpm = c.bpm;
+    player->render(made_[static_cast<size_t>(vx)].data(), std::min(n, kBlock), now);
+  }
   const float drive = 1.0f + pct(drive_) * 4.0f, kit = params::db_to_gain(v(kit_)), comp = pct(comp_);
   for (int vx = 0; vx < 8; ++vx) if (voices_[vx].on || eqs_[static_cast<size_t>(vx)].busy()) eqs_[static_cast<size_t>(vx)].aim(eq_set([&](int i) { return pv(vx, i); }));
   for (int s = 0; s < n; ++s) {
+    at_ = std::min(s, kBlock - 1);
     float y = 0, mine = 0, wide = 0;
     for (int vx = 0; vx < 8; ++vx) {
       float x = 0, side = 0;

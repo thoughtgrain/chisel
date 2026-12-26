@@ -268,7 +268,7 @@ B1 turns the slot's page, B3 turns it on or off. A new track has no effects, and
 
 **CHAINS** (B1 on + ADD, B3 on the engine's slot, or the first line of the list) puts two or three effects on at once, already set up to work together: DUB, SHIMMER, CLOUDS, TAPE, PUNCH and seven more. Turning plays each one, a push keeps it, B1 goes back. After that they're ordinary effects, yours to change, and there's room to add at least one more. **With effects on the track, the first line is SAVE THIS CHAIN**: push, name it, and it's in the list on every track and in every project, marked YOURS. B2 renames it. It's a small text file, `MAGPIE/presets/NAME.chain`, so you can copy it to someone else's card. It keeps the effects and how they're set, and not the modulators or LEAN, because those belong to the sound. A chain takes the place of the effects that were there, and the steps' own values for those go too. SHIFT + − brings both back.
 
-Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
+Effects written as `.efx` files are in the same list, marked FILE ([Your own synths, effects and drums](13-modules.md)).
 
 **What's on.** The chain runs along the top, left to right as the sound goes through it. A filled square is on, a hollow one off, and the one you're on is inverted. Turning a knob of an effect that's off says so.
 
@@ -438,7 +438,7 @@ The pads are shortcuts on all four pages: 1–4 mute, 5–8 solo, 9–12 monitor
 | --- | --- | --- | --- | --- | --- | --- |
 | MAIN | LEVEL | COMP | WARMTH | BASS | WIDTH | DSP (to read) |
 | EQ | 100 HZ | 300 HZ | 1 KHZ | 3 KHZ | 10 KHZ | AMOUNT |
-| OTT | OTT | TIME | COLOR | | | |
+| OTT · LIMIT | OTT | TIME | COLOR | LIMIT | | |
 
 BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 200, and leaves the lowest notes in the middle. WARMTH is a soft overdrive. AMOUNT turns the whole EQ down without losing its shape.
 
@@ -452,7 +452,14 @@ BASS lifts what's around 60 Hz. WIDTH goes from mono at 0 to twice as wide at 20
 
 The line in the picture is how far each band is being moved right now. OTT comes **first, before the EQ**, which is where the M8 has it too. If the EQ came first, OTT would hear the boost as too loud and turn it back down. So it's squash first and shape after, and the order of everything is OTT, EQ and BASS, WIDTH, WARMTH, COMP, LEVEL, limiter.
 
-**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL and COMP alone, so you can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. The addition here is changing one in place: turn any knob, the name gets a star, and the first line of the list saves it to the card as `MAGPIE/presets/MAIN-1.main`, a small text file.
+**LIMIT** is the very last thing before the output, and it's there so nothing can clip. What you set is how early it starts:
+
+- **0%**, where a new project starts, leaves everything alone until it's about 3 dB from full, and only rounds off what's above that.
+- **100%** rounds everything a little, however quiet. It's thick on drums. On chords it's rough, because bending several notes at once makes extra ones that nobody played.
+
+LEVEL on MAIN is how hard you push into it. MAGPIE used to be at 100% with no way to change it, so a project saved before v0.8 opens at 100% and sounds the way it did. Turn it down if its chords sound dirty.
+
+**B3 PRESETS**, on any of those three pages, has 18 places to start: FLAT, WARM, CLEAR, BRIGHT, AIR, PUNCH, DEEP, SMILE, FORWARD, WIDE, LOUD, TAPE, DUSTY, SMALL SPEAKER, NIGHT, OTT, HYPER and RADIO. Turning plays each one over the song, a push keeps it, and B1 goes back. They leave LEVEL, COMP and LIMIT alone, so you can compare them, and only OTT and HYPER use OTT, so the others turn it off. The idea came from the Polyend Play, which has presets like this for its whole mix. The addition here is changing one in place: turn any knob, the name gets a star, and the first line of the list saves it to the card as `MAGPIE/presets/MAIN-1.main`, a small text file.
 
 It belongs to the project, not to a scene, because it's the sound of the record.
 

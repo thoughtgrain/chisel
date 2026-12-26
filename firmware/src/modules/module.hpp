@@ -1,4 +1,4 @@
-// Synths and effects from text files on the card: MAGPIE/modules/*.syn and *.efx.
+// Synths, effects and drums from text files on the card: MAGPIE/modules/*.syn, *.efx and *.drm.
 //
 //   name  WOBBLE
 //   knob  SPEED  0.1 to 10  start 2  hz
@@ -34,7 +34,7 @@ struct Problem { int line = 0; std::string text; };  // text is in capitals, for
 enum class Op : uint8_t {
   Add, Sub, Mul, Div, Pow, Neg, Less, More, Same, And, Or, Not, If,
   Abs, Sqrt, Floor, Round, Min, Max, Limit, SinOf, Semitones, Decibels, Pick, Mix,
-  Sine, Saw, Square, Triangle, Ramp, Noise, Random, Envelope, Play, Read, Length,
+  Sine, Wheel, Saw, Square, Triangle, Ramp, Noise, Random, Envelope, Play, Read, Length,
   Lowpass, Highpass, Bandpass, Delay, Smooth, Hold,
   Soft, Hard, Fold, Crush, Glitch, Reverb,
 };
@@ -71,13 +71,15 @@ struct Module {
   std::deque<std::vector<const char*>> lists;  // choices' names
   std::string file, text, about, author;
   bool synth = false;
+  bool drum = false;                          // .drm: one drum, for STRIKE
+  std::vector<std::pair<std::string, float>> starts;  // its SET lines
   int voices = 6;
   // the program
   std::vector<Node> nodes;
   int slots = 0, states = 0, delays = 0, apxs = 0, halls = 0;
   std::vector<std::pair<int, float>> constants;   // slot, value
   std::vector<int> knob_slot;                     // for each of its own knobs
-  struct Given { int note = -1, hit = -1, press = -1, held = -1, age = -1, time = -1, tempo = -1, beat = -1, in = -1, left = -1, right = -1; } given;
+  struct Given { int note = -1, hit = -1, press = -1, held = -1, age = -1, keys = -1, time = -1, tempo = -1, beat = -1, in = -1, left = -1, right = -1, tune = -1, decay = -1, tone = -1, snap = -1; } given;
   struct Loop { int read = 0, write = 0; };       // read: last sample's value of write
   std::vector<Loop> loops;
   std::vector<Picture> pictures;                  // none: its sound, live
@@ -117,12 +119,15 @@ class Library {
   std::vector<const Preset*> of_kind(std::string_view kind) const;     // BASS, LEAD... on any engine; YOURS: all of yours
   std::vector<const Preset*> presets(std::string_view engine) const;   // the factory's, then yours
   std::unique_ptr<dsp::Device> make(std::string_view id) const;
+  dsp::SamplePtr drum(std::string_view file) const;                    // a .drm, as something to put on a drum; null if there isn't one
+  const Module* drum_module(std::string_view file) const;
 
  private:
   Library();
   void built_in();
   std::vector<Entry> entries_;
   std::vector<std::shared_ptr<Module>> kept_;
+  mutable std::vector<std::pair<const Module*, dsp::SamplePtr>> drums_;  // made once each, so the same file is the same drum everywhere
   std::vector<Preset> factory_, yours_;
 };
 

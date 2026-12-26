@@ -448,9 +448,11 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
     out << "sample " << path << "\n";
     return true;
   };
+  std::set<std::string> drums;
   auto slot_lines = [&](std::ostream& out, const dsp::BundlePtr& b) {  // the ones a file asks for, by number
     for (size_t k = 0; b && k < b->size(); ++k) {
       const auto& smp = (*b)[k];
+      if (smp && smp->drum) { out << "slot " << k << " " << smp->path << "\n"; drums.insert(smp->path); continue; }  // a drum from a file: just which
       if (!smp || smp->frames() == 0) continue;
       const std::string path = place(smp, "audio", n_audio);
       out << "slot " << k << " " << path << "\n";
@@ -459,11 +461,11 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
   };
   std::ostringstream o;
   {
-    float bpm, main_db, main_comp;
+    float bpm, main_db, main_comp, main_limit;
     dsp::MainTone tone;
     std::string tone_name;
-    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; tone = e.main_tone; tone_name = e.main_name; }
-    o << "magpie 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << "\ntone";
+    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; main_limit = e.main_limit; tone = e.main_tone; tone_name = e.main_name; }
+    o << "magpie 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << " " << main_limit << "\ntone";
     for (float x : tone.eq) o << " " << x;
     o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\nott " << tone.ott << " " << tone.ott_time << " " << tone.ott_color << "\n";
   o << "scales 2\n";
@@ -576,6 +578,7 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
   if (!e.song.empty()) { o << "song " << e.song_on; for (const auto& sp : e.song) o << " " << sp.scene << " " << sp.bars; o << "\n"; }  // only this thread changes the song
   // the synths and effects from files that it uses go with it, so it opens on another card
   for (const auto& id : used) if (const auto* m = modules::Library::get().find(id)) p.modules.push_back({dir + "/modules/" + m->file, m->text});
+  for (const auto& f : drums) if (const auto* m = modules::Library::get().drum_module(f)) p.modules.push_back({dir + "/modules/" + m->file, m->text});
   for (const auto* u : {&g_tuning, &g_table}) if (!u->bytes.empty()) p.files.push_back({dir + "/" + u->name, u->bytes});
   p.text = o.str();
   if (once) std::erase_if(once->at, [](const auto& kv) { return kv.second.first.expired(); });
@@ -602,10 +605,10 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   {  // synths and effects that came with it and aren't on this card
     auto& lib = modules::Library::get();
     const std::string dir = projects_dir() + "/" + name + "/modules";
-    for (const char* end : {".syn", ".efx"})
+    for (const char* end : {".syn", ".efx", ".drm"})
       for (const auto& n : list_dir(dir, end)) {
         std::vector<uint8_t> text;
-        if (n.back() == '/' || lib.find(n) || !read_all(dir + "/" + n, text)) continue;
+        if (n.back() == '/' || lib.find(n) || lib.drum_module(n) || !read_all(dir + "/" + n, text)) continue;
         lib.add(n, std::string(text.begin(), text.end()));
       }
   }
@@ -626,6 +629,12 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   struct Audio { dsp::SamplePtr sample; dsp::DiskPtr disk; };
   std::map<std::string, Audio> audio;
   auto fetch = [&](const std::string& was_at, std::string_view id, double max_s) -> Audio& {
+    if (was_at.ends_with(".drm")) {
+      auto& a = audio[was_at];
+      if (!a.sample) a.sample = modules::Library::get().drum(was_at);
+      if (!a.sample) missing = was_at;
+      return a;
+    }
     const std::string path = found(was_at, name);
     auto& a = audio[path + (id == "stream" ? "|stream" : id == "looper" ? "|" + std::to_string(max_s) : "")];
     if (a.sample || a.disk) return a;
@@ -644,7 +653,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
     std::string key;
     in >> key;
     if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
-    else if (key == "main") in >> e.main_db >> e.main_comp;
+    else if (key == "main") { in >> e.main_db >> e.main_comp; float x; e.main_limit = in >> x && std::isfinite(x) ? std::clamp(x, 0.0f, 1.0f) : 1.0f; }  // from before there was a LIMIT: it was always rounding, so it opens sounding the same
     else if (key == "ott") {
       float a, time, c;
       if (in >> a >> time >> c) { e.main_tone.ott = std::clamp(a, 0.0f, 1.0f); e.main_tone.ott_time = std::clamp(time, 0.1f, 10.0f); e.main_tone.ott_color = std::clamp(c, -1.0f, 1.0f); }

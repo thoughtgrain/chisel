@@ -432,7 +432,7 @@ class Engine {
   std::array<std::array<float, dsp::kBlock>, kTracks> stem_l{}, stem_r{};
   float rec_seconds() const { return static_cast<float>(rec_l_.size()) / dsp::kSr; }
   int launch_quantize = 0;  // 0 = 1 bar, 1 = 1 beat, 2 = off (SHIFT + pad 10)
-  float main_db = 0, main_comp = 0.2f, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
+  float main_db = 0, main_comp = 0.2f, main_limit = 0, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
   dsp::MainTone main_tone;     // MIX, MAIN: EQ, bass, width and warmth on everything
   std::string main_name = "FLAT";  // the preset it came from
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
@@ -570,6 +570,7 @@ class Engine {
   int64_t taps_[4] = {};
   int ntaps_ = 0;
   dsp::Follower main_env_;
+  float limit_now_ = 0;
   dsp::MainEq main_eq_;
   dsp::MixTrace trace_;
   std::array<dsp::Ott, kTracks> stem_ott_;

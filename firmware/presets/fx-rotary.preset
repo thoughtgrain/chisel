@@ -4,7 +4,7 @@ from ROTARY.EFX
 name SLOW TURN
 set SPEED 0
 set DEPTH 70
-set VALVE 20
+set VALVE 0
 set HORN 55
 set SPREAD 80
 set TAKES 900
@@ -13,7 +13,7 @@ set MIX 100
 name FULL SPIN
 set SPEED 100
 set DEPTH 70
-set VALVE 20
+set VALVE 0
 set HORN 55
 set SPREAD 80
 set TAKES 900
@@ -22,7 +22,7 @@ set MIX 100
 name STAGE CABINET
 set SPEED 0
 set DEPTH 85
-set VALVE 55
+set VALVE 40
 set HORN 60
 set SPREAD 90
 set TAKES 1200
@@ -40,7 +40,7 @@ set MIX 100
 name CLOSE MIC
 set SPEED 0
 set DEPTH 100
-set VALVE 30
+set VALVE 8
 set HORN 75
 set SPREAD 100
 set TAKES 900
@@ -49,7 +49,7 @@ set MIX 100
 name FROM THE BACK
 set SPEED 0
 set DEPTH 45
-set VALVE 10
+set VALVE 0
 set HORN 35
 set SPREAD 50
 set TAKES 1500
@@ -58,7 +58,7 @@ set MIX 100
 name HALFWAY
 set SPEED 45
 set DEPTH 60
-set VALVE 20
+set VALVE 0
 set HORN 50
 set SPREAD 80
 set TAKES 900

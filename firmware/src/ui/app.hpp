@@ -11,6 +11,7 @@
 // three; B1/B2, the ENCODER and −/+ turn pages or step through things.
 // CHOP, 16 LEVELS and NOTE REPEAT light up and change how the pads play.
 #pragma once
+#include <cctype>
 #include <atomic>
 #include <set>
 #include <thread>
@@ -36,6 +37,8 @@ namespace magpie {
 enum class View { Sound, Effects, Perform, Scene, Step, Mix, Record, Project, Browser };
 // What the knobs show on the SOUND screen while a pad-play mode is lit.
 enum class Panel { None, Chop, Levels, Arp };
+
+inline std::string shouted(std::string s) { for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); return s; }  // for the screen
 
 class App {
  public:
@@ -412,6 +415,7 @@ class App {
   bool quick_used_ = false;           // SEQ held: a scene was picked, so letting go does nothing more
   std::array<bool, 16> quick_pad_{};  // pads that went down picking one
   void set_view_quietly();
+  bool put_drum(const std::string& file);
   void scan_modules();                  // reads MAGPIE/modules and MAGPIE/presets
   int preset_pos_ = 0;
   std::shared_ptr<engine::SceneSound> preset_was_;

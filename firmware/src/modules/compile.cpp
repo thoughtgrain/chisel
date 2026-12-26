@@ -19,7 +19,7 @@ std::string trim(std::string s) {
 
 struct Function { const char* name; Op op; int least, most; const char* takes; };
 constexpr Function kFunctions[] = {
-    {"sine", Op::Sine, 1, 1, "SINE(HZ)"}, {"saw", Op::Saw, 1, 1, "SAW(HZ)"}, {"square", Op::Square, 1, 2, "SQUARE(HZ, WIDTH)"},
+    {"sine", Op::Sine, 1, 1, "SINE(HZ)"}, {"wheel", Op::Wheel, 1, 1, "WHEEL(HZ)"}, {"saw", Op::Saw, 1, 1, "SAW(HZ)"}, {"square", Op::Square, 1, 2, "SQUARE(HZ, WIDTH)"},
     {"triangle", Op::Triangle, 1, 1, "TRIANGLE(HZ)"}, {"ramp", Op::Ramp, 1, 1, "RAMP(HZ)"}, {"noise", Op::Noise, 0, 0, "NOISE()"}, {"random", Op::Random, 0, 0, "RANDOM()"},
     {"envelope", Op::Envelope, 4, 4, "ENVELOPE(ATTACK, DECAY, SUSTAIN, RELEASE)"},
     {"play", Op::Play, 2, 4, "PLAY(SAMPLE, HZ, START, LOOP)"}, {"play_left", Op::Play, 2, 4, "PLAY_LEFT(SAMPLE, HZ, START, LOOP)"}, {"play_right", Op::Play, 2, 4, "PLAY_RIGHT(SAMPLE, HZ, START, LOOP)"},
@@ -33,7 +33,8 @@ constexpr Function kFunctions[] = {
     {"semitones", Op::Semitones, 1, 1, "SEMITONES(X)"}, {"decibels", Op::Decibels, 1, 1, "DECIBELS(X)"}, {"if", Op::If, 3, 3, "IF(QUESTION, YES, NO)"}, {"pick", Op::Pick, 3, 9, "PICK(CHOICE, FIRST, SECOND...)"},
 };
 constexpr float kNatural = 130.8128f;  // pad 1 with ROOT on C: the speed a sample was recorded at
-constexpr const char* kSynthGiven[] = {"note", "hit", "press", "held", "age"};
+constexpr const char* kSynthGiven[] = {"note", "hit", "press", "held", "age", "keys"};
+constexpr const char* kDrumGiven[] = {"hit", "press", "held", "age", "tune", "decay", "tone", "snap"};  // the last four are the drum's own knobs
 constexpr const char* kEffectGiven[] = {"in"};
 constexpr const char* kGiven[] = {"time", "tempo", "beat", "left", "right"};
 
@@ -70,6 +71,20 @@ class Compiler {
       if (first == "name") { if (rest.empty()) return fail("NAME NEEDS A NAME AFTER IT"); name_ = upper(rest).substr(0, 12); return true; }
       if (first == "by") { m_.author = rest; return true; }
       if (first == "about") { m_.about = rest; return true; }
+      if (m_.drum && (first == "voices" || first == "knob" || first == "choice" || first == "sample" || first == "picture"))
+        return fail(first == "voices" ? "A DRUM IS ONE VOICE: LEAVE VOICES OUT" : first == "sample" ? "A DRUM CAN BE A SAMPLE ON ITS OWN: SAMPLE SELECT" : first == "picture" ? "A DRUM HAS STRIKE'S PICTURE" : "A DRUM'S KNOBS ARE TUNE, DECAY, TONE AND SNAP: USE THEM BY NAME");
+      if (m_.drum && first == "set") {  // where its knobs begin
+        const auto& st = *params::find("strike");
+        const auto cut = rest.find_last_of(" \t");
+        const std::string l = cut == std::string::npos ? "" : upper(trim(rest.substr(0, cut)));
+        const int i = params::param_index(st, l);
+        char* end = nullptr;
+        const std::string num = cut == std::string::npos ? "" : trim(rest.substr(cut));
+        const float v = std::strtof(num.c_str(), &end);
+        if (i < 2 || i > 7 || num.empty() || *end) return fail("I EXPECTED SOMETHING LIKE: SET DECAY 120");
+        m_.starts.push_back({l, v});
+        return true;
+      }
       if (first == "voices") {
         if (!m_.synth) return fail("VOICES IS FOR SYNTHS (.SYN)");
         m_.voices = std::atoi(rest.c_str());
@@ -91,6 +106,7 @@ class Compiler {
     if (!is_name(to)) return fail("A NAME CAN ONLY HAVE LETTERS, NUMBERS AND _");
     if (knobs_.count(to)) return fail(upper(to) + " IS A KNOB: PICK ANOTHER NAME");
     if (samples_.count(to)) return fail(upper(to) + " IS A SAMPLE: PICK ANOTHER NAME");
+    if (m_.drum && (to == "left" || to == "right")) return fail("A DRUM IS ONE SOUND: ADD A LINE THAT BEGINS OUT =");
     if (is_given(to) && to != "left" && to != "right") return fail(upper(to) + " IS GIVEN TO YOU: PICK ANOTHER NAME");
     text_ = s.substr(eq + 1); at_ = 0;
     if (trim(text_).empty()) return fail("THERE'S NOTHING AFTER THE =");
@@ -161,7 +177,8 @@ class Compiler {
   static bool is_function(const std::string& s) { for (const auto& f : kFunctions) if (s == f.name) return true; return false; }
   bool is_given(const std::string& s) const {
     for (const char* g : kGiven) if (s == g) return true;
-    if (m_.synth) { for (const char* g : kSynthGiven) if (s == g) return true; }
+    if (m_.drum) { for (const char* g : kDrumGiven) if (s == g) return true; }
+    else if (m_.synth) { for (const char* g : kSynthGiven) if (s == g) return true; }
     else for (const char* g : kEffectGiven) if (s == g) return true;
     return s == "pi";
   }
@@ -429,8 +446,10 @@ class Compiler {
     if (static_cast<int>(m_.nodes.size()) >= kMaxOps) return bad("THIS FILE IS TOO LONG FOR THE UNIT TO PLAY");
     Node n;
     n.op = op; n.in = std::move(in); n.out = m_.slots++; n.line = line_;
+    if (m_.drum && (op == Op::Delay || op == Op::Reverb || op == Op::Glitch)) return bad(op == Op::Glitch ? "A DRUM HAS GLITCHES ALREADY: IT'S APX" : "NOT IN A DRUM: ADD AN EFFECT TO THE TRACK");
+    if (m_.drum && m_.nodes.size() >= 100) return bad("THIS IS TOO LONG FOR ONE DRUM");
     switch (op) {
-      case Op::Sine: case Op::Saw: case Op::Square: case Op::Triangle: case Op::Ramp: case Op::Play: case Op::Random: case Op::Envelope: case Op::Noise:
+      case Op::Sine: case Op::Wheel: case Op::Saw: case Op::Square: case Op::Triangle: case Op::Ramp: case Op::Play: case Op::Random: case Op::Envelope: case Op::Noise:
       case Op::Lowpass: case Op::Highpass: case Op::Bandpass: case Op::Smooth: case Op::Hold: n.state = m_.states++; break;
       case Op::Delay: n.delay = m_.delays++; if (m_.delays > 8) return bad("8 DELAYS IS THE MOST THERE CAN BE"); break;
       case Op::Glitch: n.apx = m_.apxs++; if (m_.apxs > 2) return bad("2 GLITCHES IS THE MOST THERE CAN BE"); break;
@@ -578,8 +597,8 @@ class Compiler {
     if (w == "pi") return constant(dsp::kPi);
     if (is_given(w)) {
       auto& g = m_.given;
-      int* s = w == "note" ? &g.note : w == "hit" ? &g.hit : w == "press" ? &g.press : w == "held" ? &g.held : w == "age" ? &g.age : w == "time" ? &g.time
-               : w == "tempo" ? &g.tempo : w == "beat" ? &g.beat : w == "in" ? &g.in : w == "left" ? &g.left : &g.right;
+      int* s = w == "note" ? &g.note : w == "hit" ? &g.hit : w == "press" ? &g.press : w == "held" ? &g.held : w == "age" ? &g.age : w == "keys" ? &g.keys : w == "time" ? &g.time
+               : w == "tune" ? &g.tune : w == "decay" ? &g.decay : w == "tone" ? &g.tone : w == "snap" ? &g.snap : w == "tempo" ? &g.tempo : w == "beat" ? &g.beat : w == "in" ? &g.in : w == "left" ? &g.left : &g.right;
       if (m_.synth && (w == "left" || w == "right")) return bad(upper(w) + " ISN'T KNOWN YET: GIVE IT A VALUE FIRST");
       if (*s < 0) *s = m_.slots++;
       return names_[w] = *s;
@@ -594,9 +613,10 @@ class Compiler {
     std::vector<std::string> known(later_);
     for (const auto& [n, s] : names_) known.push_back(n);
     for (const char* n : kGiven) known.push_back(n);
-    if (m_.synth) for (const char* n : kSynthGiven) known.push_back(n); else known.push_back("in");
+    if (m_.drum) for (const char* n : kDrumGiven) known.push_back(n); else if (m_.synth) for (const char* n : kSynthGiven) known.push_back(n); else known.push_back("in");
     std::string hint = suggest(w, known);
-    if (w == "note" || w == "hit" || w == "press" || w == "held" || w == "age") hint = " · AN EFFECT HAS NO NOTES";
+    if (w == "note" || w == "hit" || w == "press" || w == "held" || w == "age" || w == "keys") hint = " · AN EFFECT HAS NO NOTES";
+    if (m_.drum && w == "note") hint = " · A DRUM HAS TUNE: 200 * TUNE";
     if (w == "in") hint = " · A SYNTH HAS NO INPUT";
     return bad("I DON'T KNOW " + upper(w).substr(0, 14) + hint);
   }
@@ -606,7 +626,7 @@ class Compiler {
     std::vector<bool> steady(static_cast<size_t>(m_.slots), false);
     for (const auto& [s, v] : m_.constants) steady[static_cast<size_t>(s)] = true;
     for (int s : m_.knob_slot) steady[static_cast<size_t>(s)] = true;
-    for (int s : {m_.given.tempo, m_.given.beat, m_.given.hit}) if (s >= 0) steady[static_cast<size_t>(s)] = true;
+    for (int s : {m_.given.tempo, m_.given.beat, m_.given.hit, m_.given.tune, m_.given.decay, m_.given.tone, m_.given.snap}) if (s >= 0) steady[static_cast<size_t>(s)] = true;
     for (auto& n : m_.nodes) {
       const bool pure = n.state < 0 && n.delay < 0 && n.apx < 0 && n.hall < 0;
       n.steady = pure && std::all_of(n.in.begin(), n.in.end(), [&](int i) { return steady[static_cast<size_t>(i)]; });
@@ -617,7 +637,7 @@ class Compiler {
   static float weight(const Node& n) {
     if (n.steady) return 0.05f;
     switch (n.op) {
-      case Op::Sine: case Op::SinOf: case Op::Pow: case Op::Semitones: case Op::Decibels: return 5;
+      case Op::Sine: case Op::Wheel: case Op::SinOf: case Op::Pow: case Op::Semitones: case Op::Decibels: return 5;
       case Op::Saw: case Op::Square: case Op::Triangle: case Op::Envelope: return 3;
       case Op::Play: return 5;
       case Op::Lowpass: case Op::Highpass: case Op::Bandpass: return 6;
@@ -633,7 +653,8 @@ class Compiler {
   void spec() {
     auto has = [&](const char* l) { for (const auto& p : m_.params) if (std::string_view(p.label) == l) return true; return false; };
     auto add = [&](params::ParamSpec p) { p.slot = static_cast<int>(m_.params.size()); m_.params.push_back(p); return static_cast<int>(m_.params.size()) - 1; };
-    if (m_.synth) {
+    if (m_.drum) {  // STRIKE has the knobs
+    } else if (m_.synth) {
       const auto& l = *params::find("lattice");
       if (!has("TUNING")) { auto p = l.params[params::param_index(l, "TUNING")]; p.def = 0; m_.tuning = add(p); }
       if (!has("ROOT")) m_.root = add(l.params[params::param_index(l, "ROOT")]);
@@ -690,10 +711,12 @@ std::shared_ptr<Module> compile(const std::string& file, const std::string& text
   m->params.reserve(static_cast<size_t>(params::kMaxParams));
   const auto dot = m->file.rfind('.');
   const std::string ext = dot == std::string::npos ? "" : m->file.substr(dot);
-  m->synth = ext == ".syn";
+  m->drum = ext == ".drm";
+  m->synth = ext == ".syn" || m->drum;
+  if (m->drum) m->voices = 1;
   bool ok = true;
   auto stop = [&](std::string s) { p.text = std::move(s); ok = false; };
-  if (ext != ".syn" && ext != ".efx") stop("THE FILE'S NAME HAS TO END IN .SYN OR .EFX");
+  if (ext != ".syn" && ext != ".efx" && ext != ".drm") stop("THE FILE'S NAME HAS TO END IN .SYN, .EFX OR .DRM");
   else if (m->file.size() > kIdLength) stop("THE FILE'S NAME IS TOO LONG: 11 LETTERS BEFORE THE DOT");
   else if (!std::all_of(m->file.begin(), m->file.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '_' || c == '.'; })) stop("THE FILE'S NAME CAN ONLY HAVE LETTERS, NUMBERS, - AND _");
   else if (text.size() > 32768) stop("THE FILE IS TOO BIG");

@@ -34,6 +34,12 @@ inline float softclip(float x) {  // cheap tanh-like curve, exact at 0 and bound
   x = clampf(x, -3.0f, 3.0f);
   return x * (27.0f + x * x) / (27.0f + 9.0f * x * x);
 }
+// The way out. Below FROM it does nothing at all, and above it's rounded off so it never passes 1.
+// At 0 it's always rounding, which is thick on drums but turns a chord into notes nobody played.
+inline float ceiling(float x, float from = 0.7f) {
+  const float a = std::fabs(x);
+  return a <= from ? x : std::copysign(from + (1 - from) * softclip((a - from) / (1 - from)), x);
+}
 inline float semis(float st) { return std::exp2(st / 12.0f); }
 inline float midi_hz(float note) { return 440.0f * std::exp2((note - 69.0f) / 12.0f); }
 inline float ms_samples(float ms) { return ms * 0.001f * kSr; }

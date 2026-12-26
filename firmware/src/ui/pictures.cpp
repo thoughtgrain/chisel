@@ -50,15 +50,6 @@ void outline(Canvas& c, Rect r, uint32_t rgb) {
   hline(c, r.x, r.x + r.w - 1, r.y, rgb); hline(c, r.x, r.x + r.w - 1, r.y + r.h - 1, rgb);
   vline(c, r.x, r.y, r.y + r.h - 1, rgb); vline(c, r.x + r.w - 1, r.y, r.y + r.h - 1, rgb);
 }
-void circle(Canvas& c, int cx, int cy, int r, uint32_t rgb) {
-  int x = r, y = 0, err = 1 - r;
-  while (x >= y) {
-    const int pts[8][2] = {{x, y}, {y, x}, {-y, x}, {-x, y}, {-x, -y}, {-y, -x}, {y, -x}, {x, -y}};
-    for (const auto& p : pts) c.blend(cx + p[0], cy + p[1], rgb, 255);
-    ++y;
-    if (err < 0) err += 2 * y + 1; else { --x; err += 2 * (y - x) + 1; }
-  }
-}
 void dot(Canvas& c, int cx, int cy, int r, uint32_t rgb) { c.fill({cx - r, cy - r, 2 * r + 1, 2 * r + 1}, rgb); }
 // A small solid triangle pointing up (dir = -1) or down (dir = 1), apex at (x, y).
 void arrow(Canvas& c, int x, int y, int dir, uint32_t rgb) {
@@ -541,26 +532,18 @@ void tapedly(Pic& p) {  // TAPE DLY: each repeat duller and wider than the last,
 
 /* ------------------------------------------------------------ reverbs */
 
-void room(Pic& p) {  // ROOM: a floor plan, the direct sound and its first reflections off each wall
-  const float size = p.k("SIZE", 30) / 100.0f, early = p.k("EARLY", 60) / 100.0f;
-  const int w = 120 + static_cast<int>(size * static_cast<float>(p.r.w - 124)), h = 40 + static_cast<int>(size * static_cast<float>(p.r.h - 42));
-  Rect rm{p.r.x + (p.r.w - w) / 2, p.r.y + (p.r.h - h) / 2, w, h};
-  outline(p.c, rm, P::kInk);
-  outline(p.c, {rm.x + 1, rm.y + 1, rm.w - 2, rm.h - 2}, P::kInk);
-  const int sx = rm.x + rm.w / 4, sy = rm.y + rm.h * 2 / 3, lx = rm.x + rm.w * 3 / 4, ly = rm.y + rm.h / 3;
-  // image sources: reflect the source in each wall; the path bounces where the line crosses it
-  struct Wall { int ix, iy; } walls[4] = {{sx, 2 * rm.y - sy}, {sx, 2 * (rm.y + rm.h) - sy}, {2 * rm.x - sx, sy}, {2 * (rm.x + rm.w) - sx, sy}};
-  const int count = 1 + static_cast<int>(early * 3.99f);
-  for (int k = 0; k < count; ++k) {
-    float t;
-    int bx, by;
-    if (k < 2) { int wy = k == 0 ? rm.y : rm.y + rm.h - 1; t = static_cast<float>(wy - walls[k].iy) / static_cast<float>(ly - walls[k].iy); bx = walls[k].ix + static_cast<int>(t * static_cast<float>(lx - walls[k].ix)); by = wy; }
-    else { int wx = k == 2 ? rm.x : rm.x + rm.w - 1; t = static_cast<float>(wx - walls[k].ix) / static_cast<float>(lx - walls[k].ix); by = walls[k].iy + static_cast<int>(t * static_cast<float>(ly - walls[k].iy)); bx = wx; }
-    line(p.c, sx, sy, bx, by, P::kDim); line(p.c, bx, by, lx, ly, P::kDim);
-  }
-  line(p.c, sx, sy, lx, ly, P::kInk);
-  p.c.fill({sx - 3, sy - 3, 7, 7}, P::kInk);
-  circle(p.c, lx, ly, 4, P::kInk);
+void room(Pic& p) {  // ROOM: standing in it, looking at the far wall. SIZE moves the wall away
+  const float size = p.k("SIZE", 30) / 100.0f, near = 0.78f - 0.6f * size;
+  const int w = std::min(p.r.w, p.r.h * 3), x = p.r.x + (p.r.w - w) / 2;
+  const Rect front{x, p.r.y + 1, w, p.r.h - 2};
+  const int bw = static_cast<int>(static_cast<float>(front.w) * near), bh = static_cast<int>(static_cast<float>(front.h) * near);
+  const Rect back{front.x + (front.w - bw) / 2, front.y + (front.h - bh) / 2, bw, bh};
+  const int fr = front.x + front.w - 1, fb = front.y + front.h - 1, br = back.x + back.w - 1, bb = back.y + back.h - 1;
+  line(p.c, front.x, front.y, back.x, back.y, P::kDim); line(p.c, fr, front.y, br, back.y, P::kDim);
+  line(p.c, front.x, fb, back.x, bb, P::kDim); line(p.c, fr, fb, br, bb, P::kDim);
+  outline(p.c, front, P::kInk);
+  p.c.fill(back, P::kDim);
+  outline(p.c, back, P::kInk);
 }
 
 void plate(Pic& p) {  // PLATE: a hung metal sheet in perspective with its vibration pattern; METAL adds modes

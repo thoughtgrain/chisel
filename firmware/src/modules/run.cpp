@@ -1,6 +1,7 @@
 // Playing a compiled file: ModuleSynth and ModuleEffect.
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 
@@ -56,6 +57,7 @@ struct Machine {
   bool loops;
   int kind = 0;       // which kind of envelope they all are
   bool cut = false;   // everything off: even one that plays its whole shape
+  double clock = 0;   // seconds since it was made: where every wheel() is by now
   float loud = -1;    // the loudest note's envelope
   const dsp::Bundle* samples = nullptr;
   const dsp::Sample* sample(const Node& n) const {
@@ -121,6 +123,16 @@ struct Machine {
       case Op::Mix: each([&](int i) { return dsp::lerp(a[i], b[i], std::clamp(c[i] * 0.01f, 0.0f, 1.0f)); }); break;
       case Op::Pick: each([&](int i) { return in(1 + static_cast<size_t>(std::clamp(static_cast<int>(std::lround(std::clamp(a[i], 0.0f, 100.0f))), 0, static_cast<int>(n.in.size()) - 2)))[i]; }); break;
       case Op::Sine: each([&](int i) { const float y = std::sin(dsp::kTwoPi * s->a); turn(*s, a[i]); return y; }); break;
+      case Op::Wheel: each([&](int i) {  // it was turning before the note began, so two notes that need the same one are in step
+        if (!s->set) {
+          const double hz = std::isfinite(a[i]) ? std::fabs(static_cast<double>(a[i])) : 0.0;
+          const double exact = hz > 1 ? 440.0 * std::exp2(std::round(768.0 * std::log2(hz / 440.0)) / 768.0) : hz, turns = exact * (clock + static_cast<double>(i) / static_cast<double>(kSr));
+          s->a = static_cast<float>(turns - std::floor(turns)); s->set = true;
+        }
+        const float y = std::sin(dsp::kTwoPi * s->a);
+        turn(*s, a[i]);
+        return y;
+      }); break;
       case Op::Saw: each([&](int i) { const float dt = step(a[i]), y = 2 * s->a - 1 - blep(s->a, dt); turn(*s, a[i]); return y; }); break;
       case Op::Square: each([&](int i) {
         const float dt = step(a[i]), w = std::clamp(b[i] * 0.01f, 0.02f, 0.98f);
@@ -329,6 +341,7 @@ class Base : public dsp::Device {
     vm_.give(m_.given.tempo, c.bpm);
     vm_.give(m_.given.beat, 60.0f / c.bpm);
     if (m_.given.time >= 0) for (int i = 0; i < n; ++i) vm_.slot[static_cast<size_t>(m_.given.time)][static_cast<size_t>(i)] = static_cast<float>(time_ + static_cast<double>(i) / static_cast<double>(kSr));
+    vm_.clock = time_;
     time_ += static_cast<double>(n) / static_cast<double>(kSr);
   }
   void look(const float* l, int n) {  // four points a period: about 40 ms across the screen
@@ -383,6 +396,10 @@ class ModuleSynth final : public Base {
     for (const auto& vc : voices_) if (vc.sounding && (!newest || vc.born > newest->born)) newest = &vc;
     playing_ = newest != nullptr;
     if (!newest) for (auto& t : traces_) for (int i = 0; i < n; ++i) follow(t, 0);
+    int down = 0;
+    for (const auto& vc : voices_) down += vc.sounding && vc.held;
+    const float keys_were = keys_, keys_to = static_cast<float>(std::max(1, down));
+    keys_ += (keys_to - keys_) * (1 - dsp::coef_ms((keys_to > keys_ ? 8.0f : 90.0f) / static_cast<float>(n)));  // quickly up, and slowly back so the ones let go don't swell
     for (auto& vc : voices_) {
       if (!vc.sounding) continue;
       vm_.cut = vc.cut;
@@ -394,6 +411,7 @@ class ModuleSynth final : public Base {
       ramp(m_.given.press, vc.press, (to - vc.press) / static_cast<float>(n));
       vc.press = to;
       ramp(m_.given.age, vc.age, 1.0f / kSr);
+      ramp(m_.given.keys, keys_were, (keys_ - keys_were) / static_cast<float>(n));
       vc.age += static_cast<float>(n) / kSr;
       if (!settled || m_.given.hit >= 0) { vm_.settle(n); settled = true; }
       vm_.play(vc.mem, n, vc.held);
@@ -432,7 +450,7 @@ class ModuleSynth final : public Base {
     for (size_t k = 0; k < m_.knob_slot.size(); ++k) to.give(m_.knob_slot[k], v(static_cast<int>(k)));
     const float root = 48.0f + (m_.root >= 0 ? static_cast<float>(vi(m_.root)) : 0.0f);
     to.give(m_.given.note, dsp::tuning(tuning()).hz(0, root));
-    to.give(m_.given.hit, 1); to.give(m_.given.held, 1); to.give(m_.given.press, 0); to.give(m_.given.age, 0);
+    to.give(m_.given.hit, 1); to.give(m_.given.held, 1); to.give(m_.given.press, 0); to.give(m_.given.age, 0); to.give(m_.given.keys, 1);
     to.give(m_.given.tempo, 120); to.give(m_.given.beat, 0.5f); to.give(m_.given.time, 0);
     for (const auto& [i, x] : m_.constants) to.give(i, x);
     to.settle(kBlock);
@@ -443,7 +461,7 @@ class ModuleSynth final : public Base {
  private:
   mutable std::unique_ptr<Memory> first_;
   bool playing_ = false;
-  float loud_ = -1;
+  float loud_ = -1, keys_ = 1;
   uint32_t looked_ = 0;
   struct Voice { Memory mem; dsp::Env env; bool cut = false; int degree = 0; float vel = 0, press = 0, want = 0, age = 0, fade = 0; bool held = false, sounding = false; int quiet = 0; uint32_t born = 0; };
   std::vector<Voice> voices_;
@@ -483,7 +501,56 @@ class ModuleEffect final : public Base {
   std::array<Memory, 2> side_;
 };
 
+// One drum of STRIKE's, from a file. STRIKE has the knobs, the levels and the hands.
+class ScriptDrum final : public dsp::DrumVoice {
+ public:
+  explicit ScriptDrum(const Module& m) : m_(m), vm_(m) { static std::atomic<uint32_t> seed{31}; mem_.init(m, seed += 57); }
+  void strike(float hit) override { mem_.note(); hit_ = hit; age_ = 0; press_ = 0; }
+  void render(float* out, int n, const dsp::DrumNow& now) override {
+    const auto& g = m_.given;
+    vm_.give(g.hit, hit_); vm_.give(g.held, now.held ? 1.0f : 0.0f);
+    vm_.give(g.tune, now.tune); vm_.give(g.decay, now.decay); vm_.give(g.tone, now.tone); vm_.give(g.snap, now.snap);
+    vm_.give(g.tempo, now.bpm); vm_.give(g.beat, 60.0f / std::max(1.0f, now.bpm));
+    auto ramp = [&](int s, float from, float by) { if (s >= 0) for (int i = 0; i < n; ++i) vm_.slot[static_cast<size_t>(s)][static_cast<size_t>(i)] = from + by * static_cast<float>(i); };
+    const float to = press_ + (now.press - press_) * 0.12f;
+    ramp(g.press, press_, (to - press_) / static_cast<float>(n));
+    press_ = to;
+    ramp(g.age, age_, 1.0f / kSr);
+    ramp(g.time, time_, 1.0f / kSr);
+    age_ += static_cast<float>(n) / kSr; time_ += static_cast<float>(n) / kSr;
+    vm_.settle(n);
+    vm_.clock = static_cast<double>(time_);
+    vm_.play(mem_, n, now.held);
+    const float* x = vm_.slot[static_cast<size_t>(m_.out)].data();
+    for (int i = 0; i < n; ++i) out[i] = safe(x[i]);
+  }
+
+ private:
+  const Module& m_;
+  Machine vm_;
+  Memory mem_;
+  float hit_ = 1, age_ = 0, time_ = 0, press_ = 0;
+};
+struct Script final : dsp::DrumScript {
+  explicit Script(const Module& mod) : m(mod) {}
+  const Module& m;  // the library never lets go of one
+  std::unique_ptr<dsp::DrumVoice> voice() const override { return std::make_unique<ScriptDrum>(m); }
+  const char* name() const override { return m.spec.name; }
+  const std::vector<std::pair<std::string, float>>& starts() const override { return m.starts; }
+};
+
 }  // namespace
+
+dsp::SamplePtr Library::drum(std::string_view file) const {
+  const auto* m = drum_module(file);
+  if (!m) return nullptr;
+  for (const auto& [mod, s] : drums_) if (mod == m) return s;
+  auto s = std::make_shared<dsp::Sample>();
+  s->drum = std::make_shared<Script>(*m);
+  s->path = m->file;
+  drums_.push_back({m, s});
+  return s;
+}
 
 std::unique_ptr<dsp::Device> Library::make(std::string_view id) const {
   const auto* m = find(id);

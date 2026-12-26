@@ -148,7 +148,7 @@ const Entry& Library::add(const std::string& file, const std::string& text) {
 
 void Library::scan(const std::string& dir) {
   std::vector<std::string> here;
-  for (const auto& n : names(dir, {".syn", ".efx"})) {
+  for (const auto& n : names(dir, {".syn", ".efx", ".drm"})) {
     std::string text;
     if (!read(dir + "/" + n, text)) continue;
     add(n, text);
@@ -170,7 +170,14 @@ void Library::scan_presets(const std::string& dir) {
   }
 }
 
+const Module* Library::drum_module(std::string_view file) const {
+  for (const auto& e : entries_) if (e.module && e.module->drum && file == e.module->file) return e.module.get();
+  for (size_t i = kept_.size(); i-- > 0;) if (kept_[i]->drum && file == kept_[i]->file) return kept_[i].get();
+  return nullptr;
+}
+
 const Module* Library::find(std::string_view id) const {
+  if (id.ends_with(".drm")) return nullptr;  // not a device: it's part of STRIKE
   for (const auto& e : entries_) if (e.module && id == e.module->spec.id) return e.module.get();
   for (size_t i = kept_.size(); i-- > 0;) if (id == kept_[i]->spec.id) return kept_[i].get();  // gone from the card, still in use
   return nullptr;

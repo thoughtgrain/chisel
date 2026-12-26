@@ -1497,12 +1497,14 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   main_eq_.aim(main_tone);
   main_eq_.run(ml.data(), mr.data(), n, tr_mix);
   const float mg = params::db_to_gain(main_db) * main_volume * main_volume;
+  limit_now_ += (main_limit - limit_now_) * 0.1f;
+  const float from = 0.7f * (1 - std::clamp(limit_now_, 0.0f, 1.0f));  // LIMIT: where it starts to round
   float peak = 0;
   for (int s = 0; s < n; ++s) {
     float e = main_env_.tick((ml[static_cast<size_t>(s)] + mr[static_cast<size_t>(s)]) * 0.5f);
     float g2 = e > 0.3f ? 1.0f / (1.0f + main_comp * 4.0f * (e - 0.3f)) : 1.0f;
-    out_l[s] = dsp::softclip(ml[static_cast<size_t>(s)] * g2 * mg);
-    out_r[s] = dsp::softclip(mr[static_cast<size_t>(s)] * g2 * mg);
+    out_l[s] = dsp::ceiling(ml[static_cast<size_t>(s)] * g2 * mg, from);
+    out_r[s] = dsp::ceiling(mr[static_cast<size_t>(s)] * g2 * mg, from);
     if (tr_mix) trace_.last[static_cast<size_t>(s)] = {dsp::MixTrace::times(out_l[s], ml[static_cast<size_t>(s)], g2 * mg), dsp::MixTrace::times(out_r[s], mr[static_cast<size_t>(s)], g2 * mg)};
     peak = std::max(peak, std::fabs(out_l[s]));
     main_scope_.add((out_l[s] + out_r[s]) * 0.5f);

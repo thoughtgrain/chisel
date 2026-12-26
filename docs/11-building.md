@@ -91,7 +91,7 @@ The parts that matter for the design:
 - **`tools/gen_params.py`** turns every page in `docs/data/magpie-map.json` into typed parameters (unit, range, default), so the firmware boots into exactly the defaults this spec shows and can't drift from it.
 - **`src/hal/`** talks to the panel (rawmidi), the screen (`/dev/fb0`) and the audio device (ALSA through kernel ioctls, no libasound).
 - **`src/engine/`** is the lanes, budget, mixer, clock, scenes, modulators and macros. **`src/dsp/`** is every source and effect. **`src/ui/`** is every view.
-- **`src/modules/`** reads the `.syn` and `.efx` files on the card, so a new synth or effect needs none of the rest of this ([Your own synths and effects](13-modules.md)).
+- **`src/modules/`** reads the `.syn`, `.efx` and `.drm` files on the card, so a new synth, effect or drum needs none of the rest of this ([Your own synths, effects and drums](13-modules.md)).
 - **`make sim`** runs a scripted session through every view and writes the screens as PNGs and the audio as a WAV, so the design can be checked without a unit.
 
 For drawing, [mpc-ui-toolkit](https://github.com/garrettjwilke/mpc-ui-toolkit) is CC0, so its DRM and drawing code can be vendored outright. MAGPIE's own look (the palette, the inverted rows, the 11 and 18 px fonts) sits on top of it.

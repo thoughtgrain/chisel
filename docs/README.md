@@ -15,7 +15,7 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 10. [Open questions](10-open-questions.md)
 11. [Building it](11-building.md): the real hardware, how MAGPIE runs from RAM, how it gets onto a unit, and the build order
 12. [Sources](sources.md)
-13. [Your own synths and effects](13-modules.md): the `.syn` and `.efx` files, and everything they can say
+13. [Your own synths, effects and drums](13-modules.md): the `.syn`, `.efx` and `.drm` files, and everything they can say
 14. [Tutorial: write a synth](14-tutorial-synth.md)
 15. [Tutorial: write an effect](15-tutorial-effect.md)
 16. [A whole track, start to finish](16-a-whole-track.md): a song, press by press, with the audio
