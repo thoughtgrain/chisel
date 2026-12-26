@@ -212,7 +212,7 @@ To hear it, do [step 7 of the synth tutorial](14-tutorial-synth.md#step-7-the-sa
 
 ## The other way: with AI
 
-An AI like Claude or ChatGPT can write these, but it has never seen this language, because I made it up for MAGPIE. Ask without explaining and it will invent something that looks right and doesn't work. So you paste in the rules first.
+An AI chatbot can write these, but it has never seen this language, because I made it up for MAGPIE. Ask without explaining and it will invent something that looks right and doesn't work. So you paste in the rules first.
 
 **1. Copy all of this into the chat:**
 
