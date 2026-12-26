@@ -1,0 +1,21 @@
+# A wire brush on a coated head: a soft tap, then the wires drag. Quiet hits are nearly all wire
+name   SWISH
+about  A wire brush, dragged
+
+set    DECAY 260
+set    TONE  40
+set    SNAP  30
+
+# It arrives rather than hits, and never at quite the same speed
+grow   = 0.018 + random() * 0.014
+fall   = 0.001 ^ (age * 1000 / (decay * (0.85 + random() * 0.3)))
+drag   = limit(age / grow, 0, 1) * fall
+
+# A hundred wires over a rough skin
+rough  = 0.75 + 0.25 * smooth(abs(hold(noise(), 700)), 1)
+wires  = lowpass(highpass(noise(), 600), (2200 + tone * 45) * tune) * rough
+
+# The tap at the front, and a trace of the drum
+tap    = lowpass(noise(), 2200 * tune) * 0.001 ^ (age / 0.018) * snap / 100
+skin   = sine(178 * tune) * 0.001 ^ (age / 0.06) * 0.08
+out    = (wires * drag + tap + skin) * 0.9

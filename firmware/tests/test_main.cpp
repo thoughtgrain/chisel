@@ -2525,7 +2525,7 @@ void test_whole_track() {
     CHECK(stored == (rave ? 9 : blues ? 11 : 5));
     if (blues) {  // eleven scenes of four bars of twelve, an organ and a bass from files, and a shaker on the last drum
       CHECK(e.song[0].bars == 6 && e.song[0].scene == 4 && e.scene(3).steps[2]->length == 96 && e.scene(3).steps[1]->length == 48 && e.scene(3).devices[2].front().id == "tonewheel.syn" && e.scene(3).devices[1].front().id == "upright.syn" && e.scene(0).devices[3].size() == 5);
-      const auto* st = dynamic_cast<const dsp::Strike*>(e.track(0).source()); CHECK(st && st->scripted(7) && !st->scripted(0));
+      const auto* st = dynamic_cast<const dsp::Strike*>(e.track(0).source()); CHECK(st && st->scripted(7) && st->scripted(1) && !st->scripted(0));
     }
     if (rave) { int cut = 0; for (int k = 0; k < engine::kScenes; ++k) if (e.scene(k).stored) { const auto& d = e.scene(k).devices[0].front(); cut += dsp::cuts_samples(d.id) && d.sample && d.sample->frames() > 100000; } CHECK(cut == 9); }  // its break is in every scene
     for (int k = 0; k < engine::kScenes; ++k) for (const auto& tp : e.scene(k).tape) tapes += !tp.empty();
