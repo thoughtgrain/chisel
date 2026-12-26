@@ -136,6 +136,9 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .hero h1 .desc { font: 500 min(6.4cqw, 44px)/1.05 var(--display); letter-spacing: -0.03em; }
 .lede { margin: 32px 0 0; font-size: clamp(19px, 2.2vw, 23px); line-height: 1.45; max-width: 34em; letter-spacing: -0.01em; }
+.newest { margin: 28px 0 0; padding: 14px 0 0; border-top: 2px solid currentColor; max-width: 34em; font-size: 17px; line-height: 1.5; }
+.newest b { font-weight: 600; }
+.newest + .ctas { margin-top: 20px; }
 .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
 .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 12px; font: 500 17px/1 var(--display); text-decoration: none; color: #FFFFFF; background: var(--btn-grey); }
 .btn.primary { background: var(--btn-blue); }
