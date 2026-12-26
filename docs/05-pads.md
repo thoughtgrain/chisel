@@ -45,7 +45,7 @@ The pads play the track, exactly as on SOUND. While KNOB FX is held they're the 
 | **5–8** | Slot 5 | Slot 6 | Slot 7 | Slot 8 |
 | **1–4** | The engine | Slot 2 | Slot 3 | Slot 4 |
 
-Tap a slot to select it, or the white pad after the last one to add an effect. Hold one and tap another to move it there. ERASE + pad removes it. Three is the most. Tap a modulator to edit it; hold it and turn a knob to map it. While a SEQ modulator's STEPS are open, pads 1–12 are its values, and how hard you hit sets each one.
+Tap a slot to select it, or the white pad after the last one to add an effect. Hold one and tap another to move it there. ERASE + pad removes it. Four is the most. Tap a modulator to edit it; hold it and turn a knob to map it. While a SEQ modulator's STEPS are open, pads 1–12 are its values, and how hard you hit sets each one.
 
 ## PERFORM · PAD FX
 

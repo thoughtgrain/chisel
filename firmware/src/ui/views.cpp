@@ -516,7 +516,7 @@ void App::effects_model(screen::Model& m) {
     m.b_on = -1;
     m.vis = screen::Model::Vis::Text;
     m.visual_big = "+ ADD AN EFFECT";
-    m.visual_lines = {e_.fx_count(t_) ? "Up to three on a track." : "Up to three. CHAINS puts a set on at once."};
+    m.visual_lines = {e_.fx_count(t_) ? "Up to four on a track." : "Up to four. CHAINS puts a set on at once."};
     m.acts_wide = e_.fx_count(t_) ? "PUSH · PICK AN EFFECT" : "PUSH · PICK ONE · PAD FX WORKS WITHOUT ANY";
     chain_strip(m);
     return;

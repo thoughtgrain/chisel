@@ -49,7 +49,7 @@
     <div class="wrap hero-in">
       <div class="hero-copy">
         <img class="bird" src="assets/magpie.svg" width="96" height="96" alt="">
-        <p class="kicker">Firmware · v0.7 · December 2026</p>
+        <p class="kicker">Firmware · v0.7.1 · December 2026</p>
         <h1 id="hero-title"><span class="box">MAGPIE</span><span class="desc">sculpting<br>synth +<br>sampler<br>firmware</span></h1>
         <p class="lede">Another firmware for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. Four tracks of synths, samples and loops, played with your hands and carved with effects, on the buttons the MPC already has.</p>
         <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="spec/00-getting-started/">Take the tour</a></p>
@@ -138,17 +138,17 @@
     <div class="wrap">
       <p class="num">03</p>
       <h2 id="flow-title">Four tracks, and what's in them</h2>
-      <p class="intro">Each track is a sound, then up to three effects in any order: GRAINS, RESONATOR, DRIVE, ECHO, or one of <span id="fx-count">23</span> more. There are none to begin with, because a track should sound like its engine until you decide otherwise. CHAINS puts two or three on at once.</p>
+      <p class="intro">Each track is a sound, then up to four effects in any order: GRAINS, RESONATOR, DRIVE, ECHO, or one of <span id="fx-count">23</span> more. There are none to begin with, because a track should sound like its engine until you decide otherwise. CHAINS puts two or three on at once.</p>
       <figure class="diagram">
         <svg viewBox="0 0 860 340" role="img" aria-labelledby="dia-t dia-d">
           <title id="dia-t">MAGPIE signal flow</title>
-          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, the slicers SLICER, SHUFFLE, MOSAIC and CRUMBS, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come up to three effects, in any order, and the PAD FX pads' own effects, which are only there while a pad is held. As examples, track 2 runs LATTICE, DRIVE, ECHO; track 3 runs SAMPLER, EQ, GRAINS, REVERB; track 4 runs SWARM and CHORUS. All four tracks sum into the mix and the main output.</desc>
+          <desc id="dia-d">Each of four tracks is a lane. It starts with a SOURCE device: STREAM, LOOPER, SAMPLER, STRETCH, the slicers SLICER, SHUFFLE, MOSAIC and CRUMBS, or the instruments STRIKE, LATTICE, WAVETABLE and SWARM. Then come up to four effects, in any order, and the PAD FX pads' own effects, which are only there while a pad is held. As examples, track 2 runs LATTICE, DRIVE, ECHO; track 3 runs SAMPLER, EQ, GRAINS, REVERB; track 4 runs SWARM and CHORUS. All four tracks sum into the mix and the main output.</desc>
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill"/></marker></defs>
           <rect x="16" y="16" width="640" height="186" rx="8" class="d-box"/>
           <text x="30" y="38" class="d-s">TRACK △1 · THE LANE</text>
           <g class="d-dev">
             <rect x="30" y="50" width="104" height="143" rx="6"/>
-            <rect x="156" y="96" width="104" height="44" rx="6"/><rect x="282" y="96" width="104" height="44" rx="6"/><rect x="408" y="96" width="104" height="44" rx="6"/>
+            <rect x="152" y="96" width="80" height="44" rx="6"/><rect x="246" y="96" width="80" height="44" rx="6"/><rect x="340" y="96" width="80" height="44" rx="6"/><rect x="434" y="96" width="80" height="44" rx="6"/>
           </g>
           <rect x="534" y="96" width="108" height="44" rx="6" class="d-box" stroke-dasharray="5 4"/>
           <text x="82" y="66" text-anchor="middle" class="d-s">SOURCE</text>
@@ -161,16 +161,17 @@
           <text x="82" y="159" text-anchor="middle" class="d-t b">LATTICE</text>
           <text x="82" y="172" text-anchor="middle" class="d-t b">WAVETABLE</text>
           <text x="82" y="185" text-anchor="middle" class="d-t b">SWARM</text>
-          <text x="208" y="123" text-anchor="middle" class="d-t b">EFFECT 1</text>
-          <text x="334" y="123" text-anchor="middle" class="d-t b">EFFECT 2</text>
-          <text x="460" y="123" text-anchor="middle" class="d-t b">EFFECT 3</text>
+          <text x="192" y="123" text-anchor="middle" class="d-t b">EFFECT 1</text>
+          <text x="286" y="123" text-anchor="middle" class="d-t b">EFFECT 2</text>
+          <text x="380" y="123" text-anchor="middle" class="d-t b">EFFECT 3</text>
+          <text x="474" y="123" text-anchor="middle" class="d-t b">EFFECT 4</text>
           <text x="588" y="116" text-anchor="middle" class="d-t">PAD FX</text>
           <text x="588" y="131" text-anchor="middle" class="d-s">while held</text>
-          <path d="M134 118H154M260 118H280M386 118H406M512 118H532" class="d-line" marker-end="url(#arr)"/>
-          <path d="M156 84H512" class="d-line" stroke-dasharray="2 4"/>
-          <text x="334" y="76" text-anchor="middle" class="d-s">any of them, in any order: hold the push and turn</text>
-          <text x="156" y="162" class="d-s">GRAINS, RESONATOR, DRIVE, ECHO</text>
-          <text x="156" y="180" class="d-s">and 23 more, in 7 groups</text>
+          <path d="M134 118H150M232 118H244M326 118H338M420 118H432M514 118H532" class="d-line" marker-end="url(#arr)"/>
+          <path d="M152 84H514" class="d-line" stroke-dasharray="2 4"/>
+          <text x="333" y="76" text-anchor="middle" class="d-s">any of them, in any order: hold the push and turn</text>
+          <text x="152" y="162" class="d-s">GRAINS, RESONATOR, DRIVE, ECHO</text>
+          <text x="152" y="180" class="d-s">and 23 more, in 7 groups</text>
           <rect x="16" y="214" width="640" height="34" rx="8" class="d-box"/><text x="30" y="236" class="d-t">□2 · LATTICE → DRIVE → ECHO</text>
           <rect x="16" y="256" width="640" height="34" rx="8" class="d-box"/><text x="30" y="278" class="d-t">⬡3 · SAMPLER → EQ → GRAINS → REVERB</text>
           <rect x="16" y="298" width="640" height="34" rx="8" class="d-box"/><text x="30" y="320" class="d-t">○4 · SWARM → CHORUS</text>
@@ -310,7 +311,17 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
       <p class="num">08</p>
       <h2 id="new-title">What's new, by version</h2>
       <div class="release now">
-        <div class="rel-head"><h3>v0.7</h3><p>December 2026 <span class="latest">Latest</span></p></div>
+        <div class="rel-head"><h3>v0.7.1</h3><p>December 2026 <span class="latest">Latest</span></p></div>
+        <div class="rel-body">
+          <p class="rel-sum">Room for one more effect.</p>
+          <h4>Changed</h4>
+          <dl>
+            <div><dt>Four effects</dt><dd>A track can have four, up from three. Every chain leaves room for at least one of your own after it.</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="release">
+        <div class="rel-head"><h3>v0.7</h3><p>December 2026</p></div>
         <div class="rel-body">
           <p class="rel-sum">Easier to find your way round, and harder to lose a good idea.</p>
           <h4>New</h4>

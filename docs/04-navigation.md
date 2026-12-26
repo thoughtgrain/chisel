@@ -264,9 +264,9 @@ The track's chain. The pads keep playing the sound, so you hear what you turn. *
 | Edit the modulators | **B2 MODS**, then turn | Tap 13–16 |
 | Map a modulator | Hold **B2** and turn a knob (or SHIFT + B2 to leave it on, B2 to end) | Hold its pad and turn a knob |
 
-B1 turns the slot's page, B3 turns it on or off. A new track has no effects, and three is the most. A project saved before the limit keeps all it had; it just can't have another until it's under three. If you liked having GRAINS, RESONATOR, DRIVE and ECHO waiting on every track, **NEW TRACKS** in the METRONOME page brings that back. The list greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
+B1 turns the slot's page, B3 turns it on or off. A new track has no effects, and four is the most. A project saved before the limit keeps all it had; it just can't have another until it's under four. If you liked having GRAINS, RESONATOR, DRIVE and ECHO waiting on every track, **NEW TRACKS** in the METRONOME page brings that back. The list greys out anything that won't fit. It also names Akai's own Knob FX plugins at the bottom, to say they only run in the stock app: MAGPIE replaces that app, so it can't host them.
 
-**CHAINS** (B1 on + ADD, B3 on the engine's slot, or the first line of the list) puts two or three effects on at once, already set up to work together: DUB, SHIMMER, CLOUDS, TAPE, PUNCH and seven more. Turning plays each one, a push keeps it, B1 goes back. After that they're ordinary effects, yours to change. A chain takes the place of the effects that were there, and the steps' own values for those go too. SHIFT + − brings both back.
+**CHAINS** (B1 on + ADD, B3 on the engine's slot, or the first line of the list) puts two or three effects on at once, already set up to work together: DUB, SHIMMER, CLOUDS, TAPE, PUNCH and seven more. Turning plays each one, a push keeps it, B1 goes back. After that they're ordinary effects, yours to change, and there's room to add at least one more. A chain takes the place of the effects that were there, and the steps' own values for those go too. SHIFT + − brings both back.
 
 Effects written as `.efx` files are in the same list, marked FILE ([Your own synths and effects](13-modules.md)).
 

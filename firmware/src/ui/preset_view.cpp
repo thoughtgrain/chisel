@@ -72,7 +72,7 @@ std::string App::try_module(const std::string& file, const std::string& text) {
     int at = -1;
     for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) at = static_cast<int>(i);
     if (at < 0 && !e_.has_room(t_)) for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->spec().kind != params::DeviceKind::Source) at = static_cast<int>(i);  // full: in place of the last one added
-    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS THREE EFFECTS ALREADY: REMOVE ONE";
+    if (at >= 0 ? !e_.replace(t_, at, id) : !e_.add(t_, id)) return e_.has_room(t_) ? "0 · NOT ENOUGH DSP LEFT" : "0 · THIS TRACK HAS FOUR EFFECTS ALREADY: REMOVE ONE";
     for (size_t i = 1; i < tr.lane.size(); ++i) if (tr.lane[i]->id() == id) pos_ = static_cast<int>(i);
     view_ = View::Effects;
   }

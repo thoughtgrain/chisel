@@ -1973,7 +1973,7 @@ void App::effects_slot(int p) {
   mod_edit_ = false; mod_steps_ = false;
   if (p >= n) {
     if (p == n && e_.has_room(t_)) { add_at_ = std::clamp(pos_ + 1, tr.second() ? 2 : 1, n); open_list(ListState::Mode::Add); }  // straight after the selected slot
-    else say(e_.has_room(t_) ? "EMPTY · THE NEXT PAD ADDS AN EFFECT" : "THREE EFFECTS IS THE MOST · ERASE + ITS PAD TAKES ONE OUT");
+    else say(e_.has_room(t_) ? "EMPTY · THE NEXT PAD ADDS AN EFFECT" : "FOUR EFFECTS IS THE MOST · ERASE + ITS PAD TAKES ONE OUT");
     return;
   }
   if (erase_) { erase_lane(p); return; }

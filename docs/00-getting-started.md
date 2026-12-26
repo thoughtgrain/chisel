@@ -115,7 +115,7 @@ This page is **ENVELOPE**, a note's loudness from start to finish. K1 picks what
 
 ![EFFECTS with nothing in the chain yet: LATTICE, then + ADD; B1 says CHAINS and B3 ADD](img/start-15-effects.png)
 
-**EFFECTS** is the track's chain: the engine first, then up to three effects. There are none to begin with. A track should sound like its engine until you decide otherwise.
+**EFFECTS** is the track's chain: the engine first, then up to four effects. There are none to begin with. A track should sound like its engine until you decide otherwise.
 
 **Press B3, turn to ECHO and push.**
 

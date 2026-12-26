@@ -157,13 +157,13 @@ void test_engine_lanes() {
   engine::Engine e;
   auto g = e.lock();
   CHECK(e.track(2).lane.size() == 1 && e.fx_count(2) == 0);  // the default project: no effects anywhere
-  CHECK(e.add(0, "grains") && e.add(0, "eq") && e.add(0, "comb"));  // the four old ones are added like any other
-  CHECK(!e.has_room(0) && !e.add(0, "plate"));         // three is the most
+  CHECK(e.add(0, "grains") && e.add(0, "eq") && e.add(0, "comb") && e.add(0, "chorus"));  // the four old ones are added like any other
+  CHECK(!e.has_room(0) && !e.add(0, "plate"));         // four is the most
   CHECK(e.add(1, "eq") && !e.add(1, "eq"));            // one of each per lane
   CHECK(e.add(1, "echo") && !e.replace(1, 1, "echo")); // swapping one for another keeps to that too
   CHECK(!e.move(0, 0, 1) && !e.move(0, 1, -1));        // the source stays first
   CHECK(e.move(0, 3, -1) && e.track(0).lane[2]->id() == "comb");
-  CHECK(e.remove(0, 1) && e.track(0).lane.size() == 3 && e.has_room(0));  // and any of them can go
+  CHECK(e.remove(0, 1) && e.track(0).lane.size() == 4 && e.has_room(0));  // and any of them can go
   CHECK(e.replace(0, 1, "plate") && e.track(0).lane[1]->id() == "plate");
   CHECK(e.replace(0, 0, "lattice") && e.track(0).source()->id() == "lattice");
   int before = e.project_cost();
@@ -694,7 +694,7 @@ void test_add_after() {
   CHECK(e.add(1, "comb", 1));
   CHECK(tr.lane[1]->id() == "comb" && tr.lane[2]->id() == "grains");
   CHECK(tr.mods[0].targets[0].pos == 2 && tr.pattern.find_lock(3, 3, 1, -1));
-  CHECK(!e.add(1, "eq") && e.remove(1, 3) && e.add(1, "eq") && tr.lane.back()->id() == "eq");  // no position: the end, as before
+  CHECK(e.add(1, "plate") && !e.add(1, "eq") && e.remove(1, 3) && e.remove(1, 3) && e.add(1, "eq") && tr.lane.back()->id() == "eq");  // no position: the end, as before
   g.unlock();
   Rig r;
   r.app.start();
@@ -2959,7 +2959,7 @@ void test_second_sound() {
     CHECK(!e.set_second(1, "strike") && !e.set_second(1, "echo") && e.set_second(1, "swarm"));
     CHECK(e.track(1).lane.size() == n + 1 && e.track(1).second() && e.track(1).second()->id() == "swarm" && e.track(1).mods[0].targets[0].pos == 3);
     CHECK(!e.move(1, 1, 1) && !e.move(1, 2, -1));        // it stays beside the first
-    CHECK(e.add(1, "chorus", 1) && e.track(1).lane[2]->id() == "chorus" && !e.has_room(1) && !e.add(1, "phaser"));  // and takes no effect's place
+    CHECK(e.add(1, "chorus", 1) && e.track(1).lane[2]->id() == "chorus" && e.add(1, "flanger") && !e.has_room(1) && !e.add(1, "phaser") && e.remove(1, static_cast<int>(e.track(1).lane.size()) - 1));  // and takes no effect's place
     e.track(1).source()->set(params::param_index(e.track(1).source()->spec(), "TUNING"), 0.5f);
     e.track(1).second()->join = {dsp::pick_at(dsp::kByHold, 3), 0.3f, 0.8f, 1.0f, 0};
     e.track(0).pattern = engine::Pattern{};
@@ -4947,13 +4947,13 @@ void test_effects_rework() {
     CHECK(r.app.model().device == "EFFECTS" && r.app.model().items[0] == "CHAINS" && r.app.model().index == 1);
     r.send(tap(Button::EncoderPush));
     CHECK(r.e.fx_count(0) == 1 && r.app.model().device.find("GRAINS") != std::string::npos);
-    { auto g = r.e.lock(); CHECK(r.e.add(0, "eq") && r.e.add(0, "echo")); }
-    for (int i = 0; i < 5; ++i) r.send(turn(1));
-    CHECK(r.app.model().device.find("ECHO") != std::string::npos);  // three: no + ADD after them
+    { auto g = r.e.lock(); CHECK(r.e.add(0, "eq") && r.e.add(0, "comb") && r.e.add(0, "echo")); }
+    for (int i = 0; i < 6; ++i) r.send(turn(1));
+    CHECK(r.app.model().device.find("ECHO") != std::string::npos);  // four: no + ADD after them
     r.send(slot_pad(6));
-    CHECK(r.app.model().overlay.find("THREE EFFECTS") != std::string::npos);
+    CHECK(r.app.model().overlay.find("FOUR EFFECTS") != std::string::npos);
     r.send(join({down(Button::KnobFx), down(Button::Erase), pad(2), up(Button::Erase), up(Button::KnobFx)}));
-    CHECK(r.e.fx_count(0) == 2 && r.e.track(0).lane[1]->id() == "eq");
+    CHECK(r.e.fx_count(0) == 3 && r.e.track(0).lane[1]->id() == "eq");
   }
   {  // CHAINS: heard as I turn, back with B1, kept with a push, undone after
     Rig r;
@@ -4976,7 +4976,7 @@ void test_effects_rework() {
     for (int i = 0; i < engine::kChainCount; ++i) {
       int n = 0;
       for (const auto& fx : engine::kChains[i].fx) if (fx.id) { ++n; CHECK(params::find(fx.id) && params::find(fx.id)->kind != params::DeviceKind::Source); }
-      CHECK(n >= 2 && n <= params::kFxMax);
+      CHECK(n >= 2 && n < params::kFxMax);  // and room for one of your own
     }
   }
   {  // PAD FX on a track with no effects: every pad of every set does something, and none of it shows in the chain
@@ -5029,14 +5029,14 @@ void test_effects_rework() {
     { std::ofstream f(on_card / "MAGPIE/projects/PADS/project.txt"); f << text; }
     CHECK(files::load_project(e2, "PADS", &err) && e2.pad_set() == 0 && e2.macros()[0].targets[0].device == "grains");
   }
-  {  // a project with six effects on a track loads with six, and can't have a seventh until four have gone
+  {  // a project with six effects on a track loads with six, and can't have a seventh until three have gone
     engine::Engine e, back;
     { auto g = e.lock(); auto s = e.sound_of(0); for (const char* id : {"grains", "resonator", "drive", "echo", "eq", "comb"}) { engine::SceneDevice d; d.id = id; d.bypass = std::string(id) != "echo"; dsp::make_device(id)->read(d.s); s.devices.push_back(d); } e.restore(s); e.store_scene(0); }
     std::string err;
     CHECK(files::save_project(e, "SIX", &err) && files::load_project(back, "SIX", &err));
     auto g = back.lock();
     CHECK(back.fx_count(0) == 6 && !back.track(0).bypass[4] && back.track(0).bypass[1] && !back.has_room(0));
-    for (int i = 0; i < 3; ++i) CHECK(!back.has_room(0) && back.remove(0, 1));
+    for (int i = 0; i < 2; ++i) CHECK(!back.has_room(0) && back.remove(0, 1));
     CHECK(!back.has_room(0) && back.remove(0, 1) && back.has_room(0));
   }
   {  // NEW TRACKS: the setting changes what nothing has been done with, and what comes next
@@ -5055,7 +5055,7 @@ void test_effects_rework() {
     auto g = e.lock();
     CHECK(e.set_lean(0, engine::kLeanEcho, 0.5f) && e.fx_count(0) == 1 && !e.track(0).bypass[1]);
     CHECK(e.set_lean(0, engine::kLeanEcho, 0.0f) && e.fx_count(0) == 0);
-    CHECK(e.add(0, "eq") && e.add(0, "comb") && e.add(0, "room"));
+    CHECK(e.add(0, "eq") && e.add(0, "comb") && e.add(0, "room") && e.add(0, "plate"));
     CHECK(!e.set_lean(0, engine::kLeanEcho, 0.5f) && e.track(0).lean[engine::kLeanEcho] == 0);
   }
 }

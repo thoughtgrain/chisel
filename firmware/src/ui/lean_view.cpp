@@ -49,7 +49,7 @@ void App::lean_knob(int k, float pos01) {
     if (undo_.size() > 64) undo_.erase(undo_.begin());
     redo_.clear();
   }
-  if (!e_.set_lean(t_, k, a)) { say((e_.has_room(t_) ? "NOT ENOUGH DSP FOR " : "THREE EFFECTS ALREADY · NO ROOM FOR ") + std::string(kNames[k])); return; }
+  if (!e_.set_lean(t_, k, a)) { say((e_.has_room(t_) ? "NOT ENOUGH DSP FOR " : "FOUR EFFECTS ALREADY · NO ROOM FOR ") + std::string(kNames[k])); return; }
   const float now = tr.lean[static_cast<size_t>(k)];
   if (was == 0 && now != 0) {
     static constexpr const char* kIn[] = {"OPENS THE FILTER", "SENDS TO THE ECHO", "SENDS TO THE REVERB", "ADDS DRIVE", "ADDS GRAINS", ""};
