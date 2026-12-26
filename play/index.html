@@ -390,8 +390,8 @@ function frame() {
 
 (async () => {
   try {
-    const res = await fetch('magpie.wasm?v=38f0953fdf');
-    if (!res.ok) throw new Error('magpie.wasm?v=38f0953fdf' + res.status);
+    const res = await fetch('magpie.wasm?v=857ca0639e');
+    if (!res.ok) throw new Error('magpie.wasm?v=857ca0639e' + res.status);
     const bytes = await res.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: magpieWasi(() => mem) });
     x = instance.exports; mem = x.memory;
