@@ -3785,7 +3785,8 @@ void test_flow() {
 }
 
 // By screen, because it's the slow part: "screens" is all of them, "screens:steps" one.
-std::set<std::string> g_screens;
+constexpr const char* kScreenEngines[] = {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "looper", "stream"};
+std::set<std::string> g_screens, g_screen_engines;
 void test_screens() {
   auto turn = [](int k, int a, int b) { std::vector<uint8_t> v; for (int i = 0; i <= 12; ++i) { v.push_back(0xB0); v.push_back(static_cast<uint8_t>(16 + k)); v.push_back(static_cast<uint8_t>(a + (b - a) * i / 12)); } return v; };
   auto sh = [](std::vector<uint8_t> v) { return join({down(Button::Shift), v, up(Button::Shift)}); };
@@ -3797,7 +3798,8 @@ void test_screens() {
     {"scenes", scenes()}, {"mix", tap(Button::Mute)}, {"record", tap(Button::SampleRecord)}, {"sound", tap(Button::Levels16)}, {"sound", tap(Button::Chop)}, {"sound", tap(Button::NoteRepeat)}, {"sound", tap(Button::B1)}, {"sound", join({tap(Button::B1), tap(Button::B1)})}, {"sound", join({tap(Button::B1), tap(Button::B1), tap(Button::B1)})}};
   std::vector<std::vector<uint8_t>> places;
   for (const auto& [name, go] : all) if (g_screens.empty() || g_screens.count(name)) places.push_back(go);
-  for (const char* id : {"strike", "lattice", "wavetable", "swarm", "sampler", "stretch", "looper", "stream"}) {
+  for (const char* id : kScreenEngines) {
+    if (!g_screen_engines.empty() && !g_screen_engines.count(id)) continue;
     for (const auto& go : places) {
       Rig r;
       { auto g = r.e.lock(); r.e.replace(0, 0, id); auto* s = r.e.track(0).source();
@@ -5139,78 +5141,27 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  if (argc > 1) {  // only these: magpie-tests steps screens:steps
-    const std::map<std::string, void (*)()> some = {{"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"screens", test_screens}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
-    bool screens = false;
-    for (int i = 1; i < argc; ++i) {
-      const std::string a = argv[i];
-      if (a.rfind("screens", 0) == 0) { screens = true; if (a.size() > 8) g_screens.insert(a.substr(8)); continue; }
-      const auto it = some.find(a);
-      if (it == some.end()) { std::printf("no test called %s\n", a.c_str()); return 2; }
-      std::printf("%s\n", a.c_str());
-      it->second();
-    }
-    if (screens) { std::printf("screens"); for (const auto& x : g_screens) std::printf(" %s", x.c_str()); std::printf("\n"); test_screens(); }
-    std::printf("%d passed, %d failed\n", g_pass, g_fail);
-    return g_fail ? 1 : 0;
+  const std::map<std::string, void (*)()> some = {{"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}};
+  std::vector<std::string> want(argv + 1, argv + argc);
+  if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
+    for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());
+    for (const char* place : {"sound", "effects", "perform", "steps", "scenes", "mix", "record"}) for (const char* id : kScreenEngines) std::printf("screens:%s/%s\n", place, id);
+    return 0;
   }
-  test_midi_and_panel();
-  test_params();
-  test_tuning();
-  test_devices_stable();
-  test_default_project();
-  test_effects_rework();
-  test_steps_and_capture();
-  test_midi_router();
-  test_midi_sync();
-  test_touch();
-  test_tape();
-  test_reported();
-  test_song();
-  test_whole_track();
-  test_kit();
-  test_bounce();
-  test_autosave();
-  test_stems();
-  test_power();
-  test_export();
-  test_slicers();
-  test_scene_sounds();
-  test_second_sound();
-  test_lean();
-  test_presets();
-  test_words();
-  test_settings_work();
-  test_user_files();
-  test_tails_and_saving();
-  test_envelopes();
-  test_button_pass();
-  test_modules();
-  test_parity();
-  test_engine_lanes();
-  test_engine_audio();
-  test_files();
-  test_app();
-  test_flow();
-  test_steps();
-  test_erase();
-  test_scales();
-  test_kinds(); test_sound_eq(); test_main_tone(); test_ott(); test_renamed(); test_write_held_drum(); test_file_samples(); test_file_pictures(); test_encoder_with_pad(); test_fx_presets();
-  test_first_time();
-  test_gen_engines();
-  test_screens();
-  test_apx();
-  test_sequencer();
-  test_temp_and_lists();
-  test_add_after();
-  test_resample();
-  test_arp();
-  test_zoom();
-  test_loading();
-  test_looper_limit();
-  test_stream_takes();
-  test_gen();
-  test_gen_print();
+  if (want.empty()) { for (const auto& [name, go] : some) want.push_back(name); want.push_back("screens"); }  // everything, one after another
+  bool screens = false;  // or only these: magpie-tests steps screens:steps screens:steps/strike
+  for (const std::string& a : want) {
+    if (a.rfind("screens", 0) == 0) {
+      screens = true;
+      if (a.size() > 8) { const std::string place = a.substr(8); const size_t cut = place.find('/'); g_screens.insert(place.substr(0, cut)); if (cut != std::string::npos) g_screen_engines.insert(place.substr(cut + 1)); }
+      continue;
+    }
+    const auto it = some.find(a);
+    if (it == some.end()) { std::printf("no test called %s\n", a.c_str()); return 2; }
+    std::printf("%s\n", a.c_str());
+    it->second();
+  }
+  if (screens) { std::printf("screens"); for (const auto& x : g_screens) std::printf(" %s", x.c_str()); std::printf("\n"); test_screens(); }
   std::printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

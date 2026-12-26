@@ -74,8 +74,8 @@ jobs:
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
-          make check SINCE="$BEFORE"
+          make -j4 check SINCE="$BEFORE"
       # The "Run workflow" button runs all of it.
       - name: Everything
         if: github.event_name == 'workflow_dispatch'
-        run: make test && make walk
+        run: make -j4 test walk

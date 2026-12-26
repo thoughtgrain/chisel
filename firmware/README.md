@@ -24,7 +24,7 @@ The tests run beside the build, not before it, because they take much longer. Th
 4. Push to `main`, and wait for the green tick on **Build**.
 5. On GitHub: **Actions → Release → Run workflow**. This works from a phone too.
 
-[That workflow](../.github/workflows/release.yml) builds the code and runs every test, and only then makes the tag and the release. If something fails there's no release, so nobody finds a page with no zip on it. It takes about 20 minutes.
+[That workflow](../.github/workflows/release.yml) builds the code and runs every test, and only then makes the tag and the release. If something fails there's no release, so nobody finds a page with no zip on it. It takes about 7 minutes.
 
 Please don't draft the release by hand. It goes up straight away, before any test has run, and if one fails it stays there empty. If that's happened, fix the problem and run the workflow: it moves the tag to the new code and fills the release in. A release that already has its zip is left alone.
 
