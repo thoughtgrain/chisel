@@ -156,7 +156,8 @@ bool App::phantom(const Event& ev, int64_t now) {
   if (ev.type == T::PadDown) {
     const bool light_hands = pad_touch_ == 0;  // TEXT AND TOUCH: LIGHT. Then a light hit is meant
     const bool turning = now - turned_at_ < 400;
-    const bool light = ev.value < (light_hands ? 5 : 10) || (turning && ev.value < (light_hands ? 20 : 30));
+    const bool picks = view_ == View::Record || list_.mode != ListState::Mode::None || bank_held(now);  // it would record over something, or change track. That takes a hit nobody could doubt
+    const bool light = ev.value < (light_hands ? 5 : 10) || (turning && ev.value < (picks ? light_hands ? 25 : 50 : light_hands ? 20 : 30));
     gone = light && held_notes_[static_cast<size_t>(ev.pad - 1)] == -9999;  // one that's already down keeps its release, or its note would never end
     if (gone) light_[static_cast<size_t>(ev.pad - 1)] = {ev.value, now};
     return light && out(turning ? "light pad hits while a knob turned" : "pad hits too light to be one");

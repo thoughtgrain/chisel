@@ -1,29 +1,63 @@
-# Makes a release from a version tag:
+# Makes a release. On GitHub: Actions, Release, "Run workflow". There's nothing to type: the version is
+# the one in firmware/Makefile, and the notes are README's "What's new" for it.
 #
-#   git tag v0.7 && git push origin v0.7
+# It builds the SD card zip and runs every test first. The tag and the release are only made if all of
+# it passes, so a release can't be out there without its zip.
 #
-# or on GitHub: Releases, Draft a new release, type the new tag, pick main, Publish.
-#
-# It builds the SD card zip from the tagged code and runs every test. Only if they pass does the zip
-# go on the release, with the notes from README's "What's new".
+# Pushing a version tag, or publishing a release by hand, still works. Then the release is up before the
+# tests have run, and it stays empty if one fails. Run the workflow again after the fix and it's filled in.
 name: Release
 
 on:
+  workflow_dispatch: # the "Run workflow" button
   push:
     tags: ["v[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: read
 
+concurrency: # one at a time
+  group: release
+
 defaults:
   run:
     working-directory: firmware
 
 jobs:
+  version:
+    name: Which version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^VERSION *:= *//p' Makefile)"
+          if [ "$GITHUB_REF_TYPE" = branch ] && [ "$GITHUB_REF_NAME" != main ]; then
+            echo "::error::Releases are made from main, and this is $GITHUB_REF_NAME"; exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but firmware/Makefile says $tag"; exit 1
+          fi
+          # one that's already out keeps the zip people have
+          if [ "$GITHUB_REF_TYPE" = branch ] && gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.zip$'; then
+            echo "::error::$tag is already released. Change the version in firmware/Makefile for the next one"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   package:
     name: SD card zip and notes
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       # Actions are pinned to a commit, because a tag can be moved to different code later.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +77,7 @@ jobs:
         run: |
           mkdir -p build/release
           cp build/package/magpie-*-sd.zip build/release/
-          python3 ../tools/release_notes.py "$GITHUB_REF_NAME" build/release/magpie-*-sd.zip | tee build/release/notes.md
+          python3 ../tools/release_notes.py "$TAG" build/release/magpie-*-sd.zip | tee build/release/notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -52,6 +86,7 @@ jobs:
 
   test:
     name: Every test, with memory checks
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -63,7 +98,7 @@ jobs:
 
   publish:
     name: Make the release
-    needs: [package, test]
+    needs: [version, package, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -76,13 +111,15 @@ jobs:
       - name: Get the zip and the notes, and make it
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name release --dir release
-          title="MAGPIE $GITHUB_REF_NAME"
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # started on GitHub, or this is a second run. Whether it's a pre-release stays as it is
-            gh release upload "$GITHUB_REF_NAME" release/magpie-*-sd.zip --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # made by hand, and still empty. Whether it's a pre-release stays as it is
+            # its tag may be from before a fix. It has to point at the code the zip was built from
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true
+            gh release upload "$TAG" release/magpie-*-sd.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --title "MAGPIE $TAG" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" release/magpie-*-sd.zip --verify-tag --latest \
-              --title "$title" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" release/magpie-*-sd.zip --target "$GITHUB_SHA" --latest \
+              --title "MAGPIE $TAG" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
           fi
