@@ -80,6 +80,8 @@ Why this shape:
 
 `make check` looks at which files have changed and runs the tests for those screens, and nothing else. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. A test that I've changed runs too. Nothing ever decides to run all of them by itself: that's `make test` and `make walk`, or the button on GitHub, for the odd time it's worth it. A release doesn't test again. It checks that the build for that commit is green, and stops if it isn't.
 
+The songs aren't made again either. A release has the projects as they're saved in `firmware/projects`, and the recordings and screens in these pages stay as they are until I run `make journey`. That only redoes a song whose script I've changed, or one I name: `make journey ONLY=blues`.
+
 The slow part is a matrix of every knob and pad on every engine, so it's cut up by screen: `screens:steps`, `screens:effects`, `screens:sound` and so on.
 
 ### The source tree

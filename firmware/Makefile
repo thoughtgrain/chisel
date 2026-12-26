@@ -82,14 +82,14 @@ build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/jour
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
 
+# Only the ones whose script has changed since the last commit, or the ones I name:
+#   make journey ONLY="blues"    track files kit slicers techno blues, or all
+# Nothing else runs it: a release has the projects that are saved in projects/, and the docs have the recordings in docs/audio
 journey: build/host/magpie-journey
-	rm -rf build/journey && ./build/host/magpie-journey build/journey
-	rm -rf build/files && ./build/host/magpie-journey build/files files
-	rm -rf build/kit && ./build/host/magpie-journey build/kit kit
-	rm -rf build/cut && ./build/host/magpie-journey build/cut slicers
-	rm -rf build/techno && ./build/host/magpie-journey build/techno techno
-	rm -rf build/blues && ./build/host/magpie-journey build/blues blues
-	python3 ../tools/journey_media.py build/journey build/files ../docs
+	@set -e; which="$(if $(ONLY),$(ONLY:all=track files kit slicers techno blues),$$(python3 tests/changed.py --songs))"; \
+	[ -n "$$which" ] || { echo "no song has changed. To do one anyway: make journey ONLY=blues"; exit 0; }; \
+	for s in $$which; do echo "== $$s"; rm -rf build/journey/$$s; ./build/host/magpie-journey build/journey/$$s $$s; done; \
+	python3 ../tools/journey_media.py build/journey ../docs $$which
 
 # TOUCH and TAPE to hear and see: WAVs, screens, and where each example starts
 touch: build/host/magpie-sim
