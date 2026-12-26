@@ -76,7 +76,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+/* Safari makes text bigger in landscape unless it's told not to, and that pushed things off the side */
+html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -85,6 +86,8 @@ body {
   color: var(--ink);
   font: 400 17px/1.6 var(--display);
   -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+  overflow-x: clip;  /* nothing should stick out; if something does, the page still doesn't slide */
 }
 
 a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -156,15 +159,15 @@ a:hover { text-decoration-thickness: 2px; }
 .scrub input::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 200px; }
 .scrub input::-moz-range-thumb { width: 2px; height: 200px; border: 0; }
 .scrub .head { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #FFFFFF; pointer-events: none; }
-.parts { display: flex; margin: 8px 0 0 var(--lbl); font: 400 12px var(--mono); color: #ABABAB; }
+.parts { overflow: hidden; display: flex; margin: 8px 0 0 var(--lbl); font: 400 12px var(--mono); color: #ABABAB; }
 .parts span { flex: 0 1 0; min-width: 0; padding: 2px 0 0 6px; border-left: 1px solid #5A5A5A; white-space: nowrap; }
+@media (max-width: 860px) { .parts { display: none; } }  /* no room for the names side by side */
 @media (max-width: 600px) {
   .song { margin-top: 28px; padding: 16px 14px 14px; border-radius: 20px; --lbl: 84px; }
   .song-top { gap: 14px; }
   .song-time { display: none; }
   .go { width: 56px; height: 56px; }
   .mute { margin-right: 6px; padding-left: 8px; font-size: 12px; }
-  .parts { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .wave { transition: none; } }
 
@@ -188,7 +191,7 @@ a:hover { text-decoration-thickness: 2px; }
 .aside { margin: 20px 0 0; max-width: 46em; font-size: 15px; color: var(--muted); }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
-@media (max-width: 860px) { .cols { grid-template-columns: 1fr; gap: 28px; } }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 .prose p { margin: 0 0 16px; font-size: 18px; }
 .goals { margin: 0; padding: 0; list-style: none; counter-reset: g; display: grid; gap: 12px; }
 .goals li { counter-increment: g; position: relative; padding: 16px 20px 16px 60px; background: var(--surface); border-radius: var(--radius); }
@@ -205,14 +208,14 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* ---------- screen gallery ---------- */
 .screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 40px; }
-@media (max-width: 860px) { .screens { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .screens { grid-template-columns: minmax(0, 1fr); } }
 .shot { margin: 0; }
 .shot figcaption { margin-top: 18px; }
 .shot figcaption b { display: block; font: 600 20px var(--display); letter-spacing: -0.01em; margin-bottom: 4px; }
 .shot figcaption span { color: var(--muted); font-size: 15px; }
 
 /* ---------- a11y cards, questions, footer ---------- */
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cards article { background: var(--surface); border-radius: var(--radius); padding: 24px; }
 .cards h3 { margin: 0 0 8px; font: 600 20px var(--display); letter-spacing: -0.01em; }
 .cards p { margin: 0; font-size: 15px; color: var(--muted); }
@@ -220,7 +223,7 @@ a:hover { text-decoration-thickness: 2px; }
 .foot a { color: var(--ink); }
 .foot p { max-width: 52em; margin: 0 0 20px; }
 .foot-h { font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); margin: 28px 0 10px; }
-.src { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.src { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 
 /* ---------- theme toggle: a circle button, like the site's icon buttons ---------- */
 .theme-btn {
@@ -232,7 +235,7 @@ a:hover { text-decoration-thickness: 2px; }
 .top-right { display: flex; align-items: center; gap: 12px; }
 
 /* ---------- what's new ---------- */
-.news { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.news { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .news li { background: var(--surface); border-radius: var(--radius); padding: 24px; }
 .news h3 { margin: 0 0 8px; font: 500 22px/1.2 var(--display); letter-spacing: -0.02em; }
 .news p { margin: 0; color: var(--muted); font-size: 16px; }
@@ -255,8 +258,8 @@ a:hover { text-decoration-thickness: 2px; }
 .rel-body dd { margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
 .rel-body ul { margin: 0; padding: 0 0 0 1.1em; font-size: 16px; color: var(--muted); }
 .rel-body li { margin: 0 0 6px; }
-@media (max-width: 860px) { .kind { grid-template-columns: 1fr; } .kind h4 { font-size: 20px; } }
-@media (max-width: 860px) { .release { grid-template-columns: 1fr; } .rel-body dl { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .kind { grid-template-columns: minmax(0, 1fr); } .kind h4 { font-size: 20px; } }
+@media (max-width: 860px) { .release { grid-template-columns: minmax(0, 1fr); } .rel-body dl { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- device library ---------- */
 .lib-h { margin: 56px 0 0; font: 500 28px/1.15 var(--display); letter-spacing: -0.025em; }
@@ -275,7 +278,7 @@ a:hover { text-decoration-thickness: 2px; }
 .said b { color: var(--ink); font-weight: 600; }
 
 /* ---------- hear it: a link to a recording, and a play button once the script is here ---------- */
-.hear { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; padding: 0 16px 0 12px; border: 1.5px solid currentColor; border-radius: 999px; background: none; color: var(--ink); font: 500 15px/1 var(--display); text-decoration: none; cursor: pointer; }
+.hear { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; margin-top: 10px; padding: 0 16px 0 12px; border: 1.5px solid currentColor; border-radius: 999px; background: none; color: var(--ink); font: 500 15px/1 var(--display); text-decoration: none; cursor: pointer; }
 .hear:hover { background: var(--surface); text-decoration: none; }
 .hear::before { content: ''; width: 14px; height: 14px; flex: none; background: currentColor; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
 .hear[aria-pressed="true"]::before { clip-path: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%); }
@@ -288,7 +291,7 @@ a:hover { text-decoration-thickness: 2px; }
 .songs h3 { margin: 0; font: 500 28px/1.1 var(--display); letter-spacing: -0.025em; }
 .songs p { margin: 0; color: var(--muted); flex: 1; }
 .songs audio { width: 100%; height: 44px; }
-@media (max-width: 860px) { .songs { grid-template-columns: 1fr; gap: 32px; } }
+@media (max-width: 860px) { .songs { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 
 /* ---------- folded away until it's wanted ---------- */
 .fold { border-top: 1px solid var(--hair); }
@@ -315,8 +318,8 @@ a:hover { text-decoration-thickness: 2px; }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-weight: 500; }
 .goals.three { margin-top: 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1000px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 860px) { .goals.three { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .kinds { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .goals.three { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .kinds { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- a transcript ---------- */
 .talk { max-width: 46em; padding-top: 14px; }
@@ -333,6 +336,6 @@ a:hover { text-decoration-thickness: 2px; }
 .talk dd { margin: 0; color: var(--muted); }
 .talk pre { margin: 0 0 12px; padding: 16px; overflow-x: auto; background: #111111; color: #EDEDED; border-radius: 12px; font: 400 14px/1.6 var(--mono); }
 .after .hear { margin-top: 24px; }
-@media (max-width: 600px) { .talk dl { grid-template-columns: 1fr; gap: 0; } .talk dd { margin-bottom: 8px; } }
+@media (max-width: 600px) { .talk dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .talk dd { margin-bottom: 8px; } }
 .shot .more { display: flex; width: fit-content; }
 .hear { text-align: left; line-height: 1.25; padding-top: 8px; padding-bottom: 8px; }
