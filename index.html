@@ -46,19 +46,31 @@
 <main id="main">
 
   <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap hero-in">
-      <div class="hero-copy">
-        <img class="bird" src="assets/magpie.svg?v=606ef7c1fe" width="96" height="96" alt="">
-        <p class="kicker">Firmware for the MPC Sample</p>
-        <h1 id="hero-title"><span class="box">MAGPIE</span><span class="desc">sculpting<br>synth +<br>sampler<br>firmware</span></h1>
-        <p class="lede">Another firmware for the Akai MPC Sample, inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>. Four tracks of synths, samples and loops, played with your hands and carved with effects, on the buttons the MPC already has.</p>
-        <p class="newest"><b>v0.7.2 · <time datetime="2026-12-26">December 26, 2026</time></b><br>An organ, a wooden bass, drums you can write, and cleaner chords. <a href="#new">See the full change log</a></p>
-        <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="https://github.com/thoughtgrain/magpie/releases/latest">Download for the MPC Sample</a><a class="btn" href="#watch">Watch the video</a></p>
-        <p class="note">MAGPIE runs from the SD card and leaves Akai's own OS alone. It's early, and it's unofficial, so running it on a unit is at your own risk.</p>
+    <div class="wrap">
+      <div class="hero-in">
+        <h1 id="hero-title">Four tracks,<br>sixteen pads,<br>one whole song.</h1>
+        <div>
+          <p class="lede">MAGPIE is free firmware that turns the Akai MPC Sample into a sculpting synth and sampler. Inspired with love for the <a href="https://torsoelectronics.com/">Torso S-4</a>.</p>
+          <p class="ctas"><a class="btn primary" href="play/">Play it in your browser</a><a class="btn" href="https://github.com/thoughtgrain/magpie/releases/latest">Download v0.7.2</a></p>
+        </div>
       </div>
-      <figure class="hero-pads" aria-hidden="true">
-        <div class="mini-grid" id="hero-grid"></div>
-      </figure>
+      <div class="song" id="song" role="group" aria-label="BREAK-IN, a song in four tracks">
+        <div class="song-top">
+          <button type="button" class="go" aria-label="Play BREAK-IN"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M5 2.5v15L17.5 10Z"/><path class="i-pause" d="M4 3h4.500v14H4ZM11.500 3H16v14h-4.500Z"/></svg></button>
+          <p><b>BREAK-IN</b><span class="song-say" role="status">Made entirely on MAGPIE. Tap a track’s name to mute it.</span></p>
+          <span class="song-time" aria-hidden="true">0:00 / 2:05</span>
+        </div>
+        <div class="lanes">
+          <div class="lane t1"><button type="button" class="mute" aria-pressed="false" aria-label="Mute BREAK"><span aria-hidden="true">△</span> BREAK</button><div class="wave" data-wave="fdedfceefcedfcefebabfbceebcbebcfbbabbb9bbbabbaacbbabbb9cbcabbcacbbaacb9bbb9abaacbbaabb9bbcaabbab1000000000000000bbaabbabbcaabcabbbaacb9bbb9abaab9ba367639c9267638a9366639b936763bbaababaaa9a9a92cbbbdbbcbabbdbadcbbbdbbccbabdbbdcabbdbbccbbbebbdcbbbdbbccbabdbbd2000000000000000fcbcfccffcecfcef"></div></div>
+          <div class="lane t2"><button type="button" class="mute" aria-pressed="false" aria-label="Mute KICK"><span aria-hidden="true">□</span> KICK</button><div class="wave" data-wave="0000000000000000fefeeefeeefeeef3deeedeeeeeeedfe3deeedeeedeeeded3deeedeeedededee3deeedeeedeeedee3efefefefdfefefe3eeeedeeeddeedee3deeedeeedeeedee300000000000000000000000000000000ffffeffffffffffbceeddeedceeddee3ceeddeeddedddee3ceedeedddeeeeed3ceedeeddceedeed3dfefefefefefefe30000000000000000"></div></div>
+          <div class="lane t3"><button type="button" class="mute" aria-pressed="false" aria-label="Mute BASS"><span aria-hidden="true">⬡</span> BASS</button><div class="wave" data-wave="00000000000000000000000000000000d4c2e2f5e4e2e2e5d4e2e2f5f4e2e2e6d4e2e2e5e3d2e2e6d3e2d2d5f3d3d2e6e4d3f3d6e4f3e2e6e4f3e2e5f4d3f2d5e4e3e3d5e5e3e2d5b4b3b4c2a4a4c3a1b4b3b4c2b4a4d3a20000000000000000e5f3e1d4e5d2e2d5c5d2f2e5d5f2f1e5c4d3f3f5d4d3f3f5c4d3f3f5d4d3f3f5d4c3f3f5d4e2f2f61000000000000000"></div></div>
+          <div class="lane t4"><button type="button" class="mute" aria-pressed="false" aria-label="Mute CHORDS"><span aria-hidden="true">○</span> CHORDS</button><div class="wave" data-wave="0000000000000000000000000000000000000000000000000000000000000000ddad3111dccb31bffebc3110dcbc31cf1000000000000000fccb3110ddbc31bffdbc3110edcb31cf521100002a92466611000000289a567a77778889899aabbcddad3111ddcb31cfeecc3110ddcc31cfeebc4111cdbc31bffdbc3110ddcc31bf20000000000000000000000000000000"></div></div>
+          <div class="scrub"><input type="range" min="0" max="125" step="0.1" value="0" aria-label="Where in the song"><i class="head"></i></div>
+        </div>
+        <div class="parts" aria-hidden="true"><span style="flex-grow:8">Intro</span><span style="flex-grow:8">Groove</span><span style="flex-grow:20">Drop</span><span style="flex-grow:8">Breakdown</span><span style="flex-grow:4">Build</span><span style="flex-grow:16">Last drop</span><span style="flex-grow:8">Out</span></div>
+        <noscript><p><a href="docs/audio/rave-whole-song.mp3">Listen to BREAK-IN</a></p></noscript>
+      </div>
+      <p class="fine"><b>New in v0.7.2</b>, <time datetime="2026-12-26">December 26, 2026</time>: an organ, a wooden bass, drums you can write, and cleaner chords. <a href="#new">See the full change log</a></p>
     </div>
   </section>
 
@@ -143,10 +155,31 @@
   <section id="hands" class="sec" aria-labelledby="hands-title">
     <div class="wrap">
       <h2 id="hands-title">Your hands are part of the sound</h2>
-      <div class="cols">
+      <p class="intro">Most pads keep one number: how hard you hit. MAGPIE listens to the whole gesture, and every drum answers a tap, a hold and a lean the way the real one would.</p>
+      <video class="film" controls playsinline preload="none" poster="assets/video/hands.jpg" width="1920" height="1080" aria-label="Every drum, tapped, held and leaned on">
+        <source src="assets/video/hands.mp4" type="video/mp4">
+        <a href="assets/video/hands.mp4">Download the video</a>
+      </video>
+      <p class="aside">1:45, with sound. The yellow line is the finger, and the white shape under it is what you hear.</p>
+      <details class="fold" id="hands-words">
+        <summary>What happens in it, in words</summary>
+        <ol class="said">
+          <li><b>0:00 Lean on a snare, and it rolls.</b> Hold, and it’s a press roll that dies away. Lean, and the roll swells with your finger.</li>
+          <li><b>0:11 Stir a brush.</b> Holding the BRUSH snare drags the wires around the head. Lean in and out to swish.</li>
+          <li><b>0:20 Leave the beater down.</b> Tap an 808 and it booms. Keep holding, and the beater stays on the head: short and dry.</li>
+          <li><b>0:29 Bend a conga.</b> Lean into the head, and the note gets shorter and higher, like the heel of a hand.</li>
+          <li><b>0:37 Let the stick bounce.</b> Hold the rim, and the stick keeps falling back onto it, sooner and softer each time.</li>
+          <li><b>0:45 Close the hat.</b> An open hat rings until you hold it. Then it shuts, like a foot on the pedal.</li>
+          <li><b>0:53 Bring in more hands.</b> Hold, and more people join in. Lean, and it’s a crowd.</li>
+          <li><b>1:02 Damp a cowbell.</b> Tap, and it rings. Hold, and your hand stops it. The rhythm at the end is only taps and holds.</li>
+          <li><b>1:11 Give any drum another gesture.</b> INTO is what a hold turns into. Here a tom rolls, then freezes.</li>
+          <li><b>1:22 Now play them in a beat.</b> The rolls, the damping and the closing hat are all in the fingers. SEQ RECORD writes them down.</li>
+        </ol>
+      </details>
+      <div class="cols after">
         <div class="prose">
-          <p>Most pads keep one number: how hard you hit. MAGPIE listens to the whole gesture. Hold a snare and lean, and it’s a press roll. Hold a cowbell, and your hand stops it ringing. Hold a pluck, and it can grow into a pad.</p>
-          <p>The sequencer writes it down too. And if you can’t press hard, or would rather not, holding does the same job.</p>
+          <p>The synths do it too. Hold a pluck, and it can grow into a pad.</p>
+          <p>The sequencer writes it all down. And if you can’t press hard, or would rather not, holding does the same job.</p>
           <p><a class="hear" href="docs/audio/track-strings.mp3">Hear a chord, leaned on</a></p>
         </div>
         <ol class="goals">
@@ -155,16 +188,6 @@
           <li><strong>LEAN</strong> moves the rest of the track. Open a filter, or throw one note into the echo.</li>
           <li><strong>ENVELOPE</strong> is the shape of a note, with the sound drawn behind it.</li>
         </ol>
-      </div>
-      <div class="screens">
-        <figure class="shot">
-          <div class="scr-box"><img src="docs/img/start-11-touch.png" width="640" height="480" loading="lazy" alt="TOUCH for LATTICE: two curves, one that dies away and one that grows"></div>
-          <figcaption><b>TOUCH</b><span>The dim line is a tap, the bright one a hold, and the marker is the note under your finger.</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <div class="scr-box"><img src="docs/img/start-13-lean.png" width="640" height="480" loading="lazy" alt="LEAN: a line rising from the finger to the filter"></div>
-          <figcaption><b>LEAN</b><span>From the finger to the filter. The marker is how hard the pad is pressed right now.</span></figcaption>
-        </figure>
       </div>
     </div>
   </section>
@@ -462,6 +485,7 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
         <li><h3>It keeps your work</h3><p>Leaving saves what you were doing. Projects are folders on the card, and mostly plain text.</p></li>
       </ul>
       <p class="ctas after"><a class="btn primary" href="https://github.com/thoughtgrain/magpie/releases/latest">Download for the MPC Sample</a><a class="btn" href="spec/11-building/#how-it-gets-onto-a-unit">How to install it</a></p>
+      <p class="note">It’s early, and it’s unofficial, so running it on a unit is at your own risk.</p>
       <p class="aside">The code and the research are on <a href="https://github.com/thoughtgrain/magpie">GitHub</a>, MIT licensed.</p>
     </div>
   </section>
@@ -483,6 +507,6 @@ out    = softer * envelope(5, 400, 60, fade)</code></pre>
   </div>
 </footer>
 
-<script src="assets/app.js?v=938bbf3730-1" defer></script>
+<script src="assets/app.js?v=0.7.2-2" defer></script>
 </body>
 </html>
